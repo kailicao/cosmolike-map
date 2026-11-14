@@ -1,0 +1,1891 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>roman_real/interface/cosmolike_roman_real_notebook_wrappers.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ roman_real/interface/cosmolike_roman_real_notebook_wrappers.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>roman_real/interface/cosmolike_roman_real_notebook_wrappers.py</h1>
+<p class='muted'>1293 lines · 25 definitions · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: none needed; this file is Python.</p>
+<details class='vars' id='terms'><summary>Terms on this page (2)</summary><p><a href='../../../glossary.html#term-like-ndata' data-def='length of the full data vector, the sum of the probe blocks, masked rows included; set by &lt;code&gt;init_data_Mx2pt_N&lt;/code&gt; (structs.h:434)'>like.Ndata</a>, <a href='../../../glossary.html#term-ntable-lmax' data-def='highest $\ell$ of the Legendre sums for $\xi_\pm$, $\gamma_t$, $w$ (100000 by default); set by &lt;code&gt;init_ntable_lmax&lt;/code&gt; (structs.h:80)'>Ntable.LMAX</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The functions the Roman project's notebooks (<code>EXAMPLE_EVALUATE*.ipynb</code>) call to compute and plot CosmoLike's outputs outside Cobaya: angular power spectra, real-space correlation functions, $\chi^2$, scale responses, Fisher matrices, and the effect of baryonic suppression. Each spectrum function runs CAMB once, hands the result and the nuisance parameters to the compiled module, and returns NumPy arrays. A notebook uses it as <code>import cosmolike_roman_real_notebook_wrappers as nw</code>, then <code>nw.configure(...)</code>, <code>nw.init_cosmolike(...)</code>, and the wrappers (the module docstring).</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Who calls it:</strong> the project's notebooks (not in this site's map). The developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/python.md"><code>references/python.md</code></a> ("Notebooks and notebook wrappers"), set the rules it follows: A notebook calls the wrappers rather than reimplementing them, and "a wrapper initializes cosmolike exactly as the project's likelihood does", with <a href="../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html">roman_real/likelihood/_cosmolike_prototype_base.py</a> as the reference (Tests to run, 1).</li>
+<li><strong>What it calls:</strong> the compiled module <code>cosmolike_roman_real_interface</code> (<code>ci</code>, from <a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>, whose page names the core function behind each Python name), and the core's shared package <code>cosmolike_notebook_utils</code> (<code>cnu</code>, outside this site's map; the module puts <code>$ROOTDIR/external_modules/code/cosmolike_core</code> first on <code>sys.path</code>, so CoCoA must have been started): <code>cnu.get_camb_cosmology</code> (the CAMB run and the grids), <code>cnu.get_ddv</code>, <code>cnu.get_Fisher</code>, <code>cnu.get_ddv_dkit</code>, <code>cnu.get_Fisher2</code>, <code>cnu.plot_Fisher</code>. <a href="#def-get_baryon_suppression"><code>get_baryon_suppression</code></a> also builds a Cobaya model with CAMB and the <code>bfmt</code> theory block.</li>
+<li><strong>Inputs:</strong> the <code>.dataset</code> file <code>example1.dataset</code> in <code>../../external_modules/data/roman_real</code> (relative to the notebook's folder; <code>_CONFIG</code>), with the $n(z)$, covariance, mask, and data files it names.</li>
+<li><strong>Output:</strong> arrays and figures to the notebook; nothing is written to disk.</li>
+</ul>
+<p><strong>Three layers of state</strong> (the module docstring):</p>
+<ul>
+<li><strong>CosmoLike's globals.</strong> Every <code>init_*</code> and <code>set_*</code> call replaces part of them (<a href="../../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>), and the spectrum bindings read what was set last. So every wrapper rebuilds, through <a href="#def-_set_state"><code>_set_state</code></a>, the tables, accuracy, cosmology, and the nuisance groups it needs at every call; a group it does not pass keeps what the interface holds (suspected bug 1 for the binning).</li>
+<li><strong>The fiducial point:</strong> module constants, from the evaluate step of the example yaml files: $10^9A_s = 2.1$, $n_s = 0.96605$, $H_0 = 67.32$, $\Omega_b = 0.04$, $\Omega_m = 0.3$, $m_\nu = 0.06\,\mathrm{eV}$, $w = w_0 + w_a = -1$; the NLA amplitude <code>roman_A1_1 = 0.6</code> and its redshift index <code>roman_A1_2 = -1.5</code>; zero photo-z shifts, shear calibrations, and point masses; and linear biases $b^i_\mathrm{g}$ from 1.18 to 2.52 for the eight lens bins. The vectors <code>A1_FID</code>, <code>M_FID</code>, <code>B1_FID</code>, <code>PM_FID</code>, <code>ZEROS8</code>, … have eight entries, fixed.</li>
+<li><strong>Per-notebook settings:</strong> <code>_CONFIG</code>, changed with <a href="#def-configure"><code>configure</code></a>: <code>lmax</code> (100000; 70000 for the cosmic-shear notebook, per the comment), the angular binning (15 bins between 2.5 and 250 arcmin), <code>non_linear_emul</code> (2 = halofit), the dataset path, <code>ggl_exclude</code> <code>[[6,0],[7,0],[7,1]]</code>, <code>IA_model</code> 0 (NLA), <code>IA_redshift_evolution</code> 3, <code>IA_code</code> 0, <code>bias_model</code> <code>[0,0,0,1,0,0]</code>, and the $n(z)$ and FAST-PT options, mirroring the likelihood's yaml keys.</li>
+</ul>
+<p><strong>The accuracy rule</strong> of <code>_set_state</code> (the module docstring), with $B$ = <code>AccuracyBoost</code>, $B_C$ = <code>CLAccuracyBoost</code>, and $I$ = <code>CLIntegrationAccuracy</code>:
+$$B_C&#x27; = B_C\,B,\qquad I&#x27; = \max\left(0,\ I + \left|3\,(B_C&#x27;-1)\right|\right),\qquad \ell_\mathrm{max} = \texttt{lmax} + 20000\,(B_C&#x27;-1).$$
+$B_C&#x27;$ goes to <code>init_accuracy_boost</code>, $\ell_\mathrm{max}$ to <code>init_ntable_lmax</code> (<a class='term' href='../../../glossary.html#term-ntable-lmax'><code>Ntable.LMAX</code></a>). The comments explain why <code>init_fpt_internal_boost</code> always comes before <code>init_accuracy_boost</code>: The first <code>init_accuracy_boost</code> of the process stores the C FAST-PT internal grid fraction as the base that later boosts multiply.</p>
+<p><strong>The wrappers,</strong> all with the same cosmology, nuisance, and accuracy arguments (the module docstring); nuisance vectors passed as <code>None</code> take the fiducial ones (<a href="#def-_shear_defaults"><code>_shear_defaults</code></a>, <a href="#def-_clustering_defaults"><code>_clustering_defaults</code></a>); <code>kmax</code> is in $1/\mathrm{Mpc}$ before CAMB's boost.</p>
+<table>
+<thead>
+<tr>
+<th>Wrapper</th>
+<th>Nuisance state</th>
+<th>Binding</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#def-C_ss_tomo_limber">C_ss_tomo_limber</a></td>
+<td>shear</td>
+<td><code>C_ss_tomo_limber</code></td>
+<td>$C^{ij}_{EE}(\ell)$, $C^{ij}_{BB}(\ell)$</td>
+</tr>
+<tr>
+<td><a href="#def-xi">xi</a></td>
+<td>shear, binning</td>
+<td><code>xi_pm_tomo</code></td>
+<td>$\theta$, $\xi_+^{ij}(\theta)$, $\xi_-^{ij}(\theta)$</td>
+</tr>
+<tr>
+<td><a href="#def-C_gs_tomo_limber">C_gs_tomo_limber</a></td>
+<td>shear, clustering</td>
+<td><code>C_gs_tomo_limber</code></td>
+<td>$C^{ij}_{\delta_\mathrm{g}\kappa}(\ell)$</td>
+</tr>
+<tr>
+<td><a href="#def-C_gg_tomo">C_gg_tomo</a></td>
+<td>clustering</td>
+<td><code>C_gg_tomo_limber</code> or <code>C_gg_tomo</code></td>
+<td>$C^{ii}_{\delta_\mathrm{g}\delta_\mathrm{g}}(\ell)$, Limber or not</td>
+</tr>
+<tr>
+<td><a href="#def-gamma_t">gamma_t</a></td>
+<td>all, point mass, binning</td>
+<td><code>w_gammat_tomo</code></td>
+<td>$\theta$, $\gamma_t^{ij}(\theta)$</td>
+</tr>
+<tr>
+<td><a href="#def-w_theta">w_theta</a></td>
+<td>clustering, binning</td>
+<td><code>w_gg_tomo</code></td>
+<td>$\theta$, $w^{i}(\theta)$</td>
+</tr>
+<tr>
+<td><a href="#def-get_chi2">get_chi2</a></td>
+<td>all, point mass</td>
+<td><code>compute_data_vector_masked</code>, <code>compute_chi2</code></td>
+<td>$\chi^2$</td>
+</tr>
+<tr>
+<td><a href="#def-dlnC_dlss_tomo_limber">dlnC_dlss_tomo_limber</a></td>
+<td>shear</td>
+<td><code>dlnC_ss_dlnk_tomo_limber</code></td>
+<td>$d\ln C_{\kappa\kappa}/d\ln k$</td>
+</tr>
+<tr>
+<td><a href="#def-dlnxi_dlnk_pm_tomo_limber">dlnxi_dlnk_pm_tomo_limber</a></td>
+<td>shear, binning</td>
+<td><code>dlnxi_dlnk_pm_tomo_limber</code></td>
+<td>$\theta$, $d\ln\xi_\pm/d\ln k$</td>
+</tr>
+<tr>
+<td><a href="#def-rf_C_ss_tomo_limber">rf_C_ss_tomo_limber</a></td>
+<td>shear</td>
+<td><code>rf_C_ss_tomo_limber</code></td>
+<td>$\mathrm{RF}(k_\mathrm{max})$ of $C_{\kappa\kappa}$</td>
+</tr>
+<tr>
+<td><a href="#def-rf_xi_tomo_limber">rf_xi_tomo_limber</a></td>
+<td>shear, binning</td>
+<td><code>rf_xi_tomo_limber</code></td>
+<td>$\theta$, $\mathrm{RF}(k_\mathrm{max})$ of $\xi_\pm$</td>
+</tr>
+</tbody>
+</table>
+<p>$\theta$ is returned in arcmin (<code>get_binning_real_space</code>). <strong>The response functions</strong> (the comment above them) locate the wavenumbers a statistic $X$ comes from: $d\ln X/d\ln k$ is its log-response to the matter power at $k$ (in $h/\mathrm{Mpc}$), and the cumulative response
+$$\mathrm{RF}(k_\mathrm{max}) = \frac{\int_{-\infty}^{\ln k_\mathrm{max}} \left|d\ln X/d\ln k\right|\,d\ln k}{\int_{-\infty}^{\infty} \left|d\ln X/d\ln k\right|\,d\ln k}$$
+is the fraction of the response from $k &lt; k_\mathrm{max}$; the comment attributes it to arXiv:2011.06469, Eq. 17.</p>
+<p><strong>The Fisher forecast</strong> (cosmic shear). One flat parameter vector, <code>FISHER_PARAM_FID</code>, holds 23 entries in this order: $10^9A_s$, $n_s$, $H_0$, $\Omega_b$, $\Omega_m$, the two NLA numbers, the eight source photo-z shifts (indices 7–14), and the eight shear calibrations (15–22); <code>FISHER_PARAM_NAMES</code> and <code>FISHER_PARAM_LABELS</code> follow it. The Fisher matrix is
+$$F_{\alpha\beta} = \frac{\partial t^T}{\partial p_\alpha}\,C^{-1}\,\frac{\partial t}{\partial p_\beta} + \text{priors},$$
+with $t$ the masked data vector of <a href="#def-get_dv"><code>get_dv</code></a> and $C^{-1}$ from <code>ci.get_inv_cov_masked</code>; the formula and the way priors enter are in <code>cnu.get_Fisher</code>, outside this site (probably the Gaussian priors add $1/\sigma^2$ on the diagonal). The priors: Gaussian, $\sigma = 0.005$ on each shear calibration and $0.002$ on each source photo-z shift (<code>FISHER_GAUSSIAN_PRIORS</code>); flat ranges on the cosmology and the NLA numbers, used only to truncate the sample clouds of the contour plots (<code>FISHER_FLAT_PRIORS</code>). The plots draw from <code>_FISHER_RNG</code>, a generator seeded with 0 once per kernel.</p>
+<p><strong>Baryons.</strong> <a href="#def-get_baryon_suppression"><code>get_baryon_suppression</code></a> evaluates $S(k,z) = P_\mathrm{baryons}/P_\mathrm{DMO}$ of the <code>bfmt</code> block at the fiducial cosmology, and <a href="#def-compute_probes"><code>compute_probes</code></a> applies it as the likelihood does, $\ln P_\mathrm{NL}(k,z_i) \mathrel{+}= \ln S(k,z_i)$, and returns the spectra, correlation functions, and $\chi^2$.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong><code>get_dv</code>'s docstring</strong> calls the vector "the masked cosmic-shear data vector", but <code>compute_data_vector_masked</code> returns the probe set chosen in <code>init_cosmolike</code>; the Fisher forecast is cosmic shear only if <code>CLprobe="xi"</code>. Should it say so, or check? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> The vector is the probe set chosen in <code>init_cosmolike</code>: <code>compute_data_vector_masked</code> returns it, so the forecast is cosmic shear only with <code>CLprobe="xi"</code>, and the docstring should say so.</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>Not quite the likelihood's state</strong> (<code>_set_state</code>, <code>compute_probes</code>). Pass <code>omegab</code> and <code>lnP_linear_cb</code> as the likelihood does, and compare the notebook's outputs (the halo-model quantities first) with and without them; any change above 0.1% means both must be passed.</li>
+<li><strong>Two binnings</strong> (<a href="#def-init_cosmolike"><code>init_cosmolike</code></a>, <code>_CONFIG</code>). Compare the angular bins of the <code>.dataset</code> file with <code>_CONFIG</code>'s (15 bins, 2.5–250 arcmin); they must agree, or the real-space wrappers compute on another binning than the data, mask, and covariance.</li>
+<li><strong>The boost of the Fisher derivatives</strong> (<a href="#def-get_dv"><code>get_dv</code></a>). Compute the Fisher matrix with CosmoLike's boost $B$ instead of $B^2 = 9.61$ (default $B = 3.1$); the marginalized errors should change by less than 1% if the square is only a costlier margin.</li>
+<li><strong>Different defaults of <code>kmax</code></strong> (<a href="#def-get_chi2"><code>get_chi2</code></a>, <code>compute_probes</code>). Compute the data vector with <code>kmax</code> = 7.5 and 10; the change should be below 0.1% for the two defaults to be interchangeable.</li>
+<li><strong><code>compute_probes</code> and the bias model.</strong> Call <a href="#def-init_cosmolike"><code>init_cosmolike</code></a> with <code>"xi"</code>, then <code>compute_probes</code>, and once with <code>sup</code> computed on another redshift grid; both should fail with a clear error, not a wrong result or a bare <code>KeyError</code>.</li>
+<li><strong>The $n(z)$ reconstruction after the files</strong> (<a href="#def-init_cosmolike"><code>init_cosmolike</code></a>). With <code>photoz_histogram_akima = 1</code>, compare the notebook's $n(z)$ (and data vector) with the likelihood's; they should agree to machine precision.</li>
+</ol></div>
+<h2 id='bugs'>Suspected bugs, by priority</h2>
+<p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
+<div class='notes'><ol>
+<li id='b1'><strong>(b)</strong> <strong>Suspected.</strong> <a href="#def-get_chi2"><code>get_chi2</code></a> (and <a href="#def-compute_probes"><code>compute_probes</code></a>) do not reset the angular binning, while <code>xi</code>, <code>gamma_t</code>, <code>w_theta</code>, and the $\xi$ response functions change it with <code>init_binning</code> at every call. After a real-space wrapper called with another <code>ntheta</code>, the theory vector no longer has the <a class='term' href='../../../glossary.html#term-like-ndata'><code>like.Ndata</code></a> entries of the loaded data, and <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__IP__get_chi2"><code>IP::get_chi2</code></a> stops the process (<code>exit(1)</code>, which ends the notebook's kernel); with the same <code>ntheta</code> but other angles, $\chi^2$ is silently computed at angles other than the data's. This differs from the module docstring ("so no call depends on which wrapper ran before it"). <strong>A possible fix:</strong> Pass <code>binning=(ntheta, theta_min_arcmin, theta_max_arcmin)</code> from the dataset (stored by <code>init_cosmolike</code>) in <code>get_chi2</code>, <code>get_dv</code>, and <code>compute_probes</code>.</li>
+</ol></div>
+<h2>Header comments</h2>
+<pre class='doc'>Notebook wrappers for the roman_real Cosmolike interface.
+
+The EXAMPLE_EVALUATE notebooks all drive the same compiled interface
+(cosmolike_roman_real_interface, imported as ci) through the same steps:
+run CAMB once (cnu.get_camb_cosmology; cnu is the shared package
+cosmolike_notebook_utils), push the resulting power spectra and
+distances into the interface with set_cosmology, set the nuisance
+parameters, and read off a spectrum, a correlation function, or the
+masked chi2. This module holds those steps once, so every notebook of
+this project imports the same wrappers instead of redefining them:
+
+    import cosmolike_roman_real_notebook_wrappers as nw
+    nw.configure(lmax=70000)          # this notebook&#x27;s yaml values
+    nw.init_cosmolike(CLprobe=&quot;xi&quot;, with_data=True)
+    nw.get_chi2(omegam=0.31)
+
+Three layers of state matter here:
+
+- The compiled interface is a C library with global state: every
+  init_* and set_* call above replaces part of it, and the spectrum
+  functions read whatever was set last. Each wrapper therefore
+  resets everything it depends on (tables, accuracy, cosmology,
+  nuisances) on every call, so no call depends on which wrapper ran
+  before it.
+- The project fiducial point lives in this module as plain
+  constants (roman_B1_1, ...), shared by every notebook; a notebook
+  overrides any of them per call (nw.C_ss_tomo_limber(ell=ell,
+  omegam=x)) or imports the names for its own sweeps.
+- The few values that differ between notebooks because each mirrors
+  its own yaml (the lmax of the internal C_ell tables, the angular
+  binning, the nonlinear emulator choice) live in _CONFIG and are
+  set once per notebook with configure().
+
+Every wrapper accepts the same accuracy arguments and combines them the
+same way (_set_state): CLAccuracyBoost is multiplied by AccuracyBoost,
+the integration accuracy grows by |3 (CLAccuracyBoost - 1)|, and the
+C_ell table reaches lmax + 20000 (CLAccuracyBoost - 1).
+
+Arguments shared by the spectrum wrappers (C_ss_tomo_limber ... get_chi2
+and the response functions):
+
+  omegam, omegab, H0, ns, As_1e9, w, w0pwa = the cosmology (H0 in km/s/Mpc,
+          As_1e9 = 10^9 A_s, w0pwa = w0 + wa); defaults: the fiducial
+          constants below. mnu is always the module constant.
+  A1, A2, BTA, shear_photoz_bias, M = source nuisance vectors, one entry
+          per source bin (IA amplitudes, photo-z shifts, shear
+          calibration); None = the fiducial vector.
+  lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,
+  galaxy_bias_b3nl, galaxy_bias_bk = lens nuisance vectors, one entry per
+          lens bin (the B1, B2, B_MAG, B3nl and BK of _set_state); None =
+          the fiducial vector.
+  PM    = point-mass amplitudes, one per lens bin; None = PM_FID.
+  baryon_sims = name of a hydro simulation whose baryonic suppression
+          multiplies the matter power, or None for none.
+  allsims = HDF5 file of the hydro simulations, or None for the file
+          init_cosmolike read from the dataset.
+  AccuracyBoost, kmax (1/Mpc), k_per_logint, CAMBAccuracyBoost,
+  CLAccuracyBoost, CLIntegrationAccuracy = accuracy settings (_set_state).
+  non_linear_emul = 1 (EuclidEmulator2) or 2 (CAMB halofit); None = the
+          configure()d value.
+  ntheta, theta_min_arcmin, theta_max_arcmin = the angular binning of the
+          real-space wrappers; None = the configure()d values.</pre>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-configure'>configure</a> <span class='muted'>function · Sets this notebook&#x27;s yaml-mirroring values, once per notebook.</span></li>
+<li><a href='#def-init_cosmolike'>init_cosmolike</a> <span class='muted'>function · Set up the compiled interface once per notebook session.</span></li>
+<li><a href='#def-_set_state'>_set_state</a> <span class='muted'>function · Runs CAMB and pushes one complete state into the interface.</span></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a> <span class='muted'>function · Replaces None shear vectors with the fiducial ones.</span></li>
+<li><a href='#def-_clustering_defaults'>_clustering_defaults</a> <span class='muted'>function · Replaces None clustering vectors with the fiducial ones.</span></li>
+<li><a href='#def-C_ss_tomo_limber'>C_ss_tomo_limber</a> <span class='muted'>function · Cosmic-shear angular power spectra (EE, BB) at multipoles ell.</span></li>
+<li><a href='#def-xi'>xi</a> <span class='muted'>function · Real-space shear correlations xi_plus/minus on a theta grid.</span></li>
+<li><a href='#def-C_gs_tomo_limber'>C_gs_tomo_limber</a> <span class='muted'>function · Galaxy-galaxy lensing spectra C_gs at multipoles ell.</span></li>
+<li><a href='#def-C_gg_tomo'>C_gg_tomo</a> <span class='muted'>function · Galaxy-clustering spectra C_gg at multipoles ell.</span></li>
+<li><a href='#def-gamma_t'>gamma_t</a> <span class='muted'>function · Real-space tangential shear gamma_t on a theta grid.</span></li>
+<li><a href='#def-w_theta'>w_theta</a> <span class='muted'>function · Real-space clustering w(theta) on a theta grid.</span></li>
+<li><a href='#def-get_chi2'>get_chi2</a> <span class='muted'>function · Return the chi2 of the masked theory vector against the loaded data.</span></li>
+<li><a href='#def-dlnC_dlss_tomo_limber'>dlnC_dlss_tomo_limber</a> <span class='muted'>function · Return the response d ln C_ss / d ln k at wavenumbers k, multipoles ell.</span></li>
+<li><a href='#def-dlnxi_dlnk_pm_tomo_limber'>dlnxi_dlnk_pm_tomo_limber</a> <span class='muted'>function · Return the response d ln xi_pm / d ln k at wavenumbers k.</span></li>
+<li><a href='#def-rf_C_ss_tomo_limber'>rf_C_ss_tomo_limber</a> <span class='muted'>function · Return the cumulative response RF(k_max) of C_ss.</span></li>
+<li><a href='#def-rf_xi_tomo_limber'>rf_xi_tomo_limber</a> <span class='muted'>function · Return the cumulative response RF(k_max) of xi_pm.</span></li>
+<li><a href='#def-fisher_fiducial_point'>fisher_fiducial_point</a> <span class='muted'>function · Return a fresh copy of the Fisher fiducial vector.</span></li>
+<li><a href='#def-get_dv'>get_dv</a> <span class='muted'>function · Return the masked cosmic-shear data vector at a flat parameter vector.</span></li>
+<li><a href='#def-get_ddv'>get_ddv</a> <span class='muted'>function · Return the derivative of get_dv along one parameter (cnu.get_ddv).</span></li>
+<li><a href='#def-get_Fisher'>get_Fisher</a> <span class='muted'>function · Return the Fisher matrix from the 5-point-stencil derivatives.</span></li>
+<li><a href='#def-get_ddv_dkit'>get_ddv_dkit</a> <span class='muted'>function · Return the derivative of get_dv via derivkit (cnu.get_ddv_dkit).</span></li>
+<li><a href='#def-get_Fisher2'>get_Fisher2</a> <span class='muted'>function · Return the Fisher matrix from the derivkit derivatives (cnu.get_Fisher2).</span></li>
+<li><a href='#def-plot_Fisher'>plot_Fisher</a> <span class='muted'>function · Draw the Fisher contour triangle via getdist (cnu.plot_Fisher).</span></li>
+<li><a href='#def-get_baryon_suppression'>get_baryon_suppression</a> <span class='muted'>function · Return the suppression S(k, z) of the bfmt theory block on a given grid.</span></li>
+<li><a href='#def-compute_probes'>compute_probes</a> <span class='muted'>function · Compute shear and ggl spectra, their real-space versions and chi2.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+<div class='notes'><p>Puts <code>cosmolike_notebook_utils</code> on the search path, imports it and the compiled module, and defines the fiducial constants and vectors, <code>_CONFIG</code>, <code>allsims</code> (filled by <code>init_cosmolike</code>), the Fisher vectors and priors, and <code>_FISHER_RNG</code>.</p></div>
+<details><summary>External calls (3)</summary><p><code>numpy.array</code>, <code>numpy.random.default_rng</code>, <code>sys.path.insert</code></p></details>
+</section>
+<section class='def' id='def-configure'><h3><span class='kind'>function</span>configure</h3>
+<p class='muted'>lines 191–216 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L191-L216'>GitHub</a></p>
+<pre>def configure(**overrides):</pre>
+<div class='notes'><p>Sets <code>_CONFIG</code> entries by keyword; an unknown name raises <code>KeyError</code> with the valid names, and <code>photoz_histogram_akima</code> other than 0 or 1 raises <code>ValueError</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Sets this notebook&#x27;s yaml-mirroring values, once per notebook.
+
+Every keyword must already exist in _CONFIG; an unknown name is
+almost always a typo, so it raises instead of being stored
+silently.
+
+Arguments:
+  overrides = keyword form of any _CONFIG entry, e.g.
+              configure(lmax=70000).
+
+Returns:
+  nothing; later wrapper calls read the stored values.
+
+Raises:
+  KeyError naming the unknown keyword and the valid names.</pre></details>
+<details><summary>External calls (5)</summary><p><code>KeyError</code>, <code>ValueError</code>, <code>overrides.get</code>, <code>overrides.items</code>, <code>sorted</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L191"><span class="ln">191</span>def configure(**overrides):</span>
+<span class="line" id="L192"><span class="ln">192</span>    &quot;&quot;&quot;Sets this notebook&#x27;s yaml-mirroring values, once per notebook.</span>
+<span class="line" id="L193"><span class="ln">193</span></span>
+<span class="line" id="L194"><span class="ln">194</span>    Every keyword must already exist in _CONFIG; an unknown name is</span>
+<span class="line" id="L195"><span class="ln">195</span>    almost always a typo, so it raises instead of being stored</span>
+<span class="line" id="L196"><span class="ln">196</span>    silently.</span>
+<span class="line" id="L197"><span class="ln">197</span></span>
+<span class="line" id="L198"><span class="ln">198</span>    Arguments:</span>
+<span class="line" id="L199"><span class="ln">199</span>      overrides = keyword form of any _CONFIG entry, e.g.</span>
+<span class="line" id="L200"><span class="ln">200</span>                  configure(lmax=70000).</span>
+<span class="line" id="L201"><span class="ln">201</span></span>
+<span class="line" id="L202"><span class="ln">202</span>    Returns:</span>
+<span class="line" id="L203"><span class="ln">203</span>      nothing; later wrapper calls read the stored values.</span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span>    Raises:</span>
+<span class="line" id="L206"><span class="ln">206</span>      KeyError naming the unknown keyword and the valid names.</span>
+<span class="line" id="L207"><span class="ln">207</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L208"><span class="ln">208</span>    if overrides.get(&quot;photoz_histogram_akima&quot;, 0) not in (0, 1):</span>
+<span class="line" id="L209"><span class="ln">209</span>        raise ValueError(&quot;photoz_histogram_akima must be 0 or 1&quot;)</span>
+<span class="line" id="L210"><span class="ln">210</span></span>
+<span class="line" id="L211"><span class="ln">211</span>    for name, value in overrides.items():</span>
+<span class="line" id="L212"><span class="ln">212</span>        if name not in _CONFIG:</span>
+<span class="line" id="L213"><span class="ln">213</span>            raise KeyError(</span>
+<span class="line" id="L214"><span class="ln">214</span>                f&quot;configure() got unknown option &#x27;{name}&#x27;; valid options: &quot;</span>
+<span class="line" id="L215"><span class="ln">215</span>                + &quot;, &quot;.join(sorted(_CONFIG)))</span>
+<span class="line" id="L216"><span class="ln">216</span>        _CONFIG[name] = value</span></pre></details>
+</section>
+<section class='def' id='def-init_cosmolike'><h3><span class='kind'>function</span>init_cosmolike</h3>
+<p class='muted'>lines 219–292 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L219-L292'>GitHub</a></p>
+<pre>def init_cosmolike(CLprobe=None, with_data=False, lmax=None):</pre>
+<div class='notes'><p>Once per notebook: reads the <code>.dataset</code> file, records <code>allsims</code> (the HDF5 file of the hydrodynamical simulations), then <code>initial_setup</code>, <code>init_ggl_exclude</code>, <code>init_probes</code> (when <code>CLprobe</code> is given), <code>init_binning</code> from the dataset, the nonlinear run mode, <code>init_IA</code>, the $n(z)$ files, with <code>with_data</code> also <code>init_data_real</code> (data, mask, covariance), <code>init_bias</code> unless the probe set is <code>"xi"</code> or absent, <code>init_ntable_lmax</code>, the $n(z)$ options, <code>init_fpt_internal_boost</code>, and <code>init_accuracy_boost(1, 1)</code>. Returns the <code>IniFile</code>. The order differs from the likelihood's in places (for instance the $n(z)$ options after the files are read here, before them in the likelihood); Tests to run, 1, concerns the cosmology only.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Set up the compiled interface once per notebook session.
+
+Reads the project&#x27;s .dataset file (the small text file listing
+the n(z), covariance, mask, and data-vector files), then runs
+the interface init sequence every notebook shares: the excluded
+ggl pairs, the angular binning, the n(z) tables, and the IA
+model. The chi2 machinery (probes, covariance, mask, data
+vector) only loads when asked, because the plotting-only
+notebooks never need it.
+
+Arguments:
+  CLprobe   = &quot;xi&quot;, &quot;3x2pt&quot;, ... to select the probe set and
+              (except for &quot;xi&quot;) the galaxy-bias model, or None
+              to skip init_probes for a plotting-only session.
+  with_data = True also loads covariance, mask, and data vector,
+              which get_chi2 and compute_probes need.
+  lmax      = base lmax of the internal C_ell tables, or None
+              for the configure()d value.
+
+Returns:
+  the parsed IniFile, for notebooks that read extra entries.
+
+Side effects:
+  replaces the compiled interface&#x27;s global state and sets this
+  module&#x27;s allsims to the hydro-simulation file of the dataset.</pre></details>
+<details><summary>External calls (23)</summary><p><code>cosmolike_roman_real_interface.init_IA</code>, <code>cosmolike_roman_real_interface.init_accuracy_boost</code>, <code>cosmolike_roman_real_interface.init_bias</code>, <code>cosmolike_roman_real_interface.init_binning</code>, <code>cosmolike_roman_real_interface.init_cosmo_runmode</code>, <code>cosmolike_roman_real_interface.init_data_real</code>, <code>cosmolike_roman_real_interface.init_fpt_internal_boost</code>, <code>cosmolike_roman_real_interface.init_ggl_exclude</code>, <code>cosmolike_roman_real_interface.init_ntable_lmax</code>, <code>cosmolike_roman_real_interface.init_photoz_conventions</code>, <code>cosmolike_roman_real_interface.init_photoz_histogram_akima</code>, <code>cosmolike_roman_real_interface.init_probes</code>, <code>cosmolike_roman_real_interface.init_redshift_distributions_from_files</code>, <code>cosmolike_roman_real_interface.initial_setup</code>, <code>float</code>, <code>getdist.IniFile</code>, <code>ini.float</code> ×2, <code>ini.int</code> ×3, <code>ini.relativeFileName</code> ×6, <code>int</code> ×12, <code>numpy.array</code>, <code>os.path.join</code>, <code>os.path.normpath</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L219"><span class="ln">219</span>def init_cosmolike(CLprobe=None, with_data=False, lmax=None):</span>
+<span class="line" id="L220"><span class="ln">220</span>    &quot;&quot;&quot;Set up the compiled interface once per notebook session.</span>
+<span class="line" id="L221"><span class="ln">221</span></span>
+<span class="line" id="L222"><span class="ln">222</span>    Reads the project&#x27;s .dataset file (the small text file listing</span>
+<span class="line" id="L223"><span class="ln">223</span>    the n(z), covariance, mask, and data-vector files), then runs</span>
+<span class="line" id="L224"><span class="ln">224</span>    the interface init sequence every notebook shares: the excluded</span>
+<span class="line" id="L225"><span class="ln">225</span>    ggl pairs, the angular binning, the n(z) tables, and the IA</span>
+<span class="line" id="L226"><span class="ln">226</span>    model. The chi2 machinery (probes, covariance, mask, data</span>
+<span class="line" id="L227"><span class="ln">227</span>    vector) only loads when asked, because the plotting-only</span>
+<span class="line" id="L228"><span class="ln">228</span>    notebooks never need it.</span>
+<span class="line" id="L229"><span class="ln">229</span></span>
+<span class="line" id="L230"><span class="ln">230</span>    Arguments:</span>
+<span class="line" id="L231"><span class="ln">231</span>      CLprobe   = &quot;xi&quot;, &quot;3x2pt&quot;, ... to select the probe set and</span>
+<span class="line" id="L232"><span class="ln">232</span>                  (except for &quot;xi&quot;) the galaxy-bias model, or None</span>
+<span class="line" id="L233"><span class="ln">233</span>                  to skip init_probes for a plotting-only session.</span>
+<span class="line" id="L234"><span class="ln">234</span>      with_data = True also loads covariance, mask, and data vector,</span>
+<span class="line" id="L235"><span class="ln">235</span>                  which get_chi2 and compute_probes need.</span>
+<span class="line" id="L236"><span class="ln">236</span>      lmax      = base lmax of the internal C_ell tables, or None</span>
+<span class="line" id="L237"><span class="ln">237</span>                  for the configure()d value.</span>
+<span class="line" id="L238"><span class="ln">238</span></span>
+<span class="line" id="L239"><span class="ln">239</span>    Returns:</span>
+<span class="line" id="L240"><span class="ln">240</span>      the parsed IniFile, for notebooks that read extra entries.</span>
+<span class="line" id="L241"><span class="ln">241</span></span>
+<span class="line" id="L242"><span class="ln">242</span>    Side effects:</span>
+<span class="line" id="L243"><span class="ln">243</span>      replaces the compiled interface&#x27;s global state and sets this</span>
+<span class="line" id="L244"><span class="ln">244</span>      module&#x27;s allsims to the hydro-simulation file of the dataset.</span>
+<span class="line" id="L245"><span class="ln">245</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L246"><span class="ln">246</span>    global allsims</span>
+<span class="line" id="L247"><span class="ln">247</span>    if lmax is None:</span>
+<span class="line" id="L248"><span class="ln">248</span>        lmax = _CONFIG[&quot;lmax&quot;]</span>
+<span class="line" id="L249"><span class="ln">249</span>    ini = IniFile(os.path.normpath(</span>
+<span class="line" id="L250"><span class="ln">250</span>        os.path.join(_CONFIG[&quot;path&quot;], _CONFIG[&quot;data_file&quot;])))</span>
+<span class="line" id="L251"><span class="ln">251</span>    allsims = ini.relativeFileName(&#x27;all_sims_hdf5_file&#x27;)</span>
+<span class="line" id="L252"><span class="ln">252</span>    ci.initial_setup()</span>
+<span class="line" id="L253"><span class="ln">253</span>    # flatten() turns the [[lens, source], ...] pair list into the</span>
+<span class="line" id="L254"><span class="ln">254</span>    # flat [l0, s0, l1, s1, ...] array the C layer expects</span>
+<span class="line" id="L255"><span class="ln">255</span>    ci.init_ggl_exclude(np.array(_CONFIG[&quot;ggl_exclude&quot;]).flatten())</span>
+<span class="line" id="L256"><span class="ln">256</span>    if CLprobe is not None:</span>
+<span class="line" id="L257"><span class="ln">257</span>        ci.init_probes(possible_probes=CLprobe)</span>
+<span class="line" id="L258"><span class="ln">258</span>    ci.init_binning(int(ini.int(&quot;n_theta&quot;)),</span>
+<span class="line" id="L259"><span class="ln">259</span>                    ini.float(&quot;theta_min_arcmin&quot;),</span>
+<span class="line" id="L260"><span class="ln">260</span>                    ini.float(&quot;theta_max_arcmin&quot;))</span>
+<span class="line" id="L261"><span class="ln">261</span>    ci.init_cosmo_runmode(is_linear=False)</span>
+<span class="line" id="L262"><span class="ln">262</span>    ci.init_IA(ia_model=int(_CONFIG[&quot;IA_model&quot;]),</span>
+<span class="line" id="L263"><span class="ln">263</span>               ia_redshift_evolution=int(_CONFIG[&quot;IA_redshift_evolution&quot;]),</span>
+<span class="line" id="L264"><span class="ln">264</span>               ia_code=int(_CONFIG[&quot;IA_code&quot;]))</span>
+<span class="line" id="L265"><span class="ln">265</span>    ci.init_redshift_distributions_from_files(</span>
+<span class="line" id="L266"><span class="ln">266</span>        lens_multihisto_file=ini.relativeFileName(&#x27;nz_lens_file&#x27;),</span>
+<span class="line" id="L267"><span class="ln">267</span>        lens_ntomo=int(ini.int(&quot;lens_ntomo&quot;)),</span>
+<span class="line" id="L268"><span class="ln">268</span>        source_multihisto_file=ini.relativeFileName(&#x27;nz_source_file&#x27;),</span>
+<span class="line" id="L269"><span class="ln">269</span>        source_ntomo=int(ini.int(&quot;source_ntomo&quot;)))</span>
+<span class="line" id="L270"><span class="ln">270</span>    if with_data:</span>
+<span class="line" id="L271"><span class="ln">271</span>        ci.init_data_real(ini.relativeFileName(&#x27;cov_file&#x27;),</span>
+<span class="line" id="L272"><span class="ln">272</span>                          ini.relativeFileName(&#x27;mask_file&#x27;),</span>
+<span class="line" id="L273"><span class="ln">273</span>                          ini.relativeFileName(&#x27;data_file&#x27;))</span>
+<span class="line" id="L274"><span class="ln">274</span>    if CLprobe is not None and CLprobe != &quot;xi&quot;:</span>
+<span class="line" id="L275"><span class="ln">275</span>        ci.init_bias(bias_model=_CONFIG[&quot;bias_model&quot;])</span>
+<span class="line" id="L276"><span class="ln">276</span>    ci.init_ntable_lmax(lmax=int(lmax))</span>
+<span class="line" id="L277"><span class="ln">277</span>    ci.init_photoz_histogram_akima(</span>
+<span class="line" id="L278"><span class="ln">278</span>        enabled=int(_CONFIG[&quot;photoz_histogram_akima&quot;]),</span>
+<span class="line" id="L279"><span class="ln">279</span>        preparation_factor=int(_CONFIG[&quot;photoz_histogram_akima_factor&quot;]))</span>
+<span class="line" id="L280"><span class="ln">280</span>    ci.init_photoz_conventions(</span>
+<span class="line" id="L281"><span class="ln">281</span>        int(_CONFIG[&quot;photoz_interpolation_type&quot;]),</span>
+<span class="line" id="L282"><span class="ln">282</span>        int(_CONFIG[&quot;photoz_zmid_convention&quot;]))</span>
+<span class="line" id="L283"><span class="ln">283</span>    # init_fpt_internal_boost comes first, as in the likelihood: this is</span>
+<span class="line" id="L284"><span class="ln">284</span>    # normally the first init_accuracy_boost of the process, which stores</span>
+<span class="line" id="L285"><span class="ln">285</span>    # the C-FAST-PT internal grid fraction (internal_accuracyboost) it</span>
+<span class="line" id="L286"><span class="ln">286</span>    # finds as the base every later call multiplies by the boost; called</span>
+<span class="line" id="L287"><span class="ln">287</span>    # the other way round, the base would be the C default 0.5 that</span>
+<span class="line" id="L288"><span class="ln">288</span>    # initial_setup restores</span>
+<span class="line" id="L289"><span class="ln">289</span>    ci.init_fpt_internal_boost(</span>
+<span class="line" id="L290"><span class="ln">290</span>        float(_CONFIG[&quot;internal_accuracyboost&quot;]))</span>
+<span class="line" id="L291"><span class="ln">291</span>    ci.init_accuracy_boost(1.0, int(1))</span>
+<span class="line" id="L292"><span class="ln">292</span>    return ini</span></pre></details>
+</section>
+<section class='def' id='def-_set_state'><h3><span class='kind'>function</span>_set_state</h3>
+<p class='muted'>lines 295–407 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L295-L407'>GitHub</a></p>
+<pre>def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa,
+               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,
+               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,
+               binning=None, M=None, shear_photoz_bias=None,
+               A1=None, A2=None, BTA=None,
+               lens_photoz_bias=None, B1=None, B2=None,
+               B_MAG=None, B3nl=None, BK=None, PM=None,
+               baryon_sims=None, allsims_file=None):</pre>
+<div class='notes'><p>The body every wrapper shares: one CAMB run (<code>cnu.get_camb_cosmology</code>, with $m_\nu$ always the module constant), the accuracy rule (Explanation), optionally <code>init_binning</code> and <code>init_bias</code>, <code>set_cosmology</code> (Tests to run, 1), then each nuisance group that was passed (<code>M</code> and the shear photo-z shifts, the lens photo-z shifts, the bias vectors, the IA vectors, the point mass), and the baryons: <code>init_baryons_contamination</code> with a simulation name, or <code>reset_bary_struct</code> with <code>None</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Runs CAMB and pushes one complete state into the interface.
+
+This is the body every wrapper shares. The compiled interface
+keeps global state, so the sequence rebuilds everything a
+spectrum call reads: the accuracy folds and lookup tables, the
+binning when a real-space probe asked for it, the cosmology
+(power spectra, growth, distances from one CAMB run), and each
+nuisance group whose vectors were passed. A group passed as None
+is skipped, which leaves that part of the state at whatever the
+interface holds (a cosmic-shear wrapper never touches galaxy
+bias).
+
+Arguments:
+  omegam, omegab, H0, ns, As_1e9, w, w0pwa, AccuracyBoost, kmax,
+  k_per_logint, CAMBAccuracyBoost, CLAccuracyBoost, non_linear_emul
+           = the cosmology and accuracy arguments, forwarded to
+             cnu.get_camb_cosmology together with the module
+             constant mnu (kmax in 1/Mpc, before the CAMB boost;
+             see its docstring for the grids).
+  CLIntegrationAccuracy = cosmolike&#x27;s integration accuracy before
+             the boost rule below.
+  binning  = (ntheta, theta_min_arcmin, theta_max_arcmin) to
+             re-run init_binning (the real-space wrappers), or
+             None to keep the current binning.
+  M, shear_photoz_bias, A1, A2, BTA = shear nuisance vectors
+             (M and the photo-z shifts gate the shear setters;
+             A1 gates the IA setter).
+  lens_photoz_bias, B1, B2, B_MAG, B3nl, BK = clustering
+             nuisance vectors; passing them also selects the
+             configured galaxy-bias model.
+  PM       = point-mass amplitudes, one per lens bin, or None.
+  baryon_sims = a hydro simulation name to contaminate the
+             matter power with, or None to reset that state.
+  allsims_file = HDF5 file for baryon_sims, or None for the one
+             init_cosmolike recorded.
+
+Returns:
+  nothing; the interface state is the result.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-C_gg_tomo'>C_gg_tomo</a></li>
+<li><a href='#def-C_gs_tomo_limber'>C_gs_tomo_limber</a></li>
+<li><a href='#def-C_ss_tomo_limber'>C_ss_tomo_limber</a></li>
+<li><a href='#def-dlnC_dlss_tomo_limber'>dlnC_dlss_tomo_limber</a></li>
+<li><a href='#def-dlnxi_dlnk_pm_tomo_limber'>dlnxi_dlnk_pm_tomo_limber</a></li>
+<li><a href='#def-gamma_t'>gamma_t</a></li>
+<li><a href='#def-get_chi2'>get_chi2</a></li>
+<li><a href='#def-get_dv'>get_dv</a></li>
+<li><a href='#def-rf_C_ss_tomo_limber'>rf_C_ss_tomo_limber</a></li>
+<li><a href='#def-rf_xi_tomo_limber'>rf_xi_tomo_limber</a></li>
+<li><a href='#def-w_theta'>w_theta</a></li>
+<li><a href='#def-xi'>xi</a></li>
+</ul>
+<details><summary>External calls (21)</summary><p><code>abs</code>, <code>cosmolike_notebook_utils.get_camb_cosmology</code>, <code>cosmolike_roman_real_interface.init_accuracy_boost</code>, <code>cosmolike_roman_real_interface.init_baryons_contamination</code>, <code>cosmolike_roman_real_interface.init_bias</code>, <code>cosmolike_roman_real_interface.init_binning</code>, <code>cosmolike_roman_real_interface.init_fpt_internal_boost</code>, <code>cosmolike_roman_real_interface.init_ntable_lmax</code>, <code>cosmolike_roman_real_interface.init_photoz_conventions</code>, <code>cosmolike_roman_real_interface.init_photoz_histogram_akima</code>, <code>cosmolike_roman_real_interface.reset_bary_struct</code>, <code>cosmolike_roman_real_interface.set_cosmology</code>, <code>cosmolike_roman_real_interface.set_nuisance_bias</code>, <code>cosmolike_roman_real_interface.set_nuisance_clustering_photoz</code>, <code>cosmolike_roman_real_interface.set_nuisance_ia</code>, <code>cosmolike_roman_real_interface.set_nuisance_shear_calib</code>, <code>cosmolike_roman_real_interface.set_nuisance_shear_photoz</code>, <code>cosmolike_roman_real_interface.set_point_mass</code>, <code>float</code>, <code>int</code> ×7, <code>max</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L295"><span class="ln">295</span>def _set_state(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L296"><span class="ln">296</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L297"><span class="ln">297</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L298"><span class="ln">298</span>               binning=None, M=None, shear_photoz_bias=None,</span>
+<span class="line" id="L299"><span class="ln">299</span>               A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L300"><span class="ln">300</span>               lens_photoz_bias=None, B1=None, B2=None,</span>
+<span class="line" id="L301"><span class="ln">301</span>               B_MAG=None, B3nl=None, BK=None, PM=None,</span>
+<span class="line" id="L302"><span class="ln">302</span>               baryon_sims=None, allsims_file=None):</span>
+<span class="line" id="L303"><span class="ln">303</span>    &quot;&quot;&quot;Runs CAMB and pushes one complete state into the interface.</span>
+<span class="line" id="L304"><span class="ln">304</span></span>
+<span class="line" id="L305"><span class="ln">305</span>    This is the body every wrapper shares. The compiled interface</span>
+<span class="line" id="L306"><span class="ln">306</span>    keeps global state, so the sequence rebuilds everything a</span>
+<span class="line" id="L307"><span class="ln">307</span>    spectrum call reads: the accuracy folds and lookup tables, the</span>
+<span class="line" id="L308"><span class="ln">308</span>    binning when a real-space probe asked for it, the cosmology</span>
+<span class="line" id="L309"><span class="ln">309</span>    (power spectra, growth, distances from one CAMB run), and each</span>
+<span class="line" id="L310"><span class="ln">310</span>    nuisance group whose vectors were passed. A group passed as None</span>
+<span class="line" id="L311"><span class="ln">311</span>    is skipped, which leaves that part of the state at whatever the</span>
+<span class="line" id="L312"><span class="ln">312</span>    interface holds (a cosmic-shear wrapper never touches galaxy</span>
+<span class="line" id="L313"><span class="ln">313</span>    bias).</span>
+<span class="line" id="L314"><span class="ln">314</span></span>
+<span class="line" id="L315"><span class="ln">315</span>    Arguments:</span>
+<span class="line" id="L316"><span class="ln">316</span>      omegam, omegab, H0, ns, As_1e9, w, w0pwa, AccuracyBoost, kmax,</span>
+<span class="line" id="L317"><span class="ln">317</span>      k_per_logint, CAMBAccuracyBoost, CLAccuracyBoost, non_linear_emul</span>
+<span class="line" id="L318"><span class="ln">318</span>               = the cosmology and accuracy arguments, forwarded to</span>
+<span class="line" id="L319"><span class="ln">319</span>                 cnu.get_camb_cosmology together with the module</span>
+<span class="line" id="L320"><span class="ln">320</span>                 constant mnu (kmax in 1/Mpc, before the CAMB boost;</span>
+<span class="line" id="L321"><span class="ln">321</span>                 see its docstring for the grids).</span>
+<span class="line" id="L322"><span class="ln">322</span>      CLIntegrationAccuracy = cosmolike&#x27;s integration accuracy before</span>
+<span class="line" id="L323"><span class="ln">323</span>                 the boost rule below.</span>
+<span class="line" id="L324"><span class="ln">324</span>      binning  = (ntheta, theta_min_arcmin, theta_max_arcmin) to</span>
+<span class="line" id="L325"><span class="ln">325</span>                 re-run init_binning (the real-space wrappers), or</span>
+<span class="line" id="L326"><span class="ln">326</span>                 None to keep the current binning.</span>
+<span class="line" id="L327"><span class="ln">327</span>      M, shear_photoz_bias, A1, A2, BTA = shear nuisance vectors</span>
+<span class="line" id="L328"><span class="ln">328</span>                 (M and the photo-z shifts gate the shear setters;</span>
+<span class="line" id="L329"><span class="ln">329</span>                 A1 gates the IA setter).</span>
+<span class="line" id="L330"><span class="ln">330</span>      lens_photoz_bias, B1, B2, B_MAG, B3nl, BK = clustering</span>
+<span class="line" id="L331"><span class="ln">331</span>                 nuisance vectors; passing them also selects the</span>
+<span class="line" id="L332"><span class="ln">332</span>                 configured galaxy-bias model.</span>
+<span class="line" id="L333"><span class="ln">333</span>      PM       = point-mass amplitudes, one per lens bin, or None.</span>
+<span class="line" id="L334"><span class="ln">334</span>      baryon_sims = a hydro simulation name to contaminate the</span>
+<span class="line" id="L335"><span class="ln">335</span>                 matter power with, or None to reset that state.</span>
+<span class="line" id="L336"><span class="ln">336</span>      allsims_file = HDF5 file for baryon_sims, or None for the one</span>
+<span class="line" id="L337"><span class="ln">337</span>                 init_cosmolike recorded.</span>
+<span class="line" id="L338"><span class="ln">338</span></span>
+<span class="line" id="L339"><span class="ln">339</span>    Returns:</span>
+<span class="line" id="L340"><span class="ln">340</span>      nothing; the interface state is the result.</span>
+<span class="line" id="L341"><span class="ln">341</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L342"><span class="ln">342</span>    (log10k_interp_2D, z_interp_2D, lnPL, lnPNL,</span>
+<span class="line" id="L343"><span class="ln">343</span>     G_growth, z_growth, z_interp_1D, chi,</span>
+<span class="line" id="L344"><span class="ln">344</span>     omegan2, lnPL_cb) = cnu.get_camb_cosmology(</span>
+<span class="line" id="L345"><span class="ln">345</span>        omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L346"><span class="ln">346</span>        w=w, w0pwa=w0pwa, mnu=mnu, AccuracyBoost=AccuracyBoost,</span>
+<span class="line" id="L347"><span class="ln">347</span>        kmax=kmax, k_per_logint=k_per_logint,</span>
+<span class="line" id="L348"><span class="ln">348</span>        CAMBAccuracyBoost=CAMBAccuracyBoost,</span>
+<span class="line" id="L349"><span class="ln">349</span>        CLAccuracyBoost=CLAccuracyBoost,</span>
+<span class="line" id="L350"><span class="ln">350</span>        non_linear_emul=non_linear_emul)</span>
+<span class="line" id="L351"><span class="ln">351</span>    # the accuracy rule shared by every wrapper: the overall boost</span>
+<span class="line" id="L352"><span class="ln">352</span>    # multiplies the cosmolike boost, and the integration accuracy and</span>
+<span class="line" id="L353"><span class="ln">353</span>    # the C_ell table length grow with it</span>
+<span class="line" id="L354"><span class="ln">354</span>    CLAccuracyBoost = CLAccuracyBoost * AccuracyBoost</span>
+<span class="line" id="L355"><span class="ln">355</span>    CLIntegrationAccuracy = max(</span>
+<span class="line" id="L356"><span class="ln">356</span>        0, CLIntegrationAccuracy + abs(3*(CLAccuracyBoost - 1.0)))</span>
+<span class="line" id="L357"><span class="ln">357</span>    ci.init_ntable_lmax(int(_CONFIG[&quot;lmax&quot;] + 20000*(CLAccuracyBoost - 1)))</span>
+<span class="line" id="L358"><span class="ln">358</span>    ci.init_photoz_histogram_akima(</span>
+<span class="line" id="L359"><span class="ln">359</span>        enabled=int(_CONFIG[&quot;photoz_histogram_akima&quot;]),</span>
+<span class="line" id="L360"><span class="ln">360</span>        preparation_factor=int(_CONFIG[&quot;photoz_histogram_akima_factor&quot;]))</span>
+<span class="line" id="L361"><span class="ln">361</span>    ci.init_photoz_conventions(</span>
+<span class="line" id="L362"><span class="ln">362</span>        int(_CONFIG[&quot;photoz_interpolation_type&quot;]),</span>
+<span class="line" id="L363"><span class="ln">363</span>        int(_CONFIG[&quot;photoz_zmid_convention&quot;]))</span>
+<span class="line" id="L364"><span class="ln">364</span>    # init_fpt_internal_boost comes first, as in the likelihood:</span>
+<span class="line" id="L365"><span class="ln">365</span>    # init_accuracy_boost sets the C-FAST-PT internal grid fraction</span>
+<span class="line" id="L366"><span class="ln">366</span>    # (internal_accuracyboost) to base x CLAccuracyBoost, where base is</span>
+<span class="line" id="L367"><span class="ln">367</span>    # the fraction it found at its first call in the process; a fraction</span>
+<span class="line" id="L368"><span class="ln">368</span>    # set after init_accuracy_boost would discard the boost</span>
+<span class="line" id="L369"><span class="ln">369</span>    ci.init_fpt_internal_boost(</span>
+<span class="line" id="L370"><span class="ln">370</span>        float(_CONFIG[&quot;internal_accuracyboost&quot;]))</span>
+<span class="line" id="L371"><span class="ln">371</span>    ci.init_accuracy_boost(CLAccuracyBoost, int(CLIntegrationAccuracy))</span>
+<span class="line" id="L372"><span class="ln">372</span>    if binning is not None:</span>
+<span class="line" id="L373"><span class="ln">373</span>        ci.init_binning(int(binning[0]), binning[1], binning[2])</span>
+<span class="line" id="L374"><span class="ln">374</span>    if B1 is not None:</span>
+<span class="line" id="L375"><span class="ln">375</span>        ci.init_bias(bias_model=_CONFIG[&quot;bias_model&quot;])</span>
+<span class="line" id="L376"><span class="ln">376</span>    # the growth table has its own z grid (z_growth, the dense 1D grid</span>
+<span class="line" id="L377"><span class="ln">377</span>    # cut at the last z_2D node), handed over as z_G, as the likelihood</span>
+<span class="line" id="L378"><span class="ln">378</span>    # does</span>
+<span class="line" id="L379"><span class="ln">379</span>    ci.set_cosmology(omegam=omegam,</span>
+<span class="line" id="L380"><span class="ln">380</span>                     H0=H0,</span>
+<span class="line" id="L381"><span class="ln">381</span>                     log10k_2D=log10k_interp_2D,</span>
+<span class="line" id="L382"><span class="ln">382</span>                     z_2D=z_interp_2D,</span>
+<span class="line" id="L383"><span class="ln">383</span>                     lnP_linear=lnPL,</span>
+<span class="line" id="L384"><span class="ln">384</span>                     lnP_nonlinear=lnPNL,</span>
+<span class="line" id="L385"><span class="ln">385</span>                     G=G_growth,</span>
+<span class="line" id="L386"><span class="ln">386</span>                     z_G=z_growth,</span>
+<span class="line" id="L387"><span class="ln">387</span>                     z_1D=z_interp_1D,</span>
+<span class="line" id="L388"><span class="ln">388</span>                     chi=chi,</span>
+<span class="line" id="L389"><span class="ln">389</span>                     omegan2=omegan2)</span>
+<span class="line" id="L390"><span class="ln">390</span>    if M is not None:</span>
+<span class="line" id="L391"><span class="ln">391</span>        ci.set_nuisance_shear_calib(M=M)</span>
+<span class="line" id="L392"><span class="ln">392</span>    if shear_photoz_bias is not None:</span>
+<span class="line" id="L393"><span class="ln">393</span>        ci.set_nuisance_shear_photoz(bias=shear_photoz_bias)</span>
+<span class="line" id="L394"><span class="ln">394</span>    if lens_photoz_bias is not None:</span>
+<span class="line" id="L395"><span class="ln">395</span>        ci.set_nuisance_clustering_photoz(bias=lens_photoz_bias)</span>
+<span class="line" id="L396"><span class="ln">396</span>    if B1 is not None:</span>
+<span class="line" id="L397"><span class="ln">397</span>        ci.set_nuisance_bias(B1=B1, B2=B2, B_MAG=B_MAG, B3nl=B3nl, BK=BK)</span>
+<span class="line" id="L398"><span class="ln">398</span>    if A1 is not None:</span>
+<span class="line" id="L399"><span class="ln">399</span>        ci.set_nuisance_ia(A1=A1, A2=A2, B_TA=BTA)</span>
+<span class="line" id="L400"><span class="ln">400</span>    if PM is not None:</span>
+<span class="line" id="L401"><span class="ln">401</span>        ci.set_point_mass(PMV=PM)</span>
+<span class="line" id="L402"><span class="ln">402</span>    if baryon_sims is None:</span>
+<span class="line" id="L403"><span class="ln">403</span>        ci.reset_bary_struct()</span>
+<span class="line" id="L404"><span class="ln">404</span>    else:</span>
+<span class="line" id="L405"><span class="ln">405</span>        if allsims_file is None:</span>
+<span class="line" id="L406"><span class="ln">406</span>            allsims_file = allsims</span>
+<span class="line" id="L407"><span class="ln">407</span>        ci.init_baryons_contamination(sim=baryon_sims, allsims=allsims_file)</span></pre></details>
+</section>
+<section class='def' id='def-_shear_defaults'><h3><span class='kind'>function</span>_shear_defaults</h3>
+<p class='muted'>lines 410–426 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L410-L426'>GitHub</a></p>
+<pre>def _shear_defaults(M, shear_photoz_bias, A1, A2, BTA):</pre>
+<div class='notes'><p>Replaces <code>None</code> shear vectors with <code>M_FID</code>, <code>SHEAR_PHOTOZ_FID</code>, <code>A1_FID</code>, <code>A2_FID</code>, <code>BTA_FID</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Replaces None shear vectors with the fiducial ones.
+
+Returns:
+  (M, shear_photoz_bias, A1, A2, BTA), in the argument order.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-C_gs_tomo_limber'>C_gs_tomo_limber</a></li>
+<li><a href='#def-C_ss_tomo_limber'>C_ss_tomo_limber</a></li>
+<li><a href='#def-dlnC_dlss_tomo_limber'>dlnC_dlss_tomo_limber</a></li>
+<li><a href='#def-dlnxi_dlnk_pm_tomo_limber'>dlnxi_dlnk_pm_tomo_limber</a></li>
+<li><a href='#def-gamma_t'>gamma_t</a></li>
+<li><a href='#def-get_chi2'>get_chi2</a></li>
+<li><a href='#def-rf_C_ss_tomo_limber'>rf_C_ss_tomo_limber</a></li>
+<li><a href='#def-rf_xi_tomo_limber'>rf_xi_tomo_limber</a></li>
+<li><a href='#def-xi'>xi</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L410"><span class="ln">410</span>def _shear_defaults(M, shear_photoz_bias, A1, A2, BTA):</span>
+<span class="line" id="L411"><span class="ln">411</span>    &quot;&quot;&quot;Replaces None shear vectors with the fiducial ones.</span>
+<span class="line" id="L412"><span class="ln">412</span></span>
+<span class="line" id="L413"><span class="ln">413</span>    Returns:</span>
+<span class="line" id="L414"><span class="ln">414</span>      (M, shear_photoz_bias, A1, A2, BTA), in the argument order.</span>
+<span class="line" id="L415"><span class="ln">415</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L416"><span class="ln">416</span>    if M is None:</span>
+<span class="line" id="L417"><span class="ln">417</span>        M = M_FID</span>
+<span class="line" id="L418"><span class="ln">418</span>    if shear_photoz_bias is None:</span>
+<span class="line" id="L419"><span class="ln">419</span>        shear_photoz_bias = SHEAR_PHOTOZ_FID</span>
+<span class="line" id="L420"><span class="ln">420</span>    if A1 is None:</span>
+<span class="line" id="L421"><span class="ln">421</span>        A1 = A1_FID</span>
+<span class="line" id="L422"><span class="ln">422</span>    if A2 is None:</span>
+<span class="line" id="L423"><span class="ln">423</span>        A2 = A2_FID</span>
+<span class="line" id="L424"><span class="ln">424</span>    if BTA is None:</span>
+<span class="line" id="L425"><span class="ln">425</span>        BTA = BTA_FID</span>
+<span class="line" id="L426"><span class="ln">426</span>    return M, shear_photoz_bias, A1, A2, BTA</span></pre></details>
+</section>
+<section class='def' id='def-_clustering_defaults'><h3><span class='kind'>function</span>_clustering_defaults</h3>
+<p class='muted'>lines 429–449 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L429-L449'>GitHub</a></p>
+<pre>def _clustering_defaults(lens_photoz_bias, B1, B2, B_MAG, B3nl, BK):</pre>
+<div class='notes'><p>Replaces <code>None</code> clustering vectors with <code>LENS_PHOTOZ_FID</code>, <code>B1_FID</code>, and zeros for the others.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Replaces None clustering vectors with the fiducial ones.
+
+B2, B_MAG, B3nl and BK default to zeros (ZEROS8).
+
+Returns:
+  (lens_photoz_bias, B1, B2, B_MAG, B3nl, BK), in the argument order.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-C_gg_tomo'>C_gg_tomo</a></li>
+<li><a href='#def-C_gs_tomo_limber'>C_gs_tomo_limber</a></li>
+<li><a href='#def-gamma_t'>gamma_t</a></li>
+<li><a href='#def-get_chi2'>get_chi2</a></li>
+<li><a href='#def-w_theta'>w_theta</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L429"><span class="ln">429</span>def _clustering_defaults(lens_photoz_bias, B1, B2, B_MAG, B3nl, BK):</span>
+<span class="line" id="L430"><span class="ln">430</span>    &quot;&quot;&quot;Replaces None clustering vectors with the fiducial ones.</span>
+<span class="line" id="L431"><span class="ln">431</span></span>
+<span class="line" id="L432"><span class="ln">432</span>    B2, B_MAG, B3nl and BK default to zeros (ZEROS8).</span>
+<span class="line" id="L433"><span class="ln">433</span></span>
+<span class="line" id="L434"><span class="ln">434</span>    Returns:</span>
+<span class="line" id="L435"><span class="ln">435</span>      (lens_photoz_bias, B1, B2, B_MAG, B3nl, BK), in the argument order.</span>
+<span class="line" id="L436"><span class="ln">436</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L437"><span class="ln">437</span>    if lens_photoz_bias is None:</span>
+<span class="line" id="L438"><span class="ln">438</span>        lens_photoz_bias = LENS_PHOTOZ_FID</span>
+<span class="line" id="L439"><span class="ln">439</span>    if B1 is None:</span>
+<span class="line" id="L440"><span class="ln">440</span>        B1 = B1_FID</span>
+<span class="line" id="L441"><span class="ln">441</span>    if B2 is None:</span>
+<span class="line" id="L442"><span class="ln">442</span>        B2 = ZEROS8</span>
+<span class="line" id="L443"><span class="ln">443</span>    if B_MAG is None:</span>
+<span class="line" id="L444"><span class="ln">444</span>        B_MAG = ZEROS8</span>
+<span class="line" id="L445"><span class="ln">445</span>    if B3nl is None:</span>
+<span class="line" id="L446"><span class="ln">446</span>        B3nl = ZEROS8</span>
+<span class="line" id="L447"><span class="ln">447</span>    if BK is None:</span>
+<span class="line" id="L448"><span class="ln">448</span>        BK = ZEROS8</span>
+<span class="line" id="L449"><span class="ln">449</span>    return lens_photoz_bias, B1, B2, B_MAG, B3nl, BK</span></pre></details>
+</section>
+<section class='def' id='def-C_ss_tomo_limber'><h3><span class='kind'>function</span>C_ss_tomo_limber</h3>
+<p class='muted'>lines 452–485 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L452-L485'>GitHub</a></p>
+<pre>def C_ss_tomo_limber(ell, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
+                     As_1e9=As_1e9, w=w, w0pwa=w0pwa,
+                     A1=None, A2=None, BTA=None,
+                     shear_photoz_bias=None, M=None,
+                     baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,
+                     k_per_logint=10, CAMBAccuracyBoost=1.0,
+                     CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+                     non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$C_{EE}$ and $C_{BB}$ of every source pair at the given multipoles, arrays of shape $(n_\ell, n_\mathrm{bin}, n_\mathrm{bin})$, Limber.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Cosmic-shear angular power spectra (EE, BB) at multipoles ell.
+
+Rebuilds the full interface state (see _set_state) and evaluates
+ci.C_ss_tomo_limber. The nuisance vectors default to the module
+fiducials when passed as None.
+
+Arguments:
+  ell = 1D array of multipoles; the rest as listed in the module
+  docstring, with the shear group only (this wrapper never touches
+  clustering).
+
+Returns:
+  (EE, BB): two 3D arrays (n_ell, n_bin, n_bin), the E- and B-mode
+  spectra of every source-bin pair.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cosmolike_roman_real_interface.C_ss_tomo_limber</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L452"><span class="ln">452</span>def C_ss_tomo_limber(ell, omegam=omegam, omegab=omegab, H0=H0, ns=ns,</span>
+<span class="line" id="L453"><span class="ln">453</span>                     As_1e9=As_1e9, w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L454"><span class="ln">454</span>                     A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L455"><span class="ln">455</span>                     shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L456"><span class="ln">456</span>                     baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,</span>
+<span class="line" id="L457"><span class="ln">457</span>                     k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L458"><span class="ln">458</span>                     CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L459"><span class="ln">459</span>                     non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L460"><span class="ln">460</span>    &quot;&quot;&quot;Cosmic-shear angular power spectra (EE, BB) at multipoles ell.</span>
+<span class="line" id="L461"><span class="ln">461</span></span>
+<span class="line" id="L462"><span class="ln">462</span>    Rebuilds the full interface state (see _set_state) and evaluates</span>
+<span class="line" id="L463"><span class="ln">463</span>    ci.C_ss_tomo_limber. The nuisance vectors default to the module</span>
+<span class="line" id="L464"><span class="ln">464</span>    fiducials when passed as None.</span>
+<span class="line" id="L465"><span class="ln">465</span></span>
+<span class="line" id="L466"><span class="ln">466</span>    Arguments:</span>
+<span class="line" id="L467"><span class="ln">467</span>      ell = 1D array of multipoles; the rest as listed in the module</span>
+<span class="line" id="L468"><span class="ln">468</span>      docstring, with the shear group only (this wrapper never touches</span>
+<span class="line" id="L469"><span class="ln">469</span>      clustering).</span>
+<span class="line" id="L470"><span class="ln">470</span></span>
+<span class="line" id="L471"><span class="ln">471</span>    Returns:</span>
+<span class="line" id="L472"><span class="ln">472</span>      (EE, BB): two 3D arrays (n_ell, n_bin, n_bin), the E- and B-mode</span>
+<span class="line" id="L473"><span class="ln">473</span>      spectra of every source-bin pair.</span>
+<span class="line" id="L474"><span class="ln">474</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L475"><span class="ln">475</span>    if non_linear_emul is None:</span>
+<span class="line" id="L476"><span class="ln">476</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L477"><span class="ln">477</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L478"><span class="ln">478</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L479"><span class="ln">479</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L480"><span class="ln">480</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L481"><span class="ln">481</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L482"><span class="ln">482</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L483"><span class="ln">483</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L484"><span class="ln">484</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L485"><span class="ln">485</span>    return ci.C_ss_tomo_limber(l=ell)</span></pre></details>
+</section>
+<section class='def' id='def-xi'><h3><span class='kind'>function</span>xi</h3>
+<p class='muted'>lines 488–526 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L488-L526'>GitHub</a></p>
+<pre>def xi(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,
+       omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
+       w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,
+       shear_photoz_bias=None, M=None, baryon_sims=None,
+       AccuracyBoost=1.0, kmax=10.0, k_per_logint=10,
+       CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,
+       CLIntegrationAccuracy=0, non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$\xi_\pm^{ij}(\theta)$ on the binning given or configured, re-set at every call.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Real-space shear correlations xi_plus/minus on a theta grid.
+
+Same state build as C_ss_tomo_limber plus a re-binning, so the
+binning can change between calls without restarting the kernel;
+the binning arguments default to the configure()d values.
+
+Arguments:
+  as listed in the module docstring (shear group only).
+
+Returns:
+  (theta, xi_plus, xi_minus): theta in arcmin, xi 3D arrays
+  (n_theta, n_bin, n_bin).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.get_binning_real_space</code>, <code>cosmolike_roman_real_interface.xi_pm_tomo</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L488"><span class="ln">488</span>def xi(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,</span>
+<span class="line" id="L489"><span class="ln">489</span>       omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L490"><span class="ln">490</span>       w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L491"><span class="ln">491</span>       shear_photoz_bias=None, M=None, baryon_sims=None,</span>
+<span class="line" id="L492"><span class="ln">492</span>       AccuracyBoost=1.0, kmax=10.0, k_per_logint=10,</span>
+<span class="line" id="L493"><span class="ln">493</span>       CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,</span>
+<span class="line" id="L494"><span class="ln">494</span>       CLIntegrationAccuracy=0, non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L495"><span class="ln">495</span>    &quot;&quot;&quot;Real-space shear correlations xi_plus/minus on a theta grid.</span>
+<span class="line" id="L496"><span class="ln">496</span></span>
+<span class="line" id="L497"><span class="ln">497</span>    Same state build as C_ss_tomo_limber plus a re-binning, so the</span>
+<span class="line" id="L498"><span class="ln">498</span>    binning can change between calls without restarting the kernel;</span>
+<span class="line" id="L499"><span class="ln">499</span>    the binning arguments default to the configure()d values.</span>
+<span class="line" id="L500"><span class="ln">500</span></span>
+<span class="line" id="L501"><span class="ln">501</span>    Arguments:</span>
+<span class="line" id="L502"><span class="ln">502</span>      as listed in the module docstring (shear group only).</span>
+<span class="line" id="L503"><span class="ln">503</span></span>
+<span class="line" id="L504"><span class="ln">504</span>    Returns:</span>
+<span class="line" id="L505"><span class="ln">505</span>      (theta, xi_plus, xi_minus): theta in arcmin, xi 3D arrays</span>
+<span class="line" id="L506"><span class="ln">506</span>      (n_theta, n_bin, n_bin).</span>
+<span class="line" id="L507"><span class="ln">507</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L508"><span class="ln">508</span>    if ntheta is None:</span>
+<span class="line" id="L509"><span class="ln">509</span>        ntheta = _CONFIG[&quot;ntheta&quot;]</span>
+<span class="line" id="L510"><span class="ln">510</span>    if theta_min_arcmin is None:</span>
+<span class="line" id="L511"><span class="ln">511</span>        theta_min_arcmin = _CONFIG[&quot;theta_min_arcmin&quot;]</span>
+<span class="line" id="L512"><span class="ln">512</span>    if theta_max_arcmin is None:</span>
+<span class="line" id="L513"><span class="ln">513</span>        theta_max_arcmin = _CONFIG[&quot;theta_max_arcmin&quot;]</span>
+<span class="line" id="L514"><span class="ln">514</span>    if non_linear_emul is None:</span>
+<span class="line" id="L515"><span class="ln">515</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L516"><span class="ln">516</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L517"><span class="ln">517</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L518"><span class="ln">518</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L519"><span class="ln">519</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L520"><span class="ln">520</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L521"><span class="ln">521</span>               binning=(ntheta, theta_min_arcmin, theta_max_arcmin),</span>
+<span class="line" id="L522"><span class="ln">522</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L523"><span class="ln">523</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L524"><span class="ln">524</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L525"><span class="ln">525</span>    (xip, xim) = ci.xi_pm_tomo()</span>
+<span class="line" id="L526"><span class="ln">526</span>    return (ci.get_binning_real_space(), xip, xim)</span></pre></details>
+</section>
+<section class='def' id='def-C_gs_tomo_limber'><h3><span class='kind'>function</span>C_gs_tomo_limber</h3>
+<p class='muted'>lines 529–571 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L529-L571'>GitHub</a></p>
+<pre>def C_gs_tomo_limber(ell, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
+                     As_1e9=As_1e9, w=w, w0pwa=w0pwa,
+                     A1=None, A2=None, BTA=None,
+                     shear_photoz_bias=None, M=None,
+                     lens_photoz_bias=None, galaxy_bias_b1=None,
+                     galaxy_bias_b2=None, galaxy_bias_bmag=None,
+                     galaxy_bias_b3nl=None, galaxy_bias_bk=None,
+                     baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,
+                     k_per_logint=10, CAMBAccuracyBoost=1.0,
+                     CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+                     non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>Galaxy–galaxy lensing spectra, shape $(n_\ell, n_\mathrm{lens}, n_\mathrm{source})$; the pairs of <code>ggl_exclude</code> come back as zeros (the docstring).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Galaxy-galaxy lensing spectra C_gs at multipoles ell.
+
+Builds both the shear and the clustering state (the source and
+the lens samples both enter galaxy-galaxy lensing) and evaluates
+ci.C_gs_tomo_limber. Pairs dropped at init time via ggl_exclude
+come back as identically zero.
+
+Arguments:
+  ell = 1D array of multipoles; the rest as listed in the module
+  docstring.
+
+Returns:
+  3D array (n_ell, n_lens, n_source).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_clustering_defaults'>_clustering_defaults</a></li>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cosmolike_roman_real_interface.C_gs_tomo_limber</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L529"><span class="ln">529</span>def C_gs_tomo_limber(ell, omegam=omegam, omegab=omegab, H0=H0, ns=ns,</span>
+<span class="line" id="L530"><span class="ln">530</span>                     As_1e9=As_1e9, w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L531"><span class="ln">531</span>                     A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L532"><span class="ln">532</span>                     shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L533"><span class="ln">533</span>                     lens_photoz_bias=None, galaxy_bias_b1=None,</span>
+<span class="line" id="L534"><span class="ln">534</span>                     galaxy_bias_b2=None, galaxy_bias_bmag=None,</span>
+<span class="line" id="L535"><span class="ln">535</span>                     galaxy_bias_b3nl=None, galaxy_bias_bk=None,</span>
+<span class="line" id="L536"><span class="ln">536</span>                     baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,</span>
+<span class="line" id="L537"><span class="ln">537</span>                     k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L538"><span class="ln">538</span>                     CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L539"><span class="ln">539</span>                     non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L540"><span class="ln">540</span>    &quot;&quot;&quot;Galaxy-galaxy lensing spectra C_gs at multipoles ell.</span>
+<span class="line" id="L541"><span class="ln">541</span></span>
+<span class="line" id="L542"><span class="ln">542</span>    Builds both the shear and the clustering state (the source and</span>
+<span class="line" id="L543"><span class="ln">543</span>    the lens samples both enter galaxy-galaxy lensing) and evaluates</span>
+<span class="line" id="L544"><span class="ln">544</span>    ci.C_gs_tomo_limber. Pairs dropped at init time via ggl_exclude</span>
+<span class="line" id="L545"><span class="ln">545</span>    come back as identically zero.</span>
+<span class="line" id="L546"><span class="ln">546</span></span>
+<span class="line" id="L547"><span class="ln">547</span>    Arguments:</span>
+<span class="line" id="L548"><span class="ln">548</span>      ell = 1D array of multipoles; the rest as listed in the module</span>
+<span class="line" id="L549"><span class="ln">549</span>      docstring.</span>
+<span class="line" id="L550"><span class="ln">550</span></span>
+<span class="line" id="L551"><span class="ln">551</span>    Returns:</span>
+<span class="line" id="L552"><span class="ln">552</span>      3D array (n_ell, n_lens, n_source).</span>
+<span class="line" id="L553"><span class="ln">553</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L554"><span class="ln">554</span>    if non_linear_emul is None:</span>
+<span class="line" id="L555"><span class="ln">555</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L556"><span class="ln">556</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L557"><span class="ln">557</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L558"><span class="ln">558</span>    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,</span>
+<span class="line" id="L559"><span class="ln">559</span>     galaxy_bias_b3nl, galaxy_bias_bk) = <a href="#def-_clustering_defaults" title="_clustering_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_clustering_defaults</a>(</span>
+<span class="line" id="L560"><span class="ln">560</span>        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,</span>
+<span class="line" id="L561"><span class="ln">561</span>        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)</span>
+<span class="line" id="L562"><span class="ln">562</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L563"><span class="ln">563</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L564"><span class="ln">564</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L565"><span class="ln">565</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L566"><span class="ln">566</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L567"><span class="ln">567</span>               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,</span>
+<span class="line" id="L568"><span class="ln">568</span>               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,</span>
+<span class="line" id="L569"><span class="ln">569</span>               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk,</span>
+<span class="line" id="L570"><span class="ln">570</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L571"><span class="ln">571</span>    return ci.C_gs_tomo_limber(l=ell)</span></pre></details>
+</section>
+<section class='def' id='def-C_gg_tomo'><h3><span class='kind'>function</span>C_gg_tomo</h3>
+<p class='muted'>lines 574–612 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L574-L612'>GitHub</a></p>
+<pre>def C_gg_tomo(ell, limber, omegam=omegam, omegab=omegab, H0=H0, ns=ns,
+              As_1e9=As_1e9, w=w, w0pwa=w0pwa,
+              lens_photoz_bias=None, galaxy_bias_b1=None,
+              galaxy_bias_b2=None, galaxy_bias_bmag=None,
+              galaxy_bias_b3nl=None, galaxy_bias_bk=None,
+              baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,
+              k_per_logint=10, CAMBAccuracyBoost=1.0,
+              CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+              non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>Clustering spectra; <code>limber = 1</code> gives Limber, any other value the non-Limber computation, so the two can be compared on one state.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Galaxy-clustering spectra C_gg at multipoles ell.
+
+Clustering state only. limber = 1 evaluates the Limber
+approximation, anything else the non-Limber computation, so the
+two can be compared on the same state.
+
+Arguments:
+  ell = 1D array of multipoles; limber = 1 or another value (see
+  above); the rest as listed in the module docstring.
+
+Returns:
+  3D array (n_ell, n_lens, n_lens).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_clustering_defaults'>_clustering_defaults</a></li>
+<li><a href='#def-_set_state'>_set_state</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.C_gg_tomo</code>, <code>cosmolike_roman_real_interface.C_gg_tomo_limber</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L574"><span class="ln">574</span>def C_gg_tomo(ell, limber, omegam=omegam, omegab=omegab, H0=H0, ns=ns,</span>
+<span class="line" id="L575"><span class="ln">575</span>              As_1e9=As_1e9, w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L576"><span class="ln">576</span>              lens_photoz_bias=None, galaxy_bias_b1=None,</span>
+<span class="line" id="L577"><span class="ln">577</span>              galaxy_bias_b2=None, galaxy_bias_bmag=None,</span>
+<span class="line" id="L578"><span class="ln">578</span>              galaxy_bias_b3nl=None, galaxy_bias_bk=None,</span>
+<span class="line" id="L579"><span class="ln">579</span>              baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,</span>
+<span class="line" id="L580"><span class="ln">580</span>              k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L581"><span class="ln">581</span>              CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L582"><span class="ln">582</span>              non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L583"><span class="ln">583</span>    &quot;&quot;&quot;Galaxy-clustering spectra C_gg at multipoles ell.</span>
+<span class="line" id="L584"><span class="ln">584</span></span>
+<span class="line" id="L585"><span class="ln">585</span>    Clustering state only. limber = 1 evaluates the Limber</span>
+<span class="line" id="L586"><span class="ln">586</span>    approximation, anything else the non-Limber computation, so the</span>
+<span class="line" id="L587"><span class="ln">587</span>    two can be compared on the same state.</span>
+<span class="line" id="L588"><span class="ln">588</span></span>
+<span class="line" id="L589"><span class="ln">589</span>    Arguments:</span>
+<span class="line" id="L590"><span class="ln">590</span>      ell = 1D array of multipoles; limber = 1 or another value (see</span>
+<span class="line" id="L591"><span class="ln">591</span>      above); the rest as listed in the module docstring.</span>
+<span class="line" id="L592"><span class="ln">592</span></span>
+<span class="line" id="L593"><span class="ln">593</span>    Returns:</span>
+<span class="line" id="L594"><span class="ln">594</span>      3D array (n_ell, n_lens, n_lens).</span>
+<span class="line" id="L595"><span class="ln">595</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L596"><span class="ln">596</span>    if non_linear_emul is None:</span>
+<span class="line" id="L597"><span class="ln">597</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L598"><span class="ln">598</span>    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,</span>
+<span class="line" id="L599"><span class="ln">599</span>     galaxy_bias_b3nl, galaxy_bias_bk) = <a href="#def-_clustering_defaults" title="_clustering_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_clustering_defaults</a>(</span>
+<span class="line" id="L600"><span class="ln">600</span>        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,</span>
+<span class="line" id="L601"><span class="ln">601</span>        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)</span>
+<span class="line" id="L602"><span class="ln">602</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L603"><span class="ln">603</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L604"><span class="ln">604</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L605"><span class="ln">605</span>               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,</span>
+<span class="line" id="L606"><span class="ln">606</span>               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,</span>
+<span class="line" id="L607"><span class="ln">607</span>               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk,</span>
+<span class="line" id="L608"><span class="ln">608</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L609"><span class="ln">609</span>    if limber == 1:</span>
+<span class="line" id="L610"><span class="ln">610</span>        return ci.C_gg_tomo_limber(l=ell)</span>
+<span class="line" id="L611"><span class="ln">611</span>    else:</span>
+<span class="line" id="L612"><span class="ln">612</span>        return ci.C_gg_tomo(l=ell)</span></pre></details>
+</section>
+<section class='def' id='def-gamma_t'><h3><span class='kind'>function</span>gamma_t</h3>
+<p class='muted'>lines 615–664 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L615-L664'>GitHub</a></p>
+<pre>def gamma_t(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,
+            omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
+            w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,
+            shear_photoz_bias=None, M=None,
+            lens_photoz_bias=None, galaxy_bias_b1=None,
+            galaxy_bias_b2=None, galaxy_bias_bmag=None,
+            galaxy_bias_b3nl=None, galaxy_bias_bk=None, PM=None,
+            baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,
+            k_per_logint=10, CAMBAccuracyBoost=1.0,
+            CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+            non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$\gamma_t^{ij}(\theta)$ with the whole nuisance state and the point mass, on the given or configured binning.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Real-space tangential shear gamma_t on a theta grid.
+
+Full 3x2pt nuisance state (shear, clustering, point masses) plus
+a re-binning, then ci.w_gammat_tomo.
+
+Arguments:
+  as listed in the module docstring.
+
+Returns:
+  (theta, gammat): theta in arcmin, gammat a 3D array
+  (n_theta, n_lens, n_source).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_clustering_defaults'>_clustering_defaults</a></li>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.get_binning_real_space</code>, <code>cosmolike_roman_real_interface.w_gammat_tomo</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L615"><span class="ln">615</span>def gamma_t(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,</span>
+<span class="line" id="L616"><span class="ln">616</span>            omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L617"><span class="ln">617</span>            w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L618"><span class="ln">618</span>            shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L619"><span class="ln">619</span>            lens_photoz_bias=None, galaxy_bias_b1=None,</span>
+<span class="line" id="L620"><span class="ln">620</span>            galaxy_bias_b2=None, galaxy_bias_bmag=None,</span>
+<span class="line" id="L621"><span class="ln">621</span>            galaxy_bias_b3nl=None, galaxy_bias_bk=None, PM=None,</span>
+<span class="line" id="L622"><span class="ln">622</span>            baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,</span>
+<span class="line" id="L623"><span class="ln">623</span>            k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L624"><span class="ln">624</span>            CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L625"><span class="ln">625</span>            non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L626"><span class="ln">626</span>    &quot;&quot;&quot;Real-space tangential shear gamma_t on a theta grid.</span>
+<span class="line" id="L627"><span class="ln">627</span></span>
+<span class="line" id="L628"><span class="ln">628</span>    Full 3x2pt nuisance state (shear, clustering, point masses) plus</span>
+<span class="line" id="L629"><span class="ln">629</span>    a re-binning, then ci.w_gammat_tomo.</span>
+<span class="line" id="L630"><span class="ln">630</span></span>
+<span class="line" id="L631"><span class="ln">631</span>    Arguments:</span>
+<span class="line" id="L632"><span class="ln">632</span>      as listed in the module docstring.</span>
+<span class="line" id="L633"><span class="ln">633</span></span>
+<span class="line" id="L634"><span class="ln">634</span>    Returns:</span>
+<span class="line" id="L635"><span class="ln">635</span>      (theta, gammat): theta in arcmin, gammat a 3D array</span>
+<span class="line" id="L636"><span class="ln">636</span>      (n_theta, n_lens, n_source).</span>
+<span class="line" id="L637"><span class="ln">637</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L638"><span class="ln">638</span>    if ntheta is None:</span>
+<span class="line" id="L639"><span class="ln">639</span>        ntheta = _CONFIG[&quot;ntheta&quot;]</span>
+<span class="line" id="L640"><span class="ln">640</span>    if theta_min_arcmin is None:</span>
+<span class="line" id="L641"><span class="ln">641</span>        theta_min_arcmin = _CONFIG[&quot;theta_min_arcmin&quot;]</span>
+<span class="line" id="L642"><span class="ln">642</span>    if theta_max_arcmin is None:</span>
+<span class="line" id="L643"><span class="ln">643</span>        theta_max_arcmin = _CONFIG[&quot;theta_max_arcmin&quot;]</span>
+<span class="line" id="L644"><span class="ln">644</span>    if non_linear_emul is None:</span>
+<span class="line" id="L645"><span class="ln">645</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L646"><span class="ln">646</span>    if PM is None:</span>
+<span class="line" id="L647"><span class="ln">647</span>        PM = PM_FID</span>
+<span class="line" id="L648"><span class="ln">648</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L649"><span class="ln">649</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L650"><span class="ln">650</span>    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,</span>
+<span class="line" id="L651"><span class="ln">651</span>     galaxy_bias_b3nl, galaxy_bias_bk) = <a href="#def-_clustering_defaults" title="_clustering_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_clustering_defaults</a>(</span>
+<span class="line" id="L652"><span class="ln">652</span>        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,</span>
+<span class="line" id="L653"><span class="ln">653</span>        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)</span>
+<span class="line" id="L654"><span class="ln">654</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L655"><span class="ln">655</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L656"><span class="ln">656</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L657"><span class="ln">657</span>               binning=(ntheta, theta_min_arcmin, theta_max_arcmin),</span>
+<span class="line" id="L658"><span class="ln">658</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L659"><span class="ln">659</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L660"><span class="ln">660</span>               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,</span>
+<span class="line" id="L661"><span class="ln">661</span>               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,</span>
+<span class="line" id="L662"><span class="ln">662</span>               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk, PM=PM,</span>
+<span class="line" id="L663"><span class="ln">663</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L664"><span class="ln">664</span>    return (ci.get_binning_real_space(), ci.w_gammat_tomo())</span></pre></details>
+</section>
+<section class='def' id='def-w_theta'><h3><span class='kind'>function</span>w_theta</h3>
+<p class='muted'>lines 667–708 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L667-L708'>GitHub</a></p>
+<pre>def w_theta(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,
+            omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
+            w=w, w0pwa=w0pwa,
+            lens_photoz_bias=None, galaxy_bias_b1=None,
+            galaxy_bias_b2=None, galaxy_bias_bmag=None,
+            galaxy_bias_b3nl=None, galaxy_bias_bk=None,
+            baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,
+            k_per_logint=10, CAMBAccuracyBoost=1.0,
+            CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+            non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$w(\theta)$, an array $(n_\theta, n_\mathrm{lens}, n_\mathrm{lens})$, of which the plots read the diagonal (the docstring).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Real-space clustering w(theta) on a theta grid.
+
+Clustering state plus a re-binning, then ci.w_gg_tomo.
+
+Arguments:
+  as listed in the module docstring (clustering group only).
+
+Returns:
+  (theta, wtheta): theta in arcmin, wtheta a 3D array
+  (n_theta, n_lens, n_lens); the panels read the diagonal.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_clustering_defaults'>_clustering_defaults</a></li>
+<li><a href='#def-_set_state'>_set_state</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.get_binning_real_space</code>, <code>cosmolike_roman_real_interface.w_gg_tomo</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L667"><span class="ln">667</span>def w_theta(ntheta=None, theta_min_arcmin=None, theta_max_arcmin=None,</span>
+<span class="line" id="L668"><span class="ln">668</span>            omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L669"><span class="ln">669</span>            w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L670"><span class="ln">670</span>            lens_photoz_bias=None, galaxy_bias_b1=None,</span>
+<span class="line" id="L671"><span class="ln">671</span>            galaxy_bias_b2=None, galaxy_bias_bmag=None,</span>
+<span class="line" id="L672"><span class="ln">672</span>            galaxy_bias_b3nl=None, galaxy_bias_bk=None,</span>
+<span class="line" id="L673"><span class="ln">673</span>            baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,</span>
+<span class="line" id="L674"><span class="ln">674</span>            k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L675"><span class="ln">675</span>            CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L676"><span class="ln">676</span>            non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L677"><span class="ln">677</span>    &quot;&quot;&quot;Real-space clustering w(theta) on a theta grid.</span>
+<span class="line" id="L678"><span class="ln">678</span></span>
+<span class="line" id="L679"><span class="ln">679</span>    Clustering state plus a re-binning, then ci.w_gg_tomo.</span>
+<span class="line" id="L680"><span class="ln">680</span></span>
+<span class="line" id="L681"><span class="ln">681</span>    Arguments:</span>
+<span class="line" id="L682"><span class="ln">682</span>      as listed in the module docstring (clustering group only).</span>
+<span class="line" id="L683"><span class="ln">683</span></span>
+<span class="line" id="L684"><span class="ln">684</span>    Returns:</span>
+<span class="line" id="L685"><span class="ln">685</span>      (theta, wtheta): theta in arcmin, wtheta a 3D array</span>
+<span class="line" id="L686"><span class="ln">686</span>      (n_theta, n_lens, n_lens); the panels read the diagonal.</span>
+<span class="line" id="L687"><span class="ln">687</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L688"><span class="ln">688</span>    if ntheta is None:</span>
+<span class="line" id="L689"><span class="ln">689</span>        ntheta = _CONFIG[&quot;ntheta&quot;]</span>
+<span class="line" id="L690"><span class="ln">690</span>    if theta_min_arcmin is None:</span>
+<span class="line" id="L691"><span class="ln">691</span>        theta_min_arcmin = _CONFIG[&quot;theta_min_arcmin&quot;]</span>
+<span class="line" id="L692"><span class="ln">692</span>    if theta_max_arcmin is None:</span>
+<span class="line" id="L693"><span class="ln">693</span>        theta_max_arcmin = _CONFIG[&quot;theta_max_arcmin&quot;]</span>
+<span class="line" id="L694"><span class="ln">694</span>    if non_linear_emul is None:</span>
+<span class="line" id="L695"><span class="ln">695</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L696"><span class="ln">696</span>    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,</span>
+<span class="line" id="L697"><span class="ln">697</span>     galaxy_bias_b3nl, galaxy_bias_bk) = <a href="#def-_clustering_defaults" title="_clustering_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_clustering_defaults</a>(</span>
+<span class="line" id="L698"><span class="ln">698</span>        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,</span>
+<span class="line" id="L699"><span class="ln">699</span>        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)</span>
+<span class="line" id="L700"><span class="ln">700</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L701"><span class="ln">701</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L702"><span class="ln">702</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L703"><span class="ln">703</span>               binning=(ntheta, theta_min_arcmin, theta_max_arcmin),</span>
+<span class="line" id="L704"><span class="ln">704</span>               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,</span>
+<span class="line" id="L705"><span class="ln">705</span>               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,</span>
+<span class="line" id="L706"><span class="ln">706</span>               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk,</span>
+<span class="line" id="L707"><span class="ln">707</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L708"><span class="ln">708</span>    return (ci.get_binning_real_space(), ci.w_gg_tomo())</span></pre></details>
+</section>
+<section class='def' id='def-get_chi2'><h3><span class='kind'>function</span>get_chi2</h3>
+<p class='muted'>lines 711–756 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L711-L756'>GitHub</a></p>
+<pre>def get_chi2(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
+             w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,
+             shear_photoz_bias=None, M=None,
+             lens_photoz_bias=None, galaxy_bias_b1=None,
+             galaxy_bias_b2=None, galaxy_bias_bmag=None,
+             galaxy_bias_b3nl=None, galaxy_bias_bk=None, PM=None,
+             baryon_sims=None, AccuracyBoost=1.0, kmax=7.5,
+             k_per_logint=10, CAMBAccuracyBoost=1.0,
+             CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+             non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$\chi^2$ of the masked theory vector against the loaded data; needs <code>init_cosmolike(CLprobe=…, with_data=True)</code> first. Sets the whole nuisance state, but not the binning (suspected bug 1).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the chi2 of the masked theory vector against the loaded data.
+
+Requires init_cosmolike(CLprobe=..., with_data=True) first: the
+probe selection fixes which blocks enter the masked vector, and
+with_data loads the covariance, mask, and data vector this chi2
+compares against. The full 3x2pt nuisance state is set every
+call; blocks outside the selected probes simply never read
+theirs (a &quot;xi&quot; run ignores the clustering state).
+
+Arguments:
+  as listed in the module docstring.
+
+Returns:
+  float chi2.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_clustering_defaults'>_clustering_defaults</a></li>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>cosmolike_roman_real_interface.compute_chi2</code>, <code>cosmolike_roman_real_interface.compute_data_vector_masked</code>, <code>numpy.array</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L711"><span class="ln">711</span>def get_chi2(omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L712"><span class="ln">712</span>             w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L713"><span class="ln">713</span>             shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L714"><span class="ln">714</span>             lens_photoz_bias=None, galaxy_bias_b1=None,</span>
+<span class="line" id="L715"><span class="ln">715</span>             galaxy_bias_b2=None, galaxy_bias_bmag=None,</span>
+<span class="line" id="L716"><span class="ln">716</span>             galaxy_bias_b3nl=None, galaxy_bias_bk=None, PM=None,</span>
+<span class="line" id="L717"><span class="ln">717</span>             baryon_sims=None, AccuracyBoost=1.0, kmax=7.5,</span>
+<span class="line" id="L718"><span class="ln">718</span>             k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L719"><span class="ln">719</span>             CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L720"><span class="ln">720</span>             non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L721"><span class="ln">721</span>    &quot;&quot;&quot;Return the chi2 of the masked theory vector against the loaded data.</span>
+<span class="line" id="L722"><span class="ln">722</span></span>
+<span class="line" id="L723"><span class="ln">723</span>    Requires init_cosmolike(CLprobe=..., with_data=True) first: the</span>
+<span class="line" id="L724"><span class="ln">724</span>    probe selection fixes which blocks enter the masked vector, and</span>
+<span class="line" id="L725"><span class="ln">725</span>    with_data loads the covariance, mask, and data vector this chi2</span>
+<span class="line" id="L726"><span class="ln">726</span>    compares against. The full 3x2pt nuisance state is set every</span>
+<span class="line" id="L727"><span class="ln">727</span>    call; blocks outside the selected probes simply never read</span>
+<span class="line" id="L728"><span class="ln">728</span>    theirs (a &quot;xi&quot; run ignores the clustering state).</span>
+<span class="line" id="L729"><span class="ln">729</span></span>
+<span class="line" id="L730"><span class="ln">730</span>    Arguments:</span>
+<span class="line" id="L731"><span class="ln">731</span>      as listed in the module docstring.</span>
+<span class="line" id="L732"><span class="ln">732</span></span>
+<span class="line" id="L733"><span class="ln">733</span>    Returns:</span>
+<span class="line" id="L734"><span class="ln">734</span>      float chi2.</span>
+<span class="line" id="L735"><span class="ln">735</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L736"><span class="ln">736</span>    if non_linear_emul is None:</span>
+<span class="line" id="L737"><span class="ln">737</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L738"><span class="ln">738</span>    if PM is None:</span>
+<span class="line" id="L739"><span class="ln">739</span>        PM = PM_FID</span>
+<span class="line" id="L740"><span class="ln">740</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L741"><span class="ln">741</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L742"><span class="ln">742</span>    (lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2, galaxy_bias_bmag,</span>
+<span class="line" id="L743"><span class="ln">743</span>     galaxy_bias_b3nl, galaxy_bias_bk) = <a href="#def-_clustering_defaults" title="_clustering_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_clustering_defaults</a>(</span>
+<span class="line" id="L744"><span class="ln">744</span>        lens_photoz_bias, galaxy_bias_b1, galaxy_bias_b2,</span>
+<span class="line" id="L745"><span class="ln">745</span>        galaxy_bias_bmag, galaxy_bias_b3nl, galaxy_bias_bk)</span>
+<span class="line" id="L746"><span class="ln">746</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L747"><span class="ln">747</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L748"><span class="ln">748</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L749"><span class="ln">749</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L750"><span class="ln">750</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L751"><span class="ln">751</span>               lens_photoz_bias=lens_photoz_bias, B1=galaxy_bias_b1,</span>
+<span class="line" id="L752"><span class="ln">752</span>               B2=galaxy_bias_b2, B_MAG=galaxy_bias_bmag,</span>
+<span class="line" id="L753"><span class="ln">753</span>               B3nl=galaxy_bias_b3nl, BK=galaxy_bias_bk, PM=PM,</span>
+<span class="line" id="L754"><span class="ln">754</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L755"><span class="ln">755</span>    datavector = np.array(ci.compute_data_vector_masked())</span>
+<span class="line" id="L756"><span class="ln">756</span>    return ci.compute_chi2(datavector)</span></pre></details>
+</section>
+<section class='def' id='def-dlnC_dlss_tomo_limber'><h3><span class='kind'>function</span>dlnC_dlss_tomo_limber</h3>
+<p class='muted'>lines 768–799 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L768-L799'>GitHub</a></p>
+<pre>def dlnC_dlss_tomo_limber(k, ell, omegam=omegam, omegab=omegab, H0=H0,
+                          ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,
+                          A1=None, A2=None, BTA=None,
+                          shear_photoz_bias=None, M=None,
+                          baryon_sims=None, AccuracyBoost=1.0,
+                          kmax=10.0, k_per_logint=10,
+                          CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,
+                          CLIntegrationAccuracy=0,
+                          non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$d\ln C_{\kappa\kappa}/d\ln k$ at the given $k$ ($h/\mathrm{Mpc}$) and $\ell$ (Explanation).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the response d ln C_ss / d ln k at wavenumbers k, multipoles ell.
+
+Shear state as in C_ss_tomo_limber, then the interface&#x27;s
+response evaluation.
+
+Arguments:
+  k = 1D array of wavenumbers in h/Mpc; ell = 1D array of
+  multipoles; the rest as listed in the module docstring.
+
+Returns:
+  array as ci.dlnC_ss_dlnk_tomo_limber returns it.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cosmolike_roman_real_interface.dlnC_ss_dlnk_tomo_limber</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L768"><span class="ln">768</span>def dlnC_dlss_tomo_limber(k, ell, omegam=omegam, omegab=omegab, H0=H0,</span>
+<span class="line" id="L769"><span class="ln">769</span>                          ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L770"><span class="ln">770</span>                          A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L771"><span class="ln">771</span>                          shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L772"><span class="ln">772</span>                          baryon_sims=None, AccuracyBoost=1.0,</span>
+<span class="line" id="L773"><span class="ln">773</span>                          kmax=10.0, k_per_logint=10,</span>
+<span class="line" id="L774"><span class="ln">774</span>                          CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,</span>
+<span class="line" id="L775"><span class="ln">775</span>                          CLIntegrationAccuracy=0,</span>
+<span class="line" id="L776"><span class="ln">776</span>                          non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L777"><span class="ln">777</span>    &quot;&quot;&quot;Return the response d ln C_ss / d ln k at wavenumbers k, multipoles ell.</span>
+<span class="line" id="L778"><span class="ln">778</span></span>
+<span class="line" id="L779"><span class="ln">779</span>    Shear state as in C_ss_tomo_limber, then the interface&#x27;s</span>
+<span class="line" id="L780"><span class="ln">780</span>    response evaluation.</span>
+<span class="line" id="L781"><span class="ln">781</span></span>
+<span class="line" id="L782"><span class="ln">782</span>    Arguments:</span>
+<span class="line" id="L783"><span class="ln">783</span>      k = 1D array of wavenumbers in h/Mpc; ell = 1D array of</span>
+<span class="line" id="L784"><span class="ln">784</span>      multipoles; the rest as listed in the module docstring.</span>
+<span class="line" id="L785"><span class="ln">785</span></span>
+<span class="line" id="L786"><span class="ln">786</span>    Returns:</span>
+<span class="line" id="L787"><span class="ln">787</span>      array as ci.dlnC_ss_dlnk_tomo_limber returns it.</span>
+<span class="line" id="L788"><span class="ln">788</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L789"><span class="ln">789</span>    if non_linear_emul is None:</span>
+<span class="line" id="L790"><span class="ln">790</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L791"><span class="ln">791</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L792"><span class="ln">792</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L793"><span class="ln">793</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L794"><span class="ln">794</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L795"><span class="ln">795</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L796"><span class="ln">796</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L797"><span class="ln">797</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L798"><span class="ln">798</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L799"><span class="ln">799</span>    return ci.dlnC_ss_dlnk_tomo_limber(k=k, l=ell)</span></pre></details>
+</section>
+<section class='def' id='def-dlnxi_dlnk_pm_tomo_limber'><h3><span class='kind'>function</span>dlnxi_dlnk_pm_tomo_limber</h3>
+<p class='muted'>lines 802–842 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L802-L842'>GitHub</a></p>
+<pre>def dlnxi_dlnk_pm_tomo_limber(k, ntheta=None, theta_min_arcmin=None,
+                              theta_max_arcmin=None, omegam=omegam,
+                              omegab=omegab, H0=H0, ns=ns,
+                              As_1e9=As_1e9, w=w, w0pwa=w0pwa,
+                              A1=None, A2=None, BTA=None,
+                              shear_photoz_bias=None, M=None,
+                              baryon_sims=None, AccuracyBoost=1.0,
+                              kmax=10.0, k_per_logint=10,
+                              CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,
+                              CLIntegrationAccuracy=0,
+                              non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>$d\ln\xi_\pm/d\ln k$ at the given $k$, with the binning re-set.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the response d ln xi_pm / d ln k at wavenumbers k.
+
+Shear state plus a re-binning, as in xi.
+
+Arguments:
+  k = 1D array of wavenumbers in h/Mpc; the rest as listed in the
+  module docstring.
+
+Returns:
+  (theta, dlnxip_dlnk, dlnxim_dlnk).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.dlnxi_dlnk_pm_tomo_limber</code>, <code>cosmolike_roman_real_interface.get_binning_real_space</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L802"><span class="ln">802</span>def dlnxi_dlnk_pm_tomo_limber(k, ntheta=None, theta_min_arcmin=None,</span>
+<span class="line" id="L803"><span class="ln">803</span>                              theta_max_arcmin=None, omegam=omegam,</span>
+<span class="line" id="L804"><span class="ln">804</span>                              omegab=omegab, H0=H0, ns=ns,</span>
+<span class="line" id="L805"><span class="ln">805</span>                              As_1e9=As_1e9, w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L806"><span class="ln">806</span>                              A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L807"><span class="ln">807</span>                              shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L808"><span class="ln">808</span>                              baryon_sims=None, AccuracyBoost=1.0,</span>
+<span class="line" id="L809"><span class="ln">809</span>                              kmax=10.0, k_per_logint=10,</span>
+<span class="line" id="L810"><span class="ln">810</span>                              CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,</span>
+<span class="line" id="L811"><span class="ln">811</span>                              CLIntegrationAccuracy=0,</span>
+<span class="line" id="L812"><span class="ln">812</span>                              non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L813"><span class="ln">813</span>    &quot;&quot;&quot;Return the response d ln xi_pm / d ln k at wavenumbers k.</span>
+<span class="line" id="L814"><span class="ln">814</span></span>
+<span class="line" id="L815"><span class="ln">815</span>    Shear state plus a re-binning, as in xi.</span>
+<span class="line" id="L816"><span class="ln">816</span></span>
+<span class="line" id="L817"><span class="ln">817</span>    Arguments:</span>
+<span class="line" id="L818"><span class="ln">818</span>      k = 1D array of wavenumbers in h/Mpc; the rest as listed in the</span>
+<span class="line" id="L819"><span class="ln">819</span>      module docstring.</span>
+<span class="line" id="L820"><span class="ln">820</span></span>
+<span class="line" id="L821"><span class="ln">821</span>    Returns:</span>
+<span class="line" id="L822"><span class="ln">822</span>      (theta, dlnxip_dlnk, dlnxim_dlnk).</span>
+<span class="line" id="L823"><span class="ln">823</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L824"><span class="ln">824</span>    if ntheta is None:</span>
+<span class="line" id="L825"><span class="ln">825</span>        ntheta = _CONFIG[&quot;ntheta&quot;]</span>
+<span class="line" id="L826"><span class="ln">826</span>    if theta_min_arcmin is None:</span>
+<span class="line" id="L827"><span class="ln">827</span>        theta_min_arcmin = _CONFIG[&quot;theta_min_arcmin&quot;]</span>
+<span class="line" id="L828"><span class="ln">828</span>    if theta_max_arcmin is None:</span>
+<span class="line" id="L829"><span class="ln">829</span>        theta_max_arcmin = _CONFIG[&quot;theta_max_arcmin&quot;]</span>
+<span class="line" id="L830"><span class="ln">830</span>    if non_linear_emul is None:</span>
+<span class="line" id="L831"><span class="ln">831</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L832"><span class="ln">832</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L833"><span class="ln">833</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L834"><span class="ln">834</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L835"><span class="ln">835</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L836"><span class="ln">836</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L837"><span class="ln">837</span>               binning=(ntheta, theta_min_arcmin, theta_max_arcmin),</span>
+<span class="line" id="L838"><span class="ln">838</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L839"><span class="ln">839</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L840"><span class="ln">840</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L841"><span class="ln">841</span>    (dlnxip_dlnk, dlnxim_dlnk) = ci.dlnxi_dlnk_pm_tomo_limber(k=k)</span>
+<span class="line" id="L842"><span class="ln">842</span>    return (ci.get_binning_real_space(), dlnxip_dlnk, dlnxim_dlnk)</span></pre></details>
+</section>
+<section class='def' id='def-rf_C_ss_tomo_limber'><h3><span class='kind'>function</span>rf_C_ss_tomo_limber</h3>
+<p class='muted'>lines 845–875 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L845-L875'>GitHub</a></p>
+<pre>def rf_C_ss_tomo_limber(k, ell, omegam=omegam, omegab=omegab, H0=H0,
+                        ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,
+                        A1=None, A2=None, BTA=None,
+                        shear_photoz_bias=None, M=None,
+                        baryon_sims=None, AccuracyBoost=1.0,
+                        kmax=10.0, k_per_logint=10,
+                        CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,
+                        CLIntegrationAccuracy=0,
+                        non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>The cumulative response $\mathrm{RF}(k_\mathrm{max})$ of $C_{\kappa\kappa}$ at each $k_\mathrm{max}$ given.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the cumulative response RF(k_max) of C_ss.
+
+Shear state as in C_ss_tomo_limber, then ci.rf_C_ss_tomo_limber.
+
+Arguments:
+  k = 1D array of k_max values in h/Mpc; ell = 1D array of
+  multipoles; the rest as listed in the module docstring.
+
+Returns:
+  array as ci.rf_C_ss_tomo_limber returns it.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cosmolike_roman_real_interface.rf_C_ss_tomo_limber</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L845"><span class="ln">845</span>def rf_C_ss_tomo_limber(k, ell, omegam=omegam, omegab=omegab, H0=H0,</span>
+<span class="line" id="L846"><span class="ln">846</span>                        ns=ns, As_1e9=As_1e9, w=w, w0pwa=w0pwa,</span>
+<span class="line" id="L847"><span class="ln">847</span>                        A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L848"><span class="ln">848</span>                        shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L849"><span class="ln">849</span>                        baryon_sims=None, AccuracyBoost=1.0,</span>
+<span class="line" id="L850"><span class="ln">850</span>                        kmax=10.0, k_per_logint=10,</span>
+<span class="line" id="L851"><span class="ln">851</span>                        CAMBAccuracyBoost=1.0, CLAccuracyBoost=1.0,</span>
+<span class="line" id="L852"><span class="ln">852</span>                        CLIntegrationAccuracy=0,</span>
+<span class="line" id="L853"><span class="ln">853</span>                        non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L854"><span class="ln">854</span>    &quot;&quot;&quot;Return the cumulative response RF(k_max) of C_ss.</span>
+<span class="line" id="L855"><span class="ln">855</span></span>
+<span class="line" id="L856"><span class="ln">856</span>    Shear state as in C_ss_tomo_limber, then ci.rf_C_ss_tomo_limber.</span>
+<span class="line" id="L857"><span class="ln">857</span></span>
+<span class="line" id="L858"><span class="ln">858</span>    Arguments:</span>
+<span class="line" id="L859"><span class="ln">859</span>      k = 1D array of k_max values in h/Mpc; ell = 1D array of</span>
+<span class="line" id="L860"><span class="ln">860</span>      multipoles; the rest as listed in the module docstring.</span>
+<span class="line" id="L861"><span class="ln">861</span></span>
+<span class="line" id="L862"><span class="ln">862</span>    Returns:</span>
+<span class="line" id="L863"><span class="ln">863</span>      array as ci.rf_C_ss_tomo_limber returns it.</span>
+<span class="line" id="L864"><span class="ln">864</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L865"><span class="ln">865</span>    if non_linear_emul is None:</span>
+<span class="line" id="L866"><span class="ln">866</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L867"><span class="ln">867</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L868"><span class="ln">868</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L869"><span class="ln">869</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L870"><span class="ln">870</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L871"><span class="ln">871</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L872"><span class="ln">872</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L873"><span class="ln">873</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L874"><span class="ln">874</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L875"><span class="ln">875</span>    return ci.rf_C_ss_tomo_limber(k=k, l=ell)</span></pre></details>
+</section>
+<section class='def' id='def-rf_xi_tomo_limber'><h3><span class='kind'>function</span>rf_xi_tomo_limber</h3>
+<p class='muted'>lines 878–916 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L878-L916'>GitHub</a></p>
+<pre>def rf_xi_tomo_limber(k, ntheta=None, theta_min_arcmin=None,
+                      theta_max_arcmin=None, omegam=omegam,
+                      omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,
+                      w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,
+                      shear_photoz_bias=None, M=None,
+                      baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,
+                      k_per_logint=10, CAMBAccuracyBoost=1.0,
+                      CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,
+                      non_linear_emul=None, allsims=None):</pre>
+<div class='notes'><p>The cumulative response of $\xi_\pm$, with the binning re-set.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the cumulative response RF(k_max) of xi_pm.
+
+Shear state plus a re-binning, then ci.rf_xi_tomo_limber.
+
+Arguments:
+  k = 1D array of k_max values in h/Mpc; the rest as listed in the
+  module docstring.
+
+Returns:
+  (theta, rf_xip, rf_xim).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+<li><a href='#def-_shear_defaults'>_shear_defaults</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.get_binning_real_space</code>, <code>cosmolike_roman_real_interface.rf_xi_tomo_limber</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L878"><span class="ln">878</span>def rf_xi_tomo_limber(k, ntheta=None, theta_min_arcmin=None,</span>
+<span class="line" id="L879"><span class="ln">879</span>                      theta_max_arcmin=None, omegam=omegam,</span>
+<span class="line" id="L880"><span class="ln">880</span>                      omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L881"><span class="ln">881</span>                      w=w, w0pwa=w0pwa, A1=None, A2=None, BTA=None,</span>
+<span class="line" id="L882"><span class="ln">882</span>                      shear_photoz_bias=None, M=None,</span>
+<span class="line" id="L883"><span class="ln">883</span>                      baryon_sims=None, AccuracyBoost=1.0, kmax=10.0,</span>
+<span class="line" id="L884"><span class="ln">884</span>                      k_per_logint=10, CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L885"><span class="ln">885</span>                      CLAccuracyBoost=1.0, CLIntegrationAccuracy=0,</span>
+<span class="line" id="L886"><span class="ln">886</span>                      non_linear_emul=None, allsims=None):</span>
+<span class="line" id="L887"><span class="ln">887</span>    &quot;&quot;&quot;Return the cumulative response RF(k_max) of xi_pm.</span>
+<span class="line" id="L888"><span class="ln">888</span></span>
+<span class="line" id="L889"><span class="ln">889</span>    Shear state plus a re-binning, then ci.rf_xi_tomo_limber.</span>
+<span class="line" id="L890"><span class="ln">890</span></span>
+<span class="line" id="L891"><span class="ln">891</span>    Arguments:</span>
+<span class="line" id="L892"><span class="ln">892</span>      k = 1D array of k_max values in h/Mpc; the rest as listed in the</span>
+<span class="line" id="L893"><span class="ln">893</span>      module docstring.</span>
+<span class="line" id="L894"><span class="ln">894</span></span>
+<span class="line" id="L895"><span class="ln">895</span>    Returns:</span>
+<span class="line" id="L896"><span class="ln">896</span>      (theta, rf_xip, rf_xim).</span>
+<span class="line" id="L897"><span class="ln">897</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L898"><span class="ln">898</span>    if ntheta is None:</span>
+<span class="line" id="L899"><span class="ln">899</span>        ntheta = _CONFIG[&quot;ntheta&quot;]</span>
+<span class="line" id="L900"><span class="ln">900</span>    if theta_min_arcmin is None:</span>
+<span class="line" id="L901"><span class="ln">901</span>        theta_min_arcmin = _CONFIG[&quot;theta_min_arcmin&quot;]</span>
+<span class="line" id="L902"><span class="ln">902</span>    if theta_max_arcmin is None:</span>
+<span class="line" id="L903"><span class="ln">903</span>        theta_max_arcmin = _CONFIG[&quot;theta_max_arcmin&quot;]</span>
+<span class="line" id="L904"><span class="ln">904</span>    if non_linear_emul is None:</span>
+<span class="line" id="L905"><span class="ln">905</span>        non_linear_emul = _CONFIG[&quot;non_linear_emul&quot;]</span>
+<span class="line" id="L906"><span class="ln">906</span>    M, shear_photoz_bias, A1, A2, BTA = <a href="#def-_shear_defaults" title="_shear_defaults in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_shear_defaults</a>(</span>
+<span class="line" id="L907"><span class="ln">907</span>        M, shear_photoz_bias, A1, A2, BTA)</span>
+<span class="line" id="L908"><span class="ln">908</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(omegam, omegab, H0, ns, As_1e9, w, w0pwa,</span>
+<span class="line" id="L909"><span class="ln">909</span>               AccuracyBoost, kmax, k_per_logint, CAMBAccuracyBoost,</span>
+<span class="line" id="L910"><span class="ln">910</span>               CLAccuracyBoost, CLIntegrationAccuracy, non_linear_emul,</span>
+<span class="line" id="L911"><span class="ln">911</span>               binning=(ntheta, theta_min_arcmin, theta_max_arcmin),</span>
+<span class="line" id="L912"><span class="ln">912</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L913"><span class="ln">913</span>               A1=A1, A2=A2, BTA=BTA,</span>
+<span class="line" id="L914"><span class="ln">914</span>               baryon_sims=baryon_sims, allsims_file=allsims)</span>
+<span class="line" id="L915"><span class="ln">915</span>    (rf_xip, rf_xim) = ci.rf_xi_tomo_limber(k=k)</span>
+<span class="line" id="L916"><span class="ln">916</span>    return (ci.get_binning_real_space(), rf_xip, rf_xim)</span></pre></details>
+</section>
+<section class='def' id='def-fisher_fiducial_point'><h3><span class='kind'>function</span>fisher_fiducial_point</h3>
+<p class='muted'>lines 984–993 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L984-L993'>GitHub</a></p>
+<pre>def fisher_fiducial_point():</pre>
+<div class='notes'><p>A copy of <code>FISHER_PARAM_FID</code>, so that a notebook can shift entries without changing the module's vector.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return a fresh copy of the Fisher fiducial vector.
+
+A copy lets a notebook shift entries for a forecast without editing
+the module&#x27;s fiducial in place.
+
+Returns:
+  1D float64 array in the FISHER_PARAM_NAMES layout.</pre></details>
+<details><summary>External calls (1)</summary><p><code>FISHER_PARAM_FID.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L984"><span class="ln">984</span>def fisher_fiducial_point():</span>
+<span class="line" id="L985"><span class="ln">985</span>    &quot;&quot;&quot;Return a fresh copy of the Fisher fiducial vector.</span>
+<span class="line" id="L986"><span class="ln">986</span></span>
+<span class="line" id="L987"><span class="ln">987</span>    A copy lets a notebook shift entries for a forecast without editing</span>
+<span class="line" id="L988"><span class="ln">988</span>    the module&#x27;s fiducial in place.</span>
+<span class="line" id="L989"><span class="ln">989</span></span>
+<span class="line" id="L990"><span class="ln">990</span>    Returns:</span>
+<span class="line" id="L991"><span class="ln">991</span>      1D float64 array in the FISHER_PARAM_NAMES layout.</span>
+<span class="line" id="L992"><span class="ln">992</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L993"><span class="ln">993</span>    return FISHER_PARAM_FID.copy()</span></pre></details>
+</section>
+<section class='def' id='def-get_dv'><h3><span class='kind'>function</span>get_dv</h3>
+<p class='muted'>lines 996–1028 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L996-L1028'>GitHub</a></p>
+<pre>def get_dv(param=None, AccuracyBoost=1.0):</pre>
+<div class='notes'><p>The masked data vector at a 23-entry parameter vector: unpacks it into the cosmology ($w = w_0 + w_a = -1$, fixed), the NLA pair, the photo-z shifts, and the shear calibrations, runs <code>_set_state</code> (question 1; Tests to run, 3) and <code>compute_data_vector_masked</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the masked cosmic-shear data vector at a flat parameter vector.
+
+The Fisher derivatives evaluate this at shifted copies of the
+fiducial vector; the layout is the one FISHER_PARAM_NAMES
+documents. w0wa is pinned to the cosmological constant here: the
+forecast of this notebook family does not open the dark-energy
+parameters. The shear calibrations M read entries 15..22 (the
+photo-z shifts end at 14, and the M priors index 15..22).
+
+Arguments:
+  param = 1D float array in the FISHER_PARAM_NAMES layout, or
+          None for the fiducial vector.
+  AccuracyBoost = the overall accuracy boost, forwarded to
+          _set_state as AccuracyBoost and CLAccuracyBoost.
+
+Returns:
+  1D float64 array: the masked data vector.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_set_state'>_set_state</a></li>
+</ul>
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-get_Fisher2'>get_Fisher2</a></li>
+<li><a href='#def-get_ddv'>get_ddv</a></li>
+<li><a href='#def-get_ddv_dkit'>get_ddv_dkit</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_roman_real_interface.compute_data_vector_masked</code>, <code>numpy.array</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L996"><span class="ln">996</span>def get_dv(param=None, AccuracyBoost=1.0):</span>
+<span class="line" id="L997"><span class="ln">997</span>    &quot;&quot;&quot;Return the masked cosmic-shear data vector at a flat parameter vector.</span>
+<span class="line" id="L998"><span class="ln">998</span></span>
+<span class="line" id="L999"><span class="ln">999</span>    The Fisher derivatives evaluate this at shifted copies of the</span>
+<span class="line" id="L1000"><span class="ln">1000</span>    fiducial vector; the layout is the one FISHER_PARAM_NAMES</span>
+<span class="line" id="L1001"><span class="ln">1001</span>    documents. w0wa is pinned to the cosmological constant here: the</span>
+<span class="line" id="L1002"><span class="ln">1002</span>    forecast of this notebook family does not open the dark-energy</span>
+<span class="line" id="L1003"><span class="ln">1003</span>    parameters. The shear calibrations M read entries 15..22 (the</span>
+<span class="line" id="L1004"><span class="ln">1004</span>    photo-z shifts end at 14, and the M priors index 15..22).</span>
+<span class="line" id="L1005"><span class="ln">1005</span></span>
+<span class="line" id="L1006"><span class="ln">1006</span>    Arguments:</span>
+<span class="line" id="L1007"><span class="ln">1007</span>      param = 1D float array in the FISHER_PARAM_NAMES layout, or</span>
+<span class="line" id="L1008"><span class="ln">1008</span>              None for the fiducial vector.</span>
+<span class="line" id="L1009"><span class="ln">1009</span>      AccuracyBoost = the overall accuracy boost, forwarded to</span>
+<span class="line" id="L1010"><span class="ln">1010</span>              _set_state as AccuracyBoost and CLAccuracyBoost.</span>
+<span class="line" id="L1011"><span class="ln">1011</span></span>
+<span class="line" id="L1012"><span class="ln">1012</span>    Returns:</span>
+<span class="line" id="L1013"><span class="ln">1013</span>      1D float64 array: the masked data vector.</span>
+<span class="line" id="L1014"><span class="ln">1014</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1015"><span class="ln">1015</span>    if param is None:</span>
+<span class="line" id="L1016"><span class="ln">1016</span>        param = FISHER_PARAM_FID</span>
+<span class="line" id="L1017"><span class="ln">1017</span>    A1 = [param[5], param[6], 0, 0, 0, 0, 0, 0]</span>
+<span class="line" id="L1018"><span class="ln">1018</span>    shear_photoz_bias = [param[7], param[8], param[9], param[10],</span>
+<span class="line" id="L1019"><span class="ln">1019</span>                         param[11], param[12], param[13], param[14]]</span>
+<span class="line" id="L1020"><span class="ln">1020</span>    M = [param[15], param[16], param[17], param[18],</span>
+<span class="line" id="L1021"><span class="ln">1021</span>         param[19], param[20], param[21], param[22]]</span>
+<span class="line" id="L1022"><span class="ln">1022</span>    <a href="#def-_set_state" title="_set_state in roman_real/interface/cosmolike_roman_real_notebook_wrappers.py">_set_state</a>(param[4], param[3], param[2], param[1], param[0],</span>
+<span class="line" id="L1023"><span class="ln">1023</span>               -1.0, -1.0,</span>
+<span class="line" id="L1024"><span class="ln">1024</span>               AccuracyBoost, 10.0, 10, 1.0,</span>
+<span class="line" id="L1025"><span class="ln">1025</span>               AccuracyBoost, 0, _CONFIG[&quot;non_linear_emul&quot;],</span>
+<span class="line" id="L1026"><span class="ln">1026</span>               M=M, shear_photoz_bias=shear_photoz_bias,</span>
+<span class="line" id="L1027"><span class="ln">1027</span>               A1=A1, A2=A2_FID, BTA=BTA_FID)</span>
+<span class="line" id="L1028"><span class="ln">1028</span>    return np.array(ci.compute_data_vector_masked(), dtype=np.float64)</span></pre></details>
+</section>
+<section class='def' id='def-get_ddv'><h3><span class='kind'>function</span>get_ddv</h3>
+<p class='muted'>lines 1031–1048 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1031-L1048'>GitHub</a></p>
+<pre>def get_ddv(index=0, h=0.02, CV=None, AccuracyBoost=1.0):</pre>
+<div class='notes'><p>$\partial t/\partial p_\alpha$ by <code>cnu.get_ddv</code>, a five-point finite-difference stencil with relative step <code>h</code> (2% by default), around <code>CV</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the derivative of get_dv along one parameter (cnu.get_ddv).
+
+Five-point finite-difference stencil with relative step h around CV.
+
+Arguments:
+  index = position of the parameter in the FISHER_PARAM_NAMES layout.
+  h     = relative step (0.02 = two percent).
+  CV    = fiducial parameter vector, or None for FISHER_PARAM_FID.
+  AccuracyBoost = forwarded to every get_dv evaluation.
+
+Returns:
+  1D array, d(masked data vector)/d(parameter).</pre></details>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-get_dv'>get_dv</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cosmolike_notebook_utils.get_ddv</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1031"><span class="ln">1031</span>def get_ddv(index=0, h=0.02, CV=None, AccuracyBoost=1.0):</span>
+<span class="line" id="L1032"><span class="ln">1032</span>    &quot;&quot;&quot;Return the derivative of get_dv along one parameter (cnu.get_ddv).</span>
+<span class="line" id="L1033"><span class="ln">1033</span></span>
+<span class="line" id="L1034"><span class="ln">1034</span>    Five-point finite-difference stencil with relative step h around CV.</span>
+<span class="line" id="L1035"><span class="ln">1035</span></span>
+<span class="line" id="L1036"><span class="ln">1036</span>    Arguments:</span>
+<span class="line" id="L1037"><span class="ln">1037</span>      index = position of the parameter in the FISHER_PARAM_NAMES layout.</span>
+<span class="line" id="L1038"><span class="ln">1038</span>      h     = relative step (0.02 = two percent).</span>
+<span class="line" id="L1039"><span class="ln">1039</span>      CV    = fiducial parameter vector, or None for FISHER_PARAM_FID.</span>
+<span class="line" id="L1040"><span class="ln">1040</span>      AccuracyBoost = forwarded to every get_dv evaluation.</span>
+<span class="line" id="L1041"><span class="ln">1041</span></span>
+<span class="line" id="L1042"><span class="ln">1042</span>    Returns:</span>
+<span class="line" id="L1043"><span class="ln">1043</span>      1D array, d(masked data vector)/d(parameter).</span>
+<span class="line" id="L1044"><span class="ln">1044</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1045"><span class="ln">1045</span>    if CV is None:</span>
+<span class="line" id="L1046"><span class="ln">1046</span>        CV = FISHER_PARAM_FID</span>
+<span class="line" id="L1047"><span class="ln">1047</span>    return cnu.get_ddv(get_dv, index=index, h=h, CV=CV,</span>
+<span class="line" id="L1048"><span class="ln">1048</span>                       AccuracyBoost=AccuracyBoost)</span></pre></details>
+</section>
+<section class='def' id='def-get_Fisher'><h3><span class='kind'>function</span>get_Fisher</h3>
+<p class='muted'>lines 1051–1082 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1051-L1082'>GitHub</a></p>
+<pre>def get_Fisher(CV=None, h=0.02, AccuracyBoost=3.1, ddv=None,
+               priors=None, invcov=None):</pre>
+<div class='notes'><p>The Fisher matrix by <code>cnu.get_Fisher</code>, from <code>get_ddv</code>, <code>FISHER_GAUSSIAN_PRIORS</code>, and <code>ci.get_inv_cov_masked()</code> (which needs <code>init_cosmolike</code> with data). Default boost 3.1 (Tests to run, 3).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the Fisher matrix from the 5-point-stencil derivatives.
+
+Thin binding of cnu.get_Fisher to this project&#x27;s data vector,
+priors, and masked inverse covariance (fetched from the
+interface when not passed, so init_cosmolike with data must
+have run).
+
+Arguments:
+  CV     = fiducial parameter vector, or None for FISHER_PARAM_FID.
+  h      = relative derivative step (see get_ddv).
+  AccuracyBoost = forwarded to every data-vector evaluation.
+  ddv    = derivative function, or None for get_ddv.
+  priors = {index: (mean, sigma)}, or None for
+           FISHER_GAUSSIAN_PRIORS.
+  invcov = inverse covariance of the masked data vector, or None
+           for ci.get_inv_cov_masked().
+
+Returns:
+  the Fisher matrix, an (n_params, n_params) array.</pre></details>
+<details><summary>External calls (2)</summary><p><code>cosmolike_notebook_utils.get_Fisher</code>, <code>cosmolike_roman_real_interface.get_inv_cov_masked</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1051"><span class="ln">1051</span>def get_Fisher(CV=None, h=0.02, AccuracyBoost=3.1, ddv=None,</span>
+<span class="line" id="L1052"><span class="ln">1052</span>               priors=None, invcov=None):</span>
+<span class="line" id="L1053"><span class="ln">1053</span>    &quot;&quot;&quot;Return the Fisher matrix from the 5-point-stencil derivatives.</span>
+<span class="line" id="L1054"><span class="ln">1054</span></span>
+<span class="line" id="L1055"><span class="ln">1055</span>    Thin binding of cnu.get_Fisher to this project&#x27;s data vector,</span>
+<span class="line" id="L1056"><span class="ln">1056</span>    priors, and masked inverse covariance (fetched from the</span>
+<span class="line" id="L1057"><span class="ln">1057</span>    interface when not passed, so init_cosmolike with data must</span>
+<span class="line" id="L1058"><span class="ln">1058</span>    have run).</span>
+<span class="line" id="L1059"><span class="ln">1059</span></span>
+<span class="line" id="L1060"><span class="ln">1060</span>    Arguments:</span>
+<span class="line" id="L1061"><span class="ln">1061</span>      CV     = fiducial parameter vector, or None for FISHER_PARAM_FID.</span>
+<span class="line" id="L1062"><span class="ln">1062</span>      h      = relative derivative step (see get_ddv).</span>
+<span class="line" id="L1063"><span class="ln">1063</span>      AccuracyBoost = forwarded to every data-vector evaluation.</span>
+<span class="line" id="L1064"><span class="ln">1064</span>      ddv    = derivative function, or None for get_ddv.</span>
+<span class="line" id="L1065"><span class="ln">1065</span>      priors = {index: (mean, sigma)}, or None for</span>
+<span class="line" id="L1066"><span class="ln">1066</span>               FISHER_GAUSSIAN_PRIORS.</span>
+<span class="line" id="L1067"><span class="ln">1067</span>      invcov = inverse covariance of the masked data vector, or None</span>
+<span class="line" id="L1068"><span class="ln">1068</span>               for ci.get_inv_cov_masked().</span>
+<span class="line" id="L1069"><span class="ln">1069</span></span>
+<span class="line" id="L1070"><span class="ln">1070</span>    Returns:</span>
+<span class="line" id="L1071"><span class="ln">1071</span>      the Fisher matrix, an (n_params, n_params) array.</span>
+<span class="line" id="L1072"><span class="ln">1072</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1073"><span class="ln">1073</span>    if CV is None:</span>
+<span class="line" id="L1074"><span class="ln">1074</span>        CV = FISHER_PARAM_FID</span>
+<span class="line" id="L1075"><span class="ln">1075</span>    if ddv is None:</span>
+<span class="line" id="L1076"><span class="ln">1076</span>        ddv = get_ddv</span>
+<span class="line" id="L1077"><span class="ln">1077</span>    if priors is None:</span>
+<span class="line" id="L1078"><span class="ln">1078</span>        priors = FISHER_GAUSSIAN_PRIORS</span>
+<span class="line" id="L1079"><span class="ln">1079</span>    if invcov is None:</span>
+<span class="line" id="L1080"><span class="ln">1080</span>        invcov = ci.get_inv_cov_masked()</span>
+<span class="line" id="L1081"><span class="ln">1081</span>    return cnu.get_Fisher(ddv, CV=CV, h=h, AccuracyBoost=AccuracyBoost,</span>
+<span class="line" id="L1082"><span class="ln">1082</span>                          priors=priors, invcov=invcov)</span></pre></details>
+</section>
+<section class='def' id='def-get_ddv_dkit'><h3><span class='kind'>function</span>get_ddv_dkit</h3>
+<p class='muted'>lines 1085–1105 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1085-L1105'>GitHub</a></p>
+<pre>def get_ddv_dkit(index=0, CV=None, AccuracyBoost=1.0, min_samples=7,
+                 fallback_mode=&quot;poly_at_floor&quot;):</pre>
+<div class='notes'><p>$\partial t/\partial p_\alpha$ by <code>cnu.get_ddv_dkit</code>, with the package <code>derivkit</code>: polynomial fits through adaptively chosen samples, differentiated, so that numerical noise averages out (the docstring).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the derivative of get_dv via derivkit (cnu.get_ddv_dkit).
+
+derivkit fits polynomials through adaptively chosen samples and
+differentiates the fit, so numerical noise averages out.
+
+Arguments:
+  index, CV, AccuracyBoost = as in get_ddv.
+  min_samples, fallback_mode = forwarded to derivkit (see
+           cnu.get_ddv_dkit).
+
+Returns:
+  1D array, d(masked data vector)/d(parameter).</pre></details>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-get_dv'>get_dv</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cosmolike_notebook_utils.get_ddv_dkit</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1085"><span class="ln">1085</span>def get_ddv_dkit(index=0, CV=None, AccuracyBoost=1.0, min_samples=7,</span>
+<span class="line" id="L1086"><span class="ln">1086</span>                 fallback_mode=&quot;poly_at_floor&quot;):</span>
+<span class="line" id="L1087"><span class="ln">1087</span>    &quot;&quot;&quot;Return the derivative of get_dv via derivkit (cnu.get_ddv_dkit).</span>
+<span class="line" id="L1088"><span class="ln">1088</span></span>
+<span class="line" id="L1089"><span class="ln">1089</span>    derivkit fits polynomials through adaptively chosen samples and</span>
+<span class="line" id="L1090"><span class="ln">1090</span>    differentiates the fit, so numerical noise averages out.</span>
+<span class="line" id="L1091"><span class="ln">1091</span></span>
+<span class="line" id="L1092"><span class="ln">1092</span>    Arguments:</span>
+<span class="line" id="L1093"><span class="ln">1093</span>      index, CV, AccuracyBoost = as in get_ddv.</span>
+<span class="line" id="L1094"><span class="ln">1094</span>      min_samples, fallback_mode = forwarded to derivkit (see</span>
+<span class="line" id="L1095"><span class="ln">1095</span>               cnu.get_ddv_dkit).</span>
+<span class="line" id="L1096"><span class="ln">1096</span></span>
+<span class="line" id="L1097"><span class="ln">1097</span>    Returns:</span>
+<span class="line" id="L1098"><span class="ln">1098</span>      1D array, d(masked data vector)/d(parameter).</span>
+<span class="line" id="L1099"><span class="ln">1099</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1100"><span class="ln">1100</span>    if CV is None:</span>
+<span class="line" id="L1101"><span class="ln">1101</span>        CV = FISHER_PARAM_FID</span>
+<span class="line" id="L1102"><span class="ln">1102</span>    return cnu.get_ddv_dkit(get_dv, index=index, CV=CV,</span>
+<span class="line" id="L1103"><span class="ln">1103</span>                            AccuracyBoost=AccuracyBoost,</span>
+<span class="line" id="L1104"><span class="ln">1104</span>                            min_samples=min_samples,</span>
+<span class="line" id="L1105"><span class="ln">1105</span>                            fallback_mode=fallback_mode)</span></pre></details>
+</section>
+<section class='def' id='def-get_Fisher2'><h3><span class='kind'>function</span>get_Fisher2</h3>
+<p class='muted'>lines 1108–1128 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1108-L1128'>GitHub</a></p>
+<pre>def get_Fisher2(CV=None, AccuracyBoost=3.0, priors=None, invcov=None,
+                min_samples=7, fallback_mode=&quot;poly_at_floor&quot;):</pre>
+<div class='notes'><p>The Fisher matrix from the <code>derivkit</code> derivatives (<code>cnu.get_Fisher2</code>); default boost 3.0.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the Fisher matrix from the derivkit derivatives (cnu.get_Fisher2).
+
+Arguments:
+  CV, AccuracyBoost, priors, invcov = as in get_Fisher.
+  min_samples, fallback_mode = as in get_ddv_dkit.
+
+Returns:
+  the Fisher matrix, an (n_params, n_params) array.</pre></details>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-get_dv'>get_dv</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cosmolike_notebook_utils.get_Fisher2</code>, <code>cosmolike_roman_real_interface.get_inv_cov_masked</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1108"><span class="ln">1108</span>def get_Fisher2(CV=None, AccuracyBoost=3.0, priors=None, invcov=None,</span>
+<span class="line" id="L1109"><span class="ln">1109</span>                min_samples=7, fallback_mode=&quot;poly_at_floor&quot;):</span>
+<span class="line" id="L1110"><span class="ln">1110</span>    &quot;&quot;&quot;Return the Fisher matrix from the derivkit derivatives (cnu.get_Fisher2).</span>
+<span class="line" id="L1111"><span class="ln">1111</span></span>
+<span class="line" id="L1112"><span class="ln">1112</span>    Arguments:</span>
+<span class="line" id="L1113"><span class="ln">1113</span>      CV, AccuracyBoost, priors, invcov = as in get_Fisher.</span>
+<span class="line" id="L1114"><span class="ln">1114</span>      min_samples, fallback_mode = as in get_ddv_dkit.</span>
+<span class="line" id="L1115"><span class="ln">1115</span></span>
+<span class="line" id="L1116"><span class="ln">1116</span>    Returns:</span>
+<span class="line" id="L1117"><span class="ln">1117</span>      the Fisher matrix, an (n_params, n_params) array.</span>
+<span class="line" id="L1118"><span class="ln">1118</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1119"><span class="ln">1119</span>    if CV is None:</span>
+<span class="line" id="L1120"><span class="ln">1120</span>        CV = FISHER_PARAM_FID</span>
+<span class="line" id="L1121"><span class="ln">1121</span>    if priors is None:</span>
+<span class="line" id="L1122"><span class="ln">1122</span>        priors = FISHER_GAUSSIAN_PRIORS</span>
+<span class="line" id="L1123"><span class="ln">1123</span>    if invcov is None:</span>
+<span class="line" id="L1124"><span class="ln">1124</span>        invcov = ci.get_inv_cov_masked()</span>
+<span class="line" id="L1125"><span class="ln">1125</span>    return cnu.get_Fisher2(get_dv, CV=CV, AccuracyBoost=AccuracyBoost,</span>
+<span class="line" id="L1126"><span class="ln">1126</span>                           priors=priors, invcov=invcov,</span>
+<span class="line" id="L1127"><span class="ln">1127</span>                           min_samples=min_samples,</span>
+<span class="line" id="L1128"><span class="ln">1128</span>                           fallback_mode=fallback_mode)</span></pre></details>
+</section>
+<section class='def' id='def-plot_Fisher'><h3><span class='kind'>function</span>plot_Fisher</h3>
+<p class='muted'>lines 1131–1153 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1131-L1153'>GitHub</a></p>
+<pre>def plot_Fisher(F, mu, F2=None, root=None, select=None, labels=None,
+                names=None, filled=True, flat_priors=None,
+                chain_names=None):</pre>
+<div class='notes'><p>The contour triangle through <code>cnu.plot_Fisher</code> and GetDist, with this module's names, labels, flat priors, and random generator.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Draw the Fisher contour triangle via getdist (cnu.plot_Fisher).
+
+labels, names and flat_priors default to this module&#x27;s
+FISHER_PARAM_LABELS, FISHER_PARAM_NAMES and FISHER_FLAT_PRIORS; the
+sample clouds come from _FISHER_RNG. The other arguments are those of
+cnu.plot_Fisher.
+
+Returns:
+  the getdist subplot plotter holding the figure.</pre></details>
+<details><summary>External calls (1)</summary><p><code>cosmolike_notebook_utils.plot_Fisher</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1131"><span class="ln">1131</span>def plot_Fisher(F, mu, F2=None, root=None, select=None, labels=None,</span>
+<span class="line" id="L1132"><span class="ln">1132</span>                names=None, filled=True, flat_priors=None,</span>
+<span class="line" id="L1133"><span class="ln">1133</span>                chain_names=None):</span>
+<span class="line" id="L1134"><span class="ln">1134</span>    &quot;&quot;&quot;Draw the Fisher contour triangle via getdist (cnu.plot_Fisher).</span>
+<span class="line" id="L1135"><span class="ln">1135</span></span>
+<span class="line" id="L1136"><span class="ln">1136</span>    labels, names and flat_priors default to this module&#x27;s</span>
+<span class="line" id="L1137"><span class="ln">1137</span>    FISHER_PARAM_LABELS, FISHER_PARAM_NAMES and FISHER_FLAT_PRIORS; the</span>
+<span class="line" id="L1138"><span class="ln">1138</span>    sample clouds come from _FISHER_RNG. The other arguments are those of</span>
+<span class="line" id="L1139"><span class="ln">1139</span>    cnu.plot_Fisher.</span>
+<span class="line" id="L1140"><span class="ln">1140</span></span>
+<span class="line" id="L1141"><span class="ln">1141</span>    Returns:</span>
+<span class="line" id="L1142"><span class="ln">1142</span>      the getdist subplot plotter holding the figure.</span>
+<span class="line" id="L1143"><span class="ln">1143</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1144"><span class="ln">1144</span>    if labels is None:</span>
+<span class="line" id="L1145"><span class="ln">1145</span>        labels = FISHER_PARAM_LABELS</span>
+<span class="line" id="L1146"><span class="ln">1146</span>    if names is None:</span>
+<span class="line" id="L1147"><span class="ln">1147</span>        names = FISHER_PARAM_NAMES</span>
+<span class="line" id="L1148"><span class="ln">1148</span>    if flat_priors is None:</span>
+<span class="line" id="L1149"><span class="ln">1149</span>        flat_priors = FISHER_FLAT_PRIORS</span>
+<span class="line" id="L1150"><span class="ln">1150</span>    return cnu.plot_Fisher(F, mu, F2=F2, root=root, select=select,</span>
+<span class="line" id="L1151"><span class="ln">1151</span>                           labels=labels, names=names, filled=filled,</span>
+<span class="line" id="L1152"><span class="ln">1152</span>                           flat_priors=flat_priors,</span>
+<span class="line" id="L1153"><span class="ln">1153</span>                           chain_names=chain_names, rng=_FISHER_RNG)</span></pre></details>
+</section>
+<section class='def' id='def-get_baryon_suppression'><h3><span class='kind'>function</span>get_baryon_suppression</h3>
+<p class='muted'>lines 1159–1209 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1159-L1209'>GitHub</a></p>
+<pre>def get_baryon_suppression(theory_options, point, z_grid, log10k_grid):</pre>
+<div class='notes'><p>Builds a Cobaya model (CAMB with Takahashi halofit and the PPF dark energy, the <code>bfmt</code> block with <code>theory_options</code>, and the constant likelihood <code>one</code>) at the fiducial cosmology plus the feedback parameters in <code>point</code>, requests <code>baryon_suppression</code> on the given grid ($k$ in $1/\mathrm{Mpc}$), evaluates it once and returns <code>{z: S(k)}</code>. The cold dark matter density leaves out the neutrinos: $\omega_c = (\Omega_m - \Omega_b)h^2 - m_\nu(3.046/3)^{0.75}/94.0708$, so that $\Omega_m$ counts them, as in <a href="../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html#def-_cosmolike_prototype_base.get_neutrino_inputs"><code>get_neutrino_inputs</code></a>. Only $w$ is passed to CAMB, not $w_a$.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the suppression S(k, z) of the bfmt theory block on a given grid.
+
+Builds a minimal Cobaya model (CAMB, bfmt and Cobaya&#x27;s &quot;one&quot;
+likelihood, a constant that needs no data), requests the
+baryon_suppression product at the
+given grid (k in 1/Mpc, as the Cosmolike likelihoods send it;
+the block converts to h/Mpc internally), evaluates it at this
+module&#x27;s fiducial cosmology, and returns {z: S array over k}.
+
+Arguments:
+  theory_options = bfmt options dict, e.g. {&quot;baryon_model&quot;: 2}.
+  point   = {parameter name: value} for the method&#x27;s feedback
+            parameters, fixed in the model.
+  z_grid, log10k_grid = the evaluation grid.
+
+Returns:
+  {z: 1D S array over k}, one entry per z_grid value.</pre></details>
+<details><summary>External calls (6)</summary><p><code>cobaya.model.get_model</code>, <code>dict</code> ×2, <code>model.add_requirements</code>, <code>model.logposterior</code>, <code>model.provider.get_baryon_suppression</code>, <code>numpy.power</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1159"><span class="ln">1159</span>def get_baryon_suppression(theory_options, point, z_grid, log10k_grid):</span>
+<span class="line" id="L1160"><span class="ln">1160</span>    &quot;&quot;&quot;Return the suppression S(k, z) of the bfmt theory block on a given grid.</span>
+<span class="line" id="L1161"><span class="ln">1161</span></span>
+<span class="line" id="L1162"><span class="ln">1162</span>    Builds a minimal Cobaya model (CAMB, bfmt and Cobaya&#x27;s &quot;one&quot;</span>
+<span class="line" id="L1163"><span class="ln">1163</span>    likelihood, a constant that needs no data), requests the</span>
+<span class="line" id="L1164"><span class="ln">1164</span>    baryon_suppression product at the</span>
+<span class="line" id="L1165"><span class="ln">1165</span>    given grid (k in 1/Mpc, as the Cosmolike likelihoods send it;</span>
+<span class="line" id="L1166"><span class="ln">1166</span>    the block converts to h/Mpc internally), evaluates it at this</span>
+<span class="line" id="L1167"><span class="ln">1167</span>    module&#x27;s fiducial cosmology, and returns {z: S array over k}.</span>
+<span class="line" id="L1168"><span class="ln">1168</span></span>
+<span class="line" id="L1169"><span class="ln">1169</span>    Arguments:</span>
+<span class="line" id="L1170"><span class="ln">1170</span>      theory_options = bfmt options dict, e.g. {&quot;baryon_model&quot;: 2}.</span>
+<span class="line" id="L1171"><span class="ln">1171</span>      point   = {parameter name: value} for the method&#x27;s feedback</span>
+<span class="line" id="L1172"><span class="ln">1172</span>                parameters, fixed in the model.</span>
+<span class="line" id="L1173"><span class="ln">1173</span>      z_grid, log10k_grid = the evaluation grid.</span>
+<span class="line" id="L1174"><span class="ln">1174</span></span>
+<span class="line" id="L1175"><span class="ln">1175</span>    Returns:</span>
+<span class="line" id="L1176"><span class="ln">1176</span>      {z: 1D S array over k}, one entry per z_grid value.</span>
+<span class="line" id="L1177"><span class="ln">1177</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1178"><span class="ln">1178</span>    from cobaya.model import get_model</span>
+<span class="line" id="L1179"><span class="ln">1179</span>    info = {</span>
+<span class="line" id="L1180"><span class="ln">1180</span>        &quot;likelihood&quot;: {&quot;one&quot;: None},</span>
+<span class="line" id="L1181"><span class="ln">1181</span>        &quot;theory&quot;: {</span>
+<span class="line" id="L1182"><span class="ln">1182</span>            # no &quot;path&quot; for camb: the session already imported it,</span>
+<span class="line" id="L1183"><span class="ln">1183</span>            # and cobaya accepts the loaded module as is</span>
+<span class="line" id="L1184"><span class="ln">1184</span>            &quot;camb&quot;: {&quot;extra_args&quot;: {&quot;halofit_version&quot;: &quot;takahashi&quot;,</span>
+<span class="line" id="L1185"><span class="ln">1185</span>                                    &quot;dark_energy_model&quot;: &quot;ppf&quot;}},</span>
+<span class="line" id="L1186"><span class="ln">1186</span>            &quot;bfmt&quot;: dict({&quot;python_path&quot;: os.environ[&quot;ROOTDIR&quot;]</span>
+<span class="line" id="L1187"><span class="ln">1187</span>                          + &quot;/external_modules/code/baryon_suppression&quot;},</span>
+<span class="line" id="L1188"><span class="ln">1188</span>                         **theory_options),</span>
+<span class="line" id="L1189"><span class="ln">1189</span>        },</span>
+<span class="line" id="L1190"><span class="ln">1190</span>        # tau only completes CAMB&#x27;s input (it does not change P(k));</span>
+<span class="line" id="L1191"><span class="ln">1191</span>        # omch2 excludes the massive-neutrino density</span>
+<span class="line" id="L1192"><span class="ln">1192</span>        # Omega_nu h^2 = mnu (3.046/3)^0.75/94.0708, so that omegam</span>
+<span class="line" id="L1193"><span class="ln">1193</span>        # counts cold dark matter, baryons and neutrinos.</span>
+<span class="line" id="L1194"><span class="ln">1194</span>        &quot;params&quot;: dict({</span>
+<span class="line" id="L1195"><span class="ln">1195</span>            &quot;As&quot;: {&quot;value&quot;: As_1e9*1e-9},</span>
+<span class="line" id="L1196"><span class="ln">1196</span>            &quot;ns&quot;: ns, &quot;H0&quot;: H0, &quot;mnu&quot;: mnu, &quot;tau&quot;: 0.0543,</span>
+<span class="line" id="L1197"><span class="ln">1197</span>            &quot;w&quot;: w,</span>
+<span class="line" id="L1198"><span class="ln">1198</span>            &quot;ombh2&quot;: omegab*(H0/100)**2,</span>
+<span class="line" id="L1199"><span class="ln">1199</span>            &quot;omch2&quot;: (omegam-omegab)*(H0/100)**2</span>
+<span class="line" id="L1200"><span class="ln">1200</span>                     - (mnu*(3.046/3)**0.75)/94.0708,</span>
+<span class="line" id="L1201"><span class="ln">1201</span>            &quot;omegam&quot;: {&quot;derived&quot;: True, &quot;latex&quot;: r&quot;\Omega_m&quot;},</span>
+<span class="line" id="L1202"><span class="ln">1202</span>        }, **point),</span>
+<span class="line" id="L1203"><span class="ln">1203</span>        &quot;debug&quot;: 50,</span>
+<span class="line" id="L1204"><span class="ln">1204</span>    }</span>
+<span class="line" id="L1205"><span class="ln">1205</span>    model = get_model(info)</span>
+<span class="line" id="L1206"><span class="ln">1206</span>    model.add_requirements({&quot;baryon_suppression&quot;: {</span>
+<span class="line" id="L1207"><span class="ln">1207</span>        &quot;z&quot;: z_grid, &quot;k&quot;: np.power(10.0, log10k_grid)}})</span>
+<span class="line" id="L1208"><span class="ln">1208</span>    model.logposterior({})</span>
+<span class="line" id="L1209"><span class="ln">1209</span>    return model.provider.get_baryon_suppression()</span></pre></details>
+</section>
+<section class='def' id='def-compute_probes'><h3><span class='kind'>function</span>compute_probes</h3>
+<p class='muted'>lines 1212–1293 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L1212-L1293'>GitHub</a></p>
+<pre>def compute_probes(sup=None, ell=None):</pre>
+<div class='notes'><p>At the fiducial point: one CAMB run, the suppression <code>sup</code> added to $\ln P_\mathrm{NL}$ when given, the accuracy at boost 1, <code>set_cosmology</code> (Tests to run, 1), every fiducial nuisance vector, and no baryon contamination; returns $C_{EE}$, $C_{\delta_\mathrm{g}\kappa}$, $\xi_\pm$, $\gamma_t$, $\theta$, the masked vector, $\chi^2$, and the $z$ and $\log_{10}k$ grids to pass to <code>get_baryon_suppression</code> (with $k$ converted from $h/\mathrm{Mpc}$ to $1/\mathrm{Mpc}$, per the comment). Needs <code>init_cosmolike(CLprobe="3x2pt", with_data=True)</code> (Tests to run, 5; suspected bug 1).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Compute shear and ggl spectra, their real-space versions and chi2.
+
+Returns C_ss, C_gs, xi_+/-, gamma_t and the masked data vector, with
+optional baryonic suppression folded into the nonlinear power.
+
+Requires init_cosmolike(CLprobe=&quot;3x2pt&quot;, with_data=True). sup =
+None computes the dark-matter-only prediction; otherwise sup is
+the {z: S array} dictionary from get_baryon_suppression, applied
+exactly as the Cosmolike likelihoods apply it:
+lnPNL[i :: len(z_grid)] += ln S(z_i).
+
+Arguments:
+  sup = suppression dictionary on the CAMB interpolation grid,
+        or None.
+  ell = multipoles of the returned harmonic spectra, or None
+        for np.arange(25, 3000, 15).
+
+Returns:
+  dict with ell, C_ss, C_gs, theta, xip, xim, gammat, dv, chi2,
+  and the z/log10k interpolation grids for feeding
+  get_baryon_suppression; log10k_grid is log10 of k in 1/Mpc, the
+  unit that function takes.</pre></details>
+<details><summary>External calls (29)</summary><p><code>cosmolike_notebook_utils.get_camb_cosmology</code>, <code>cosmolike_roman_real_interface.C_gs_tomo_limber</code>, <code>cosmolike_roman_real_interface.C_ss_tomo_limber</code>, <code>cosmolike_roman_real_interface.compute_chi2</code>, <code>cosmolike_roman_real_interface.compute_data_vector_masked</code>, <code>cosmolike_roman_real_interface.get_binning_real_space</code>, <code>cosmolike_roman_real_interface.init_accuracy_boost</code>, <code>cosmolike_roman_real_interface.init_fpt_internal_boost</code>, <code>cosmolike_roman_real_interface.init_ntable_lmax</code>, <code>cosmolike_roman_real_interface.init_photoz_conventions</code>, <code>cosmolike_roman_real_interface.init_photoz_histogram_akima</code>, <code>cosmolike_roman_real_interface.reset_bary_struct</code>, <code>cosmolike_roman_real_interface.set_cosmology</code>, <code>cosmolike_roman_real_interface.set_nuisance_bias</code>, <code>cosmolike_roman_real_interface.set_nuisance_clustering_photoz</code>, <code>cosmolike_roman_real_interface.set_nuisance_ia</code>, <code>cosmolike_roman_real_interface.set_nuisance_shear_calib</code>, <code>cosmolike_roman_real_interface.set_nuisance_shear_photoz</code>, <code>cosmolike_roman_real_interface.set_point_mass</code>, <code>cosmolike_roman_real_interface.w_gammat_tomo</code>, <code>cosmolike_roman_real_interface.xi_pm_tomo</code>, <code>enumerate</code>, <code>float</code>, <code>int</code> ×5, <code>len</code>, <code>numpy.arange</code>, <code>numpy.array</code> ×2, <code>numpy.log</code>, <code>numpy.log10</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1212"><span class="ln">1212</span>def compute_probes(sup=None, ell=None):</span>
+<span class="line" id="L1213"><span class="ln">1213</span>    &quot;&quot;&quot;Compute shear and ggl spectra, their real-space versions and chi2.</span>
+<span class="line" id="L1214"><span class="ln">1214</span></span>
+<span class="line" id="L1215"><span class="ln">1215</span>    Returns C_ss, C_gs, xi_+/-, gamma_t and the masked data vector, with</span>
+<span class="line" id="L1216"><span class="ln">1216</span>    optional baryonic suppression folded into the nonlinear power.</span>
+<span class="line" id="L1217"><span class="ln">1217</span></span>
+<span class="line" id="L1218"><span class="ln">1218</span>    Requires init_cosmolike(CLprobe=&quot;3x2pt&quot;, with_data=True). sup =</span>
+<span class="line" id="L1219"><span class="ln">1219</span>    None computes the dark-matter-only prediction; otherwise sup is</span>
+<span class="line" id="L1220"><span class="ln">1220</span>    the {z: S array} dictionary from get_baryon_suppression, applied</span>
+<span class="line" id="L1221"><span class="ln">1221</span>    exactly as the Cosmolike likelihoods apply it:</span>
+<span class="line" id="L1222"><span class="ln">1222</span>    lnPNL[i :: len(z_grid)] += ln S(z_i).</span>
+<span class="line" id="L1223"><span class="ln">1223</span></span>
+<span class="line" id="L1224"><span class="ln">1224</span>    Arguments:</span>
+<span class="line" id="L1225"><span class="ln">1225</span>      sup = suppression dictionary on the CAMB interpolation grid,</span>
+<span class="line" id="L1226"><span class="ln">1226</span>            or None.</span>
+<span class="line" id="L1227"><span class="ln">1227</span>      ell = multipoles of the returned harmonic spectra, or None</span>
+<span class="line" id="L1228"><span class="ln">1228</span>            for np.arange(25, 3000, 15).</span>
+<span class="line" id="L1229"><span class="ln">1229</span></span>
+<span class="line" id="L1230"><span class="ln">1230</span>    Returns:</span>
+<span class="line" id="L1231"><span class="ln">1231</span>      dict with ell, C_ss, C_gs, theta, xip, xim, gammat, dv, chi2,</span>
+<span class="line" id="L1232"><span class="ln">1232</span>      and the z/log10k interpolation grids for feeding</span>
+<span class="line" id="L1233"><span class="ln">1233</span>      get_baryon_suppression; log10k_grid is log10 of k in 1/Mpc, the</span>
+<span class="line" id="L1234"><span class="ln">1234</span>      unit that function takes.</span>
+<span class="line" id="L1235"><span class="ln">1235</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1236"><span class="ln">1236</span>    if ell is None:</span>
+<span class="line" id="L1237"><span class="ln">1237</span>        ell = np.arange(25., 3000., 15.)</span>
+<span class="line" id="L1238"><span class="ln">1238</span>    (log10k_interp_2D, z_interp_2D, lnPL, lnPNL,</span>
+<span class="line" id="L1239"><span class="ln">1239</span>     G_growth, z_growth, z_interp_1D, chi,</span>
+<span class="line" id="L1240"><span class="ln">1240</span>     omegan2, lnPL_cb) = cnu.get_camb_cosmology(</span>
+<span class="line" id="L1241"><span class="ln">1241</span>        omegam=omegam, omegab=omegab, H0=H0, ns=ns, As_1e9=As_1e9,</span>
+<span class="line" id="L1242"><span class="ln">1242</span>        w=w, w0pwa=w0pwa, mnu=mnu, kmax=7.5, k_per_logint=10,</span>
+<span class="line" id="L1243"><span class="ln">1243</span>        CAMBAccuracyBoost=1.0,</span>
+<span class="line" id="L1244"><span class="ln">1244</span>        non_linear_emul=_CONFIG[&quot;non_linear_emul&quot;])</span>
+<span class="line" id="L1245"><span class="ln">1245</span>    lnPNL = np.array(lnPNL, copy=True)</span>
+<span class="line" id="L1246"><span class="ln">1246</span>    if sup is not None:</span>
+<span class="line" id="L1247"><span class="ln">1247</span>        for i, z_val in enumerate(z_interp_2D):</span>
+<span class="line" id="L1248"><span class="ln">1248</span>            # every k row of redshift z_i sits at stride len(z) in</span>
+<span class="line" id="L1249"><span class="ln">1249</span>            # the flattened table, the layout set_cosmology expects</span>
+<span class="line" id="L1250"><span class="ln">1250</span>            lnPNL[i :: len(z_interp_2D)] += np.log(sup[z_val])</span>
+<span class="line" id="L1251"><span class="ln">1251</span>    ci.init_ntable_lmax(int(_CONFIG[&quot;lmax&quot;]))</span>
+<span class="line" id="L1252"><span class="ln">1252</span>    ci.init_photoz_histogram_akima(</span>
+<span class="line" id="L1253"><span class="ln">1253</span>        enabled=int(_CONFIG[&quot;photoz_histogram_akima&quot;]),</span>
+<span class="line" id="L1254"><span class="ln">1254</span>        preparation_factor=int(_CONFIG[&quot;photoz_histogram_akima_factor&quot;]))</span>
+<span class="line" id="L1255"><span class="ln">1255</span>    ci.init_photoz_conventions(</span>
+<span class="line" id="L1256"><span class="ln">1256</span>        int(_CONFIG[&quot;photoz_interpolation_type&quot;]),</span>
+<span class="line" id="L1257"><span class="ln">1257</span>        int(_CONFIG[&quot;photoz_zmid_convention&quot;]))</span>
+<span class="line" id="L1258"><span class="ln">1258</span>    # init_fpt_internal_boost comes first, as in the likelihood and in</span>
+<span class="line" id="L1259"><span class="ln">1259</span>    # _set_state, so the C-FAST-PT internal grid fraction is the</span>
+<span class="line" id="L1260"><span class="ln">1260</span>    # configured one even when this is the first init_accuracy_boost of</span>
+<span class="line" id="L1261"><span class="ln">1261</span>    # the process</span>
+<span class="line" id="L1262"><span class="ln">1262</span>    ci.init_fpt_internal_boost(</span>
+<span class="line" id="L1263"><span class="ln">1263</span>        float(_CONFIG[&quot;internal_accuracyboost&quot;]))</span>
+<span class="line" id="L1264"><span class="ln">1264</span>    ci.init_accuracy_boost(1.0, 0)</span>
+<span class="line" id="L1265"><span class="ln">1265</span>    ci.set_cosmology(omegam=omegam, H0=H0,</span>
+<span class="line" id="L1266"><span class="ln">1266</span>                     log10k_2D=log10k_interp_2D, z_2D=z_interp_2D,</span>
+<span class="line" id="L1267"><span class="ln">1267</span>                     lnP_linear=lnPL, lnP_nonlinear=lnPNL,</span>
+<span class="line" id="L1268"><span class="ln">1268</span>                     G=G_growth, z_G=z_growth,</span>
+<span class="line" id="L1269"><span class="ln">1269</span>                     z_1D=z_interp_1D, chi=chi,</span>
+<span class="line" id="L1270"><span class="ln">1270</span>                     omegan2=omegan2)</span>
+<span class="line" id="L1271"><span class="ln">1271</span>    ci.set_nuisance_shear_calib(M=M_FID)</span>
+<span class="line" id="L1272"><span class="ln">1272</span>    ci.set_nuisance_shear_photoz(bias=SHEAR_PHOTOZ_FID)</span>
+<span class="line" id="L1273"><span class="ln">1273</span>    ci.set_nuisance_clustering_photoz(bias=LENS_PHOTOZ_FID)</span>
+<span class="line" id="L1274"><span class="ln">1274</span>    ci.set_nuisance_ia(A1=A1_FID, A2=A2_FID, B_TA=BTA_FID)</span>
+<span class="line" id="L1275"><span class="ln">1275</span>    ci.set_nuisance_bias(B1=B1_FID, B2=ZEROS8, B_MAG=ZEROS8,</span>
+<span class="line" id="L1276"><span class="ln">1276</span>                         B3nl=ZEROS8, BK=ZEROS8)</span>
+<span class="line" id="L1277"><span class="ln">1277</span>    ci.set_point_mass(PMV=PM_FID)</span>
+<span class="line" id="L1278"><span class="ln">1278</span>    ci.reset_bary_struct()</span>
+<span class="line" id="L1279"><span class="ln">1279</span>    (C_ss, tmp) = ci.C_ss_tomo_limber(l=ell)</span>
+<span class="line" id="L1280"><span class="ln">1280</span>    C_gs = ci.C_gs_tomo_limber(l=ell)</span>
+<span class="line" id="L1281"><span class="ln">1281</span>    (xip, xim) = ci.xi_pm_tomo()</span>
+<span class="line" id="L1282"><span class="ln">1282</span>    gt = ci.w_gammat_tomo()</span>
+<span class="line" id="L1283"><span class="ln">1283</span>    theta = ci.get_binning_real_space()</span>
+<span class="line" id="L1284"><span class="ln">1284</span>    dv = np.array(ci.compute_data_vector_masked())</span>
+<span class="line" id="L1285"><span class="ln">1285</span>    chi2 = ci.compute_chi2(dv)</span>
+<span class="line" id="L1286"><span class="ln">1286</span>    return {&quot;ell&quot;: ell, &quot;C_ss&quot;: C_ss, &quot;C_gs&quot;: C_gs,</span>
+<span class="line" id="L1287"><span class="ln">1287</span>            &quot;theta&quot;: theta, &quot;xip&quot;: xip, &quot;xim&quot;: xim, &quot;gammat&quot;: gt,</span>
+<span class="line" id="L1288"><span class="ln">1288</span>            &quot;dv&quot;: dv, &quot;chi2&quot;: chi2,</span>
+<span class="line" id="L1289"><span class="ln">1289</span>            &quot;z_grid&quot;: z_interp_2D,</span>
+<span class="line" id="L1290"><span class="ln">1290</span>            # get_baryon_suppression takes k in 1/Mpc, but the CAMB helper</span>
+<span class="line" id="L1291"><span class="ln">1291</span>            # returns this grid in h/Mpc: convert here, at the one place</span>
+<span class="line" id="L1292"><span class="ln">1292</span>            # that links the two, so S(k) is evaluated at the physical k.</span>
+<span class="line" id="L1293"><span class="ln">1293</span>            &quot;log10k_grid&quot;: log10k_interp_2D + np.log10(H0/100.0)}</span></pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: Suspected bug 1, kind (b), holds: <code>get_chi2</code> (<a href="#L740-L753">lines 740–753</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L740-L753' title='these lines on GitHub'>↗</a>) calls <code>_set_state</code> without <code>binning</code>, which keeps the last <code>init_binning</code> (<a href="#L372-L373">lines 372–373</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L372-L373' title='these lines on GitHub'>↗</a>), while the real-space wrappers pass it (<a href="#L521">lines 521</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L521' title='these lines on GitHub'>↗</a>, <a href="#L657">657</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L657' title='these lines on GitHub'>↗</a>, <a href="#L703">703</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L703' title='these lines on GitHub'>↗</a>, <a href="#L837">837</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L837' title='these lines on GitHub'>↗</a>, <a href="#L911">911</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L911' title='these lines on GitHub'>↗</a>); <code>IP::get_chi2</code> stops on a size mismatch (<code>generic_interface.cpp</code> line 4704). Question 1: <code>ci.set_cosmology</code> at <a href="#L379-L389">lines 379–389</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L379-L389' title='these lines on GitHub'>↗</a> passes neither <code>omegab</code> nor <code>lnP_linear_cb</code>, the binding's defaults being 0 and empty (<code>interface.cpp</code>, <code>set_cosmology</code>). Question 3's numbers ($B^2=9.61$, integration accuracy 25, $\ell_\mathrm{max}\approx272000$) follow from <a href="#L350-L353">lines 350–353</a><a class='gh' href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/interface/cosmolike_roman_real_notebook_wrappers.py#L350-L353' title='these lines on GitHub'>↗</a> and <code>get_dv</code>'s call. Question 4's <code>kmax</code> defaults (7.5 at lines 717 and 1242, 10 elsewhere). <code>_CONFIG</code> (lines 153–170).</p>
+<p>No findings.</p>
+<p>No change.</p></div></details>
+</main><script src='../../../terms.js' defer></script></body></html>

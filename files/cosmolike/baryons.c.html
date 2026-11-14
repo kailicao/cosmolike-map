@@ -1,0 +1,1011 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/baryons.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/baryons.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/baryons.c</h1>
+<p class='muted'>10097 lines · 4 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/baryons.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/baryons.py</code>, 576 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (3)</summary><p><a href='../../glossary.html#term-bary-is-pk-bary' data-def='1 when a baryonic scenario $S = P_\mathrm{hydro}/P_\mathrm{DMO}$ multiplies the nonlinear $P(k)$, 0 otherwise (&lt;code&gt;baryons.h:34&lt;/code&gt;).'>bary.is_Pk_bary</a>, <a href='../../glossary.html#term-cosmology-coverh0' data-def='$c/H_0 = 2997.92458\ \mathrm{Mpc}/h$, the code&#x27;s unit of distance (structs.h:187; structs.c:95)'>cosmology.coverH0</a>, <a href='../../glossary.html#term-cosmology-random' data-def='cache key of every cosmology-dependent table, redrawn by each cosmology setter when its input changed (structs.h:175)'>cosmology.random</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file holds the baryonic-feedback scenarios and loads one of them into the global structure <code>bary</code> (<a href="../../files/cosmolike/baryons.h.html#def-barypara"><code>barypara</code></a>). A scenario is the ratio of the matter power spectrum of a hydrodynamical simulation to that of its dark-matter-only (DMO) twin, run from the same initial conditions,</p>
+<p>$$S(k,a) = \frac{P_\mathrm{hydro}(k,a)}{P_\mathrm{DMO}(k,a)},$$</p>
+<p>tabulated as $\log_{10}S$ on a grid of $\log_{10}k$ (in $h/\mathrm{Mpc}$) and redshift. Once a scenario is loaded, the nonlinear matter power spectrum of <a href="../../files/cosmolike/cosmo3D.c.html">cosmolike/cosmo3D.c</a> is multiplied by $S$, which contaminates a data vector with baryonic effects. Almost all of the file's 10,097 lines are the eleven compiled-in tables; the code is four functions at the end.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> the tables compiled into the file (below), or an HDF5 library file named by the caller (<code>baryons_logPkR.h5</code>, in a project's <code>data</code> folder according to the code's comment; <a href="#def-init_baryons_from_hdf5_file"><code>init_baryons_from_hdf5_file</code></a>).</li>
+<li><strong>Who calls it:</strong> <code>init_baryons_contamination</code>, two overloads in <a href="../../files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a>, which turn the user's label (case-insensitive, e.g. <code>"owls_agn_t85"</code>) into a name and a tag and call <a href="#def-init_baryons"><code>init_baryons</code></a> (the old interface, the compiled-in tables) or <a href="#def-init_baryons_from_hdf5_file"><code>init_baryons_from_hdf5_file</code></a> (the new one). The PCA of baryonic scenarios in <a href="../../files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a> loads each scenario in turn, computes a data vector, and calls <a href="#def-reset_bary_struct"><code>reset_bary_struct</code></a> to go back to the DMO case.</li>
+<li><strong>Readers of <code>bary</code>:</strong> <a href="../../files/cosmolike/cosmo3D.c.html#def-PkRatio_baryons"><code>PkRatio_baryons</code></a> evaluates the interpolator, $S = 10^{\mathrm{interp}(\log_{10}k,\,a)}$, after converting $k$ from code units to $h/\mathrm{Mpc}$ ($k/$<a class='term' href='../../glossary.html#term-cosmology-coverh0'><code>cosmology.coverH0</code></a>), and returns 1 when <a class='term' href='../../glossary.html#term-bary-is-pk-bary'><code>bary.is_Pk_bary</code></a> is 0; <a href="../../files/cosmolike/cosmo3D.c.html#def-p_nonlin"><code>p_nonlin</code></a> and <a href="../../files/cosmolike/cosmo3D.c.html#def-p_nonlin_at_a"><code>p_nonlin_at_a</code></a> multiply by it when <code>bary.is_Pk_bary == 1</code>.</li>
+<li><strong>Caches:</strong> Loading a scenario changes no cache key. The caller must bump <a class='term' href='../../glossary.html#term-cosmology-random'><code>cosmology.random</code></a> itself for cached spectra to be recomputed, as the PCA code does before each scenario.</li>
+</ul>
+<p><strong>The compiled-in tables</strong> (the comment at lines 70–124). For each scenario <code>X</code>: <code>zBins_X[Na]</code>, the snapshot redshifts, decreasing to $z=0$; <code>logkBins_X[Nk]</code>, $\log_{10}(k/(h/\mathrm{Mpc}))$, increasing from $k = 5\times10^{-4}$ to $1500\ h/\mathrm{Mpc}$; and <code>logPkR_X[Nk][Na]</code>, $\log_{10}S$, a row per wavenumber.</p>
+<table>
+<thead>
+<tr>
+<th>Label (argument of <code>init_baryons</code>)</th>
+<th>Simulation</th>
+<th>Tables <code>X</code></th>
+<th>$N_k \times N_a$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TNG100-1</code></td>
+<td>IllustrisTNG (TNG100)</td>
+<td><code>TNG100</code></td>
+<td>325 × 13</td>
+</tr>
+<tr>
+<td><code>HzAGN-1</code></td>
+<td>Horizon-AGN</td>
+<td><code>HzAGN</code></td>
+<td>675 × 11</td>
+</tr>
+<tr>
+<td><code>mb2-1</code></td>
+<td>MassiveBlack-II</td>
+<td><code>mb2</code></td>
+<td>350 × 21</td>
+</tr>
+<tr>
+<td><code>illustris-1</code></td>
+<td>Illustris</td>
+<td><code>illustris</code></td>
+<td>323 × 23</td>
+</tr>
+<tr>
+<td><code>eagle-1</code></td>
+<td>EAGLE</td>
+<td><code>eagle</code></td>
+<td>309 × 13</td>
+</tr>
+<tr>
+<td><code>owls_AGN-1</code>, <code>-2</code>, <code>-3</code></td>
+<td>cosmo-OWLS AGN, $\Delta T_\mathrm{heat} = 10^{8.0}$, $10^{8.5}$, $10^{8.7}\ \mathrm{K}$</td>
+<td><code>cowls_AGN_T80</code>, <code>_T85</code>, <code>_T87</code></td>
+<td>326 × 15</td>
+</tr>
+<tr>
+<td><code>BAHAMAS-1</code>, <code>-2</code>, <code>-3</code></td>
+<td>BAHAMAS, $\Delta T_\mathrm{heat} = 10^{7.8}$, $10^{7.6}$, $10^{8.0}\ \mathrm{K}$</td>
+<td><code>BAHAMAS_T78</code>, <code>_T76</code>, <code>_T80</code></td>
+<td>380 × 15</td>
+</tr>
+</tbody>
+</table>
+<p>$\Delta T_\mathrm{heat}$, the temperature increase given to gas heated by AGN feedback, sets the feedback strength. The variants of a suite share one redshift array (<code>zBins_cowls_AGN</code>, <code>zBins_BAHAMAS</code>). Following the comment, the rows of each table cover three ranges of $k$: below the smallest $k$ of the simulation box ($0.016$ to $0.22\ h/\mathrm{Mpc}$), padding that takes $S$ to 1 at $k = 5\times10^{-4}\ h/\mathrm{Mpc}$; up to $31\ h/\mathrm{Mpc}$ ($32$ for Horizon-AGN), the measured ratio; above that, up to $1500\ h/\mathrm{Mpc}$, not simulation data but the continuation of a quadratic in $\log_{10}k$ fitted to $\log_{10}S$ at $10 &lt; k &lt; 30\ h/\mathrm{Mpc}$ (the comment cites Huang et al. 2019, arXiv:1809.01146, App. B), where $S$ rises, at $z=0$ up to 220 for <code>BAHAMAS_T76</code>.</p>
+<p><strong>The HDF5 library</strong> holds, after the comment above <a href="#def-init_baryons_from_hdf5_file"><code>init_baryons_from_hdf5_file</code></a>, the same eleven scenarios and the 400 ANTILLES runs of Salcido et al. (2023, arXiv:2305.09710), in groups <code>/&lt;sim&gt;/zBins</code> and <code>/&lt;sim&gt;/logkBins</code> (each with its length as an attribute, <code>Na_bins</code>, <code>Nk_bins</code>) and <code>/&lt;sim&gt;/logPkR/sim&lt;tag&gt;</code>, stored as <code>float</code>.</p>
+<p><strong>The interpolation.</strong> Both loaders store $a_i = 1/(1+z_i)$, increasing, as GSL requires, and the table transposed into GSL's layout, <code>log_PkR[i*Nk_bins + j]</code> $= \log_{10}S(k_j, a_i)$, then build a bilinear <code>gsl_interp2d</code> in $(\log_{10}k,\ a)$. <code>PkRatio_baryons</code> evaluates it with <code>gsl_interp2d_eval_extrap_e</code>, so outside the grid (redshifts above the first snapshot, $k$ outside $5\times10^{-4}$ to $1500\ h/\mathrm{Mpc}$) the bilinear form of the edge cell is extended.</p>
+<p><strong>Design.</strong> One scenario at a time, held in the global <code>bary</code>; the comment notes that $S$ is applied at the same $k$ in $h/\mathrm{Mpc}$ whatever the sampled cosmology, although each simulation has its own $h$ (it cites Huang et al. 2021, arXiv:2007.15026, sec. 2.1). Every failure stops the program with <code>log_fatal</code> and <code>exit(1)</code>.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>No cache invalidation on loading a scenario.</strong> Compute the nonlinear spectra and $C_\ell$ tables, load a baryonic scenario without bumping <code>cosmology.random</code>, and recompute; the result should equal a fresh run with the scenario loaded first. A difference shows that loading must bump the cache key.</li>
+<li><strong>Extrapolation in redshift</strong> (above $z = 3.71$ for TNG100, $z = 3$ for OWLS and BAHAMAS). Compare the lensing spectra with the ratio extrapolated linearly in $a$, held at its last snapshot, and set to 1 beyond it; differences above 0.1% of the baryonic effect itself show that the choice matters.</li>
+<li><strong>The extrapolated large-$k$ rows</strong> (above about $30\ h/\mathrm{Mpc}$). Cap the ratio at its value at $30\ h/\mathrm{Mpc}$ and recompute $\xi_\pm$ and $C_\ell$ at the smallest scales used; a change above 0.1% shows that these rows are reached and matter.</li>
+<li><strong>Bilinear interpolation in $a$.</strong> Interpolate the ratio in $\ln a$ (or $z$) instead of $a$ between the unevenly spaced snapshots (Horizon-AGN, say) and compare the shear spectra; differences below 0.1% of the baryonic effect make the choice immaterial.</li>
+<li><strong>HDF5 sizes not checked</strong> (<code>init_baryons_from_hdf5_file</code>, suspected bug 1). Load a file whose datasets are shorter than its <code>Na_bins</code> and <code>Nk_bins</code> attributes; the loader should stop, not read past the buffers.</li>
+</ol></div>
+<h2 id='bugs'>Suspected bugs, by priority</h2>
+<p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
+<div class='notes'><ol>
+<li id='b1'><strong>(d)</strong> <strong>Suspected.</strong> <strong>A dataset larger than its attribute overflows the buffer.</strong> In <code>init_baryons_from_hdf5_file</code>, <code>tmp</code> is allocated with <code>Na_bins</code>, <code>Nk_bins</code>, or <code>Nk_bins*Na_bins</code> floats taken from the attributes, then <code>H5Dread(…, H5S_ALL, H5S_ALL, …)</code> writes the whole dataset into it. A library file whose attribute disagrees with its dataset writes past the buffer. <strong>A possible fix:</strong> Read the dataset's dataspace (<code>H5Dget_space</code>, <code>H5Sget_simple_extent_dims</code>) and stop unless its size equals the attribute's value (and $N_k N_a$ for <code>logPkR</code>).</li>
+<li id='b2'><strong>(d)</strong> <strong>Suspected.</strong> <strong>Error paths leak the open file and leave <code>bary</code> half filled.</strong> Several error branches of <code>init_baryons_from_hdf5_file</code> exit without closing <code>fid</code> or <code>dtset</code> (the <code>logkBins</code> and <code>logPkR</code> dataset-open failures), and <code>log_fatal(gsl_strerror(status))</code> passes a message as a format string. Harmless today, since every branch calls <code>exit(1)</code>, but fragile if the errors are ever made recoverable. <strong>A possible fix:</strong> one cleanup path (close handles, <code>reset_bary_struct</code>) before returning an error, and <code>log_fatal("%s", gsl_strerror(status))</code>.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-reset_bary_struct'>reset_bary_struct</a> <span class='muted'>function · Unload the scenario: free the tables and the GSL interpolator, zero the</span></li>
+<li><a href='#def-set_baryon_arrays_generic'>set_baryon_arrays_generic</a> <span class='muted'>function · Copy one compiled-in scenario into the bary struct and build its GSL</span></li>
+<li><a href='#def-init_baryons'>init_baryons</a> <span class='muted'>function · Load a compiled-in scenario into the bary struct and switch the baryonic</span></li>
+<li><a href='#def-init_baryons_from_hdf5_file'>init_baryons_from_hdf5_file</a> <span class='muted'>function · Load scenario tag of simulation group sim from an HDF5 library file into</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-reset_bary_struct'><h3><span class='kind'>function</span>reset_bary_struct</h3>
+<p class='muted'>lines 39–66 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/baryons.c#L39-L66'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>Unloads the scenario: frees <code>bary.a_bins</code>, <code>bary.logk_bins</code>, <code>bary.log_PkR</code>, and the GSL interpolator, zeroes the sizes, and sets <code>bary.is_Pk_bary = 0</code>, after which <code>PkRatio_baryons</code> returns 1. Called first by both loaders, and by the PCA code to return to the DMO spectrum.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Unload the scenario: free the tables and the GSL interpolator, zero the
+grid sizes and set is_Pk_bary = 0, so that PkRatio_baryons returns 1 (no
+baryonic contamination) until init_baryons or init_baryons_from_hdf5_file
+loads another scenario.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-init_baryons'>init_baryons</a></li>
+<li><a href='#def-init_baryons_from_hdf5_file'>init_baryons_from_hdf5_file</a></li>
+<li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_baryon_pcas_Mx2pt_N'>cosmolike_interface::compute_baryon_pcas_Mx2pt_N</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> ×2</li>
+</ul>
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='../../files/roman_real/interface/interface.cpp.html#def-PYBIND11_MODULE'>PYBIND11_MODULE</a> <span class='muted'>(roman_real/interface/interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>free</code> ×3, <code>gsl_interp2d_free</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L39"><span class="ln">39</span>void reset_bary_struct(void)</span>
+<span class="line" id="L40"><span class="ln">40</span>{</span>
+<span class="line" id="L41"><span class="ln">41</span>  bary.is_Pk_bary = 0;</span>
+<span class="line" id="L42"><span class="ln">42</span>  bary.T = NULL;</span>
+<span class="line" id="L43"><span class="ln">43</span>  bary.Na_bins = 0;</span>
+<span class="line" id="L44"><span class="ln">44</span>  bary.Nk_bins = 0;</span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span>  if((bary.a_bins != NULL))</span>
+<span class="line" id="L47"><span class="ln">47</span>  {</span>
+<span class="line" id="L48"><span class="ln">48</span>    free(bary.a_bins);</span>
+<span class="line" id="L49"><span class="ln">49</span>    bary.a_bins = NULL;</span>
+<span class="line" id="L50"><span class="ln">50</span>  }</span>
+<span class="line" id="L51"><span class="ln">51</span>  if((bary.logk_bins != NULL))</span>
+<span class="line" id="L52"><span class="ln">52</span>  {</span>
+<span class="line" id="L53"><span class="ln">53</span>    free(bary.logk_bins);</span>
+<span class="line" id="L54"><span class="ln">54</span>    bary.logk_bins = NULL;</span>
+<span class="line" id="L55"><span class="ln">55</span>  }</span>
+<span class="line" id="L56"><span class="ln">56</span>  if((bary.log_PkR != NULL))</span>
+<span class="line" id="L57"><span class="ln">57</span>  {</span>
+<span class="line" id="L58"><span class="ln">58</span>    free(bary.log_PkR);</span>
+<span class="line" id="L59"><span class="ln">59</span>    bary.log_PkR = NULL;</span>
+<span class="line" id="L60"><span class="ln">60</span>  }</span>
+<span class="line" id="L61"><span class="ln">61</span>  if((bary.interp2d != NULL))</span>
+<span class="line" id="L62"><span class="ln">62</span>  {</span>
+<span class="line" id="L63"><span class="ln">63</span>    gsl_interp2d_free(bary.interp2d);</span>
+<span class="line" id="L64"><span class="ln">64</span>    bary.interp2d = NULL;</span>
+<span class="line" id="L65"><span class="ln">65</span>  }</span>
+<span class="line" id="L66"><span class="ln">66</span>}</span></pre></details>
+<details class='py' id='py-reset_bary_struct'><summary>Python version (pycosmolike): reset_bary_struct</summary><pre class='doc'>Unload the scenario: drop the tables and the interpolator, zero the sizes, and set bary.is_Pk_bary = 0.
+
+Translates: cosmolike/baryons.c#reset_bary_struct (3ab49b0)
+
+Returns nothing.</pre><pre class='src'><span class="ln">73</span>def reset_bary_struct() -&gt; None:
+<span class="ln">74</span>    &quot;&quot;&quot;Unload the scenario: drop the tables and the interpolator, zero the sizes, and set bary.is_Pk_bary = 0.
+<span class="ln">75</span>
+<span class="ln">76</span>    Translates: cosmolike/baryons.c#reset_bary_struct (3ab49b0)
+<span class="ln">77</span>
+<span class="ln">78</span>    Returns nothing.
+<span class="ln">79</span>    &quot;&quot;&quot;
+<span class="ln">80</span>    # Switch off and zero the sizes (C lines 41-44).
+<span class="ln">81</span>    bary.is_Pk_bary = 0
+<span class="ln">82</span>    bary.T = None
+<span class="ln">83</span>    bary.Na_bins = 0
+<span class="ln">84</span>    bary.Nk_bins = 0
+<span class="ln">85</span>
+<span class="ln">86</span>    # Free the tables and the interpolator (C lines 46-65).
+<span class="ln">87</span>    if (bary.a_bins is not None):
+<span class="ln">88</span>        # free(bary.a_bins): nothing in Python
+<span class="ln">89</span>        bary.a_bins = None
+<span class="ln">90</span>    if (bary.logk_bins is not None):
+<span class="ln">91</span>        # free(bary.logk_bins): nothing in Python
+<span class="ln">92</span>        bary.logk_bins = None
+<span class="ln">93</span>    if (bary.log_PkR is not None):
+<span class="ln">94</span>        # free(bary.log_PkR): nothing in Python
+<span class="ln">95</span>        bary.log_PkR = None
+<span class="ln">96</span>    if (bary.interp2d is not None):
+<span class="ln">97</span>        gsl.gsl_interp2d_free(bary.interp2d)
+<span class="ln">98</span>        bary.interp2d = None</pre></details>
+</section>
+<section class='def' id='def-set_baryon_arrays_generic'><h3><span class='kind'>function</span>set_baryon_arrays_generic</h3>
+<p class='muted'>lines 9689–9775 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/baryons.c#L9689-L9775'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>Copies one compiled-in scenario into <code>bary</code>: $a_i = 1/(1+z_i)$, the $\log_{10}k$ nodes, and $\log_{10}S$ transposed from <code>logPkR[j][i]</code> into GSL's layout with <code>gsl_interp2d_set</code>; then builds the bilinear interpolator. <code>logPkR</code> is a C99 variable-length-array parameter, so its row length <code>nzbins</code> comes before it in the argument list. The caller must have set <code>bary.Nk_bins</code> and <code>bary.Na_bins</code> to the table's dimensions; nothing checks them against the arrays.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Copy one compiled-in scenario into the bary struct and build its GSL
+bilinear interpolator on the (log10 k, a) grid.
+The caller (init_baryons) has emptied the struct (reset_bary_struct) and
+set bary.Nk_bins and bary.Na_bins to the table dimensions. Stored, with
+i the redshift node and j the wavenumber node:
+bary.a_bins[i]              = 1/(1 + zbins[i])
+bary.logk_bins[j]           = logkBins[j]
+bary.log_PkR[i*Nk_bins + j] = logPkR[j][i]
+zbins decreases, so a_bins increases, as gsl_interp2d_init requires;
+gsl_interp2d_set(interp2d, log_PkR, j, i, ...) writes the GSL layout,
+with the x = log10 k index running fastest. PkRatio_baryons (cosmo3D.c)
+takes k in (c/H0)^-1 units, converts it to h/Mpc (k/coverH0), evaluates
+the interpolator at (log10 k, a) with gsl_interp2d_eval_extrap_e and
+returns S = 10^result; outside the grid (z above the first snapshot, k
+outside 5e-4 to 1500 h/Mpc) GSL extends the bilinear form of the edge
+cell.
+logPkR is a C99 variable-length-array parameter: its row length nzbins
+must come before it in the parameter list, so that the compiler can
+place logPkR[j][i] at offset j*nzbins + i from logPkR[0][0].
+Parameters:
+zbins    - snapshot redshifts, strictly decreasing (length Na_bins)
+logkBins - log10(k / (h/Mpc)), strictly increasing (length Nk_bins)
+nzbins   - row length of logPkR, the number of redshift nodes
+(= bary.Na_bins)
+logPkR   - log10 S, [Nk_bins][nzbins]
+Returns:
+nothing; fills bary.a_bins, logk_bins, log_PkR, T and interp2d, and
+stops the program if an allocation or a GSL call fails.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-init_baryons'>init_baryons</a> ×11</li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>exit</code> ×6, <code>gsl_interp2d_alloc</code>, <code>gsl_interp2d_init</code>, <code>gsl_interp2d_set</code>, <code>gsl_strerror</code> ×2, <code>log_fatal</code> ×6, <code>malloc</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L9689"><span class="ln">9689</span>void set_baryon_arrays_generic(</span>
+<span class="line" id="L9690"><span class="ln">9690</span>    double zbins[],</span>
+<span class="line" id="L9691"><span class="ln">9691</span>    double logkBins[],</span>
+<span class="line" id="L9692"><span class="ln">9692</span>    int nzbins,</span>
+<span class="line" id="L9693"><span class="ln">9693</span>    double logPkR[][nzbins]</span>
+<span class="line" id="L9694"><span class="ln">9694</span>  )</span>
+<span class="line" id="L9695"><span class="ln">9695</span>{</span>
+<span class="line" id="L9696"><span class="ln">9696</span>  bary.a_bins = (double*) malloc(sizeof(double)*bary.Na_bins);</span>
+<span class="line" id="L9697"><span class="ln">9697</span> </span>
+<span class="line" id="L9698"><span class="ln">9698</span>  if (bary.a_bins == NULL)</span>
+<span class="line" id="L9699"><span class="ln">9699</span>  {</span>
+<span class="line" id="L9700"><span class="ln">9700</span>    log_fatal(&quot;array allocation failed&quot;);</span>
+<span class="line" id="L9701"><span class="ln">9701</span>    exit(1);</span>
+<span class="line" id="L9702"><span class="ln">9702</span>  }</span>
+<span class="line" id="L9703"><span class="ln">9703</span>  </span>
+<span class="line" id="L9704"><span class="ln">9704</span>  bary.logk_bins = (double*) malloc(sizeof(double)*bary.Nk_bins);</span>
+<span class="line" id="L9705"><span class="ln">9705</span></span>
+<span class="line" id="L9706"><span class="ln">9706</span>  if (bary.logk_bins == NULL)</span>
+<span class="line" id="L9707"><span class="ln">9707</span>  {</span>
+<span class="line" id="L9708"><span class="ln">9708</span>    log_fatal(&quot;array allocation failed&quot;);</span>
+<span class="line" id="L9709"><span class="ln">9709</span>    exit(1);</span>
+<span class="line" id="L9710"><span class="ln">9710</span>  }</span>
+<span class="line" id="L9711"><span class="ln">9711</span> </span>
+<span class="line" id="L9712"><span class="ln">9712</span>  bary.log_PkR = (double*) malloc(sizeof(double)*bary.Nk_bins*bary.Na_bins);</span>
+<span class="line" id="L9713"><span class="ln">9713</span></span>
+<span class="line" id="L9714"><span class="ln">9714</span>  if (bary.log_PkR == NULL)</span>
+<span class="line" id="L9715"><span class="ln">9715</span>  {</span>
+<span class="line" id="L9716"><span class="ln">9716</span>    log_fatal(&quot;array allocation failed&quot;);</span>
+<span class="line" id="L9717"><span class="ln">9717</span>    exit(1);</span>
+<span class="line" id="L9718"><span class="ln">9718</span>  }</span>
+<span class="line" id="L9719"><span class="ln">9719</span></span>
+<span class="line" id="L9720"><span class="ln">9720</span>  bary.T = (gsl_interp2d_type*) gsl_interp2d_bilinear;</span>
+<span class="line" id="L9721"><span class="ln">9721</span>  </span>
+<span class="line" id="L9722"><span class="ln">9722</span>  bary.interp2d = gsl_interp2d_alloc(</span>
+<span class="line" id="L9723"><span class="ln">9723</span>      (const gsl_interp2d_type*) bary.T,</span>
+<span class="line" id="L9724"><span class="ln">9724</span>      bary.Nk_bins, </span>
+<span class="line" id="L9725"><span class="ln">9725</span>      bary.Na_bins</span>
+<span class="line" id="L9726"><span class="ln">9726</span>    );</span>
+<span class="line" id="L9727"><span class="ln">9727</span>    </span>
+<span class="line" id="L9728"><span class="ln">9728</span>  if (bary.interp2d == NULL)</span>
+<span class="line" id="L9729"><span class="ln">9729</span>  {</span>
+<span class="line" id="L9730"><span class="ln">9730</span>    log_fatal(&quot;array allocation failed&quot;);</span>
+<span class="line" id="L9731"><span class="ln">9731</span>    exit(1);</span>
+<span class="line" id="L9732"><span class="ln">9732</span>  }</span>
+<span class="line" id="L9733"><span class="ln">9733</span></span>
+<span class="line" id="L9734"><span class="ln">9734</span>  for (int i=0; i&lt;bary.Na_bins; i++)</span>
+<span class="line" id="L9735"><span class="ln">9735</span>  {</span>
+<span class="line" id="L9736"><span class="ln">9736</span>    bary.a_bins[i] = 1./(1 + zbins[i]);</span>
+<span class="line" id="L9737"><span class="ln">9737</span>    </span>
+<span class="line" id="L9738"><span class="ln">9738</span>    for (int j=0; j&lt;bary.Nk_bins; j++)</span>
+<span class="line" id="L9739"><span class="ln">9739</span>    {</span>
+<span class="line" id="L9740"><span class="ln">9740</span>      if (i == 0) </span>
+<span class="line" id="L9741"><span class="ln">9741</span>      {</span>
+<span class="line" id="L9742"><span class="ln">9742</span>        bary.logk_bins[j] = logkBins[j];</span>
+<span class="line" id="L9743"><span class="ln">9743</span>      }</span>
+<span class="line" id="L9744"><span class="ln">9744</span>      </span>
+<span class="line" id="L9745"><span class="ln">9745</span>      int status = gsl_interp2d_set(</span>
+<span class="line" id="L9746"><span class="ln">9746</span>          bary.interp2d, </span>
+<span class="line" id="L9747"><span class="ln">9747</span>          bary.log_PkR, </span>
+<span class="line" id="L9748"><span class="ln">9748</span>          j, </span>
+<span class="line" id="L9749"><span class="ln">9749</span>          i, </span>
+<span class="line" id="L9750"><span class="ln">9750</span>          logPkR[j][i]</span>
+<span class="line" id="L9751"><span class="ln">9751</span>        );</span>
+<span class="line" id="L9752"><span class="ln">9752</span>      </span>
+<span class="line" id="L9753"><span class="ln">9753</span>      if (status)</span>
+<span class="line" id="L9754"><span class="ln">9754</span>      {</span>
+<span class="line" id="L9755"><span class="ln">9755</span>        log_fatal(gsl_strerror(status));</span>
+<span class="line" id="L9756"><span class="ln">9756</span>        exit(1);</span>
+<span class="line" id="L9757"><span class="ln">9757</span>      }</span>
+<span class="line" id="L9758"><span class="ln">9758</span>    }</span>
+<span class="line" id="L9759"><span class="ln">9759</span>  }</span>
+<span class="line" id="L9760"><span class="ln">9760</span></span>
+<span class="line" id="L9761"><span class="ln">9761</span>  int status = gsl_interp2d_init(</span>
+<span class="line" id="L9762"><span class="ln">9762</span>      bary.interp2d, </span>
+<span class="line" id="L9763"><span class="ln">9763</span>      bary.logk_bins, </span>
+<span class="line" id="L9764"><span class="ln">9764</span>      bary.a_bins,</span>
+<span class="line" id="L9765"><span class="ln">9765</span>      bary.log_PkR, </span>
+<span class="line" id="L9766"><span class="ln">9766</span>      bary.Nk_bins, </span>
+<span class="line" id="L9767"><span class="ln">9767</span>      bary.Na_bins</span>
+<span class="line" id="L9768"><span class="ln">9768</span>    );</span>
+<span class="line" id="L9769"><span class="ln">9769</span></span>
+<span class="line" id="L9770"><span class="ln">9770</span>  if (status)</span>
+<span class="line" id="L9771"><span class="ln">9771</span>  {</span>
+<span class="line" id="L9772"><span class="ln">9772</span>    log_fatal(gsl_strerror(status));</span>
+<span class="line" id="L9773"><span class="ln">9773</span>    exit(1);</span>
+<span class="line" id="L9774"><span class="ln">9774</span>  }</span>
+<span class="line" id="L9775"><span class="ln">9775</span>}</span></pre></details>
+<details class='py' id='py-set_baryon_arrays_generic'><summary>Python version (pycosmolike): set_baryon_arrays_generic</summary><pre class='doc'>Copy one compiled-in scenario into bary (a = 1/(1+z), log10 k, GSL-layout log10 S); build the interpolator.
+
+Translates: cosmolike/baryons.c#set_baryon_arrays_generic (3ab49b0)
+
+zbins: snapshot redshifts, strictly decreasing (length Na_bins); logkBins: log10(k / (h/Mpc)), strictly increasing
+(length Nk_bins); nzbins: row length of logPkR, the number of redshift nodes (= bary.Na_bins; the C&#x27;s
+variable-length-array bound, the 2D array&#x27;s own shape in Python); logPkR: log10 S, [Nk_bins][nzbins].
+Returns nothing; fills bary.a_bins, logk_bins, log_PkR, T and interp2d, and stops the program if an allocation or
+a GSL call fails.</pre><pre class='src'><span class="ln">199</span>def set_baryon_arrays_generic(zbins: np.ndarray, logkBins: np.ndarray, nzbins: int, logPkR: np.ndarray) -&gt; None:
+<span class="ln">200</span>    &quot;&quot;&quot;Copy one compiled-in scenario into bary (a = 1/(1+z), log10 k, GSL-layout log10 S); build the interpolator.
+<span class="ln">201</span>
+<span class="ln">202</span>    Translates: cosmolike/baryons.c#set_baryon_arrays_generic (3ab49b0)
+<span class="ln">203</span>
+<span class="ln">204</span>    zbins: snapshot redshifts, strictly decreasing (length Na_bins); logkBins: log10(k / (h/Mpc)), strictly increasing
+<span class="ln">205</span>    (length Nk_bins); nzbins: row length of logPkR, the number of redshift nodes (= bary.Na_bins; the C&#x27;s
+<span class="ln">206</span>    variable-length-array bound, the 2D array&#x27;s own shape in Python); logPkR: log10 S, [Nk_bins][nzbins].
+<span class="ln">207</span>    Returns nothing; fills bary.a_bins, logk_bins, log_PkR, T and interp2d, and stops the program if an allocation or
+<span class="ln">208</span>    a GSL call fails.
+<span class="ln">209</span>    &quot;&quot;&quot;
+<span class="ln">210</span>    # Allocate the three tables (C lines 9697-9718).
+<span class="ln">211</span>    bary.a_bins = np.empty(bary.Na_bins)  # malloc
+<span class="ln">212</span>
+<span class="ln">213</span>    if bary.a_bins is None:
+<span class="ln">214</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">215</span>        raise SystemExit(1)
+<span class="ln">216</span>
+<span class="ln">217</span>    bary.logk_bins = np.empty(bary.Nk_bins)  # malloc
+<span class="ln">218</span>
+<span class="ln">219</span>    if bary.logk_bins is None:
+<span class="ln">220</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">221</span>        raise SystemExit(1)
+<span class="ln">222</span>
+<span class="ln">223</span>    bary.log_PkR = np.empty(bary.Nk_bins*bary.Na_bins)  # malloc
+<span class="ln">224</span>
+<span class="ln">225</span>    if bary.log_PkR is None:
+<span class="ln">226</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">227</span>        raise SystemExit(1)
+<span class="ln">228</span>
+<span class="ln">229</span>    # The bilinear interpolator (C lines 9720-9732).
+<span class="ln">230</span>    bary.T = gsl.gsl_interp2d_bilinear  # (gsl_interp2d_type*) cast
+<span class="ln">231</span>
+<span class="ln">232</span>    bary.interp2d = gsl.gsl_interp2d_alloc(
+<span class="ln">233</span>        bary.T,  # (const gsl_interp2d_type*) cast
+<span class="ln">234</span>        bary.Nk_bins,
+<span class="ln">235</span>        bary.Na_bins
+<span class="ln">236</span>    )
+<span class="ln">237</span>
+<span class="ln">238</span>    if bary.interp2d is None:
+<span class="ln">239</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">240</span>        raise SystemExit(1)
+<span class="ln">241</span>
+<span class="ln">242</span>    # a = 1/(1+z), log10 k, and log10 S transposed into GSL&#x27;s layout (C lines 9734-9759).
+<span class="ln">243</span>    for i in range(bary.Na_bins):
+<span class="ln">244</span>        bary.a_bins[i] = 1./(1 + zbins[i])
+<span class="ln">245</span>
+<span class="ln">246</span>        for j in range(bary.Nk_bins):
+<span class="ln">247</span>            if (i == 0):
+<span class="ln">248</span>                bary.logk_bins[j] = logkBins[j]
+<span class="ln">249</span>
+<span class="ln">250</span>            status = gsl.gsl_interp2d_set(
+<span class="ln">251</span>                bary.interp2d,
+<span class="ln">252</span>                bary.log_PkR,
+<span class="ln">253</span>                j,
+<span class="ln">254</span>                i,
+<span class="ln">255</span>                logPkR[j, i]
+<span class="ln">256</span>            )
+<span class="ln">257</span>
+<span class="ln">258</span>            if (status):
+<span class="ln">259</span>                # `cosmolike/baryons.c`, suspected bug 2: the GSL message is passed as a format string.
+<span class="ln">260</span>                log.log_fatal(gsl.gsl_strerror(status))
+<span class="ln">261</span>                raise SystemExit(1)
+<span class="ln">262</span>
+<span class="ln">263</span>    # Initialize the interpolator (C lines 9761-9774).
+<span class="ln">264</span>    status = gsl.gsl_interp2d_init(
+<span class="ln">265</span>        bary.interp2d,
+<span class="ln">266</span>        bary.logk_bins,
+<span class="ln">267</span>        bary.a_bins,
+<span class="ln">268</span>        bary.log_PkR,
+<span class="ln">269</span>        bary.Nk_bins,
+<span class="ln">270</span>        bary.Na_bins
+<span class="ln">271</span>    )
+<span class="ln">272</span>
+<span class="ln">273</span>    if (status):
+<span class="ln">274</span>        # `cosmolike/baryons.c`, suspected bug 2: the GSL message is passed as a format string.
+<span class="ln">275</span>        log.log_fatal(gsl.gsl_strerror(status))
+<span class="ln">276</span>        raise SystemExit(1)</pre></details>
+</section>
+<section class='def' id='def-init_baryons'><h3><span class='kind'>function</span>init_baryons</h3>
+<p class='muted'>lines 9799–9920 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/baryons.c#L9799-L9920'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>Loads a compiled-in scenario by its label (<code>"TNG100-1"</code>, <code>"owls_AGN-2"</code>, …, case-sensitive; table above): <code>reset_bary_struct</code>, the hard-coded dimensions, <a href="#def-set_baryon_arrays_generic"><code>set_baryon_arrays_generic</code></a>, then <code>bary.is_Pk_bary = 1</code>. An unknown label stops the program.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Load a compiled-in scenario into the bary struct and switch the baryonic
+contamination on (bary.is_Pk_bary = 1).
+Unloads any previous scenario (reset_bary_struct), sets Nk_bins and
+Na_bins to the dimensions of the chosen tables and copies them with
+set_baryon_arrays_generic. The labels and their simulations are listed
+above the tables, at the top of this file. init_baryons_contamination
+(generic_interface.cpp) builds the label from the user spelling, e.g.
+&quot;owls_agn_t85&quot; -&gt; &quot;owls_AGN-2&quot;.
+Parameters:
+sim - scenario label &quot;name-tag&quot;, case-sensitive (e.g. &quot;TNG100-1&quot;)
+Returns:
+nothing; stops the program for an unknown label.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-reset_bary_struct'>reset_bary_struct</a></li>
+<li><a href='#def-set_baryon_arrays_generic'>set_baryon_arrays_generic</a> ×11</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_baryons_contamination'>cosmolike_interface::init_baryons_contamination</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>exit</code>, <code>log_fatal</code>, <code>strcmp</code> ×11</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L9799"><span class="ln">9799</span>void init_baryons(const char* sim)</span>
+<span class="line" id="L9800"><span class="ln">9800</span>{</span>
+<span class="line" id="L9801"><span class="ln">9801</span>  <a href="#def-reset_bary_struct" title="reset_bary_struct in cosmolike/baryons.c">reset_bary_struct</a>();</span>
+<span class="line" id="L9802"><span class="ln">9802</span>  </span>
+<span class="line" id="L9803"><span class="ln">9803</span>  if (strcmp(sim, &quot;TNG100-1&quot;) == 0) {</span>
+<span class="line" id="L9804"><span class="ln">9804</span>    bary.Nk_bins = 325;</span>
+<span class="line" id="L9805"><span class="ln">9805</span>    bary.Na_bins = 13;</span>
+<span class="line" id="L9806"><span class="ln">9806</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9807"><span class="ln">9807</span>        zBins_TNG100, </span>
+<span class="line" id="L9808"><span class="ln">9808</span>        logkBins_TNG100, </span>
+<span class="line" id="L9809"><span class="ln">9809</span>        bary.Na_bins,</span>
+<span class="line" id="L9810"><span class="ln">9810</span>        logPkR_TNG100</span>
+<span class="line" id="L9811"><span class="ln">9811</span>      );</span>
+<span class="line" id="L9812"><span class="ln">9812</span>  }</span>
+<span class="line" id="L9813"><span class="ln">9813</span>  else if (strcmp(sim, &quot;HzAGN-1&quot;) == 0) {</span>
+<span class="line" id="L9814"><span class="ln">9814</span>    bary.Nk_bins = 675;</span>
+<span class="line" id="L9815"><span class="ln">9815</span>    bary.Na_bins = 11;</span>
+<span class="line" id="L9816"><span class="ln">9816</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9817"><span class="ln">9817</span>        zBins_HzAGN, </span>
+<span class="line" id="L9818"><span class="ln">9818</span>        logkBins_HzAGN, </span>
+<span class="line" id="L9819"><span class="ln">9819</span>        bary.Na_bins,</span>
+<span class="line" id="L9820"><span class="ln">9820</span>        logPkR_HzAGN</span>
+<span class="line" id="L9821"><span class="ln">9821</span>      );</span>
+<span class="line" id="L9822"><span class="ln">9822</span>  }</span>
+<span class="line" id="L9823"><span class="ln">9823</span>  else if (strcmp(sim, &quot;mb2-1&quot;) == 0) {</span>
+<span class="line" id="L9824"><span class="ln">9824</span>    bary.Nk_bins = 350;</span>
+<span class="line" id="L9825"><span class="ln">9825</span>    bary.Na_bins = 21;</span>
+<span class="line" id="L9826"><span class="ln">9826</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9827"><span class="ln">9827</span>        zBins_mb2, </span>
+<span class="line" id="L9828"><span class="ln">9828</span>        logkBins_mb2,</span>
+<span class="line" id="L9829"><span class="ln">9829</span>        bary.Na_bins, </span>
+<span class="line" id="L9830"><span class="ln">9830</span>        logPkR_mb2</span>
+<span class="line" id="L9831"><span class="ln">9831</span>      );</span>
+<span class="line" id="L9832"><span class="ln">9832</span>  }</span>
+<span class="line" id="L9833"><span class="ln">9833</span>  else if (strcmp(sim, &quot;illustris-1&quot;) == 0) {</span>
+<span class="line" id="L9834"><span class="ln">9834</span>    bary.Nk_bins = 323;</span>
+<span class="line" id="L9835"><span class="ln">9835</span>    bary.Na_bins = 23;</span>
+<span class="line" id="L9836"><span class="ln">9836</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9837"><span class="ln">9837</span>        zBins_illustris, </span>
+<span class="line" id="L9838"><span class="ln">9838</span>        logkBins_illustris,</span>
+<span class="line" id="L9839"><span class="ln">9839</span>        bary.Na_bins,</span>
+<span class="line" id="L9840"><span class="ln">9840</span>        logPkR_illustris</span>
+<span class="line" id="L9841"><span class="ln">9841</span>      );</span>
+<span class="line" id="L9842"><span class="ln">9842</span>  }</span>
+<span class="line" id="L9843"><span class="ln">9843</span>  else if (strcmp(sim, &quot;eagle-1&quot;) == 0) {</span>
+<span class="line" id="L9844"><span class="ln">9844</span>    bary.Nk_bins = 309;</span>
+<span class="line" id="L9845"><span class="ln">9845</span>    bary.Na_bins = 13;</span>
+<span class="line" id="L9846"><span class="ln">9846</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9847"><span class="ln">9847</span>        zBins_eagle, </span>
+<span class="line" id="L9848"><span class="ln">9848</span>        logkBins_eagle,</span>
+<span class="line" id="L9849"><span class="ln">9849</span>        bary.Na_bins, </span>
+<span class="line" id="L9850"><span class="ln">9850</span>        logPkR_eagle</span>
+<span class="line" id="L9851"><span class="ln">9851</span>      );</span>
+<span class="line" id="L9852"><span class="ln">9852</span>  }</span>
+<span class="line" id="L9853"><span class="ln">9853</span>  else if (strcmp(sim, &quot;owls_AGN-1&quot;) == 0) { // owls_AGN_T80 = owls_AGN-1</span>
+<span class="line" id="L9854"><span class="ln">9854</span>    bary.Nk_bins = 326;</span>
+<span class="line" id="L9855"><span class="ln">9855</span>    bary.Na_bins = 15;</span>
+<span class="line" id="L9856"><span class="ln">9856</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9857"><span class="ln">9857</span>        zBins_cowls_AGN, </span>
+<span class="line" id="L9858"><span class="ln">9858</span>        logkBins_cowls_AGN_T80, </span>
+<span class="line" id="L9859"><span class="ln">9859</span>        bary.Na_bins,</span>
+<span class="line" id="L9860"><span class="ln">9860</span>        logPkR_cowls_AGN_T80</span>
+<span class="line" id="L9861"><span class="ln">9861</span>      );</span>
+<span class="line" id="L9862"><span class="ln">9862</span>  }</span>
+<span class="line" id="L9863"><span class="ln">9863</span>  else if (strcmp(sim, &quot;owls_AGN-2&quot;) == 0) { // owls_AGN_T85 = owls_AGN-2</span>
+<span class="line" id="L9864"><span class="ln">9864</span>    bary.Nk_bins = 326;</span>
+<span class="line" id="L9865"><span class="ln">9865</span>    bary.Na_bins = 15;</span>
+<span class="line" id="L9866"><span class="ln">9866</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9867"><span class="ln">9867</span>        zBins_cowls_AGN, </span>
+<span class="line" id="L9868"><span class="ln">9868</span>        logkBins_cowls_AGN_T85, </span>
+<span class="line" id="L9869"><span class="ln">9869</span>        bary.Na_bins,</span>
+<span class="line" id="L9870"><span class="ln">9870</span>        logPkR_cowls_AGN_T85</span>
+<span class="line" id="L9871"><span class="ln">9871</span>      );</span>
+<span class="line" id="L9872"><span class="ln">9872</span>  }</span>
+<span class="line" id="L9873"><span class="ln">9873</span>  else if (strcmp(sim, &quot;owls_AGN-3&quot;) == 0) { // owls_AGN_T87 = owls_AGN-3</span>
+<span class="line" id="L9874"><span class="ln">9874</span>    bary.Nk_bins = 326;</span>
+<span class="line" id="L9875"><span class="ln">9875</span>    bary.Na_bins = 15;</span>
+<span class="line" id="L9876"><span class="ln">9876</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9877"><span class="ln">9877</span>        zBins_cowls_AGN, </span>
+<span class="line" id="L9878"><span class="ln">9878</span>        logkBins_cowls_AGN_T87, </span>
+<span class="line" id="L9879"><span class="ln">9879</span>        bary.Na_bins,</span>
+<span class="line" id="L9880"><span class="ln">9880</span>        logPkR_cowls_AGN_T87</span>
+<span class="line" id="L9881"><span class="ln">9881</span>      );</span>
+<span class="line" id="L9882"><span class="ln">9882</span>  }</span>
+<span class="line" id="L9883"><span class="ln">9883</span>  else if (strcmp(sim, &quot;BAHAMAS-2&quot;) == 0) { // &quot;BAHAMAS_T76&quot; = &quot;BAHAMAS-2&quot;</span>
+<span class="line" id="L9884"><span class="ln">9884</span>    bary.Nk_bins = 380;</span>
+<span class="line" id="L9885"><span class="ln">9885</span>    bary.Na_bins = 15;</span>
+<span class="line" id="L9886"><span class="ln">9886</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9887"><span class="ln">9887</span>        zBins_BAHAMAS, </span>
+<span class="line" id="L9888"><span class="ln">9888</span>        logkBins_BAHAMAS_T76, </span>
+<span class="line" id="L9889"><span class="ln">9889</span>        bary.Na_bins,</span>
+<span class="line" id="L9890"><span class="ln">9890</span>        logPkR_BAHAMAS_T76</span>
+<span class="line" id="L9891"><span class="ln">9891</span>      );</span>
+<span class="line" id="L9892"><span class="ln">9892</span>  }</span>
+<span class="line" id="L9893"><span class="ln">9893</span>  else if (strcmp(sim, &quot;BAHAMAS-1&quot;) == 0) { // &quot;BAHAMAS_T78&quot; = &quot;BAHAMAS-1&quot;</span>
+<span class="line" id="L9894"><span class="ln">9894</span>    bary.Nk_bins = 380;</span>
+<span class="line" id="L9895"><span class="ln">9895</span>    bary.Na_bins = 15;</span>
+<span class="line" id="L9896"><span class="ln">9896</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9897"><span class="ln">9897</span>        zBins_BAHAMAS, </span>
+<span class="line" id="L9898"><span class="ln">9898</span>        logkBins_BAHAMAS_T78,</span>
+<span class="line" id="L9899"><span class="ln">9899</span>        bary.Na_bins, </span>
+<span class="line" id="L9900"><span class="ln">9900</span>        logPkR_BAHAMAS_T78</span>
+<span class="line" id="L9901"><span class="ln">9901</span>      );</span>
+<span class="line" id="L9902"><span class="ln">9902</span>  }</span>
+<span class="line" id="L9903"><span class="ln">9903</span>  else if (strcmp(sim, &quot;BAHAMAS-3&quot;) == 0) { // BAHAMAS_T80 = BAHAMAS-3</span>
+<span class="line" id="L9904"><span class="ln">9904</span>    bary.Nk_bins = 380;</span>
+<span class="line" id="L9905"><span class="ln">9905</span>    bary.Na_bins = 15;</span>
+<span class="line" id="L9906"><span class="ln">9906</span>    </span>
+<span class="line" id="L9907"><span class="ln">9907</span>    <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(</span>
+<span class="line" id="L9908"><span class="ln">9908</span>        zBins_BAHAMAS, </span>
+<span class="line" id="L9909"><span class="ln">9909</span>        logkBins_BAHAMAS_T80,</span>
+<span class="line" id="L9910"><span class="ln">9910</span>        bary.Na_bins, </span>
+<span class="line" id="L9911"><span class="ln">9911</span>        logPkR_BAHAMAS_T80</span>
+<span class="line" id="L9912"><span class="ln">9912</span>      );</span>
+<span class="line" id="L9913"><span class="ln">9913</span>  }</span>
+<span class="line" id="L9914"><span class="ln">9914</span>  else {</span>
+<span class="line" id="L9915"><span class="ln">9915</span>    log_fatal(&quot;option not implemented&quot;);</span>
+<span class="line" id="L9916"><span class="ln">9916</span>    exit(1);</span>
+<span class="line" id="L9917"><span class="ln">9917</span>  }</span>
+<span class="line" id="L9918"><span class="ln">9918</span></span>
+<span class="line" id="L9919"><span class="ln">9919</span>  bary.is_Pk_bary = 1;</span>
+<span class="line" id="L9920"><span class="ln">9920</span>}</span></pre></details>
+<details class='py' id='py-init_baryons'><summary>Python version (pycosmolike): init_baryons</summary><pre class='doc'>Load a compiled-in scenario by its label and switch the baryonic contamination on (bary.is_Pk_bary = 1).
+
+Translates: cosmolike/baryons.c#init_baryons (3ab49b0)
+
+sim: scenario label &quot;name-tag&quot;, case-sensitive (e.g. &quot;TNG100-1&quot;).
+Returns nothing; stops the program for an unknown label.</pre><pre class='src'><span class="ln">295</span>def init_baryons(sim: str) -&gt; None:
+<span class="ln">296</span>    &quot;&quot;&quot;Load a compiled-in scenario by its label and switch the baryonic contamination on (bary.is_Pk_bary = 1).
+<span class="ln">297</span>
+<span class="ln">298</span>    Translates: cosmolike/baryons.c#init_baryons (3ab49b0)
+<span class="ln">299</span>
+<span class="ln">300</span>    sim: scenario label &quot;name-tag&quot;, case-sensitive (e.g. &quot;TNG100-1&quot;).
+<span class="ln">301</span>    Returns nothing; stops the program for an unknown label.
+<span class="ln">302</span>    &quot;&quot;&quot;
+<span class="ln">303</span>    # Unload any previous scenario (C line 9801).
+<span class="ln">304</span>    <a href="#def-reset_bary_struct" title="reset_bary_struct in cosmolike/baryons.c">reset_bary_struct</a>()
+<span class="ln">305</span>
+<span class="ln">306</span>    # The scenario by label (C lines 9803-9917).
+<span class="ln">307</span>    if sim == &quot;TNG100-1&quot;:  # strcmp(sim, &quot;TNG100-1&quot;) == 0
+<span class="ln">308</span>        bary.Nk_bins = 325
+<span class="ln">309</span>        bary.Na_bins = 13
+<span class="ln">310</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">311</span>            zBins_TNG100,
+<span class="ln">312</span>            baryons_data.logkBins_TNG100,
+<span class="ln">313</span>            bary.Na_bins,
+<span class="ln">314</span>            baryons_data.logPkR_TNG100
+<span class="ln">315</span>        )
+<span class="ln">316</span>    elif sim == &quot;HzAGN-1&quot;:
+<span class="ln">317</span>        bary.Nk_bins = 675
+<span class="ln">318</span>        bary.Na_bins = 11
+<span class="ln">319</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">320</span>            zBins_HzAGN,
+<span class="ln">321</span>            baryons_data.logkBins_HzAGN,
+<span class="ln">322</span>            bary.Na_bins,
+<span class="ln">323</span>            baryons_data.logPkR_HzAGN
+<span class="ln">324</span>        )
+<span class="ln">325</span>    elif sim == &quot;mb2-1&quot;:
+<span class="ln">326</span>        bary.Nk_bins = 350
+<span class="ln">327</span>        bary.Na_bins = 21
+<span class="ln">328</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">329</span>            zBins_mb2,
+<span class="ln">330</span>            baryons_data.logkBins_mb2,
+<span class="ln">331</span>            bary.Na_bins,
+<span class="ln">332</span>            baryons_data.logPkR_mb2
+<span class="ln">333</span>        )
+<span class="ln">334</span>    elif sim == &quot;illustris-1&quot;:
+<span class="ln">335</span>        bary.Nk_bins = 323
+<span class="ln">336</span>        bary.Na_bins = 23
+<span class="ln">337</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">338</span>            zBins_illustris,
+<span class="ln">339</span>            baryons_data.logkBins_illustris,
+<span class="ln">340</span>            bary.Na_bins,
+<span class="ln">341</span>            baryons_data.logPkR_illustris
+<span class="ln">342</span>        )
+<span class="ln">343</span>    elif sim == &quot;eagle-1&quot;:
+<span class="ln">344</span>        bary.Nk_bins = 309
+<span class="ln">345</span>        bary.Na_bins = 13
+<span class="ln">346</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">347</span>            zBins_eagle,
+<span class="ln">348</span>            baryons_data.logkBins_eagle,
+<span class="ln">349</span>            bary.Na_bins,
+<span class="ln">350</span>            baryons_data.logPkR_eagle
+<span class="ln">351</span>        )
+<span class="ln">352</span>    elif sim == &quot;owls_AGN-1&quot;:  # owls_AGN_T80 = owls_AGN-1
+<span class="ln">353</span>        bary.Nk_bins = 326
+<span class="ln">354</span>        bary.Na_bins = 15
+<span class="ln">355</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">356</span>            zBins_cowls_AGN,
+<span class="ln">357</span>            baryons_data.logkBins_cowls_AGN_T80,
+<span class="ln">358</span>            bary.Na_bins,
+<span class="ln">359</span>            baryons_data.logPkR_cowls_AGN_T80
+<span class="ln">360</span>        )
+<span class="ln">361</span>    elif sim == &quot;owls_AGN-2&quot;:  # owls_AGN_T85 = owls_AGN-2
+<span class="ln">362</span>        bary.Nk_bins = 326
+<span class="ln">363</span>        bary.Na_bins = 15
+<span class="ln">364</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">365</span>            zBins_cowls_AGN,
+<span class="ln">366</span>            baryons_data.logkBins_cowls_AGN_T85,
+<span class="ln">367</span>            bary.Na_bins,
+<span class="ln">368</span>            baryons_data.logPkR_cowls_AGN_T85
+<span class="ln">369</span>        )
+<span class="ln">370</span>    elif sim == &quot;owls_AGN-3&quot;:  # owls_AGN_T87 = owls_AGN-3
+<span class="ln">371</span>        bary.Nk_bins = 326
+<span class="ln">372</span>        bary.Na_bins = 15
+<span class="ln">373</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">374</span>            zBins_cowls_AGN,
+<span class="ln">375</span>            baryons_data.logkBins_cowls_AGN_T87,
+<span class="ln">376</span>            bary.Na_bins,
+<span class="ln">377</span>            baryons_data.logPkR_cowls_AGN_T87
+<span class="ln">378</span>        )
+<span class="ln">379</span>    elif sim == &quot;BAHAMAS-2&quot;:  # &quot;BAHAMAS_T76&quot; = &quot;BAHAMAS-2&quot;
+<span class="ln">380</span>        bary.Nk_bins = 380
+<span class="ln">381</span>        bary.Na_bins = 15
+<span class="ln">382</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">383</span>            zBins_BAHAMAS,
+<span class="ln">384</span>            baryons_data.logkBins_BAHAMAS_T76,
+<span class="ln">385</span>            bary.Na_bins,
+<span class="ln">386</span>            baryons_data.logPkR_BAHAMAS_T76
+<span class="ln">387</span>        )
+<span class="ln">388</span>    elif sim == &quot;BAHAMAS-1&quot;:  # &quot;BAHAMAS_T78&quot; = &quot;BAHAMAS-1&quot;
+<span class="ln">389</span>        bary.Nk_bins = 380
+<span class="ln">390</span>        bary.Na_bins = 15
+<span class="ln">391</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">392</span>            zBins_BAHAMAS,
+<span class="ln">393</span>            baryons_data.logkBins_BAHAMAS_T78,
+<span class="ln">394</span>            bary.Na_bins,
+<span class="ln">395</span>            baryons_data.logPkR_BAHAMAS_T78
+<span class="ln">396</span>        )
+<span class="ln">397</span>    elif sim == &quot;BAHAMAS-3&quot;:  # BAHAMAS_T80 = BAHAMAS-3
+<span class="ln">398</span>        bary.Nk_bins = 380
+<span class="ln">399</span>        bary.Na_bins = 15
+<span class="ln">400</span>
+<span class="ln">401</span>        <a href="#def-set_baryon_arrays_generic" title="set_baryon_arrays_generic in cosmolike/baryons.c">set_baryon_arrays_generic</a>(
+<span class="ln">402</span>            zBins_BAHAMAS,
+<span class="ln">403</span>            baryons_data.logkBins_BAHAMAS_T80,
+<span class="ln">404</span>            bary.Na_bins,
+<span class="ln">405</span>            baryons_data.logPkR_BAHAMAS_T80
+<span class="ln">406</span>        )
+<span class="ln">407</span>    else:
+<span class="ln">408</span>        log.log_fatal(&quot;option not implemented&quot;)
+<span class="ln">409</span>        raise SystemExit(1)
+<span class="ln">410</span>
+<span class="ln">411</span>    # Switch the contamination on (C line 9919).
+<span class="ln">412</span>    bary.is_Pk_bary = 1</pre></details>
+</section>
+<section class='def' id='def-init_baryons_from_hdf5_file'><h3><span class='kind'>function</span>init_baryons_from_hdf5_file</h3>
+<p class='muted'>lines 9955–10097 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/baryons.c#L9955-L10097'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>Loads scenario <code>tag</code> of group <code>sim</code> from the HDF5 library <code>allsims</code>: the redshifts (converted to $a$) and the $\log_{10}k$ nodes with their lengths from the attributes, then the table <code>/&lt;sim&gt;/logPkR/sim&lt;tag&gt;</code>, read as <code>float</code>, row-major $[N_k][N_a]$, and set into the GSL layout in an OpenMP loop. Builds the bilinear interpolator and sets <code>bary.is_Pk_bary = 1</code>. The only way to reach the ANTILLES runs.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Load scenario tag of simulation group sim from an HDF5 library file into
+the bary struct and switch the baryonic contamination on
+(bary.is_Pk_bary = 1). The conventions are those of the compiled-in
+tables (top of this file); the datasets are read as float and converted
+to double:
+/&lt;sim&gt;/zBins             snapshot redshifts, strictly decreasing;
+attribute Na_bins = their number
+/&lt;sim&gt;/logkBins          log10(k / (h/Mpc)), strictly increasing;
+attribute Nk_bins = their number
+/&lt;sim&gt;/logPkR/sim&lt;tag&gt;   log10 S, [Nk_bins][Na_bins], row-major
+The baryons_logPkR.h5 library in projects/&lt;project&gt;/data holds the 11
+compiled-in scenarios (groups TNG100, HzAGN, mb2, illustris and eagle
+with sim1; owls_AGN and BAHAMAS with sim1 to sim3, numbered as the
+labels) and the 400 ANTILLES runs of Salcido et al. 2023 (2305.09710;
+group antilles, sim1 to sim400).
+Parameters:
+sim     - simulation group, e.g. &quot;BAHAMAS&quot;
+tag     - scenario number in the group (dataset sim&lt;tag&gt;)
+allsims - path of the HDF5 library file
+Returns:
+nothing; stops the program if the file, a dataset or an attribute
+cannot be read, or an allocation fails.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-reset_bary_struct'>reset_bary_struct</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_baryons_contamination__2_'>cosmolike_interface::init_baryons_contamination (2)</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (17)</summary><p><code>H5Aclose</code> ×4, <code>H5Aopen</code> ×2, <code>H5Aread</code> ×2, <code>H5Dclose</code> ×12, <code>H5Dopen2</code> ×3, <code>H5Dread</code> ×3, <code>H5Fclose</code> ×14, <code>H5Fopen</code>, <code>calloc</code> ×6, <code>exit</code> ×23, <code>free</code> ×11, <code>gsl_interp2d_alloc</code>, <code>gsl_interp2d_init</code>, <code>gsl_interp2d_set</code>, <code>gsl_strerror</code> ×2, <code>log_fatal</code> ×23, <code>sprintf</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L9955"><span class="ln">9955</span>void init_baryons_from_hdf5_file(const char* sim, int tag, const char* allsims)</span>
+<span class="line" id="L9956"><span class="ln">9956</span>{</span>
+<span class="line" id="L9957"><span class="ln">9957</span>  char ch[1000]; </span>
+<span class="line" id="L9958"><span class="ln">9958</span>  float* tmp; hid_t fid; herr_t status; hid_t dtset; hid_t att;  </span>
+<span class="line" id="L9959"><span class="ln">9959</span>  <a href="#def-reset_bary_struct" title="reset_bary_struct in cosmolike/baryons.c">reset_bary_struct</a>();</span>
+<span class="line" id="L9960"><span class="ln">9960</span>  </span>
+<span class="line" id="L9961"><span class="ln">9961</span>  fid = H5Fopen(allsims, H5F_ACC_RDONLY, H5P_DEFAULT);</span>
+<span class="line" id="L9962"><span class="ln">9962</span>  if (fid &lt; 0) {log_fatal(&quot;Failed to open HDF5 file %s&quot;, allsims); exit(1);}</span>
+<span class="line" id="L9963"><span class="ln">9963</span></span>
+<span class="line" id="L9964"><span class="ln">9964</span>  { // READ REDSHIFT</span>
+<span class="line" id="L9965"><span class="ln">9965</span>    if (sprintf(ch, &quot;/%s/zBins&quot;, sim) &lt; 0) {</span>
+<span class="line" id="L9966"><span class="ln">9966</span>      log_fatal(&quot;array allocation failed&quot;); exit(1);</span>
+<span class="line" id="L9967"><span class="ln">9967</span>    }</span>
+<span class="line" id="L9968"><span class="ln">9968</span>    dtset = H5Dopen2(fid, ch, H5P_DEFAULT);</span>
+<span class="line" id="L9969"><span class="ln">9969</span>    if (H5I_INVALID_HID == dtset) {</span>
+<span class="line" id="L9970"><span class="ln">9970</span>      log_fatal(&quot;Failed to open dataset (file %s, dataset %s)&quot;, allsims, sim);</span>
+<span class="line" id="L9971"><span class="ln">9971</span>      H5Fclose(fid); exit(1);</span>
+<span class="line" id="L9972"><span class="ln">9972</span>    }</span>
+<span class="line" id="L9973"><span class="ln">9973</span>    att = H5Aopen(dtset, &quot;Na_bins&quot;, H5P_DEFAULT);</span>
+<span class="line" id="L9974"><span class="ln">9974</span>    if (H5I_INVALID_HID == att) {</span>
+<span class="line" id="L9975"><span class="ln">9975</span>      log_fatal(&quot;Failed to open attribute (file %s, dataset %s)&quot;, allsims, sim); </span>
+<span class="line" id="L9976"><span class="ln">9976</span>      H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L9977"><span class="ln">9977</span>    }</span>
+<span class="line" id="L9978"><span class="ln">9978</span>    status = H5Aread(att, H5T_NATIVE_INT32, &amp;bary.Na_bins);</span>
+<span class="line" id="L9979"><span class="ln">9979</span>    if (status &lt; 0) {</span>
+<span class="line" id="L9980"><span class="ln">9980</span>      log_fatal(&quot;Failed to read metadata (file %s, dataset %s)&quot;, allsims, sim); </span>
+<span class="line" id="L9981"><span class="ln">9981</span>      H5Aclose(att); H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L9982"><span class="ln">9982</span>    }</span>
+<span class="line" id="L9983"><span class="ln">9983</span>    H5Aclose(att);</span>
+<span class="line" id="L9984"><span class="ln">9984</span>    tmp = (float*) calloc(bary.Na_bins, sizeof(float));</span>
+<span class="line" id="L9985"><span class="ln">9985</span>    if (NULL == tmp) {</span>
+<span class="line" id="L9986"><span class="ln">9986</span>      log_fatal(&quot;array allocation failed&quot;); </span>
+<span class="line" id="L9987"><span class="ln">9987</span>      H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L9988"><span class="ln">9988</span>    }</span>
+<span class="line" id="L9989"><span class="ln">9989</span>    status = H5Dread(dtset, H5T_NATIVE_FLOAT, H5S_ALL,H5S_ALL, H5P_DEFAULT, tmp);</span>
+<span class="line" id="L9990"><span class="ln">9990</span>    if (status &lt; 0) {</span>
+<span class="line" id="L9991"><span class="ln">9991</span>      log_fatal(&quot;Failed to read data (file %s, dataset %s)&quot;, allsims, sim);  </span>
+<span class="line" id="L9992"><span class="ln">9992</span>      free(tmp); H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L9993"><span class="ln">9993</span>    }</span>
+<span class="line" id="L9994"><span class="ln">9994</span>    H5Dclose(dtset);</span>
+<span class="line" id="L9995"><span class="ln">9995</span>    </span>
+<span class="line" id="L9996"><span class="ln">9996</span>    bary.a_bins = (double*) calloc(bary.Na_bins, sizeof(double));</span>
+<span class="line" id="L9997"><span class="ln">9997</span>    if (NULL == bary.a_bins) {</span>
+<span class="line" id="L9998"><span class="ln">9998</span>      log_fatal(&quot;array allocation failed&quot;); </span>
+<span class="line" id="L9999"><span class="ln">9999</span>      free(tmp); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10000"><span class="ln">10000</span>    }</span>
+<span class="line" id="L10001"><span class="ln">10001</span>    for (int i=0; i&lt;bary.Na_bins; i++) {</span>
+<span class="line" id="L10002"><span class="ln">10002</span>      bary.a_bins[i] = 1.0/(1.0 + (double) tmp[i]);</span>
+<span class="line" id="L10003"><span class="ln">10003</span>    }</span>
+<span class="line" id="L10004"><span class="ln">10004</span>    free(tmp);</span>
+<span class="line" id="L10005"><span class="ln">10005</span>  }</span>
+<span class="line" id="L10006"><span class="ln">10006</span>  { // READ LOG(K)</span>
+<span class="line" id="L10007"><span class="ln">10007</span>    if (sprintf(ch, &quot;/%s/logkBins&quot;, sim) &lt; 0) {</span>
+<span class="line" id="L10008"><span class="ln">10008</span>      log_fatal(&quot;array allocation failed&quot;); exit(1);</span>
+<span class="line" id="L10009"><span class="ln">10009</span>    }</span>
+<span class="line" id="L10010"><span class="ln">10010</span>    dtset = H5Dopen2(fid, ch, H5P_DEFAULT);</span>
+<span class="line" id="L10011"><span class="ln">10011</span>    if (dtset == H5I_INVALID_HID) {</span>
+<span class="line" id="L10012"><span class="ln">10012</span>      log_fatal(&quot;Failed to open dataset (file %s, dataset %s)&quot;, allsims, sim); </span>
+<span class="line" id="L10013"><span class="ln">10013</span>      exit(1);</span>
+<span class="line" id="L10014"><span class="ln">10014</span>    }</span>
+<span class="line" id="L10015"><span class="ln">10015</span>    att = H5Aopen(dtset, &quot;Nk_bins&quot;, H5P_DEFAULT);</span>
+<span class="line" id="L10016"><span class="ln">10016</span>    if (H5I_INVALID_HID == att) {</span>
+<span class="line" id="L10017"><span class="ln">10017</span>      log_fatal(&quot;Failed to open attribute (file %s, dataset %s)&quot;, allsims, sim); </span>
+<span class="line" id="L10018"><span class="ln">10018</span>      H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10019"><span class="ln">10019</span>    }</span>
+<span class="line" id="L10020"><span class="ln">10020</span>    status = H5Aread(att, H5T_NATIVE_INT32,  &amp;bary.Nk_bins);</span>
+<span class="line" id="L10021"><span class="ln">10021</span>    if (status &lt; 0) {</span>
+<span class="line" id="L10022"><span class="ln">10022</span>      log_fatal(&quot;Failed to read metadata (file %s, dataset %s)&quot;, allsims, sim); </span>
+<span class="line" id="L10023"><span class="ln">10023</span>      H5Aclose(att); H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10024"><span class="ln">10024</span>    }</span>
+<span class="line" id="L10025"><span class="ln">10025</span>    H5Aclose(att);</span>
+<span class="line" id="L10026"><span class="ln">10026</span>    tmp = (float*) calloc(bary.Nk_bins, sizeof(float));</span>
+<span class="line" id="L10027"><span class="ln">10027</span>    if (NULL == tmp) {</span>
+<span class="line" id="L10028"><span class="ln">10028</span>      log_fatal(&quot;array allocation failed&quot;); </span>
+<span class="line" id="L10029"><span class="ln">10029</span>      H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10030"><span class="ln">10030</span>    }</span>
+<span class="line" id="L10031"><span class="ln">10031</span>    status = H5Dread(dtset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, tmp);</span>
+<span class="line" id="L10032"><span class="ln">10032</span>    if (status &lt; 0) {</span>
+<span class="line" id="L10033"><span class="ln">10033</span>      log_fatal(&quot;Failed to read data (file %s, dataset %s)&quot;, allsims, sim);</span>
+<span class="line" id="L10034"><span class="ln">10034</span>      free(tmp);H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10035"><span class="ln">10035</span>    }</span>
+<span class="line" id="L10036"><span class="ln">10036</span>    H5Dclose(dtset);</span>
+<span class="line" id="L10037"><span class="ln">10037</span> </span>
+<span class="line" id="L10038"><span class="ln">10038</span>    bary.logk_bins = (double*) calloc(bary.Nk_bins, sizeof(double));</span>
+<span class="line" id="L10039"><span class="ln">10039</span>    if (NULL == bary.logk_bins) {</span>
+<span class="line" id="L10040"><span class="ln">10040</span>      log_fatal(&quot;array allocation failed&quot;); free(tmp); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10041"><span class="ln">10041</span>    }</span>
+<span class="line" id="L10042"><span class="ln">10042</span>    for (int i=0; i&lt;bary.Nk_bins; i++) {</span>
+<span class="line" id="L10043"><span class="ln">10043</span>      bary.logk_bins[i] = (double) tmp[i];</span>
+<span class="line" id="L10044"><span class="ln">10044</span>    }</span>
+<span class="line" id="L10045"><span class="ln">10045</span>    free(tmp);</span>
+<span class="line" id="L10046"><span class="ln">10046</span>  }</span>
+<span class="line" id="L10047"><span class="ln">10047</span>  { // READ P(K,Z)</span>
+<span class="line" id="L10048"><span class="ln">10048</span>    if (sprintf(ch, &quot;/%s/logPkR/sim%d&quot;, sim, tag) &lt; 0)  {</span>
+<span class="line" id="L10049"><span class="ln">10049</span>      log_fatal(&quot;array allocation failed&quot;); exit(1);</span>
+<span class="line" id="L10050"><span class="ln">10050</span>    }</span>
+<span class="line" id="L10051"><span class="ln">10051</span>    dtset = H5Dopen2(fid, ch, H5P_DEFAULT);</span>
+<span class="line" id="L10052"><span class="ln">10052</span>    if (H5I_INVALID_HID == dtset) {</span>
+<span class="line" id="L10053"><span class="ln">10053</span>      log_fatal(&quot;Failed to open dataset (file %s, dataset %s)&quot;, allsims, sim); </span>
+<span class="line" id="L10054"><span class="ln">10054</span>      exit(1);</span>
+<span class="line" id="L10055"><span class="ln">10055</span>    }</span>
+<span class="line" id="L10056"><span class="ln">10056</span>    tmp = (float*) calloc(bary.Nk_bins*bary.Na_bins, sizeof(float));</span>
+<span class="line" id="L10057"><span class="ln">10057</span>    if (NULL == tmp) {</span>
+<span class="line" id="L10058"><span class="ln">10058</span>      log_fatal(&quot;array allocation failed&quot;); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10059"><span class="ln">10059</span>    }</span>
+<span class="line" id="L10060"><span class="ln">10060</span>    status = H5Dread(dtset, H5T_NATIVE_FLOAT, H5S_ALL, H5S_ALL, H5P_DEFAULT, tmp);</span>
+<span class="line" id="L10061"><span class="ln">10061</span>    if (status &lt; 0) {</span>
+<span class="line" id="L10062"><span class="ln">10062</span>      log_fatal(&quot;Failed to read data (file %s, dataset %s)&quot;, allsims, sim);</span>
+<span class="line" id="L10063"><span class="ln">10063</span>      free(tmp); H5Dclose(dtset); H5Fclose(fid); exit(1);</span>
+<span class="line" id="L10064"><span class="ln">10064</span>    }</span>
+<span class="line" id="L10065"><span class="ln">10065</span>    H5Dclose(dtset);</span>
+<span class="line" id="L10066"><span class="ln">10066</span>    H5Fclose(fid);</span>
+<span class="line" id="L10067"><span class="ln">10067</span></span>
+<span class="line" id="L10068"><span class="ln">10068</span>    bary.T = (gsl_interp2d_type*) gsl_interp2d_bilinear;</span>
+<span class="line" id="L10069"><span class="ln">10069</span>    bary.interp2d = gsl_interp2d_alloc((const gsl_interp2d_type*) bary.T, </span>
+<span class="line" id="L10070"><span class="ln">10070</span>                                        bary.Nk_bins, bary.Na_bins);</span>
+<span class="line" id="L10071"><span class="ln">10071</span>    if (NULL == bary.interp2d) {</span>
+<span class="line" id="L10072"><span class="ln">10072</span>      log_fatal(&quot;Failed Allocation GSL struct&quot;); free(tmp); exit(1);</span>
+<span class="line" id="L10073"><span class="ln">10073</span>    }</span>
+<span class="line" id="L10074"><span class="ln">10074</span>    bary.log_PkR = (double*) calloc(bary.Nk_bins*bary.Na_bins, sizeof(double));</span>
+<span class="line" id="L10075"><span class="ln">10075</span>    if (NULL == bary.log_PkR) {</span>
+<span class="line" id="L10076"><span class="ln">10076</span>      log_fatal(&quot;array allocation failed&quot;); free(tmp); exit(1);</span>
+<span class="line" id="L10077"><span class="ln">10077</span>    }</span>
+<span class="line" id="L10078"><span class="ln">10078</span>    #pragma omp parallel for</span>
+<span class="line" id="L10079"><span class="ln">10079</span>    for (int i=0; i&lt;bary.Na_bins; i++) {</span>
+<span class="line" id="L10080"><span class="ln">10080</span>      for (int j=0; j&lt;bary.Nk_bins; j++) {</span>
+<span class="line" id="L10081"><span class="ln">10081</span>        int status2 = gsl_interp2d_set(bary.interp2d, bary.log_PkR, j, i, </span>
+<span class="line" id="L10082"><span class="ln">10082</span>                                      (double) tmp[j*bary.Na_bins+i]);</span>
+<span class="line" id="L10083"><span class="ln">10083</span>        if (status2) {</span>
+<span class="line" id="L10084"><span class="ln">10084</span>          log_fatal(&quot;gsl error %s&quot;, gsl_strerror(status2)); free(tmp); exit(1);</span>
+<span class="line" id="L10085"><span class="ln">10085</span>        }</span>
+<span class="line" id="L10086"><span class="ln">10086</span>      }</span>
+<span class="line" id="L10087"><span class="ln">10087</span>    }</span>
+<span class="line" id="L10088"><span class="ln">10088</span>    free(tmp);</span>
+<span class="line" id="L10089"><span class="ln">10089</span>  }</span>
+<span class="line" id="L10090"><span class="ln">10090</span></span>
+<span class="line" id="L10091"><span class="ln">10091</span>  int status2 = gsl_interp2d_init(bary.interp2d, bary.logk_bins, bary.a_bins,</span>
+<span class="line" id="L10092"><span class="ln">10092</span>                                  bary.log_PkR, bary.Nk_bins, bary.Na_bins);</span>
+<span class="line" id="L10093"><span class="ln">10093</span>  if (status2) {</span>
+<span class="line" id="L10094"><span class="ln">10094</span>    log_fatal(gsl_strerror(status2)); exit(1);</span>
+<span class="line" id="L10095"><span class="ln">10095</span>  }</span>
+<span class="line" id="L10096"><span class="ln">10096</span>  bary.is_Pk_bary = 1;</span>
+<span class="line" id="L10097"><span class="ln">10097</span>}</span></pre></details>
+<details class='py' id='py-init_baryons_from_hdf5_file'><summary>Python version (pycosmolike): init_baryons_from_hdf5_file</summary><pre class='doc'>Load scenario tag of group sim from the HDF5 library allsims and switch the contamination on (is_Pk_bary = 1).
+
+Translates: cosmolike/baryons.c#init_baryons_from_hdf5_file (3ab49b0)
+
+sim: simulation group, e.g. &quot;BAHAMAS&quot;; tag: scenario number in the group (dataset sim&lt;tag&gt;); allsims: path of the
+HDF5 library file.
+Returns nothing; stops the program if the file, a dataset or an attribute cannot be read, or an allocation fails.</pre><pre class='src'><span class="ln">439</span>def init_baryons_from_hdf5_file(sim: str, tag: int, allsims: str) -&gt; None:
+<span class="ln">440</span>    &quot;&quot;&quot;Load scenario tag of group sim from the HDF5 library allsims and switch the contamination on (is_Pk_bary = 1).
+<span class="ln">441</span>
+<span class="ln">442</span>    Translates: cosmolike/baryons.c#init_baryons_from_hdf5_file (3ab49b0)
+<span class="ln">443</span>
+<span class="ln">444</span>    sim: simulation group, e.g. &quot;BAHAMAS&quot;; tag: scenario number in the group (dataset sim&lt;tag&gt;); allsims: path of the
+<span class="ln">445</span>    HDF5 library file.
+<span class="ln">446</span>    Returns nothing; stops the program if the file, a dataset or an attribute cannot be read, or an allocation fails.
+<span class="ln">447</span>    &quot;&quot;&quot;
+<span class="ln">448</span>    # Declarations, and unload any previous scenario (C lines 9957-9959): char ch[1000]; float* tmp; hid_t fid;
+<span class="ln">449</span>    # herr_t status; hid_t dtset; hid_t att; are set below before they are read.
+<span class="ln">450</span>    <a href="#def-reset_bary_struct" title="reset_bary_struct in cosmolike/baryons.c">reset_bary_struct</a>()
+<span class="ln">451</span>
+<span class="ln">452</span>    # Open the library (C lines 9961-9962).
+<span class="ln">453</span>    fid = hdf5.H5Fopen(allsims, hdf5.H5F_ACC_RDONLY, hdf5.H5P_DEFAULT)
+<span class="ln">454</span>    if (fid &lt; 0): log.log_fatal(&quot;Failed to open HDF5 file %s&quot;, allsims); raise SystemExit(1)
+<span class="ln">455</span>
+<span class="ln">456</span>    # READ REDSHIFT: Na_bins from the attribute, then a = 1/(1+z) (C lines 9964-10005).
+<span class="ln">457</span>    ch = &quot;/%s/zBins&quot; % sim  # sprintf(ch, &quot;/%s/zBins&quot;, sim), into char ch[1000]
+<span class="ln">458</span>    if (len(ch) &lt; 0):  # sprintf&#x27;s return value, the number of characters written
+<span class="ln">459</span>        log.log_fatal(&quot;array allocation failed&quot;); raise SystemExit(1)
+<span class="ln">460</span>    dtset = hdf5.H5Dopen2(fid, ch, hdf5.H5P_DEFAULT)
+<span class="ln">461</span>    if (hdf5.H5I_INVALID_HID == dtset):
+<span class="ln">462</span>        log.log_fatal(&quot;Failed to open dataset (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">463</span>        hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">464</span>    att = hdf5.H5Aopen(dtset, &quot;Na_bins&quot;, hdf5.H5P_DEFAULT)
+<span class="ln">465</span>    if (hdf5.H5I_INVALID_HID == att):
+<span class="ln">466</span>        log.log_fatal(&quot;Failed to open attribute (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">467</span>        hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">468</span>    status, bary.Na_bins = hdf5.H5Aread(att, hdf5.H5T_NATIVE_INT32, bary.Na_bins)
+<span class="ln">469</span>    if (status &lt; 0):
+<span class="ln">470</span>        log.log_fatal(&quot;Failed to read metadata (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">471</span>        hdf5.H5Aclose(att); hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">472</span>    hdf5.H5Aclose(att)
+<span class="ln">473</span>    tmp = np.zeros(bary.Na_bins, dtype=np.float32)  # calloc
+<span class="ln">474</span>    if (tmp is None):
+<span class="ln">475</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">476</span>        hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">477</span>    # `cosmolike/baryons.c`, suspected bug 1: the whole dataset is read into tmp, sized by the attribute, unchecked.
+<span class="ln">478</span>    status = hdf5.H5Dread(dtset, hdf5.H5T_NATIVE_FLOAT, hdf5.H5S_ALL, hdf5.H5S_ALL, hdf5.H5P_DEFAULT, tmp)
+<span class="ln">479</span>    if (status &lt; 0):
+<span class="ln">480</span>        log.log_fatal(&quot;Failed to read data (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">481</span>        tmp = None; hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">482</span>    hdf5.H5Dclose(dtset)
+<span class="ln">483</span>
+<span class="ln">484</span>    bary.a_bins = np.zeros(bary.Na_bins)  # calloc
+<span class="ln">485</span>    if (bary.a_bins is None):
+<span class="ln">486</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">487</span>        tmp = None; hdf5.H5Fclose(fid); raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">488</span>    for i in range(bary.Na_bins):
+<span class="ln">489</span>        bary.a_bins[i] = 1.0/(1.0 + float(tmp[i]))
+<span class="ln">490</span>    # free(tmp): nothing in Python
+<span class="ln">491</span>    tmp = None
+<span class="ln">492</span>
+<span class="ln">493</span>    # READ LOG(K): Nk_bins from the attribute, then log10 k (C lines 10006-10046).
+<span class="ln">494</span>    ch = &quot;/%s/logkBins&quot; % sim  # sprintf(ch, &quot;/%s/logkBins&quot;, sim)
+<span class="ln">495</span>    if (len(ch) &lt; 0):  # sprintf&#x27;s return value
+<span class="ln">496</span>        log.log_fatal(&quot;array allocation failed&quot;); raise SystemExit(1)
+<span class="ln">497</span>    dtset = hdf5.H5Dopen2(fid, ch, hdf5.H5P_DEFAULT)
+<span class="ln">498</span>    if (dtset == hdf5.H5I_INVALID_HID):
+<span class="ln">499</span>        # `cosmolike/baryons.c`, suspected bug 2: exits without closing fid.
+<span class="ln">500</span>        log.log_fatal(&quot;Failed to open dataset (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">501</span>        raise SystemExit(1)
+<span class="ln">502</span>    att = hdf5.H5Aopen(dtset, &quot;Nk_bins&quot;, hdf5.H5P_DEFAULT)
+<span class="ln">503</span>    if (hdf5.H5I_INVALID_HID == att):
+<span class="ln">504</span>        log.log_fatal(&quot;Failed to open attribute (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">505</span>        hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">506</span>    status, bary.Nk_bins = hdf5.H5Aread(att, hdf5.H5T_NATIVE_INT32, bary.Nk_bins)
+<span class="ln">507</span>    if (status &lt; 0):
+<span class="ln">508</span>        log.log_fatal(&quot;Failed to read metadata (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">509</span>        hdf5.H5Aclose(att); hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">510</span>    hdf5.H5Aclose(att)
+<span class="ln">511</span>    tmp = np.zeros(bary.Nk_bins, dtype=np.float32)  # calloc
+<span class="ln">512</span>    if (tmp is None):
+<span class="ln">513</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">514</span>        hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">515</span>    # `cosmolike/baryons.c`, suspected bug 1: the whole dataset is read into tmp, sized by the attribute, unchecked.
+<span class="ln">516</span>    status = hdf5.H5Dread(dtset, hdf5.H5T_NATIVE_FLOAT, hdf5.H5S_ALL, hdf5.H5S_ALL, hdf5.H5P_DEFAULT, tmp)
+<span class="ln">517</span>    if (status &lt; 0):
+<span class="ln">518</span>        log.log_fatal(&quot;Failed to read data (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">519</span>        tmp = None; hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">520</span>    hdf5.H5Dclose(dtset)
+<span class="ln">521</span>
+<span class="ln">522</span>    bary.logk_bins = np.zeros(bary.Nk_bins)  # calloc
+<span class="ln">523</span>    if (bary.logk_bins is None):
+<span class="ln">524</span>        log.log_fatal(&quot;array allocation failed&quot;)
+<span class="ln">525</span>        tmp = None; hdf5.H5Fclose(fid); raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">526</span>    for i in range(bary.Nk_bins):
+<span class="ln">527</span>        bary.logk_bins[i] = float(tmp[i])
+<span class="ln">528</span>    # free(tmp): nothing in Python
+<span class="ln">529</span>    tmp = None
+<span class="ln">530</span>
+<span class="ln">531</span>    # READ P(K,Z): the table, set into GSL&#x27;s layout (C lines 10047-10089).
+<span class="ln">532</span>    ch = &quot;/%s/logPkR/sim%d&quot; % (sim, tag)  # sprintf(ch, &quot;/%s/logPkR/sim%d&quot;, sim, tag)
+<span class="ln">533</span>    if (len(ch) &lt; 0):  # sprintf&#x27;s return value
+<span class="ln">534</span>        log.log_fatal(&quot;array allocation failed&quot;); raise SystemExit(1)
+<span class="ln">535</span>    dtset = hdf5.H5Dopen2(fid, ch, hdf5.H5P_DEFAULT)
+<span class="ln">536</span>    if (hdf5.H5I_INVALID_HID == dtset):
+<span class="ln">537</span>        # `cosmolike/baryons.c`, suspected bug 2: exits without closing fid.
+<span class="ln">538</span>        log.log_fatal(&quot;Failed to open dataset (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">539</span>        raise SystemExit(1)
+<span class="ln">540</span>    tmp = np.zeros(bary.Nk_bins*bary.Na_bins, dtype=np.float32)  # calloc
+<span class="ln">541</span>    if (tmp is None):
+<span class="ln">542</span>        log.log_fatal(&quot;array allocation failed&quot;); hdf5.H5Fclose(fid); raise SystemExit(1)
+<span class="ln">543</span>    # `cosmolike/baryons.c`, suspected bug 1: the whole dataset is read into tmp, sized by the attributes, unchecked.
+<span class="ln">544</span>    status = hdf5.H5Dread(dtset, hdf5.H5T_NATIVE_FLOAT, hdf5.H5S_ALL, hdf5.H5S_ALL, hdf5.H5P_DEFAULT, tmp)
+<span class="ln">545</span>    if (status &lt; 0):
+<span class="ln">546</span>        log.log_fatal(&quot;Failed to read data (file %s, dataset %s)&quot;, allsims, sim)
+<span class="ln">547</span>        tmp = None; hdf5.H5Dclose(dtset); hdf5.H5Fclose(fid); raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">548</span>    hdf5.H5Dclose(dtset)
+<span class="ln">549</span>    hdf5.H5Fclose(fid)
+<span class="ln">550</span>
+<span class="ln">551</span>    bary.T = gsl.gsl_interp2d_bilinear  # (gsl_interp2d_type*) cast
+<span class="ln">552</span>    bary.interp2d = gsl.gsl_interp2d_alloc(bary.T,  # (const gsl_interp2d_type*) cast
+<span class="ln">553</span>                                           bary.Nk_bins, bary.Na_bins)
+<span class="ln">554</span>    if (bary.interp2d is None):
+<span class="ln">555</span>        log.log_fatal(&quot;Failed Allocation GSL struct&quot;); tmp = None; raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">556</span>    bary.log_PkR = np.zeros(bary.Nk_bins*bary.Na_bins)  # calloc
+<span class="ln">557</span>    if (bary.log_PkR is None):
+<span class="ln">558</span>        log.log_fatal(&quot;array allocation failed&quot;); tmp = None; raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">559</span>    # OpenMP: parallel for over i (C line 10078)
+<span class="ln">560</span>    for i in range(bary.Na_bins):
+<span class="ln">561</span>        for j in range(bary.Nk_bins):
+<span class="ln">562</span>            status2 = gsl.gsl_interp2d_set(bary.interp2d, bary.log_PkR, j, i,
+<span class="ln">563</span>                                           float(tmp[j*bary.Na_bins+i]))
+<span class="ln">564</span>            if (status2):
+<span class="ln">565</span>                log.log_fatal(&quot;gsl error %s&quot;, gsl.gsl_strerror(status2))
+<span class="ln">566</span>                tmp = None; raise SystemExit(1)  # free(tmp): nothing in Python
+<span class="ln">567</span>    # free(tmp): nothing in Python
+<span class="ln">568</span>    tmp = None
+<span class="ln">569</span>
+<span class="ln">570</span>    # Initialize the interpolator and switch on (C lines 10091-10096).
+<span class="ln">571</span>    status2 = gsl.gsl_interp2d_init(bary.interp2d, bary.logk_bins, bary.a_bins,
+<span class="ln">572</span>                                    bary.log_PkR, bary.Nk_bins, bary.Na_bins)
+<span class="ln">573</span>    if (status2):
+<span class="ln">574</span>        # `cosmolike/baryons.c`, suspected bug 2: the GSL message is passed as a format string.
+<span class="ln">575</span>        log.log_fatal(gsl.gsl_strerror(status2)); raise SystemExit(1)
+<span class="ln">576</span>    bary.is_Pk_bary = 1</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-barypara'><summary>Python version (pycosmolike): barypara</summary><pre class='doc'>The loaded baryonic-feedback scenario, log10 P_hydro/P_DMO on a (log10 k, a) grid, with its GSL interpolator.
+
+Translates: cosmolike/baryons.h#barypara (3ab49b0)</pre><pre class='src'><span class="ln">38</span>class barypara:
+<span class="ln">39</span>    &quot;&quot;&quot;The loaded baryonic-feedback scenario, log10 P_hydro/P_DMO on a (log10 k, a) grid, with its GSL interpolator.
+<span class="ln">40</span>
+<span class="ln">41</span>    Translates: cosmolike/baryons.h#barypara (3ab49b0)
+<span class="ln">42</span>    &quot;&quot;&quot;
+<span class="ln">43</span>
+<span class="ln">44</span>    def __init__(self) -&gt; None:
+<span class="ln">45</span>        # The fields (header lines 34-44).
+<span class="ln">46</span>        self.is_Pk_bary: int = 0
+<span class="ln">47</span>        self.Na_bins: int = 0
+<span class="ln">48</span>        self.Nk_bins: int = 0
+<span class="ln">49</span>        self.a_bins: np.ndarray | None = None  # double*
+<span class="ln">50</span>        self.logk_bins: np.ndarray | None = None  # double*
+<span class="ln">51</span>        self.log_PkR: np.ndarray | None = None  # double*
+<span class="ln">52</span>        self.T = None  # gsl_interp2d_type*
+<span class="ln">53</span>        self.interp2d = None  # gsl_interp2d*</pre></details>
+<details class='py' id='py-barypara.__init__'><summary>Python version (pycosmolike): barypara.__init__</summary><pre class='src'><span class="ln">44</span>    def __init__(self) -&gt; None:
+<span class="ln">45</span>        # The fields (header lines 34-44).
+<span class="ln">46</span>        self.is_Pk_bary: int = 0
+<span class="ln">47</span>        self.Na_bins: int = 0
+<span class="ln">48</span>        self.Nk_bins: int = 0
+<span class="ln">49</span>        self.a_bins: np.ndarray | None = None  # double*
+<span class="ln">50</span>        self.logk_bins: np.ndarray | None = None  # double*
+<span class="ln">51</span>        self.log_PkR: np.ndarray | None = None  # double*
+<span class="ln">52</span>        self.T = None  # gsl_interp2d_type*
+<span class="ln">53</span>        self.interp2d = None  # gsl_interp2d*</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>The table of scenarios (labels, dimensions), the readers of <code>bary</code> (<code>cosmo3D.c</code> lines 856, 952, 1131–1147, $k$ divided by <code>cosmology.coverH0</code>, <code>gsl_interp2d_eval_extrap_e</code>), the cache handling of the PCA code (<code>generic_interface.hpp</code> lines 1612–1631), and both suspected bugs (the <code>H5S_ALL</code> reads; the dataset-open failures that exit without <code>H5Fclose</code>; <code>log_fatal(gsl_strerror(status2))</code>) match the code. Question 1 (<code>init_baryons_contamination</code>) holds.</p>
+<ol>
+<li><strong>Unclear.</strong> Question 3 says $S$ grows "to 1.5–220" at $1500\ h/\mathrm{Mpc}$; checked with a script on the tables, that is the range at $z=0$ only (from 1.5 for <code>mb2</code> to 220 for <code>BAHAMAS_T76</code>); at higher snapshots the tables reach about 2,500 (<code>BAHAMAS_T80</code>). <strong>Fix:</strong> Say so.</li>
+<li><strong>Unclear.</strong> Question 6 says the <code>logkBins</code> arrays of each suite "are said to be identical"; they are (checked). <strong>Fix:</strong> State it.</li>
+</ol>
+<p>Revised: questions 3 and 6 reworded.</p></div></details>
+</main><script src='../../terms.js' defer></script></body></html>

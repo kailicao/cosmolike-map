@@ -1,0 +1,9 @@
+## Explanation
+
+Declares, with C linkage, the public functions of the scale-cut machinery defined in [[cosmolike/cosmo2D_scuts.c]], each parameter commented with its units (wavenumbers in $h/\mathrm{Mpc}$) and array shapes. A comment repeats the code's naming of tracers (`s` cosmic shear, `k` CMB lensing, `g` galaxies, `c` clusters). Grouped as in the file:
+
+- **Real-space log responses:** [[cosmolike/cosmo2D_scuts.c#dlnxi_dlnk_pm_tomo_nointerp|`dlnxi_dlnk_pm_tomo_nointerp`]] and its cached version [[cosmolike/cosmo2D_scuts.c#dlnxi_dlnk_pm_tomo|`dlnxi_dlnk_pm_tomo`]] ($d\ln\xi_\pm/d\ln k$); [[cosmolike/cosmo2D_scuts.c#dlnw_ks_dlnk_tomo_nointerp|`dlnw_ks_dlnk_tomo_nointerp`]] and [[cosmolike/cosmo2D_scuts.c#dlnw_ks_dlnk_tomo|`dlnw_ks_dlnk_tomo`]] (CMB lensing × shear in real space).
+- **Fourier-space responses:** [[cosmolike/cosmo2D_scuts.c#dC_ss_dlnk_tomo_limber|`dC_ss_dlnk_tomo_limber`]], [[cosmolike/cosmo2D_scuts.c#dlnC_ss_dlnk_tomo_limber|`dlnC_ss_dlnk_tomo_limber`]], [[cosmolike/cosmo2D_scuts.c#dC_ks_dlnk_tomo_limber|`dC_ks_dlnk_tomo_limber`]], [[cosmolike/cosmo2D_scuts.c#dlnC_ks_dlnk_tomo_limber|`dlnC_ks_dlnk_tomo_limber`]].
+- **Response functions:** [[cosmolike/cosmo2D_scuts.c#RF_xi_tomo_limber_work|`RF_xi_tomo_limber_work`]], [[cosmolike/cosmo2D_scuts.c#RF_w_ks_tomo_limber_work|`RF_w_ks_tomo_limber_work`]], [[cosmolike/cosmo2D_scuts.c#RF_C_ss_tomo_limber_work|`RF_C_ss_tomo_limber_work`]], [[cosmolike/cosmo2D_scuts.c#RF_C_ks_tomo_limber_work|`RF_C_ks_tomo_limber_work`]].
+
+The fills that compute $dC/d\ln k$ themselves, `dC_ss_dlnk_tomo_limber_work` and `dC_ks_dlnk_tomo_limber_work`, are declared in [[cosmolike/cosmo2D.h]] and defined in [[cosmolike/cosmo2D.c]]. The file's static helpers are not declared. The comments attribute the method to arXiv:2011.06469, Eq. 17.

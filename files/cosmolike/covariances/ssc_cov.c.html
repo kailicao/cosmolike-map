@@ -1,0 +1,762 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/ssc_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/ssc_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/ssc_cov.c</h1>
+<p class='muted'>396 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/ssc_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/ssc_cov.py</code>, 464 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file holds the two building blocks of the super-sample covariance (SSC): the strength of the survey-averaged long-wavelength density at each radial distance, computed from the mask's angular power spectrum, and the response of each measured angular spectrum to that background, shell by shell. Their product, integrated over distance, is the SSC term $\mathrm{Cov^{SSC}}$ of Krause &amp; Eifler (2017, Eq. A7), generalized from a disk (their Eq. A8) to any mask. Both functions are stateless and work on caller-supplied tables; the halo-model response and the survey assembly are elsewhere (the code's comments; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L742-L811">742–811</a>, "Super-sample covariance").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> the raw mask spectrum $C^W_L$ and the mask's area in steradians; transverse comoving distances $f_K$; the linear power at $k=(L+\frac12)/f_K$ for every distance and mask multipole; for the responses, the products of the two fields' windows $W_AW_B$, the mean-response windows $U_A+U_B$, the matter power response $D=\partial P/\partial\delta_b$ (for example from <a href="../../../files/cosmolike/covariances/non_gaussian_cov.c.html#def-halo_response_cov"><code>halo_response_cov</code></a>) and the mean-model spectrum $C_{AB}(\ell)$.</li>
+<li><strong>Who calls it:</strong> the production interface, <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_ssc_mask_variance"><code>covariance_ssc_mask_variance</code></a> and <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_ssc_shell_response"><code>covariance_ssc_shell_response</code></a>, and the notebook wrappers <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_ssc_mask_variance_cpp"><code>covariance_ssc_mask_variance_cpp</code></a> and <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_ssc_shell_response_cpp"><code>covariance_ssc_shell_response_cpp</code></a>. No C file calls them; the Python survey assembly feeds their outputs to the connected projection of <a href="../../../files/cosmolike/covariances/assembly_cov.c.html">cosmolike/covariances/assembly_cov.c</a>, which reuses <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html#def-gaussian_project_cov"><code>gaussian_project_cov</code></a> with $\Phi$ as both operators and $\Delta\chi\,\sigma_b^2$ as the weight (the developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_ssc.md"><code>references/covariance_ssc.md</code></a>, "Projection and the general radial kernel").</li>
+<li><strong>What it calls:</strong> SIMDe intrinsics and <code>log_fatal</code>.</li>
+<li><strong>Output:</strong> caller-owned arrays: $\sigma_b^2(\chi)$ per node, in length units, and $\Phi$ per (field pair, $\ell$) row and node, in inverse length.</li>
+</ul>
+<p><strong>The method.</strong></p>
+<p><em>1. Background strength</em> (<a href="#def-ssc_mask_variance_cov"><code>ssc_mask_variance_cov</code></a>). Expanding the mask $W(\hat n)=\sum w_{LM}Y_{LM}$ with raw spectrum $C^W_L=\sum_M|w_{LM}|^2/(2L+1)$ and applying the Limber approximation to the long modes makes the background covariance local in distance, $\langle\delta_b(\chi)\delta_b(\chi&#x27;)\rangle=\delta_\mathrm D(\chi-\chi&#x27;)\,\sigma_b^2(\chi)$, with</p>
+<p>$$\sigma_b^2(\chi)=\frac{1}{\Omega_W^2f_K^2(\chi)}\sum_{L=0}^{L_\mathrm{max}}(2L+1)\,C^W_L\,P_\mathrm{lin}\!\left(\frac{L+1/2}{f_K(\chi)},a(\chi)\right),$$</p>
+<p>where $\Omega_W$ is the mask's area (<code>area_sr</code>, the $\Omega_\mathrm s$ of Krause &amp; Eifler 2017). It has units of length, because the Dirac delta carries inverse length; it is not the dimensionless variance of a finite shell. The comment cites Takada &amp; Hu (2013, Appendix A, Eq. 54) and Barreira, Krause &amp; Schmidt (2018, Eqs. 60–62) for the form and normalization, and calls the long-mode Limber step an approximation "even at L=0".</p>
+<p><em>2. Shell response</em> (<a href="#def-ssc_shell_response_cov"><code>ssc_shell_response_cov</code></a>). The first-order change of a measured spectrum, $\delta C_{AB}(\ell)=\int d\chi\,\Phi_{AB}(\ell,\chi)\,\delta_b(\chi)$, has</p>
+<p>$$\Phi_{AB}(\ell,\chi)=\frac{W_A(\chi)W_B(\chi)}{f_K^2(\chi)}\,D\!\left(\frac{\ell+1/2}{f_K},\chi\right)-\left[U_A(\chi)+U_B(\chi)\right]C_{AB}(\ell).$$</p>
+<p>The first term is the projected matter response (the $q_A^iq_B^j\,\partial P_{AB}/\partial\delta_b/\chi^2$ of Krause &amp; Eifler 2017, Eq. A7); the second comes from dividing counts by their survey mean, $U_A$ being the response of catalog A's mean, $\delta\bar n_A/\bar n_A=\int d\chi\,U_A\delta_b$, and zero for shear. For a narrow galaxy slice it reduces to the familiar $D-2bP$ (Takada &amp; Hu 2013, Eq. 23, as the comment says; compare Krause &amp; Eifler 2017, Eq. A12). The full covariance is then</p>
+<p>$$\mathrm{Cov^{SSC}}_{ij}=\int d\chi\,\sigma_b^2(\chi)\,\Phi_i(\chi)\,\Phi_j(\chi),$$</p>
+<p>positive semidefinite as long as all blocks use the same responses (the README warns against dropping cross-lens blocks).</p>
+<p><strong>Design.</strong> Both functions check sizes, distances, and (for the mask) the monopole: $C^W_0$ must equal $\Omega_W^2/4\pi$ within $10^{-8}$, so a mask spectrum normalized to $C_0=1$ stops the run instead of rescaling the SSC silently. Each OpenMP worker owns two radial nodes (mask variance, one per SIMD lane, each summing $L$ in increasing order) or one whole row (response, two adjacent nodes per vector step, a scalar <code>fma</code> for an odd tail), so the results do not depend on the thread count. The developers' working notes record the tests and component timings.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>Long-mode Limber.</strong> The comment and the README call the local radial kernel an approximation that needs "its own accuracy assessment", and the developers' working notes describe a general factorized kernel $K=B^\mathsf TB$ as a separate task. Has the Roman footprint (large, with low mask multipoles) been checked against a beyond-Limber or tidal SSC? <strong>Our partial reading (Nov 6, 2026, from the papers and code):</strong> Not for Roman: For $f_\mathrm{sky} \approx 0.3$ and one source plane at $z_S = 1$, the flat-sky Limber approximation underestimates the super-sample term by about 10%, and super-survey tidal fields add about 5% of the lensing covariance at $\ell_1, \ell_2 \gtrsim 300$ (Barreira et al. 2018, arXiv:1711.07467, abstract); these figures depend on the survey geometry. What remains: The Roman footprint (Tests to run, 2).</li>
+<li><strong>"Report 10".</strong> The comment cites "the external study's derivation, report 10, Section 3.5" for the radial mean subtraction (also cited in <a href="../../../files/cosmolike/covariances/perturbation_cov.c.html">cosmolike/covariances/perturbation_cov.c</a>, question 1). Where is it kept?</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>Zero-IA Limber spectra in the mean term</strong> (the super-sample term). Recompute the Roman super-sample covariance with $C_{AB}$ including IA and the non-Limber terms; the lens-bin blocks should change by less than 1%.</li>
+<li><strong>Long-mode Limber and the tidal term</strong> (the super-sample kernel). For the Roman mask, compute the super-sample covariance with the local Limber kernel and with the full-sky long-mode kernel of Barreira et al. (2018), with and without the tidal term, and compare the parameter errors; above 5% of the errors, the beyond-Limber kernel is needed.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-ssc_mask_variance_cov'>ssc_mask_variance_cov</a> <span class='muted'>function · Average the long-wavelength density field over the angular survey mask.</span></li>
+<li><a href='#def-ssc_shell_response_cov'>ssc_shell_response_cov</a> <span class='muted'>function · Turn a three-dimensional power response into an angular shell response.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-ssc_mask_variance_cov'><h3><span class='kind'>function</span>ssc_mask_variance_cov</h3>
+<p class='muted'>lines 89–218 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/ssc_cov.c#L89-L218'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$\sigma_b^2(\chi_p)$ at each of <code>nnode</code> distances from <code>nmask</code> mask multipoles (equation above). The weight $(2L+1)C^W_L/\Omega_W^2$ is computed once per $L$ and shared by the two lanes; the division by $f_K^2$ comes last. No $d\chi$ weight is included: The SSC integral applies it.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Average the long-wavelength density field over the angular survey mask.
+A density perturbation larger than the footprint changes the clustering
+measured inside it. Its survey average at distance chi is
+delta_b(chi) = integral dOmega W(n) delta(chi*n) / Omega_W,
+where W(n) is the mask (one inside the footprint and zero outside, or a
+weight) and Omega_W = integral dOmega W is its area in steradians.
+Write the mask in spherical harmonics, W(n) = sum_LM w_LM Y_LM(n). Its
+raw power spectrum is C_L^W = sum_M |w_LM|^2/(2L+1). The monopole is
+fixed by the area: Y_00 = 1/sqrt(4 pi), so w_00 = Omega_W/sqrt(4 pi)
+and C_0^W = Omega_W^2/(4 pi). Expanding delta on two shells the same way,
+the orthogonality of the Y_LM gives the background covariance
+&lt;delta_b(chi) delta_b(chi&#x27;)&gt; = sum_L (2L+1) C_L^W C_L(chi,chi&#x27;)
+/ Omega_W^2,
+C_L(chi,chi&#x27;) = (2/pi) integral k^2 dk P_lin(k) j_L(k chi) j_L(k chi&#x27;).
+The Limber approximation uses that the spherical Bessel functions j_L
+oscillate much faster in k than P_lin varies:
+integral k^2 dk P(k) j_L(k chi) j_L(k chi&#x27;)
+~ (pi/2) P((L+1/2)/chi) delta_D(chi-chi&#x27;)/chi^2.
+Applied to the long modes, the radial covariance becomes local:
+&lt;delta_b(chi) delta_b(chi&#x27;)&gt; = delta_D(chi-chi&#x27;) sigma_b^2(chi),
+sigma_b^2(chi) = sum_L (2L+1) C_L^W P_lin((L+1/2)/f_K,a)
+/ [Omega_W^2 f_K^2].
+The Dirac delta has units 1/length, so sigma_b^2 has units of length.
+It is not the dimensionless variance of a finite radial bin. The later
+SSC integral is sum_p dchi_p sigma_b^2(chi_p) Phi_i,p Phi_j,p.
+With Phi in 1/length this gives a dimensionless angular covariance.
+This is the spherical-mask version of Takada &amp; Hu (2013), Appendix A,
+Eq. 54, arXiv:1302.6994v3. The mask harmonic normalization also follows
+Barreira, Krause &amp; Schmidt (2018), Eqs. 60-62, arXiv:1711.07467.
+Applying Limber to the long modes is an approximation even at L=0.
+This routine is not their full curved-sky, non-Limber SSC prediction.
+Keep a general radial covariance kernel available in the survey driver.
+Map to the code: weight = (2L+1) mask_cl[L]/area_sr^2 is the same at
+every distance; power[p][L] is P_lin((L+1/2)/f_K, a) at distance p, with
+a the scale factor on the light cone there; the sum runs over the
+supplied band L = 0..nmask-1; the division by f_K^2 comes last.
+Parameters and ownership:
+nnode, nmask - positive sizes; mask nodes are all integers from zero
+area_sr - integral of W, in steradians (not square degrees)
+mask_cl - nonnegative raw C_L^W, not C_L/C_0 or a unit-variance mask
+distance - positive f_K at each radial sample, in one common unit
+power - finite nonnegative linear P, in that same unit cubed
+sigma2 - caller-owned output, disjoint from the read-only inputs
+No allocation or cache. Row pointers allow padded, noncontiguous rows.
+Workers own pairs of radial nodes; each vector lane sums L in increasing
+order. No angular sum is shared between threads or reduced across vector
+lanes.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_ssc_mask_variance'>cosmolike_interface::covariance_ssc_mask_variance</a> <span class='muted'>(cosmolike/covariances/components_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_ssc_mask_variance_cpp'>cosmolike_interface::covariance_ssc_mask_variance_cpp</a> <span class='muted'>(cosmolike/covariances/components_wrapper_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (9)</summary><p><code>exit</code> ×4, <code>fabs</code>, <code>isfinite</code> ×4, <code>log_fatal</code> ×4, <code>simde_mm_fmadd_pd</code>, <code>simde_mm_set1_pd</code>, <code>simde_mm_set_pd</code>, <code>simde_mm_setzero_pd</code>, <code>simde_mm_storeu_pd</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L89"><span class="ln">89</span>void ssc_mask_variance_cov(</span>
+<span class="line" id="L90"><span class="ln">90</span>    const int nnode,                    // number of radial nodes</span>
+<span class="line" id="L91"><span class="ln">91</span>    const int nmask,                    // number of mask multipoles</span>
+<span class="line" id="L92"><span class="ln">92</span>    const double area_sr,              // integral of the angular mask</span>
+<span class="line" id="L93"><span class="ln">93</span>    const double* mask_cl,             // raw mask power spectrum</span>
+<span class="line" id="L94"><span class="ln">94</span>    const double* distance,            // transverse comoving distances</span>
+<span class="line" id="L95"><span class="ln">95</span>    const double* const* power,        // linear P per radial/mask node</span>
+<span class="line" id="L96"><span class="ln">96</span>    double* sigma2                     // background strength per node</span>
+<span class="line" id="L97"><span class="ln">97</span>  )</span>
+<span class="line" id="L98"><span class="ln">98</span>{</span>
+<span class="line" id="L99"><span class="ln">99</span>  if (nnode &lt; 1</span>
+<span class="line" id="L100"><span class="ln">100</span>      || nmask &lt; 1</span>
+<span class="line" id="L101"><span class="ln">101</span>      || !isfinite(area_sr)</span>
+<span class="line" id="L102"><span class="ln">102</span>      || area_sr &lt;= 0.0) {</span>
+<span class="line" id="L103"><span class="ln">103</span>    log_fatal(&quot;ssc_mask_variance_cov needs positive sizes and mask area&quot;);</span>
+<span class="line" id="L104"><span class="ln">104</span>    exit(1);</span>
+<span class="line" id="L105"><span class="ln">105</span>  }</span>
+<span class="line" id="L106"><span class="ln">106</span>  // The monopole checks the mask convention before any background sum.</span>
+<span class="line" id="L107"><span class="ln">107</span>  // A raw spectrum has C_0 = area^2/(4 pi). A file normalized to C_0 = 1,</span>
+<span class="line" id="L108"><span class="ln">108</span>  // or to a unit zero-lag correlation, would rescale sigma_b^2 without any</span>
+<span class="line" id="L109"><span class="ln">109</span>  // visible sign, so it stops here. The relative tolerance 1e-8 accepts</span>
+<span class="line" id="L110"><span class="ln">110</span>  // rounding in a stored spectrum, not a different normalization.</span>
+<span class="line" id="L111"><span class="ln">111</span>  const double monopole = area_sr*area_sr/(4.0*M_PI);</span>
+<span class="line" id="L112"><span class="ln">112</span>  if (!isfinite(mask_cl[0])</span>
+<span class="line" id="L113"><span class="ln">113</span>      || fabs(mask_cl[0]/monopole-1.0) &gt; 1.e-8) {</span>
+<span class="line" id="L114"><span class="ln">114</span>    log_fatal(&quot;ssc_mask_variance_cov needs raw C_0 = area^2/(4 pi); &quot;</span>
+<span class="line" id="L115"><span class="ln">115</span>              &quot;got %g, expected %g&quot;, mask_cl[0], monopole);</span>
+<span class="line" id="L116"><span class="ln">116</span>    exit(1);</span>
+<span class="line" id="L117"><span class="ln">117</span>  }</span>
+<span class="line" id="L118"><span class="ln">118</span>  // A mask power cannot be negative: each C_L^W is a sum of squared</span>
+<span class="line" id="L119"><span class="ln">119</span>  // magnitudes |w_LM|^2. Every radial distance must be positive because</span>
+<span class="line" id="L120"><span class="ln">120</span>  // the result is divided by f_K^2.</span>
+<span class="line" id="L121"><span class="ln">121</span>  for (int ell=0; ell&lt;nmask; ell++) {</span>
+<span class="line" id="L122"><span class="ln">122</span>    if (!isfinite(mask_cl[ell])</span>
+<span class="line" id="L123"><span class="ln">123</span>        || mask_cl[ell] &lt; 0.0) {</span>
+<span class="line" id="L124"><span class="ln">124</span>      log_fatal(&quot;ssc_mask_variance_cov: invalid mask C_%d = %g&quot;,</span>
+<span class="line" id="L125"><span class="ln">125</span>                ell, mask_cl[ell]);</span>
+<span class="line" id="L126"><span class="ln">126</span>      exit(1);</span>
+<span class="line" id="L127"><span class="ln">127</span>    }</span>
+<span class="line" id="L128"><span class="ln">128</span>  }</span>
+<span class="line" id="L129"><span class="ln">129</span></span>
+<span class="line" id="L130"><span class="ln">130</span>  for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L131"><span class="ln">131</span>    if (!isfinite(distance[node])</span>
+<span class="line" id="L132"><span class="ln">132</span>        || distance[node] &lt;= 0.0) {</span>
+<span class="line" id="L133"><span class="ln">133</span>      log_fatal(&quot;ssc_mask_variance_cov: need positive finite f_K[%d]&quot;,</span>
+<span class="line" id="L134"><span class="ln">134</span>                node);</span>
+<span class="line" id="L135"><span class="ln">135</span>      exit(1);</span>
+<span class="line" id="L136"><span class="ln">136</span>    }</span>
+<span class="line" id="L137"><span class="ln">137</span>  }</span>
+<span class="line" id="L138"><span class="ln">138</span></span>
+<span class="line" id="L139"><span class="ln">139</span>  // Area normalization is common to every radial sample. Distance is not:</span>
+<span class="line" id="L140"><span class="ln">140</span>  // each lane receives its own f_K^-2 only after the angular sum is done.</span>
+<span class="line" id="L141"><span class="ln">141</span>  const double inv_area2 = 1.0/(area_sr*area_sr);</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>  // Averaging a long-wavelength fluctuation over the footprint weights</span>
+<span class="line" id="L144"><span class="ln">144</span>  // its angular modes by the mask power. At each distance, the Limber</span>
+<span class="line" id="L145"><span class="ln">145</span>  // approximation converts mode L into k=(L+1/2)/f_K, so its contribution</span>
+<span class="line" id="L146"><span class="ln">146</span>  // uses that distance&#x27;s linear P(k,a) and the geometric factor 1/f_K^2.</span>
+<span class="line" id="L147"><span class="ln">147</span>  // Sum those contributions to obtain sigma_b^2 at each distance. A worker</span>
+<span class="line" id="L148"><span class="ln">148</span>  // owns two distances; SIMD shares their mask weights but keeps one</span>
+<span class="line" id="L149"><span class="ln">149</span>  // complete angular sum per lane. A later stage integrates over distance.</span>
+<span class="line" id="L150"><span class="ln">150</span>  // One iteration of this loop handles nodes node and node+1; the static</span>
+<span class="line" id="L151"><span class="ln">151</span>  // schedule gives each thread a contiguous block of such pairs, and no</span>
+<span class="line" id="L152"><span class="ln">152</span>  // thread writes another thread&#x27;s outputs.</span>
+<span class="line" id="L153"><span class="ln">153</span>  #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L154"><span class="ln">154</span>  for (int node=0; node&lt;nnode; node+=2) {</span>
+<span class="line" id="L155"><span class="ln">155</span>    // Each lane owns a complete sum over mask multipoles at one distance.</span>
+<span class="line" id="L156"><span class="ln">156</span>    // For an odd node count, repeat the last valid input in lane 1.</span>
+<span class="line" id="L157"><span class="ln">157</span>    const int next = node+1 &lt; nnode ? node+1 : node;</span>
+<span class="line" id="L158"><span class="ln">158</span></span>
+<span class="line" id="L159"><span class="ln">159</span>    // P_lin rows of the two distances, indexed by mask multipole L.</span>
+<span class="line" id="L160"><span class="ln">160</span>    // restrict promises the compiler that no other pointer modifies these</span>
+<span class="line" id="L161"><span class="ln">161</span>    // rows while they are read. Both may point to the same row at an odd</span>
+<span class="line" id="L162"><span class="ln">162</span>    // endpoint; that is allowed because neither pointer writes.</span>
+<span class="line" id="L163"><span class="ln">163</span>    const double* restrict power0 = power[node];</span>
+<span class="line" id="L164"><span class="ln">164</span>    const double* restrict power1 = power[next];</span>
+<span class="line" id="L165"><span class="ln">165</span></span>
+<span class="line" id="L166"><span class="ln">166</span>    // scalar: for each distance j = node (lane 0) and j = next (lane 1),</span>
+<span class="line" id="L167"><span class="ln">167</span>    //   sum = 0;</span>
+<span class="line" id="L168"><span class="ln">168</span>    //   for (int ell=0; ell&lt;nmask; ell++) {</span>
+<span class="line" id="L169"><span class="ln">169</span>    //     weight = (2*ell+1)*mask_cl[ell]*inv_area2;</span>
+<span class="line" id="L170"><span class="ln">170</span>    //     sum = fma(power[j][ell], weight, sum);</span>
+<span class="line" id="L171"><span class="ln">171</span>    //   }</span>
+<span class="line" id="L172"><span class="ln">172</span>    //   sigma2[j] = sum/(distance[j]*distance[j]);</span>
+<span class="line" id="L173"><span class="ln">173</span>    // Each mask mode contributes background power at that distance.</span>
+<span class="line" id="L174"><span class="ln">174</span>    // SIMD carries two independent sums; it does not add their distances.</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>    // vsum = [0, 0]: both distance-specific sums start at zero (setzero</span>
+<span class="line" id="L177"><span class="ln">177</span>    // sets every lane to 0.0).</span>
+<span class="line" id="L178"><span class="ln">178</span>    v2d vsum = simde_mm_setzero_pd();</span>
+<span class="line" id="L179"><span class="ln">179</span></span>
+<span class="line" id="L180"><span class="ln">180</span>    // Add one mask multipole per iteration to both radial sums, in</span>
+<span class="line" id="L181"><span class="ln">181</span>    // increasing L. The angular weight (2L+1) C_L^W/Omega_W^2 is common to</span>
+<span class="line" id="L182"><span class="ln">182</span>    // both distances; only the power differs, because the same L probes</span>
+<span class="line" id="L183"><span class="ln">183</span>    // the wavenumber k = (L+1/2)/f_K, which is different at each distance.</span>
+<span class="line" id="L184"><span class="ln">184</span>    for (int ell=0; ell&lt;nmask; ell++) {</span>
+<span class="line" id="L185"><span class="ln">185</span>      // vpower = [power0[ell], power1[ell]] = [P at node, P at next], both</span>
+<span class="line" id="L186"><span class="ln">186</span>      // at this mask multipole. set_pd takes lane 1 first, lane 0 last.</span>
+<span class="line" id="L187"><span class="ln">187</span>      const v2d vpower = simde_mm_set_pd(power1[ell], power0[ell]);</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>      // weight = (2L+1) C_L^W/Omega_W^2, the mask/mode-count weight</span>
+<span class="line" id="L190"><span class="ln">190</span>      // shared by the two distances, computed once as an ordinary double.</span>
+<span class="line" id="L191"><span class="ln">191</span>      const double weight = (2.0*ell+1.0)*mask_cl[ell]*inv_area2;</span>
+<span class="line" id="L192"><span class="ln">192</span></span>
+<span class="line" id="L193"><span class="ln">193</span>      // vweight = [weight, weight]: set1 copies the common weight into</span>
+<span class="line" id="L194"><span class="ln">194</span>      // both lanes.</span>
+<span class="line" id="L195"><span class="ln">195</span>      const v2d vweight = simde_mm_set1_pd(weight);</span>
+<span class="line" id="L196"><span class="ln">196</span></span>
+<span class="line" id="L197"><span class="ln">197</span>      // scalar: sum = fma(power[j][ell], weight, sum) in each lane.</span>
+<span class="line" id="L198"><span class="ln">198</span>      // fmadd computes vpower*vweight + vsum with one rounding per lane on</span>
+<span class="line" id="L199"><span class="ln">199</span>      // native FMA hardware (NEON fmla on ARM64); lanes stay separate.</span>
+<span class="line" id="L200"><span class="ln">200</span>      vsum = simde_mm_fmadd_pd(vpower, vweight, vsum);</span>
+<span class="line" id="L201"><span class="ln">201</span>    }</span>
+<span class="line" id="L202"><span class="ln">202</span></span>
+<span class="line" id="L203"><span class="ln">203</span>    double result[2];</span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span>    // result[0..1] = [sum at node, sum at next]: storeu writes lane 0 to</span>
+<span class="line" id="L206"><span class="ln">206</span>    // result[0] and lane 1 to result[1]. This ordinary two-double array</span>
+<span class="line" id="L207"><span class="ln">207</span>    // needs no special vector alignment.</span>
+<span class="line" id="L208"><span class="ln">208</span>    simde_mm_storeu_pd(result, vsum);</span>
+<span class="line" id="L209"><span class="ln">209</span></span>
+<span class="line" id="L210"><span class="ln">210</span>    // Complete each sum with its own f_K^-2, sigma2[j] = sum_j/f_K[j]^2, in</span>
+<span class="line" id="L211"><span class="ln">211</span>    // scalar code. Discard the duplicate second lane at an odd endpoint, so</span>
+<span class="line" id="L212"><span class="ln">212</span>    // each physical node is written once.</span>
+<span class="line" id="L213"><span class="ln">213</span>    sigma2[node] = result[0]/(distance[node]*distance[node]);</span>
+<span class="line" id="L214"><span class="ln">214</span>    if (node+1 &lt; nnode) {</span>
+<span class="line" id="L215"><span class="ln">215</span>      sigma2[next] = result[1]/(distance[next]*distance[next]);</span>
+<span class="line" id="L216"><span class="ln">216</span>    }</span>
+<span class="line" id="L217"><span class="ln">217</span>  }</span>
+<span class="line" id="L218"><span class="ln">218</span>}</span></pre></details>
+<details class='py' id='py-ssc_mask_variance_cov'><summary>Python version (pycosmolike): ssc_mask_variance_cov</summary><pre class='doc'>The background strength sigma_b^2(chi_p) = sum_L (2L+1) mask_cl[L] power[p][L] / (area_sr^2 distance[p]^2) at
+each radial node, in the long-mode Limber approximation, from a raw angular mask spectrum (C_0 = area_sr^2/(4 pi);
+any other normalization stops the run). It has units of length (it multiplies the radial Dirac delta); no dchi
+weight is included.
+
+Translates: cosmolike/covariances/ssc_cov.c#ssc_mask_variance_cov (3ab49b0)
+
+Parameters:
+    nnode: radial samples (positive).
+    nmask: mask multipoles L = 0, ..., nmask-1 (positive).
+    area_sr: the integral of the mask W, in steradians (not square degrees).
+    mask_cl: [nmask], the nonnegative raw C_L^W, not C_L/C_0 or a unit-variance mask.
+    distance: [nnode], positive f_K at each radial sample, in one common unit.
+    power: [nnode][nmask] (a 2D array or a list of rows), finite nonnegative linear P_lin((L+1/2)/f_K, a), in
+        that same unit cubed.
+    sigma2: [nnode], written: the background strength; caller-owned, disjoint from the inputs.
+Returns: nothing; the result is written into sigma2.</pre><pre class='src'><span class="ln">96</span>def ssc_mask_variance_cov(nnode: int, nmask: int, area_sr: float, mask_cl: np.ndarray, distance: np.ndarray,
+<span class="ln">97</span>                          power: np.ndarray, sigma2: np.ndarray) -&gt; None:
+<span class="ln">98</span>    &quot;&quot;&quot;The background strength sigma_b^2(chi_p) = sum_L (2L+1) mask_cl[L] power[p][L] / (area_sr^2 distance[p]^2) at
+<span class="ln">99</span>    each radial node, in the long-mode Limber approximation, from a raw angular mask spectrum (C_0 = area_sr^2/(4 pi);
+<span class="ln">100</span>    any other normalization stops the run). It has units of length (it multiplies the radial Dirac delta); no dchi
+<span class="ln">101</span>    weight is included.
+<span class="ln">102</span>
+<span class="ln">103</span>    Translates: cosmolike/covariances/ssc_cov.c#ssc_mask_variance_cov (3ab49b0)
+<span class="ln">104</span>
+<span class="ln">105</span>    Parameters:
+<span class="ln">106</span>        nnode: radial samples (positive).
+<span class="ln">107</span>        nmask: mask multipoles L = 0, ..., nmask-1 (positive).
+<span class="ln">108</span>        area_sr: the integral of the mask W, in steradians (not square degrees).
+<span class="ln">109</span>        mask_cl: [nmask], the nonnegative raw C_L^W, not C_L/C_0 or a unit-variance mask.
+<span class="ln">110</span>        distance: [nnode], positive f_K at each radial sample, in one common unit.
+<span class="ln">111</span>        power: [nnode][nmask] (a 2D array or a list of rows), finite nonnegative linear P_lin((L+1/2)/f_K, a), in
+<span class="ln">112</span>            that same unit cubed.
+<span class="ln">113</span>        sigma2: [nnode], written: the background strength; caller-owned, disjoint from the inputs.
+<span class="ln">114</span>    Returns: nothing; the result is written into sigma2.
+<span class="ln">115</span>    &quot;&quot;&quot;
+<span class="ln">116</span>    # Invalid sizes or area stop the program (C lines 99-105).
+<span class="ln">117</span>    if (nnode &lt; 1
+<span class="ln">118</span>            or nmask &lt; 1
+<span class="ln">119</span>            or not math.isfinite(area_sr)
+<span class="ln">120</span>            or area_sr &lt;= 0.0):
+<span class="ln">121</span>        log.log_fatal(&quot;ssc_mask_variance_cov needs positive sizes and mask area&quot;)
+<span class="ln">122</span>        raise SystemExit(1)
+<span class="ln">123</span>
+<span class="ln">124</span>    # The monopole checks the mask convention before any background sum.
+<span class="ln">125</span>    # A raw spectrum has C_0 = area^2/(4 pi). A file normalized to C_0 = 1,
+<span class="ln">126</span>    # or to a unit zero-lag correlation, would rescale sigma_b^2 without any
+<span class="ln">127</span>    # visible sign, so it stops here. The relative tolerance 1e-8 accepts
+<span class="ln">128</span>    # rounding in a stored spectrum, not a different normalization.
+<span class="ln">129</span>    # (C lines 106-117)
+<span class="ln">130</span>    monopole = area_sr*area_sr/(4.0*math.pi)
+<span class="ln">131</span>    if (not math.isfinite(mask_cl[0])
+<span class="ln">132</span>            or abs(mask_cl[0]/monopole-1.0) &gt; 1.e-8):
+<span class="ln">133</span>        log.log_fatal(&quot;ssc_mask_variance_cov needs raw C_0 = area^2/(4 pi); &quot;
+<span class="ln">134</span>                      &quot;got %g, expected %g&quot;, mask_cl[0], monopole)
+<span class="ln">135</span>        raise SystemExit(1)
+<span class="ln">136</span>
+<span class="ln">137</span>    # A mask power cannot be negative: each C_L^W is a sum of squared
+<span class="ln">138</span>    # magnitudes |w_LM|^2. Every radial distance must be positive because
+<span class="ln">139</span>    # the result is divided by f_K^2.
+<span class="ln">140</span>    # (C lines 118-128)
+<span class="ln">141</span>    for ell in range(nmask):
+<span class="ln">142</span>        if (not math.isfinite(mask_cl[ell])
+<span class="ln">143</span>                or mask_cl[ell] &lt; 0.0):
+<span class="ln">144</span>            log.log_fatal(&quot;ssc_mask_variance_cov: invalid mask C_%d = %g&quot;,
+<span class="ln">145</span>                          ell, mask_cl[ell])
+<span class="ln">146</span>            raise SystemExit(1)
+<span class="ln">147</span>
+<span class="ln">148</span>    # (C lines 130-137)
+<span class="ln">149</span>    for node in range(nnode):
+<span class="ln">150</span>        if (not math.isfinite(distance[node])
+<span class="ln">151</span>                or distance[node] &lt;= 0.0):
+<span class="ln">152</span>            log.log_fatal(&quot;ssc_mask_variance_cov: need positive finite f_K[%d]&quot;,
+<span class="ln">153</span>                          node)
+<span class="ln">154</span>            raise SystemExit(1)
+<span class="ln">155</span>
+<span class="ln">156</span>    # Area normalization is common to every radial sample. Distance is not:
+<span class="ln">157</span>    # each lane receives its own f_K^-2 only after the angular sum is done.
+<span class="ln">158</span>    # (C lines 139-141)
+<span class="ln">159</span>    inv_area2 = 1.0/(area_sr*area_sr)
+<span class="ln">160</span>
+<span class="ln">161</span>    if accel.USE_NUMBA:  # the Numba kernel of the loop below (accel.py)
+<span class="ln">162</span>        out = np.empty(nnode)
+<span class="ln">163</span>        _ssc_mask_variance_cov_nb(np.asarray(mask_cl[:nmask], dtype=np.float64),
+<span class="ln">164</span>                                  np.asarray(distance[:nnode], dtype=np.float64), accel.rows_2d(power, nnode, nmask),
+<span class="ln">165</span>                                  inv_area2, out)
+<span class="ln">166</span>        for node in range(nnode):
+<span class="ln">167</span>            sigma2[node] = out[node]
+<span class="ln">168</span>        return
+<span class="ln">169</span>
+<span class="ln">170</span>    # Averaging a long-wavelength fluctuation over the footprint weights
+<span class="ln">171</span>    # its angular modes by the mask power. At each distance, the Limber
+<span class="ln">172</span>    # approximation converts mode L into k=(L+1/2)/f_K, so its contribution
+<span class="ln">173</span>    # uses that distance&#x27;s linear P(k,a) and the geometric factor 1/f_K^2.
+<span class="ln">174</span>    # Sum those contributions to obtain sigma_b^2 at each distance. A worker
+<span class="ln">175</span>    # owns two distances; SIMD shares their mask weights but keeps one
+<span class="ln">176</span>    # complete angular sum per lane. A later stage integrates over distance.
+<span class="ln">177</span>    # One iteration of this loop handles nodes node and node+1; the static
+<span class="ln">178</span>    # schedule gives each thread a contiguous block of such pairs, and no
+<span class="ln">179</span>    # thread writes another thread&#x27;s outputs.
+<span class="ln">180</span>    # (C lines 143-152)
+<span class="ln">181</span>    # OpenMP: parallel for over node pairs, schedule(static) (C line 153)
+<span class="ln">182</span>    for node in range(0, nnode, 2):
+<span class="ln">183</span>        # Each lane owns a complete sum over mask multipoles at one distance.
+<span class="ln">184</span>        # For an odd node count, repeat the last valid input in lane 1.
+<span class="ln">185</span>        # (C lines 155-157)
+<span class="ln">186</span>        next = node+1 if node+1 &lt; nnode else node
+<span class="ln">187</span>
+<span class="ln">188</span>        # P_lin rows of the two distances, indexed by mask multipole L.
+<span class="ln">189</span>        # restrict promises the compiler that no other pointer modifies these
+<span class="ln">190</span>        # rows while they are read. Both may point to the same row at an odd
+<span class="ln">191</span>        # endpoint; that is allowed because neither pointer writes.
+<span class="ln">192</span>        # (C lines 159-164)
+<span class="ln">193</span>        power0 = power[node]
+<span class="ln">194</span>        power1 = power[next]
+<span class="ln">195</span>
+<span class="ln">196</span>        # scalar: for each distance j = node (lane 0) and j = next (lane 1),
+<span class="ln">197</span>        #   sum = 0;
+<span class="ln">198</span>        #   for (int ell=0; ell&lt;nmask; ell++) {
+<span class="ln">199</span>        #     weight = (2*ell+1)*mask_cl[ell]*inv_area2;
+<span class="ln">200</span>        #     sum = fma(power[j][ell], weight, sum);
+<span class="ln">201</span>        #   }
+<span class="ln">202</span>        #   sigma2[j] = sum/(distance[j]*distance[j]);
+<span class="ln">203</span>        # Each mask mode contributes background power at that distance.
+<span class="ln">204</span>        # SIMD carries two independent sums; it does not add their distances.
+<span class="ln">205</span>
+<span class="ln">206</span>        # vsum = [0, 0]: both distance-specific sums start at zero (setzero
+<span class="ln">207</span>        # sets every lane to 0.0).
+<span class="ln">208</span>        # (C lines 166-178)
+<span class="ln">209</span>        vsum = simde.simde_mm_setzero_pd()
+<span class="ln">210</span>
+<span class="ln">211</span>        # Add one mask multipole per iteration to both radial sums, in
+<span class="ln">212</span>        # increasing L. The angular weight (2L+1) C_L^W/Omega_W^2 is common to
+<span class="ln">213</span>        # both distances; only the power differs, because the same L probes
+<span class="ln">214</span>        # the wavenumber k = (L+1/2)/f_K, which is different at each distance.
+<span class="ln">215</span>        # (C lines 180-184)
+<span class="ln">216</span>        for ell in range(nmask):
+<span class="ln">217</span>            # vpower = [power0[ell], power1[ell]] = [P at node, P at next], both
+<span class="ln">218</span>            # at this mask multipole. set_pd takes lane 1 first, lane 0 last.
+<span class="ln">219</span>            # (C lines 185-187)
+<span class="ln">220</span>            vpower = simde.simde_mm_set_pd(power1[ell], power0[ell])
+<span class="ln">221</span>
+<span class="ln">222</span>            # weight = (2L+1) C_L^W/Omega_W^2, the mask/mode-count weight
+<span class="ln">223</span>            # shared by the two distances, computed once as an ordinary double.
+<span class="ln">224</span>            # (C lines 189-191)
+<span class="ln">225</span>            weight = (2.0*ell+1.0)*mask_cl[ell]*inv_area2
+<span class="ln">226</span>
+<span class="ln">227</span>            # vweight = [weight, weight]: set1 copies the common weight into
+<span class="ln">228</span>            # both lanes.
+<span class="ln">229</span>            # (C lines 193-195)
+<span class="ln">230</span>            vweight = simde.simde_mm_set1_pd(weight)
+<span class="ln">231</span>
+<span class="ln">232</span>            # scalar: sum = fma(power[j][ell], weight, sum) in each lane.
+<span class="ln">233</span>            # fmadd computes vpower*vweight + vsum with one rounding per lane on
+<span class="ln">234</span>            # native FMA hardware (NEON fmla on ARM64); lanes stay separate.
+<span class="ln">235</span>            # (C lines 197-200)
+<span class="ln">236</span>            vsum = simde.simde_mm_fmadd_pd(vpower, vweight, vsum)
+<span class="ln">237</span>
+<span class="ln">238</span>        # (C line 203)
+<span class="ln">239</span>        result = np.zeros(2)
+<span class="ln">240</span>
+<span class="ln">241</span>        # result[0..1] = [sum at node, sum at next]: storeu writes lane 0 to
+<span class="ln">242</span>        # result[0] and lane 1 to result[1]. This ordinary two-double array
+<span class="ln">243</span>        # needs no special vector alignment.
+<span class="ln">244</span>        # (C lines 205-208)
+<span class="ln">245</span>        simde.simde_mm_storeu_pd(result, vsum)
+<span class="ln">246</span>
+<span class="ln">247</span>        # Complete each sum with its own f_K^-2, sigma2[j] = sum_j/f_K[j]^2, in
+<span class="ln">248</span>        # scalar code. Discard the duplicate second lane at an odd endpoint, so
+<span class="ln">249</span>        # each physical node is written once.
+<span class="ln">250</span>        # (C lines 210-216)
+<span class="ln">251</span>        sigma2[node] = result[0]/(distance[node]*distance[node])
+<span class="ln">252</span>        if node+1 &lt; nnode:
+<span class="ln">253</span>            sigma2[next] = result[1]/(distance[next]*distance[next])</pre></details>
+</section>
+<section class='def' id='def-ssc_shell_response_cov'><h3><span class='kind'>function</span>ssc_shell_response_cov</h3>
+<p class='muted'>lines 276–396 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/ssc_cov.c#L276-L396'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$\Phi$ for <code>nrow</code> rows (one field pair at one multipole each) at <code>nnode</code> shared nodes (equation above). <code>pair_window</code> must already carry the chosen spin convention, and <code>power_response</code> is the dimensional $D$, not $D/P$. No mask variance, noise, or halo-model choice is inserted.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Turn a three-dimensional power response into an angular shell response.
+Let D(k,chi) = dP(k,chi)/d(delta_b) at fixed global wavenumber. In the
+Limber spectrum C_AB(ell) = integral dchi W_A W_B P((ell+1/2)/f_K)/f_K^2,
+replacing P by P + D delta_b gives the first term below:
+Phi_AB(ell,chi) = W_A W_B D((ell+1/2)/f_K,chi)/f_K^2
+- [U_A(chi)+U_B(chi)] C_AB(ell).
+Phi is the functional derivative dC_AB(ell)/d delta_b(chi): to first
+order a background fluctuation changes the measured spectrum by
+delta C_AB(ell) = integral dchi Phi_AB(ell,chi) delta_b(chi).
+Units: W_A W_B is 1/length^2, D is length^3 and f_K^2 is length^2; U is
+1/length and C_AB is dimensionless. Both terms are 1/length.
+U_A describes how the survey mean used to normalize catalog A changes:
+mean_A = mean_A,0 [1 + integral dchi U_A(chi) delta_b(chi)]. Dividing
+the two observed fields by their perturbed means multiplies C_AB by
+1 - integral dchi (U_A+U_B) delta_b. This derives the minus sign and
+explains why the complete C_AB appears, not just its local integrand.
+Set U=0 for a field whose estimator does not divide by a catalog mean,
+such as cosmic shear.
+Example: a narrow galaxy slice of width Delta chi, linear bias b and no
+magnification has U = W = b n_chi with n_chi = 1/Delta chi inside the
+slice, and C_AA = b^2 P/(f_K^2 Delta chi). The mean term 2 U C_AA then
+equals W_A W_A (2 b P)/f_K^2, so Phi = W_A W_A (D - 2 b P)/f_K^2: the
+familiar subtraction of one bias times P per galaxy leg.
+The local-mean correction is Takada &amp; Hu (2013), Eq. 23: for a density
+measured against the survey mean, dP_W/d delta_b = dP/d delta_b - 2P.
+Its radial form here follows by differentiating the projected estimator;
+see the external study&#x27;s derivation, report 10, Section 3.5. U for a
+general counts/RSD/magnification estimator must be supplied explicitly.
+It is not automatically the short-mode, ell-dependent window W_A.
+Parameters:
+pair_window - product W_A W_B including the chosen spin convention
+mean_window - U_A+U_B, in inverse length; zero for global-mean spectra
+power_response - dimensional D, not its dimensionless ratio D/P
+signal - full C_AB(ell) of the mean model whose survey-mean
+normalization the estimator adopts. The shared survey
+assembly deliberately supplies zero-IA Limber spectra here,
+even when its Gaussian signal adds non-Limber or IA terms;
+the covariance README states that approximation.
+distance - positive f_K; response - output Phi, in inverse length
+nrow counts independent pair/multipole combinations; nnode is common.
+No dchi weight, mask variance, noise or halo-model choice is inserted.
+All arrays are caller-owned and finite. Writable rows are disjoint
+from each other and from inputs. There is no allocation, global state
+or cache. Each worker owns one row. Two lanes process adjacent nodes;
+the scalar tail uses the same fused subtract for an odd node count.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_ssc_shell_response'>cosmolike_interface::covariance_ssc_shell_response</a> <span class='muted'>(cosmolike/covariances/components_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_ssc_shell_response_cpp'>cosmolike_interface::covariance_ssc_shell_response_cpp</a> <span class='muted'>(cosmolike/covariances/components_wrapper_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (10)</summary><p><code>exit</code> ×2, <code>fma</code>, <code>isfinite</code>, <code>log_fatal</code> ×2, <code>simde_mm_div_pd</code>, <code>simde_mm_fnmadd_pd</code>, <code>simde_mm_loadu_pd</code> ×4, <code>simde_mm_mul_pd</code> ×2, <code>simde_mm_set1_pd</code>, <code>simde_mm_storeu_pd</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L276"><span class="ln">276</span>void ssc_shell_response_cov(</span>
+<span class="line" id="L277"><span class="ln">277</span>    const int nrow,                     // number of pair/multipole rows</span>
+<span class="line" id="L278"><span class="ln">278</span>    const int nnode,                    // radial node count</span>
+<span class="line" id="L279"><span class="ln">279</span>    const double* distance,            // transverse comoving distances</span>
+<span class="line" id="L280"><span class="ln">280</span>    const double* signal,              // full angular spectra</span>
+<span class="line" id="L281"><span class="ln">281</span>    const double* const* pair_window,  // short-mode window products</span>
+<span class="line" id="L282"><span class="ln">282</span>    const double* const* mean_window,  // catalog-mean response windows</span>
+<span class="line" id="L283"><span class="ln">283</span>    const double* const* power_response, // dimensional matter response</span>
+<span class="line" id="L284"><span class="ln">284</span>    double* const* response             // output angular shell response</span>
+<span class="line" id="L285"><span class="ln">285</span>  )</span>
+<span class="line" id="L286"><span class="ln">286</span>{</span>
+<span class="line" id="L287"><span class="ln">287</span>  if (nrow &lt; 1</span>
+<span class="line" id="L288"><span class="ln">288</span>      || nnode &lt; 1) {</span>
+<span class="line" id="L289"><span class="ln">289</span>    log_fatal(&quot;ssc_shell_response_cov needs positive row and node counts&quot;);</span>
+<span class="line" id="L290"><span class="ln">290</span>    exit(1);</span>
+<span class="line" id="L291"><span class="ln">291</span>  }</span>
+<span class="line" id="L292"><span class="ln">292</span>  for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L293"><span class="ln">293</span>    if (!isfinite(distance[node])</span>
+<span class="line" id="L294"><span class="ln">294</span>        || distance[node] &lt;= 0.0) {</span>
+<span class="line" id="L295"><span class="ln">295</span>      log_fatal(&quot;ssc_shell_response_cov: need positive finite f_K[%d]&quot;,</span>
+<span class="line" id="L296"><span class="ln">296</span>                node);</span>
+<span class="line" id="L297"><span class="ln">297</span>      exit(1);</span>
+<span class="line" id="L298"><span class="ln">298</span>    }</span>
+<span class="line" id="L299"><span class="ln">299</span>  }</span>
+<span class="line" id="L300"><span class="ln">300</span></span>
+<span class="line" id="L301"><span class="ln">301</span>  // A background fluctuation changes both the matter power in a shell and</span>
+<span class="line" id="L302"><span class="ln">302</span>  // the catalog means used to normalize the observed fields. The first</span>
+<span class="line" id="L303"><span class="ln">303</span>  // effect adds W_A*W_B*D/f_K^2. Dividing by the perturbed means reduces</span>
+<span class="line" id="L304"><span class="ln">304</span>  // the signal by (U_A+U_B)*C_AB to first order, explaining the subtraction.</span>
+<span class="line" id="L305"><span class="ln">305</span>  // Each worker obtains this net response for one spectrum at every shell.</span>
+<span class="line" id="L306"><span class="ln">306</span>  // SIMD evaluates two shells together, one per lane. Their responses stay</span>
+<span class="line" id="L307"><span class="ln">307</span>  // separate because the subsequent SSC integral supplies the radial weights.</span>
+<span class="line" id="L308"><span class="ln">308</span>  // One iteration of this loop is one row, a field pair at one multipole;</span>
+<span class="line" id="L309"><span class="ln">309</span>  // the static schedule gives each thread a block of whole rows.</span>
+<span class="line" id="L310"><span class="ln">310</span>  #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L311"><span class="ln">311</span>  for (int row=0; row&lt;nrow; row++) {</span>
+<span class="line" id="L312"><span class="ln">312</span>    // This spectrum&#x27;s rows of W_A W_B, U_A+U_B and D, and its output row.</span>
+<span class="line" id="L313"><span class="ln">313</span>    // restrict promises the compiler that the output row does not overlap</span>
+<span class="line" id="L314"><span class="ln">314</span>    // the input rows (the ownership contract above), so values already</span>
+<span class="line" id="L315"><span class="ln">315</span>    // loaded need not be reloaded after each store to phi.</span>
+<span class="line" id="L316"><span class="ln">316</span>    const double* restrict pair = pair_window[row];</span>
+<span class="line" id="L317"><span class="ln">317</span>    const double* restrict mean = mean_window[row];</span>
+<span class="line" id="L318"><span class="ln">318</span>    const double* restrict dp = power_response[row];</span>
+<span class="line" id="L319"><span class="ln">319</span>    double* restrict phi = response[row];</span>
+<span class="line" id="L320"><span class="ln">320</span></span>
+<span class="line" id="L321"><span class="ln">321</span>    // scalar: at each shell j of this spectrum,</span>
+<span class="line" id="L322"><span class="ln">322</span>    //   local = pair[j]*dp[j]/(distance[j]*distance[j]);</span>
+<span class="line" id="L323"><span class="ln">323</span>    //   phi[j] = fma(-mean[j], signal[row], local);</span>
+<span class="line" id="L324"><span class="ln">324</span>    // The first line projects the matter response. The second subtracts</span>
+<span class="line" id="L325"><span class="ln">325</span>    // the change caused by normalizing galaxy counts by their survey mean,</span>
+<span class="line" id="L326"><span class="ln">326</span>    // local - mean*signal with one rounding. Two SIMD lanes apply these</span>
+<span class="line" id="L327"><span class="ln">327</span>    // lines to adjacent shells j = node (lane 0) and node+1 (lane 1).</span>
+<span class="line" id="L328"><span class="ln">328</span></span>
+<span class="line" id="L329"><span class="ln">329</span>    // vsignal = [signal[row], signal[row]]: the same complete C_AB</span>
+<span class="line" id="L330"><span class="ln">330</span>    // multiplies both local mean responses. set1_pd copies that spectrum</span>
+<span class="line" id="L331"><span class="ln">331</span>    // into lanes 0 and 1.</span>
+<span class="line" id="L332"><span class="ln">332</span>    const v2d vsignal = simde_mm_set1_pd(signal[row]);</span>
+<span class="line" id="L333"><span class="ln">333</span></span>
+<span class="line" id="L334"><span class="ln">334</span>    int node = 0;</span>
+<span class="line" id="L335"><span class="ln">335</span></span>
+<span class="line" id="L336"><span class="ln">336</span>    // Compute Phi = (W_A W_B)*D/f_K^2 - (U_A+U_B)*C_AB at two radial nodes</span>
+<span class="line" id="L337"><span class="ln">337</span>    // per iteration, then store both values. SIMD lanes own node/node+1;</span>
+<span class="line" id="L338"><span class="ln">338</span>    // both must exist for each two-value load/store, and are never summed.</span>
+<span class="line" id="L339"><span class="ln">339</span>    // The bound node+1 &lt; nnode guarantees both; an odd count leaves one</span>
+<span class="line" id="L340"><span class="ln">340</span>    // final node for the scalar tail after the loop.</span>
+<span class="line" id="L341"><span class="ln">341</span>    for (; node+1&lt;nnode; node+=2) {</span>
+<span class="line" id="L342"><span class="ln">342</span>      // vf = distance[node..node+1], node in lane 0 and node+1 in lane 1.</span>
+<span class="line" id="L343"><span class="ln">343</span>      // loadu reads two consecutive doubles from ordinary array storage</span>
+<span class="line" id="L344"><span class="ln">344</span>      // without vector alignment.</span>
+<span class="line" id="L345"><span class="ln">345</span>      const v2d vf = simde_mm_loadu_pd(distance+node);</span>
+<span class="line" id="L346"><span class="ln">346</span></span>
+<span class="line" id="L347"><span class="ln">347</span>      // vpair = pair[node..node+1] = W_A W_B at the same nodes, in the</span>
+<span class="line" id="L348"><span class="ln">348</span>      // same lane order. loadu requires two valid doubles, but no</span>
+<span class="line" id="L349"><span class="ln">349</span>      // vector-aligned address.</span>
+<span class="line" id="L350"><span class="ln">350</span>      const v2d vpair = simde_mm_loadu_pd(pair+node);</span>
+<span class="line" id="L351"><span class="ln">351</span></span>
+<span class="line" id="L352"><span class="ln">352</span>      // vdp = dp[node..node+1] = D=dP/d(delta_b) at node and node+1. loadu</span>
+<span class="line" id="L353"><span class="ln">353</span>      // has no extra vector-alignment requirement for this response array.</span>
+<span class="line" id="L354"><span class="ln">354</span>      const v2d vdp = simde_mm_loadu_pd(dp+node);</span>
+<span class="line" id="L355"><span class="ln">355</span></span>
+<span class="line" id="L356"><span class="ln">356</span>      // vmean = mean[node..node+1] = U_A+U_B at both nodes. loadu accepts</span>
+<span class="line" id="L357"><span class="ln">357</span>      // the ordinary mean-window array address and keeps node in lane 0,</span>
+<span class="line" id="L358"><span class="ln">358</span>      // node+1 in lane 1.</span>
+<span class="line" id="L359"><span class="ln">359</span>      const v2d vmean = simde_mm_loadu_pd(mean+node);</span>
+<span class="line" id="L360"><span class="ln">360</span></span>
+<span class="line" id="L361"><span class="ln">361</span>      // scalar: local = pair[j]*dp[j]/(distance[j]*distance[j])</span>
+<span class="line" id="L362"><span class="ln">362</span></span>
+<span class="line" id="L363"><span class="ln">363</span>      // f_K^2 = distance*distance, each lane squaring its own distance.</span>
+<span class="line" id="L364"><span class="ln">364</span>      const v2d vdistance2 = simde_mm_mul_pd(vf, vf);</span>
+<span class="line" id="L365"><span class="ln">365</span></span>
+<span class="line" id="L366"><span class="ln">366</span>      // W_A W_B * D: the two-field window times D at the matching node.</span>
+<span class="line" id="L367"><span class="ln">367</span>      const v2d vproduct = simde_mm_mul_pd(vpair, vdp);</span>
+<span class="line" id="L368"><span class="ln">368</span></span>
+<span class="line" id="L369"><span class="ln">369</span>      // local = W_A W_B D/f_K^2, each product divided by its own distance</span>
+<span class="line" id="L370"><span class="ln">370</span>      // squared: the local projected power response before correcting the</span>
+<span class="line" id="L371"><span class="ln">371</span>      // catalog means.</span>
+<span class="line" id="L372"><span class="ln">372</span>      const v2d vlocal = simde_mm_div_pd(vproduct, vdistance2);</span>
+<span class="line" id="L373"><span class="ln">373</span></span>
+<span class="line" id="L374"><span class="ln">374</span>      // scalar: phi[j] = fma(-mean[j], signal[row], local)</span>
+<span class="line" id="L375"><span class="ln">375</span>      // fnmadd computes -(vmean*vsignal)+vlocal = local - (U_A+U_B) C_AB in</span>
+<span class="line" id="L376"><span class="ln">376</span>      // each lane. The subtraction is fused with the product into one</span>
+<span class="line" id="L377"><span class="ln">377</span>      // native-FMA rounding (NEON fmls on ARM64, one FMA instruction on</span>
+<span class="line" id="L378"><span class="ln">378</span>      // x86 with FMA).</span>
+<span class="line" id="L379"><span class="ln">379</span>      const v2d vphi = simde_mm_fnmadd_pd(vmean, vsignal, vlocal);</span>
+<span class="line" id="L380"><span class="ln">380</span></span>
+<span class="line" id="L381"><span class="ln">381</span>      // phi[node..node+1] = vphi: storeu writes lane 0 to phi[node] and</span>
+<span class="line" id="L382"><span class="ln">382</span>      // lane 1 to phi[node+1], both valid nodes of this row, without</span>
+<span class="line" id="L383"><span class="ln">383</span>      // requiring vector alignment.</span>
+<span class="line" id="L384"><span class="ln">384</span>      simde_mm_storeu_pd(phi+node, vphi);</span>
+<span class="line" id="L385"><span class="ln">385</span>    }</span>
+<span class="line" id="L386"><span class="ln">386</span></span>
+<span class="line" id="L387"><span class="ln">387</span>    // If one node remains, use the same scalar formula. C&#x27;s fma() rounds</span>
+<span class="line" id="L388"><span class="ln">388</span>    // once, like the fused vector lanes on FMA hardware, and no</span>
+<span class="line" id="L389"><span class="ln">389</span>    // nonexistent second node is read or written.</span>
+<span class="line" id="L390"><span class="ln">390</span>    if (node &lt; nnode) {</span>
+<span class="line" id="L391"><span class="ln">391</span>      const double local = pair[node]*dp[node]</span>
+<span class="line" id="L392"><span class="ln">392</span>                           /(distance[node]*distance[node]);</span>
+<span class="line" id="L393"><span class="ln">393</span>      phi[node] = fma(-mean[node], signal[row], local);</span>
+<span class="line" id="L394"><span class="ln">394</span>    }</span>
+<span class="line" id="L395"><span class="ln">395</span>  }</span>
+<span class="line" id="L396"><span class="ln">396</span>}</span></pre></details>
+<details class='py' id='py-ssc_shell_response_cov'><summary>Python version (pycosmolike): ssc_shell_response_cov</summary><pre class='doc'>The functional response Phi[row][j] = pair_window[row][j] power_response[row][j]/distance[j]^2 -
+mean_window[row][j] signal[row], the first-order change of one measured spectrum (one field pair at one
+multipole) per unit background density in shell j, in inverse length.
+
+Translates: cosmolike/covariances/ssc_cov.c#ssc_shell_response_cov (3ab49b0)
+
+Parameters:
+    nrow: pair/multipole combinations (positive).
+    nnode: common radial samples (positive).
+    distance: [nnode], positive f_K.
+    signal: [nrow], the full C_AB(ell) of the mean model whose survey-mean normalization the estimator adopts
+        (the shared survey assembly deliberately supplies zero-IA Limber spectra here, even when its Gaussian
+        signal adds non-Limber or IA terms; the covariance README states that approximation).
+    pair_window: [nrow][nnode], the product W_A W_B including the chosen spin convention (length^-2).
+    mean_window: [nrow][nnode], U_A+U_B in inverse length; zero for global-mean spectra.
+    power_response: [nrow][nnode], the dimensional D = dP/d(delta_b) at k=(ell+1/2)/f_K, not D/P (length^3).
+    response: [nrow][nnode], written: Phi, in inverse length; rows may have padded strides.
+Returns: nothing; the result is written into response.</pre><pre class='src'><span class="ln">302</span>def ssc_shell_response_cov(nrow: int, nnode: int, distance: np.ndarray, signal: np.ndarray, pair_window: np.ndarray,
+<span class="ln">303</span>                           mean_window: np.ndarray, power_response: np.ndarray, response: np.ndarray) -&gt; None:
+<span class="ln">304</span>    &quot;&quot;&quot;The functional response Phi[row][j] = pair_window[row][j] power_response[row][j]/distance[j]^2 -
+<span class="ln">305</span>    mean_window[row][j] signal[row], the first-order change of one measured spectrum (one field pair at one
+<span class="ln">306</span>    multipole) per unit background density in shell j, in inverse length.
+<span class="ln">307</span>
+<span class="ln">308</span>    Translates: cosmolike/covariances/ssc_cov.c#ssc_shell_response_cov (3ab49b0)
+<span class="ln">309</span>
+<span class="ln">310</span>    Parameters:
+<span class="ln">311</span>        nrow: pair/multipole combinations (positive).
+<span class="ln">312</span>        nnode: common radial samples (positive).
+<span class="ln">313</span>        distance: [nnode], positive f_K.
+<span class="ln">314</span>        signal: [nrow], the full C_AB(ell) of the mean model whose survey-mean normalization the estimator adopts
+<span class="ln">315</span>            (the shared survey assembly deliberately supplies zero-IA Limber spectra here, even when its Gaussian
+<span class="ln">316</span>            signal adds non-Limber or IA terms; the covariance README states that approximation).
+<span class="ln">317</span>        pair_window: [nrow][nnode], the product W_A W_B including the chosen spin convention (length^-2).
+<span class="ln">318</span>        mean_window: [nrow][nnode], U_A+U_B in inverse length; zero for global-mean spectra.
+<span class="ln">319</span>        power_response: [nrow][nnode], the dimensional D = dP/d(delta_b) at k=(ell+1/2)/f_K, not D/P (length^3).
+<span class="ln">320</span>        response: [nrow][nnode], written: Phi, in inverse length; rows may have padded strides.
+<span class="ln">321</span>    Returns: nothing; the result is written into response.
+<span class="ln">322</span>    &quot;&quot;&quot;
+<span class="ln">323</span>    # Question (see the page, question 2): &quot;report 10&quot; of the external study is cited in the comment above.
+<span class="ln">324</span>
+<span class="ln">325</span>    # Invalid sizes stop the program (C lines 287-291).
+<span class="ln">326</span>    if (nrow &lt; 1
+<span class="ln">327</span>            or nnode &lt; 1):
+<span class="ln">328</span>        log.log_fatal(&quot;ssc_shell_response_cov needs positive row and node counts&quot;)
+<span class="ln">329</span>        raise SystemExit(1)
+<span class="ln">330</span>
+<span class="ln">331</span>    # (C lines 292-299)
+<span class="ln">332</span>    for node in range(nnode):
+<span class="ln">333</span>        if (not math.isfinite(distance[node])
+<span class="ln">334</span>                or distance[node] &lt;= 0.0):
+<span class="ln">335</span>            log.log_fatal(&quot;ssc_shell_response_cov: need positive finite f_K[%d]&quot;,
+<span class="ln">336</span>                          node)
+<span class="ln">337</span>            raise SystemExit(1)
+<span class="ln">338</span>
+<span class="ln">339</span>    # A background fluctuation changes both the matter power in a shell and
+<span class="ln">340</span>    # the catalog means used to normalize the observed fields. The first
+<span class="ln">341</span>    # effect adds W_A*W_B*D/f_K^2. Dividing by the perturbed means reduces
+<span class="ln">342</span>    # the signal by (U_A+U_B)*C_AB to first order, explaining the subtraction.
+<span class="ln">343</span>    # Each worker obtains this net response for one spectrum at every shell.
+<span class="ln">344</span>    # SIMD evaluates two shells together, one per lane. Their responses stay
+<span class="ln">345</span>    # separate because the subsequent SSC integral supplies the radial weights.
+<span class="ln">346</span>    # One iteration of this loop is one row, a field pair at one multipole;
+<span class="ln">347</span>    # the static schedule gives each thread a block of whole rows.
+<span class="ln">348</span>    # (C lines 301-309)
+<span class="ln">349</span>    # OpenMP: parallel for over row, schedule(static) (C line 310)
+<span class="ln">350</span>    for row in range(nrow):
+<span class="ln">351</span>        # This spectrum&#x27;s rows of W_A W_B, U_A+U_B and D, and its output row.
+<span class="ln">352</span>        # restrict promises the compiler that the output row does not overlap
+<span class="ln">353</span>        # the input rows (the ownership contract above), so values already
+<span class="ln">354</span>        # loaded need not be reloaded after each store to phi.
+<span class="ln">355</span>        # (C lines 312-319)
+<span class="ln">356</span>        pair = pair_window[row]
+<span class="ln">357</span>        mean = mean_window[row]
+<span class="ln">358</span>        dp = power_response[row]
+<span class="ln">359</span>        phi = response[row]
+<span class="ln">360</span>
+<span class="ln">361</span>        # scalar: at each shell j of this spectrum,
+<span class="ln">362</span>        #   local = pair[j]*dp[j]/(distance[j]*distance[j]);
+<span class="ln">363</span>        #   phi[j] = fma(-mean[j], signal[row], local);
+<span class="ln">364</span>        # The first line projects the matter response. The second subtracts
+<span class="ln">365</span>        # the change caused by normalizing galaxy counts by their survey mean,
+<span class="ln">366</span>        # local - mean*signal with one rounding. Two SIMD lanes apply these
+<span class="ln">367</span>        # lines to adjacent shells j = node (lane 0) and node+1 (lane 1).
+<span class="ln">368</span>
+<span class="ln">369</span>        # vsignal = [signal[row], signal[row]]: the same complete C_AB
+<span class="ln">370</span>        # multiplies both local mean responses. set1_pd copies that spectrum
+<span class="ln">371</span>        # into lanes 0 and 1.
+<span class="ln">372</span>        # (C lines 321-332)
+<span class="ln">373</span>        vsignal = simde.simde_mm_set1_pd(signal[row])
+<span class="ln">374</span>
+<span class="ln">375</span>        # (C line 334)
+<span class="ln">376</span>        node = 0
+<span class="ln">377</span>
+<span class="ln">378</span>        # Compute Phi = (W_A W_B)*D/f_K^2 - (U_A+U_B)*C_AB at two radial nodes
+<span class="ln">379</span>        # per iteration, then store both values. SIMD lanes own node/node+1;
+<span class="ln">380</span>        # both must exist for each two-value load/store, and are never summed.
+<span class="ln">381</span>        # The bound node+1 &lt; nnode guarantees both; an odd count leaves one
+<span class="ln">382</span>        # final node for the scalar tail after the loop.
+<span class="ln">383</span>        # (C lines 336-341; the index carries on past the loop, so a while loop)
+<span class="ln">384</span>        while node+1 &lt; nnode:
+<span class="ln">385</span>            # vf = distance[node..node+1], node in lane 0 and node+1 in lane 1.
+<span class="ln">386</span>            # loadu reads two consecutive doubles from ordinary array storage
+<span class="ln">387</span>            # without vector alignment.
+<span class="ln">388</span>            # (C lines 342-345)
+<span class="ln">389</span>            vf = simde.simde_mm_loadu_pd(distance[node:])
+<span class="ln">390</span>
+<span class="ln">391</span>            # vpair = pair[node..node+1] = W_A W_B at the same nodes, in the
+<span class="ln">392</span>            # same lane order. loadu requires two valid doubles, but no
+<span class="ln">393</span>            # vector-aligned address.
+<span class="ln">394</span>            # (C lines 347-350)
+<span class="ln">395</span>            vpair = simde.simde_mm_loadu_pd(pair[node:])
+<span class="ln">396</span>
+<span class="ln">397</span>            # vdp = dp[node..node+1] = D=dP/d(delta_b) at node and node+1. loadu
+<span class="ln">398</span>            # has no extra vector-alignment requirement for this response array.
+<span class="ln">399</span>            # (C lines 352-354)
+<span class="ln">400</span>            vdp = simde.simde_mm_loadu_pd(dp[node:])
+<span class="ln">401</span>
+<span class="ln">402</span>            # vmean = mean[node..node+1] = U_A+U_B at both nodes. loadu accepts
+<span class="ln">403</span>            # the ordinary mean-window array address and keeps node in lane 0,
+<span class="ln">404</span>            # node+1 in lane 1.
+<span class="ln">405</span>            # (C lines 356-359)
+<span class="ln">406</span>            vmean = simde.simde_mm_loadu_pd(mean[node:])
+<span class="ln">407</span>
+<span class="ln">408</span>            # scalar: local = pair[j]*dp[j]/(distance[j]*distance[j])
+<span class="ln">409</span>
+<span class="ln">410</span>            # f_K^2 = distance*distance, each lane squaring its own distance.
+<span class="ln">411</span>            # (C lines 361-364)
+<span class="ln">412</span>            vdistance2 = simde.simde_mm_mul_pd(vf, vf)
+<span class="ln">413</span>
+<span class="ln">414</span>            # W_A W_B * D: the two-field window times D at the matching node.
+<span class="ln">415</span>            # (C lines 366-367)
+<span class="ln">416</span>            vproduct = simde.simde_mm_mul_pd(vpair, vdp)
+<span class="ln">417</span>
+<span class="ln">418</span>            # local = W_A W_B D/f_K^2, each product divided by its own distance
+<span class="ln">419</span>            # squared: the local projected power response before correcting the
+<span class="ln">420</span>            # catalog means.
+<span class="ln">421</span>            # (C lines 369-372)
+<span class="ln">422</span>            vlocal = simde.simde_mm_div_pd(vproduct, vdistance2)
+<span class="ln">423</span>
+<span class="ln">424</span>            # scalar: phi[j] = fma(-mean[j], signal[row], local)
+<span class="ln">425</span>            # fnmadd computes -(vmean*vsignal)+vlocal = local - (U_A+U_B) C_AB in
+<span class="ln">426</span>            # each lane. The subtraction is fused with the product into one
+<span class="ln">427</span>            # native-FMA rounding (NEON fmls on ARM64, one FMA instruction on
+<span class="ln">428</span>            # x86 with FMA).
+<span class="ln">429</span>            # (C lines 374-379)
+<span class="ln">430</span>            vphi = simde.simde_mm_fnmadd_pd(vmean, vsignal, vlocal)
+<span class="ln">431</span>
+<span class="ln">432</span>            # phi[node..node+1] = vphi: storeu writes lane 0 to phi[node] and
+<span class="ln">433</span>            # lane 1 to phi[node+1], both valid nodes of this row, without
+<span class="ln">434</span>            # requiring vector alignment.
+<span class="ln">435</span>            # (C lines 381-384)
+<span class="ln">436</span>            simde.simde_mm_storeu_pd(phi[node:], vphi)
+<span class="ln">437</span>            node += 2
+<span class="ln">438</span>
+<span class="ln">439</span>        # If one node remains, use the same scalar formula. C&#x27;s fma() rounds
+<span class="ln">440</span>        # once, like the fused vector lanes on FMA hardware, and no
+<span class="ln">441</span>        # nonexistent second node is read or written.
+<span class="ln">442</span>        # (C lines 387-394)
+<span class="ln">443</span>        if node &lt; nnode:
+<span class="ln">444</span>            local = (pair[node]*dp[node]
+<span class="ln">445</span>                     / (distance[node]*distance[node]))
+<span class="ln">446</span>            phi[node] = math.fma(-mean[node], signal[row], local)</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_ssc_mask_variance_cov_nb'><summary>Python version (pycosmolike): _ssc_mask_variance_cov_nb</summary><pre class='doc'>Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial node (the weight
+(2L+1) C_L/area^2, one fused multiply-add per multipole in increasing L, then the division by f_K^2).
+
+Parameters: mask_cl [nmask]; distance [nnode]; power [nnode][nmask]; inv_area2; sigma2 [nnode], written.
+Returns: nothing.</pre><pre class='src'><span class="ln">450</span>def _ssc_mask_variance_cov_nb(mask_cl, distance, power, inv_area2, sigma2):
+<span class="ln">451</span>    &quot;&quot;&quot;Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial node (the weight
+<span class="ln">452</span>    (2L+1) C_L/area^2, one fused multiply-add per multipole in increasing L, then the division by f_K^2).
+<span class="ln">453</span>
+<span class="ln">454</span>    Parameters: mask_cl [nmask]; distance [nnode]; power [nnode][nmask]; inv_area2; sigma2 [nnode], written.
+<span class="ln">455</span>    Returns: nothing.
+<span class="ln">456</span>    &quot;&quot;&quot;
+<span class="ln">457</span>    nnode = power.shape[0]
+<span class="ln">458</span>    nmask = power.shape[1]
+<span class="ln">459</span>    for node in range(nnode):
+<span class="ln">460</span>        total = 0.0
+<span class="ln">461</span>        for ell in range(nmask):
+<span class="ln">462</span>            weight = (2.0*ell+1.0)*mask_cl[ell]*inv_area2
+<span class="ln">463</span>            total = accel.fma(power[node, ell], weight, total)
+<span class="ln">464</span>        sigma2[node] = total/(distance[node]*distance[node])</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the monopole check $C^W_0=\Omega_W^2/4\pi$ within $10^{-8}$ (<a href="#L111-L114">lines 111–114</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/ssc_cov.c#L111-L114' title='these lines on GitHub'>↗</a>), the weight $(2L+1)C^W_L/\Omega_W^2$ and the final division by $f_K^2$ (<a href="#L191">lines 191</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/ssc_cov.c#L191' title='these lines on GitHub'>↗</a>, <a href="#L210-L213">210–213</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/ssc_cov.c#L210-L213' title='these lines on GitHub'>↗</a>).</p>
+<p>No findings.</p>
+<p>No change.</p></div></details>
+</main></body></html>

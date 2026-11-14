@@ -1,0 +1,3 @@
+## Explanation
+
+Declares, in the namespace `cosmolike_interface`, [[cosmolike/covariances/generic_interface_cluster_cov.cpp#cosmolike_interface::bind_covariance_cluster|`bind_covariance_cluster`]], defined in [[cosmolike/covariances/generic_interface_cluster_cov.cpp]]: It registers the cluster covariance bindings and must run after [[cosmolike/covariances/generic_interface_cov.cpp#cosmolike_interface::bind_covariance|`bind_covariance`]], which creates the submodule `covariance` it adds to. No module in the two checkouts calls it (see [[cosmolike/generic_interface_cluster.hpp]], Not called on the paths documented here).

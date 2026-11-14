@@ -1,0 +1,3 @@
+## Explanation
+
+Declares [[cosmolike/covariances/mask_cov.c#mask_pair_area_cov|`mask_pair_area_cov`]], defined in [[cosmolike/covariances/mask_cov.c]], with C linkage: the ordered-pair area of each angular bin for one common binary footprint, $A_{\mathrm{pair},b} = 8\pi^2\Delta x_b\sum_L C_L^W K_{b,L}$ in $\mathrm{sr}^2$, from the raw mask spectrum and the bin-averaged $w$ operator of [[cosmolike/covariances/operators_cov.c]]. The comment states the contract: The raw mask has $C_0^W = \Omega_\mathrm s^2/4\pi$ and keeps its monopole and dipole; the result goes unchanged to [[cosmolike/covariances/gaussian_cov.c#gaussian_noise_pair_cov|`gaussian_noise_pair_cov`]], which supplies the catalog and shear-component factors; inputs are read-only and the caller owns the output.

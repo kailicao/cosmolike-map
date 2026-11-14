@@ -1,0 +1,789 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/moments_cluster_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/moments_cluster_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/moments_cluster_cov.c</h1>
+<p class='muted'>417 lines · 1 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/moments_cluster_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/moments_cluster_cov.py</code>, 431 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file integrates over mass the halo population selected into each observed cluster category (a richness bin and a redshift state): its abundance, the abundance's response to a background density, and the one-, two-, and three-profile moments that the cluster–matter spectra and the cluster covariance need. It chooses no model: The selected mass weights, biases, and profiles come from the caller (usually <a href="../../../files/cosmolike/covariances/halo_cluster_cov.c.html">cosmolike/covariances/halo_cluster_cov.c</a>); the results are unnormalized ingredients, not a covariance (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L971-L975">971–975</a>, "Selected halo mass integrals").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> <code>weight[na][nselection][nmass]</code> $= dn\,S_i$ in $L^{-3}$, <code>bias[na][nmass]</code>, and <code>profile[na][nk][nmass]</code> $= p(k|M) = (M/\bar\rho)\,u(k|M)$ in $L^3$, in one length unit $L$ ($c/H_0$ in the survey workflow).</li>
+<li><strong>Who calls it:</strong> the production binding <a href="../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html#def-cosmolike_interface__covariance_cluster_moments"><code>covariance_cluster_moments</code></a> and the notebook wrapper <a href="../../../files/cosmolike/covariances/cluster_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_cluster_moments_cpp"><code>covariance_cluster_moments_cpp</code></a> (Python name <code>covariance_cluster_moments</code>).</li>
+<li><strong>What it calls:</strong> only <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_int"><code>malloc2d_int</code></a> for the pair map.</li>
+<li><strong>Output:</strong> <code>density</code>, <code>single</code>, and <code>pair</code> (layout in <a href="../../../files/cosmolike/covariances/moments_cluster_cov.h.html">cosmolike/covariances/moments_cluster_cov.h</a>).</li>
+</ul>
+<p><strong>The moments.</strong> With $dn = (dn/d\ln M)\,d\ln M$ and $S_i(M,a)$ the probability of entering category $i$,
+$$n_i = \int dn\,S_i,\qquad \frac{dn_i}{d\delta_b} = \int dn\,S_i\,b,$$
+$$J_{01}(K) = \int dn\,S_i\,p(K),\quad J_{11}(K) = \int dn\,S_i\,b\,p(K),\quad J_{02}(K,Q) = \int dn\,S_i\,p(K)p(Q),$$
+$$J_{03}(K,K,Q) = \int dn\,S_i\,p(K)^2p(Q),\qquad J_{03}(K,Q,Q) = \int dn\,S_i\,p(K)\,p(Q)^2.$$
+The comment names their uses: $J_{01}/n_i$ is the one-halo cluster–matter power of To et al. (2021, arXiv:2008.10757, Eqs. 20–21) and $J_{11}/n_i$ its abundance response (only that part: A changing profile, growth, and dilation need separate terms); $J_{02}(K,K) + 2P_\mathrm{lin}(K)\,I_1^1(K)\,J_{11}(K)$ is the non-SSC count–matter-power kernel of Schaan, Takada &amp; Spergel (2014, arXiv:1406.3330, Eq. 35), with the all-halo $I_1^1$ of <a href="../../../files/cosmolike/covariances/halo_cov.c.html">cosmolike/covariances/halo_cov.c</a>, not the selected $J_{11}$; $J_{02}$ and $J_{03}$ are the same-halo terms with two or one cluster legs in the connected cluster-lensing covariance. The derivative $dn_i/d\delta_b$ holds only for a selection $S_i$ fixed in the background overdensity.</p>
+<p><strong>The selection rule.</strong> An observed cluster belongs to one category, so its membership indicator obeys $I_i^2 = I_i$ and $I_iI_j = 0$ for $i\ne j$: A same-halo moment contains $S_i$ once, even with several cluster legs, and two exclusive categories share no halo even if their true-mass distributions overlap. Different-halo and SSC correlations between categories remain and are computed elsewhere. There is no low-mass completion: Unresolved matter is not additional detected clusters.</p>
+<p><strong>Design.</strong> Three stages (abundances; single-profile moments; pair moments, with an i-major map of the upper triangle of $(K,Q)$), each parallel over (state, selection, $k$ or pair) so a few categories do not limit the workers. Two outputs per SIMD register, each summing its mass nodes in increasing order, so the results are the same on any number of threads. Only a non-positive count of states, categories, wavenumbers, or masses is rejected here; the comment requires finite arrays and non-negative weights from the caller, and both bindings check them (finite weights, biases, and profiles; weights $\ge0$) before the call, so only a direct C caller is unchecked. The developers' working notes record closed polynomial integrals, a partition of the selection that recovers the unselected moment, bitwise results on 1 to 8 threads, and the DES pilot against the existing cluster tables ($2\times10^{-5}$ in abundance, $1.5\times10^{-5}$ in $P_\mathrm{cm}^\mathrm{1h}$ at 512 mass nodes).</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>The full cluster covariance.</strong> The covariance README says that "Discrete cluster partners and shared-object catalog terms need further calculations" and that the "assembly of the complete cluster covariance" remains a separate calculation (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L892-L894">892–894</a> and <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L971-L975">971–975</a>). Which blocks of the joint cluster covariance use these moments today, and which are still missing?</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-moments_cluster_cov'>moments_cluster_cov</a> <span class='muted'>function · Integrate the halo population selected into an observed cluster category.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-moments_cluster_cov'><h3><span class='kind'>function</span>moments_cluster_cov</h3>
+<p class='muted'>lines 102–417 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/moments_cluster_cov.c#L102-L417'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Integrate the halo population selected into an observed cluster category.
+A mass bin contributes dn = (dn/dlnM) dlnM halos per comoving volume.
+Let S_i(M,a) be the probability that a halo enters observed category i.
+The caller supplies weight = dn*S_i at each quadrature node, including
+richness scatter, completeness and any redshift selection being used.
+Summing weight gives the selected abundance n_i. Multiplying by the
+linear halo bias b before summing gives dn_i/d(delta_b), provided S_i
+itself is held fixed in the background overdensity delta_b.
+A halo also contributes p(k|M) = (M/rho)*u(k|M) to the matter field.
+Here u is its dimensionless Fourier profile; p has units of volume.
+One matter leg requires one p, two legs require two p factors, etc.
+In J_beta_mu, beta says whether halo bias is present and mu counts the
+matter-profile factors. The routine returns the unnormalized selected
+integrals
+J01(K)     = integral dn S_i p(K),
+J11(K)     = integral dn S_i b p(K),
+J02(K,Q)   = integral dn S_i p(K) p(Q),
+J03(K,K,Q) = integral dn S_i p(K)^2 p(Q),
+J03(K,Q,Q) = integral dn S_i p(K) p(Q)^2.
+Their uses explain why these moments share one profile table:
+* J01/n_i is the one-halo cluster-matter power in To et al. (2021),
+arXiv:2008.10757, Eqs. 20--21. J11/n_i supplies its abundance response,
+before any observed-mean subtraction for a measured two-point function.
+This is the abundance contribution only: a changing halo profile or
+the growth/dilation of different-halo clustering needs separate terms.
+* J02(K,K) + 2 P_lin(K) I11(K) J11(K) is the non-SSC count-matter-power
+kernel of Schaan, Takada &amp; Spergel (2014), arXiv:1406.3330, Eq. 35:
+their one-halo sum n_i p_i^1h is J02(K,K), and their two-halo sum
+2 n_i n_j p_ij^2h, with i selected and j any halo, is the second term.
+I11(K) = integral dn b p(K) runs over all halos, without S_i; it is
+not a selected J11.
+* J02 and J03 supply same-halo terms with respectively two or one
+cluster legs in the connected cluster-lensing covariance. Each cluster
+leg&#x27;s abundance normalization belongs to the later assembly.
+An observed cluster is assigned to one category. Its membership
+indicator obeys I_i^2=I_i, so the same-halo expectation contains S_i
+once, not S_i^2. Two different exclusive categories cannot receive the
+same halo even if their true-mass distributions overlap (I_i I_j = 0
+for i != j). Do not multiply their selection probabilities to construct
+that same-halo cross term. Correlations of different halos and their
+SSC are not excluded by this rule. Those cross-category contributions
+must be retained separately.
+This routine chooses no abundance, bias, profile or selection model.
+There is no low-mass completion: an unresolved matter contribution does
+not represent additional detected clusters. An environmental selection
+derivative needs an additional supplied model, outside this fixed-S
+interpretation. No survey mask, shot noise, catalog-mean subtraction,
+SSC or full trispectrum is assembled here.
+The three stages below compute abundances, single-profile moments, then
+pair moments. All k pairs share the supplied profiles; none is evaluated
+again inside a mass integral. Every output owns its increasing-mass sum.
+OpenMP collapses independent state, selection and k/pair indices so a
+small number of categories does not limit the available workers.
+Parameters (length unit L throughout):
+na         - number of independent states (scale factors), &gt;= 1
+nselection - number of observed categories i, &gt;= 1
+nk         - number of wavenumbers per state, &gt;= 1
+nmass      - number of mass quadrature nodes, &gt;= 1
+weight     - [na][nselection][nmass] dn S_i = dlnM (dn/dlnM) S_i,
+in L^-3, nonnegative
+bias       - [na][nmass] linear halo bias b(M)
+profile    - [na][nk][nmass] p(k|M) = (M/rho) u(k|M), in L^3
+Outputs (row = state*nselection + selection; every entry is written):
+density    - [2][row]: n_i and dn_i/d(delta_b), in L^-3
+single     - [2][row][nk]: J01(k) and J11(k), dimensionless
+pair       - [3][row][nk(nk+1)/2]: J02(K,Q) in L^3, J03(K,K,Q) and
+J03(K,Q,Q) in L^6, for each upper-triangle pair of
+wavenumber indices, index(K) &lt;= index(Q)</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d_int'>malloc2d_int</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html#def-cosmolike_interface__covariance_cluster_moments'>cosmolike_interface::covariance_cluster_moments</a> <span class='muted'>(cosmolike/covariances/cluster_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/cluster_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_cluster_moments_cpp'>cosmolike_interface::covariance_cluster_moments_cpp</a> <span class='muted'>(cosmolike/covariances/cluster_wrapper_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (9)</summary><p><code>exit</code>, <code>free</code>, <code>log_fatal</code>, <code>simde_mm_fmadd_pd</code> ×6, <code>simde_mm_mul_pd</code> ×3, <code>simde_mm_set1_pd</code> ×4, <code>simde_mm_set_pd</code> ×4, <code>simde_mm_setzero_pd</code> ×6, <code>simde_mm_storeu_pd</code> ×6</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L102"><span class="ln">102</span>void moments_cluster_cov(</span>
+<span class="line" id="L103"><span class="ln">103</span>    const int na,                      // independent radial states</span>
+<span class="line" id="L104"><span class="ln">104</span>    const int nselection,              // observed selection categories</span>
+<span class="line" id="L105"><span class="ln">105</span>    const int nk,                      // profile samples per state</span>
+<span class="line" id="L106"><span class="ln">106</span>    const int nmass,                   // common mass-node count</span>
+<span class="line" id="L107"><span class="ln">107</span>    const double* const* const* weight, // selected mass measures</span>
+<span class="line" id="L108"><span class="ln">108</span>    const double* const* bias,         // linear halo bias at mass nodes</span>
+<span class="line" id="L109"><span class="ln">109</span>    const double* const* const* profile, // mass-weighted Fourier profiles</span>
+<span class="line" id="L110"><span class="ln">110</span>    double* const* density,             // two abundance moments</span>
+<span class="line" id="L111"><span class="ln">111</span>    double** const* single,             // two one-profile moments</span>
+<span class="line" id="L112"><span class="ln">112</span>    double** const* pair                // three two/three-profile moments</span>
+<span class="line" id="L113"><span class="ln">113</span>  )</span>
+<span class="line" id="L114"><span class="ln">114</span>{</span>
+<span class="line" id="L115"><span class="ln">115</span>  if (na &lt; 1</span>
+<span class="line" id="L116"><span class="ln">116</span>      || nselection &lt; 1</span>
+<span class="line" id="L117"><span class="ln">117</span>      || nk &lt; 1</span>
+<span class="line" id="L118"><span class="ln">118</span>      || nmass &lt; 1) {</span>
+<span class="line" id="L119"><span class="ln">119</span>    log_fatal(&quot;moments_cluster_cov needs positive state, selection, &quot;</span>
+<span class="line" id="L120"><span class="ln">120</span>              &quot;profile and mass counts&quot;);</span>
+<span class="line" id="L121"><span class="ln">121</span>    exit(1);</span>
+<span class="line" id="L122"><span class="ln">122</span>  }</span>
+<span class="line" id="L123"><span class="ln">123</span></span>
+<span class="line" id="L124"><span class="ln">124</span>  // --- 1. ABUNDANCE AND ITS FIXED-SELECTION RESPONSE ---</span>
+<span class="line" id="L125"><span class="ln">125</span></span>
+<span class="line" id="L126"><span class="ln">126</span>  // Integrate every selected population independently. One iteration</span>
+<span class="line" id="L127"><span class="ln">127</span>  // handles one population, a (state, selection) row, over all masses in</span>
+<span class="line" id="L128"><span class="ln">128</span>  // increasing order. Lane 0 counts its halos, n_i = integral dn S_i,</span>
+<span class="line" id="L129"><span class="ln">129</span>  // while lane 1 weights those same halos by their linear response to</span>
+<span class="line" id="L130"><span class="ln">130</span>  // delta_b, dn_i/d(delta_b) = integral dn S_i b. The two lanes stay</span>
+<span class="line" id="L131"><span class="ln">131</span>  // separate sums; keeping them together reuses the selection read.</span>
+<span class="line" id="L132"><span class="ln">132</span>  #pragma omp parallel for collapse(2) schedule(static)</span>
+<span class="line" id="L133"><span class="ln">133</span>  for (int state=0; state&lt;na; state++) {</span>
+<span class="line" id="L134"><span class="ln">134</span>    for (int bin=0; bin&lt;nselection; bin++) {</span>
+<span class="line" id="L135"><span class="ln">135</span>      const int row = state*nselection+bin; // flattened output population</span>
+<span class="line" id="L136"><span class="ln">136</span>      const double* restrict measure = weight[state][bin]; // dn*S_i</span>
+<span class="line" id="L137"><span class="ln">137</span>      const double* restrict halo_bias = bias[state]; // b(M) at this a</span>
+<span class="line" id="L138"><span class="ln">138</span></span>
+<span class="line" id="L139"><span class="ln">139</span>      // scalar: with number = response = 0 initially,</span>
+<span class="line" id="L140"><span class="ln">140</span>      //   for (int mass=0; mass&lt;nmass; mass++) {</span>
+<span class="line" id="L141"><span class="ln">141</span>      //     number = fma(measure[mass], 1.0, number);</span>
+<span class="line" id="L142"><span class="ln">142</span>      //     response = fma(measure[mass], halo_bias[mass], response);</span>
+<span class="line" id="L143"><span class="ln">143</span>      //   }</span>
+<span class="line" id="L144"><span class="ln">144</span>      // The first sum counts the selected halos per volume; bias weights</span>
+<span class="line" id="L145"><span class="ln">145</span>      // how their abundance changes with background density. SIMD assigns</span>
+<span class="line" id="L146"><span class="ln">146</span>      // one lane to number and one to response, not to different masses.</span>
+<span class="line" id="L147"><span class="ln">147</span>      // fma(x, 1.0, s) is s + x rounded once, an ordinary addition,</span>
+<span class="line" id="L148"><span class="ln">148</span>      // because x*1.0 is exact.</span>
+<span class="line" id="L149"><span class="ln">149</span>      // setzero sets both lanes to 0.0: lane 0 starts n_i and lane 1</span>
+<span class="line" id="L150"><span class="ln">150</span>      // dn_i/d(delta_b); no mass node has contributed yet.</span>
+<span class="line" id="L151"><span class="ln">151</span>      v2d sum = simde_mm_setzero_pd();</span>
+<span class="line" id="L152"><span class="ln">152</span></span>
+<span class="line" id="L153"><span class="ln">153</span>      // Adding each mass node counts the objects it contributes and the</span>
+<span class="line" id="L154"><span class="ln">154</span>      // change of that contribution under a unit background overdensity.</span>
+<span class="line" id="L155"><span class="ln">155</span>      for (int mass=0; mass&lt;nmass; mass++) {</span>
+<span class="line" id="L156"><span class="ln">156</span>        // set1 copies measure[mass] = dn S_i at this mass node into both</span>
+<span class="line" id="L157"><span class="ln">157</span>        // lanes: both integrals use the same selected number measure.</span>
+<span class="line" id="L158"><span class="ln">158</span>        const v2d vweight = simde_mm_set1_pd(measure[mass]);</span>
+<span class="line" id="L159"><span class="ln">159</span></span>
+<span class="line" id="L160"><span class="ln">160</span>        // set_pd(high, low) lists the high lane first: lane 0 gets 1.0,</span>
+<span class="line" id="L161"><span class="ln">161</span>        // which counts the halos, and lane 1 gets halo_bias[mass] = b(M),</span>
+<span class="line" id="L162"><span class="ln">162</span>        // which weights them by their response.</span>
+<span class="line" id="L163"><span class="ln">163</span>        const v2d factor = simde_mm_set_pd(halo_bias[mass], 1.0);</span>
+<span class="line" id="L164"><span class="ln">164</span></span>
+<span class="line" id="L165"><span class="ln">165</span>        // fmadd_pd(a, b, c) = a*b + c: lane 0 becomes fma(measure[mass],</span>
+<span class="line" id="L166"><span class="ln">166</span>        // 1.0, number) and lane 1 fma(measure[mass], halo_bias[mass],</span>
+<span class="line" id="L167"><span class="ln">167</span>        // response). Each lane is rounded once with an FMA instruction</span>
+<span class="line" id="L168"><span class="ln">168</span>        // (see the note at v2d).</span>
+<span class="line" id="L169"><span class="ln">169</span>        sum = simde_mm_fmadd_pd(vweight, factor, sum);</span>
+<span class="line" id="L170"><span class="ln">170</span>      }</span>
+<span class="line" id="L171"><span class="ln">171</span>      double result[2]; // n_i and its abundance response, both in L^-3</span>
+<span class="line" id="L172"><span class="ln">172</span></span>
+<span class="line" id="L173"><span class="ln">173</span>      // storeu writes lane 0, n_i, to result[0] and lane 1,</span>
+<span class="line" id="L174"><span class="ln">174</span>      // dn_i/d(delta_b), to result[1]. The ordinary stack array needs no</span>
+<span class="line" id="L175"><span class="ln">175</span>      // vector alignment.</span>
+<span class="line" id="L176"><span class="ln">176</span>      simde_mm_storeu_pd(result, sum);</span>
+<span class="line" id="L177"><span class="ln">177</span>      density[0][row] = result[0];</span>
+<span class="line" id="L178"><span class="ln">178</span>      density[1][row] = result[1];</span>
+<span class="line" id="L179"><span class="ln">179</span>    }</span>
+<span class="line" id="L180"><span class="ln">180</span>  }</span>
+<span class="line" id="L181"><span class="ln">181</span></span>
+<span class="line" id="L182"><span class="ln">182</span>  // --- 2. SINGLE-PROFILE MOMENTS ---</span>
+<span class="line" id="L183"><span class="ln">183</span></span>
+<span class="line" id="L184"><span class="ln">184</span>  // A selected halo contributes p(k) to its surrounding matter field.</span>
+<span class="line" id="L185"><span class="ln">185</span>  // Integrate it once with the abundance weight and once with the biased</span>
+<span class="line" id="L186"><span class="ln">186</span>  // abundance weight. Each SIMD lane owns a different k; the two moments</span>
+<span class="line" id="L187"><span class="ln">187</span>  // use separate accumulators so a response never mixes with a mean.</span>
+<span class="line" id="L188"><span class="ln">188</span>  // One iteration integrates the wavenumbers mode (lane 0) and next</span>
+<span class="line" id="L189"><span class="ln">189</span>  // (lane 1) of one population over all masses in increasing order.</span>
+<span class="line" id="L190"><span class="ln">190</span>  // mode advances by two. When nk is odd, the last iteration repeats mode</span>
+<span class="line" id="L191"><span class="ln">191</span>  // in lane 1 (next = mode), and that duplicate is discarded when</span>
+<span class="line" id="L192"><span class="ln">192</span>  // storing. Every iteration writes distinct output entries.</span>
+<span class="line" id="L193"><span class="ln">193</span>  #pragma omp parallel for collapse(3) schedule(static)</span>
+<span class="line" id="L194"><span class="ln">194</span>  for (int state=0; state&lt;na; state++) {</span>
+<span class="line" id="L195"><span class="ln">195</span>    for (int bin=0; bin&lt;nselection; bin++) {</span>
+<span class="line" id="L196"><span class="ln">196</span>      for (int mode=0; mode&lt;nk; mode+=2) {</span>
+<span class="line" id="L197"><span class="ln">197</span>        const int next = mode+1 &lt; nk ? mode+1 : mode; // valid second lane</span>
+<span class="line" id="L198"><span class="ln">198</span>        const int row = state*nselection+bin; // flattened population</span>
+<span class="line" id="L199"><span class="ln">199</span>        const double* restrict measure = weight[state][bin]; // dn*S_i</span>
+<span class="line" id="L200"><span class="ln">200</span>        const double* restrict halo_bias = bias[state]; // b(M)</span>
+<span class="line" id="L201"><span class="ln">201</span>        const double* restrict first = profile[state][mode]; // p(K|M)</span>
+<span class="line" id="L202"><span class="ln">202</span>        const double* restrict second = profile[state][next]; // p(Q|M)</span>
+<span class="line" id="L203"><span class="ln">203</span></span>
+<span class="line" id="L204"><span class="ln">204</span>        // scalar: for either mode j = mode, next,</span>
+<span class="line" id="L205"><span class="ln">205</span>        //   mean = 0;</span>
+<span class="line" id="L206"><span class="ln">206</span>        //   response = 0;</span>
+<span class="line" id="L207"><span class="ln">207</span>        //   for (int mass=0; mass&lt;nmass; mass++) {</span>
+<span class="line" id="L208"><span class="ln">208</span>        //     p = profile[state][j][mass];</span>
+<span class="line" id="L209"><span class="ln">209</span>        //     mean = fma(measure[mass], p, mean);</span>
+<span class="line" id="L210"><span class="ln">210</span>        //     response = fma(measure[mass]*halo_bias[mass], p, response);</span>
+<span class="line" id="L211"><span class="ln">211</span>        //   }</span>
+<span class="line" id="L212"><span class="ln">212</span>        // The profile gives the matter associated with each selected halo;</span>
+<span class="line" id="L213"><span class="ln">213</span>        // bias weights the change in their abundance. SIMD keeps one mode</span>
+<span class="line" id="L214"><span class="ln">214</span>        // per lane and separate accumulators for the mean and its response.</span>
+<span class="line" id="L215"><span class="ln">215</span>        // In the response line, measure*halo_bias is rounded before the fma.</span>
+<span class="line" id="L216"><span class="ln">216</span>        // setzero sets both lanes of mean to 0.0: lane 0 will hold J01 at</span>
+<span class="line" id="L217"><span class="ln">217</span>        // K = k_mode and lane 1 at Q = k_next; neither has a mass yet.</span>
+<span class="line" id="L218"><span class="ln">218</span>        v2d mean = simde_mm_setzero_pd();</span>
+<span class="line" id="L219"><span class="ln">219</span></span>
+<span class="line" id="L220"><span class="ln">220</span>        // setzero starts the bias-weighted integrals J11 at k_mode (lane</span>
+<span class="line" id="L221"><span class="ln">221</span>        // 0) and k_next (lane 1) at 0.0 too.</span>
+<span class="line" id="L222"><span class="ln">222</span>        v2d response = simde_mm_setzero_pd();</span>
+<span class="line" id="L223"><span class="ln">223</span></span>
+<span class="line" id="L224"><span class="ln">224</span>        // Reuse each selected mass weight for both k values. Profiles were</span>
+<span class="line" id="L225"><span class="ln">225</span>        // evaluated by the caller, so this loop only multiplies and sums.</span>
+<span class="line" id="L226"><span class="ln">226</span>        for (int mass=0; mass&lt;nmass; mass++) {</span>
+<span class="line" id="L227"><span class="ln">227</span>          // set_pd(high, low) lists the high lane first: lane 0 gets</span>
+<span class="line" id="L228"><span class="ln">228</span>          // first[mass] = p(k_mode|M) and lane 1 second[mass] =</span>
+<span class="line" id="L229"><span class="ln">229</span>          // p(k_next|M), the halo&#x27;s mass-weighted profile at both k.</span>
+<span class="line" id="L230"><span class="ln">230</span>          const v2d p = simde_mm_set_pd(second[mass], first[mass]);</span>
+<span class="line" id="L231"><span class="ln">231</span></span>
+<span class="line" id="L232"><span class="ln">232</span>          // set1 copies measure[mass] = dn S_i into both lanes: both</span>
+<span class="line" id="L233"><span class="ln">233</span>          // wavenumbers see the same selected halo population.</span>
+<span class="line" id="L234"><span class="ln">234</span>          const v2d w = simde_mm_set1_pd(measure[mass]);</span>
+<span class="line" id="L235"><span class="ln">235</span></span>
+<span class="line" id="L236"><span class="ln">236</span>          // set1 copies the scalar product measure[mass]*halo_bias[mass]</span>
+<span class="line" id="L237"><span class="ln">237</span>          // = dn S_i b, rounded once before the copy, into both lanes:</span>
+<span class="line" id="L238"><span class="ln">238</span>          // the linear abundance response, shared by both k.</span>
+<span class="line" id="L239"><span class="ln">239</span>          const v2d wb = simde_mm_set1_pd(measure[mass]*halo_bias[mass]);</span>
+<span class="line" id="L240"><span class="ln">240</span></span>
+<span class="line" id="L241"><span class="ln">241</span>          // fmadd_pd(a, b, c) = a*b + c: lane s becomes</span>
+<span class="line" id="L242"><span class="ln">242</span>          // fma(measure[mass], p_s, mean_s), adding this mass node&#x27;s</span>
+<span class="line" id="L243"><span class="ln">243</span>          // selected matter contribution to J01 at its own wavenumber;</span>
+<span class="line" id="L244"><span class="ln">244</span>          // one rounding with an FMA instruction (see the note at v2d).</span>
+<span class="line" id="L245"><span class="ln">245</span>          mean = simde_mm_fmadd_pd(w, p, mean);</span>
+<span class="line" id="L246"><span class="ln">246</span></span>
+<span class="line" id="L247"><span class="ln">247</span>          // fmadd_pd: lane s becomes fma(measure[mass]*halo_bias[mass],</span>
+<span class="line" id="L248"><span class="ln">248</span>          // p_s, response_s), the change of that contribution, added to</span>
+<span class="line" id="L249"><span class="ln">249</span>          // J11 at the same wavenumber; one rounding.</span>
+<span class="line" id="L250"><span class="ln">250</span>          response = simde_mm_fmadd_pd(wb, p, response);</span>
+<span class="line" id="L251"><span class="ln">251</span>        }</span>
+<span class="line" id="L252"><span class="ln">252</span>        double result[2][2]; // [mean/response][K/Q], dimensionless</span>
+<span class="line" id="L253"><span class="ln">253</span></span>
+<span class="line" id="L254"><span class="ln">254</span>        // storeu writes lane 0, J01 at k_mode, to result[0][0] and lane 1,</span>
+<span class="line" id="L255"><span class="ln">255</span>        // J01 at k_next, to result[0][1]. The stack array needs no vector</span>
+<span class="line" id="L256"><span class="ln">256</span>        // alignment.</span>
+<span class="line" id="L257"><span class="ln">257</span>        simde_mm_storeu_pd(result[0], mean);</span>
+<span class="line" id="L258"><span class="ln">258</span></span>
+<span class="line" id="L259"><span class="ln">259</span>        // storeu writes the J11 lanes to result[1][0] (k_mode) and</span>
+<span class="line" id="L260"><span class="ln">260</span>        // result[1][1] (k_next), in the same order.</span>
+<span class="line" id="L261"><span class="ln">261</span>        simde_mm_storeu_pd(result[1], response);</span>
+<span class="line" id="L262"><span class="ln">262</span></span>
+<span class="line" id="L263"><span class="ln">263</span>        // Write mode&#x27;s moments, and next&#x27;s only when it is a distinct</span>
+<span class="line" id="L264"><span class="ln">264</span>        // wavenumber: for odd nk the final group repeated mode in lane 1,</span>
+<span class="line" id="L265"><span class="ln">265</span>        // and that duplicate is discarded here.</span>
+<span class="line" id="L266"><span class="ln">266</span>        single[0][row][mode] = result[0][0];</span>
+<span class="line" id="L267"><span class="ln">267</span>        single[1][row][mode] = result[1][0];</span>
+<span class="line" id="L268"><span class="ln">268</span>        if (mode+1 &lt; nk) {</span>
+<span class="line" id="L269"><span class="ln">269</span>          single[0][row][next] = result[0][1];</span>
+<span class="line" id="L270"><span class="ln">270</span>          single[1][row][next] = result[1][1];</span>
+<span class="line" id="L271"><span class="ln">271</span>        }</span>
+<span class="line" id="L272"><span class="ln">272</span>      }</span>
+<span class="line" id="L273"><span class="ln">273</span>    }</span>
+<span class="line" id="L274"><span class="ln">274</span>  }</span>
+<span class="line" id="L275"><span class="ln">275</span></span>
+<span class="line" id="L276"><span class="ln">276</span>  // --- 3. TWO- AND THREE-PROFILE MOMENTS ---</span>
+<span class="line" id="L277"><span class="ln">277</span></span>
+<span class="line" id="L278"><span class="ln">278</span>  const int npair = nk*(nk+1)/2; // number of unordered wavenumber pairs</span>
+<span class="line" id="L279"><span class="ln">279</span>  int** modes = (int**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_int" title="malloc2d_int in cosmolike/basics.c">malloc2d_int</a>(2, npair); // each pair&#x27;s K and Q IDs</span>
+<span class="line" id="L280"><span class="ln">280</span>  int index = 0; // next triangular output index</span>
+<span class="line" id="L281"><span class="ln">281</span></span>
+<span class="line" id="L282"><span class="ln">282</span>  // The upper triangle avoids evaluating symmetric pairs twice. The</span>
+<span class="line" id="L283"><span class="ln">283</span>  // two J03 outputs retain which member of that pair appears twice.</span>
+<span class="line" id="L284"><span class="ln">284</span>  for (int first=0; first&lt;nk; first++) {</span>
+<span class="line" id="L285"><span class="ln">285</span>    for (int second=first; second&lt;nk; second++) {</span>
+<span class="line" id="L286"><span class="ln">286</span>      modes[0][index] = first;</span>
+<span class="line" id="L287"><span class="ln">287</span>      modes[1][index] = second;</span>
+<span class="line" id="L288"><span class="ln">288</span>      index++;</span>
+<span class="line" id="L289"><span class="ln">289</span>    }</span>
+<span class="line" id="L290"><span class="ln">290</span>  }</span>
+<span class="line" id="L291"><span class="ln">291</span></span>
+<span class="line" id="L292"><span class="ln">292</span>  // Same-halo correlations contain products of its profiles at K and Q.</span>
+<span class="line" id="L293"><span class="ln">293</span>  // Evaluate three products with shared reads: pK*pQ, pK^2*pQ, pK*pQ^2.</span>
+<span class="line" id="L294"><span class="ln">294</span>  // The lanes own different (K,Q) pairs. Every population and pair can</span>
+<span class="line" id="L295"><span class="ln">295</span>  // therefore be assigned to a worker without changing a mass-sum order.</span>
+<span class="line" id="L296"><span class="ln">296</span>  // One iteration integrates the wavenumber pairs item (lane 0) and next</span>
+<span class="line" id="L297"><span class="ln">297</span>  // (lane 1) of one population over all masses in increasing order. item</span>
+<span class="line" id="L298"><span class="ln">298</span>  // advances by two. When npair is odd, the last iteration repeats item</span>
+<span class="line" id="L299"><span class="ln">299</span>  // in lane 1 (next = item), and that duplicate is discarded when</span>
+<span class="line" id="L300"><span class="ln">300</span>  // storing.</span>
+<span class="line" id="L301"><span class="ln">301</span>  #pragma omp parallel for collapse(3) schedule(static)</span>
+<span class="line" id="L302"><span class="ln">302</span>  for (int state=0; state&lt;na; state++) {</span>
+<span class="line" id="L303"><span class="ln">303</span>    for (int bin=0; bin&lt;nselection; bin++) {</span>
+<span class="line" id="L304"><span class="ln">304</span>      for (int item=0; item&lt;npair; item+=2) {</span>
+<span class="line" id="L305"><span class="ln">305</span>        const int next = item+1 &lt; npair ? item+1 : item; // valid lane 1</span>
+<span class="line" id="L306"><span class="ln">306</span>        const int row = state*nselection+bin; // flattened population</span>
+<span class="line" id="L307"><span class="ln">307</span>        const double* restrict measure = weight[state][bin]; // dn*S_i</span>
+<span class="line" id="L308"><span class="ln">308</span>        const double* restrict k0 = profile[state][modes[0][item]]; // K0</span>
+<span class="line" id="L309"><span class="ln">309</span>        const double* restrict q0 = profile[state][modes[1][item]]; // Q0</span>
+<span class="line" id="L310"><span class="ln">310</span>        const double* restrict k1 = profile[state][modes[0][next]]; // K1</span>
+<span class="line" id="L311"><span class="ln">311</span>        const double* restrict q1 = profile[state][modes[1][next]]; // Q1</span>
+<span class="line" id="L312"><span class="ln">312</span></span>
+<span class="line" id="L313"><span class="ln">313</span>        // scalar: at mass m, for either pair j = item, next,</span>
+<span class="line" id="L314"><span class="ln">314</span>        //   k = profile[state][modes[0][j]][m];</span>
+<span class="line" id="L315"><span class="ln">315</span>        //   q = profile[state][modes[1][j]][m];</span>
+<span class="line" id="L316"><span class="ln">316</span>        //   product = k*q;</span>
+<span class="line" id="L317"><span class="ln">317</span>        //   sum2 = fma(measure[m], product, sum2);</span>
+<span class="line" id="L318"><span class="ln">318</span>        //   sum3k = fma(measure[m], product*k, sum3k);</span>
+<span class="line" id="L319"><span class="ln">319</span>        //   sum3q = fma(measure[m], product*q, sum3q);</span>
+<span class="line" id="L320"><span class="ln">320</span>        // Start these three sums at zero and integrate all masses in order.</span>
+<span class="line" id="L321"><span class="ln">321</span>        // Each product is rounded once before its fma.</span>
+<span class="line" id="L322"><span class="ln">322</span>        // The profiles describe several matter legs in one selected halo,</span>
+<span class="line" id="L323"><span class="ln">323</span>        // so its membership probability appears only once in measure[m].</span>
+<span class="line" id="L324"><span class="ln">324</span>        // SIMD evaluates two complete pairs without mixing their profiles.</span>
+<span class="line" id="L325"><span class="ln">325</span>        // setzero sets both lanes of sum2 to 0.0: lane 0 will hold J02 of</span>
+<span class="line" id="L326"><span class="ln">326</span>        // pair item and lane 1 of pair next; no mass has contributed yet.</span>
+<span class="line" id="L327"><span class="ln">327</span>        v2d sum2 = simde_mm_setzero_pd();</span>
+<span class="line" id="L328"><span class="ln">328</span></span>
+<span class="line" id="L329"><span class="ln">329</span>        // setzero starts sum3k, the J03(K,K,Q) of the two pairs, at 0.0.</span>
+<span class="line" id="L330"><span class="ln">330</span>        v2d sum3k = simde_mm_setzero_pd();</span>
+<span class="line" id="L331"><span class="ln">331</span></span>
+<span class="line" id="L332"><span class="ln">332</span>        // setzero starts sum3q, the J03(K,Q,Q) of the two pairs, at 0.0.</span>
+<span class="line" id="L333"><span class="ln">333</span>        v2d sum3q = simde_mm_setzero_pd();</span>
+<span class="line" id="L334"><span class="ln">334</span></span>
+<span class="line" id="L335"><span class="ln">335</span>        // One selected halo supplies all legs of a same-halo moment, so</span>
+<span class="line" id="L336"><span class="ln">336</span>        // its probability occurs once in every product, never squared.</span>
+<span class="line" id="L337"><span class="ln">337</span>        // One iteration adds one mass node to all six sums.</span>
+<span class="line" id="L338"><span class="ln">338</span>        for (int mass=0; mass&lt;nmass; mass++) {</span>
+<span class="line" id="L339"><span class="ln">339</span>          // scalar: k = p(K|M), q = p(Q|M) of each lane&#x27;s pair</span>
+<span class="line" id="L340"><span class="ln">340</span></span>
+<span class="line" id="L341"><span class="ln">341</span>          // set_pd(high, low) lists the high lane first: lane 0 gets</span>
+<span class="line" id="L342"><span class="ln">342</span>          // k0[mass] = p(K|M) of pair item, lane 1 k1[mass] of pair next.</span>
+<span class="line" id="L343"><span class="ln">343</span>          const v2d k = simde_mm_set_pd(k1[mass], k0[mass]);</span>
+<span class="line" id="L344"><span class="ln">344</span></span>
+<span class="line" id="L345"><span class="ln">345</span>          // set_pd(high, low): lane 0 gets q0[mass] = p(Q|M) of pair</span>
+<span class="line" id="L346"><span class="ln">346</span>          // item, lane 1 q1[mass] of pair next, matching the K lanes.</span>
+<span class="line" id="L347"><span class="ln">347</span>          const v2d q = simde_mm_set_pd(q1[mass], q0[mass]);</span>
+<span class="line" id="L348"><span class="ln">348</span></span>
+<span class="line" id="L349"><span class="ln">349</span>          // set1 copies measure[mass] = dn S_i into both lanes; both pair</span>
+<span class="line" id="L350"><span class="ln">350</span>          // integrals run over the same selected halos.</span>
+<span class="line" id="L351"><span class="ln">351</span>          const v2d w = simde_mm_set1_pd(measure[mass]);</span>
+<span class="line" id="L352"><span class="ln">352</span></span>
+<span class="line" id="L353"><span class="ln">353</span>          // scalar: product = k*q</span>
+<span class="line" id="L354"><span class="ln">354</span></span>
+<span class="line" id="L355"><span class="ln">355</span>          // mul_pd, lane by lane: p(K|M) p(Q|M) of each pair, rounded</span>
+<span class="line" id="L356"><span class="ln">356</span>          // once. Profiles are multiplied within a pair, never across</span>
+<span class="line" id="L357"><span class="ln">357</span>          // SIMD lanes.</span>
+<span class="line" id="L358"><span class="ln">358</span>          const v2d product2 = simde_mm_mul_pd(k, q);</span>
+<span class="line" id="L359"><span class="ln">359</span></span>
+<span class="line" id="L360"><span class="ln">360</span>          // scalar: sum2 = fma(measure[m], product, sum2)</span>
+<span class="line" id="L361"><span class="ln">361</span></span>
+<span class="line" id="L362"><span class="ln">362</span>          // fmadd_pd(a, b, c) = a*b + c: lane s becomes</span>
+<span class="line" id="L363"><span class="ln">363</span>          // fma(measure[mass], product_s, sum2_s), adding dn S_i p(K)</span>
+<span class="line" id="L364"><span class="ln">364</span>          // p(Q) to that pair&#x27;s J02; one rounding with an FMA</span>
+<span class="line" id="L365"><span class="ln">365</span>          // instruction (see the note at v2d).</span>
+<span class="line" id="L366"><span class="ln">366</span>          sum2 = simde_mm_fmadd_pd(w, product2, sum2);</span>
+<span class="line" id="L367"><span class="ln">367</span></span>
+<span class="line" id="L368"><span class="ln">368</span>          // scalar: sum3k = fma(measure[m], product*k, sum3k)</span>
+<span class="line" id="L369"><span class="ln">369</span></span>
+<span class="line" id="L370"><span class="ln">370</span>          // mul_pd: a third matter leg at K multiplies each pair by its</span>
+<span class="line" id="L371"><span class="ln">371</span>          // own p(K), giving p(K)^2 p(Q), rounded once.</span>
+<span class="line" id="L372"><span class="ln">372</span>          const v2d product3k = simde_mm_mul_pd(product2, k);</span>
+<span class="line" id="L373"><span class="ln">373</span></span>
+<span class="line" id="L374"><span class="ln">374</span>          // fmadd_pd: lane s becomes fma(measure[mass], product3k_s,</span>
+<span class="line" id="L375"><span class="ln">375</span>          // sum3k_s), the J03(K,K,Q) term of that pair; one rounding.</span>
+<span class="line" id="L376"><span class="ln">376</span>          sum3k = simde_mm_fmadd_pd(w, product3k, sum3k);</span>
+<span class="line" id="L377"><span class="ln">377</span></span>
+<span class="line" id="L378"><span class="ln">378</span>          // scalar: sum3q = fma(measure[m], product*q, sum3q)</span>
+<span class="line" id="L379"><span class="ln">379</span></span>
+<span class="line" id="L380"><span class="ln">380</span>          // mul_pd: a third leg at Q instead multiplies each pair by its</span>
+<span class="line" id="L381"><span class="ln">381</span>          // own p(Q), giving p(K) p(Q)^2, rounded once.</span>
+<span class="line" id="L382"><span class="ln">382</span>          const v2d product3q = simde_mm_mul_pd(product2, q);</span>
+<span class="line" id="L383"><span class="ln">383</span></span>
+<span class="line" id="L384"><span class="ln">384</span>          // fmadd_pd: lane s becomes fma(measure[mass], product3q_s,</span>
+<span class="line" id="L385"><span class="ln">385</span>          // sum3q_s), the J03(K,Q,Q) term in its separate accumulator;</span>
+<span class="line" id="L386"><span class="ln">386</span>          // one rounding.</span>
+<span class="line" id="L387"><span class="ln">387</span>          sum3q = simde_mm_fmadd_pd(w, product3q, sum3q);</span>
+<span class="line" id="L388"><span class="ln">388</span>        }</span>
+<span class="line" id="L389"><span class="ln">389</span>        double result[3][2]; // [J02/J03KKQ/J03KQQ][pair 0/pair 1]</span>
+<span class="line" id="L390"><span class="ln">390</span></span>
+<span class="line" id="L391"><span class="ln">391</span>        // storeu writes lane 0, J02 of pair item, to result[0][0] and</span>
+<span class="line" id="L392"><span class="ln">392</span>        // lane 1, J02 of pair next, to result[0][1]. The ordinary stack</span>
+<span class="line" id="L393"><span class="ln">393</span>        // array needs no vector alignment.</span>
+<span class="line" id="L394"><span class="ln">394</span>        simde_mm_storeu_pd(result[0], sum2);</span>
+<span class="line" id="L395"><span class="ln">395</span></span>
+<span class="line" id="L396"><span class="ln">396</span>        // storeu writes the J03(K,K,Q) lanes to result[1][0] (item) and</span>
+<span class="line" id="L397"><span class="ln">397</span>        // result[1][1] (next).</span>
+<span class="line" id="L398"><span class="ln">398</span>        simde_mm_storeu_pd(result[1], sum3k);</span>
+<span class="line" id="L399"><span class="ln">399</span></span>
+<span class="line" id="L400"><span class="ln">400</span>        // storeu writes the J03(K,Q,Q) lanes to result[2][0] (item) and</span>
+<span class="line" id="L401"><span class="ln">401</span>        // result[2][1] (next).</span>
+<span class="line" id="L402"><span class="ln">402</span>        simde_mm_storeu_pd(result[2], sum3q);</span>
+<span class="line" id="L403"><span class="ln">403</span></span>
+<span class="line" id="L404"><span class="ln">404</span>        // An odd final pair was duplicated into the spare SIMD lane.</span>
+<span class="line" id="L405"><span class="ln">405</span>        // Discard that lane rather than writing beyond the output row.</span>
+<span class="line" id="L406"><span class="ln">406</span>        for (int role=0; role&lt;3; role++) {</span>
+<span class="line" id="L407"><span class="ln">407</span>          pair[role][row][item] = result[role][0];</span>
+<span class="line" id="L408"><span class="ln">408</span>          if (item+1 &lt; npair) {</span>
+<span class="line" id="L409"><span class="ln">409</span>            pair[role][row][next] = result[role][1];</span>
+<span class="line" id="L410"><span class="ln">410</span>          }</span>
+<span class="line" id="L411"><span class="ln">411</span>        }</span>
+<span class="line" id="L412"><span class="ln">412</span>      }</span>
+<span class="line" id="L413"><span class="ln">413</span>    }</span>
+<span class="line" id="L414"><span class="ln">414</span>  }</span>
+<span class="line" id="L415"><span class="ln">415</span></span>
+<span class="line" id="L416"><span class="ln">416</span>  free(modes);</span>
+<span class="line" id="L417"><span class="ln">417</span>}</span></pre></details>
+<details class='py' id='py-moments_cluster_cov'><summary>Python version (pycosmolike): moments_cluster_cov</summary><pre class='doc'>Selected halo mass integrals on caller-supplied quadrature nodes. weight[a][selection][mass] includes dlnM,
+dn/dlnM and a single factor of the probability of membership in an observed category, in L^-3;
+profile[a][k][mass] is (M/rho)*u(k|M), in L^3; bias[a][mass] is the linear halo bias. Arrays are finite;
+weight &gt;= 0; output rows do not overlap any input. No mass-function choice, normalization or angular projection
+is added. J_beta_mu = integral dn S b_beta product(profile), b_0=1, b_1=b. A halo carries one label, so its
+indicator obeys I^2 = I: a same-halo moment contains S once, and two exclusive bins share no halo (header lines
+8-25).
+
+Translates: cosmolike/covariances/moments_cluster_cov.c#moments_cluster_cov (3ab49b0)
+
+Parameters (length unit L throughout):
+    na: number of independent states (scale factors), &gt;= 1.
+    nselection: number of observed categories i, &gt;= 1.
+    nk: number of wavenumbers per state, &gt;= 1.
+    nmass: number of mass quadrature nodes, &gt;= 1.
+    weight: [na][nselection][nmass] dn S_i = dlnM (dn/dlnM) S_i, in L^-3, nonnegative.
+    bias: [na][nmass] linear halo bias b(M).
+    profile: [na][nk][nmass] p(k|M) = (M/rho) u(k|M), in L^3.
+    density: output (row = state*nselection + selection; every entry is written), [2][row]: n_i and
+        dn_i/d(delta_b), in L^-3.
+    single: output, [2][row][nk]: J01(k) and J11(k), dimensionless.
+    pair: output, [3][row][nk(nk+1)/2]: J02(K,Q) in L^3, J03(K,K,Q) and J03(K,Q,Q) in L^6, for each
+        upper-triangle pair of wavenumber indices, index(K) &lt;= index(Q), in the order (0,0),(0,1),...,(1,1),...
+Returns: nothing; the three outputs are written in place.</pre><pre class='src'><span class="ln">96</span>def moments_cluster_cov(na: int, nselection: int, nk: int, nmass: int, weight: np.ndarray, bias: np.ndarray,
+<span class="ln">97</span>                        profile: np.ndarray, density: np.ndarray, single: np.ndarray, pair: np.ndarray) -&gt; None:
+<span class="ln">98</span>    &quot;&quot;&quot;Selected halo mass integrals on caller-supplied quadrature nodes. weight[a][selection][mass] includes dlnM,
+<span class="ln">99</span>    dn/dlnM and a single factor of the probability of membership in an observed category, in L^-3;
+<span class="ln">100</span>    profile[a][k][mass] is (M/rho)*u(k|M), in L^3; bias[a][mass] is the linear halo bias. Arrays are finite;
+<span class="ln">101</span>    weight &gt;= 0; output rows do not overlap any input. No mass-function choice, normalization or angular projection
+<span class="ln">102</span>    is added. J_beta_mu = integral dn S b_beta product(profile), b_0=1, b_1=b. A halo carries one label, so its
+<span class="ln">103</span>    indicator obeys I^2 = I: a same-halo moment contains S once, and two exclusive bins share no halo (header lines
+<span class="ln">104</span>    8-25).
+<span class="ln">105</span>
+<span class="ln">106</span>    Translates: cosmolike/covariances/moments_cluster_cov.c#moments_cluster_cov (3ab49b0)
+<span class="ln">107</span>
+<span class="ln">108</span>    Parameters (length unit L throughout):
+<span class="ln">109</span>        na: number of independent states (scale factors), &gt;= 1.
+<span class="ln">110</span>        nselection: number of observed categories i, &gt;= 1.
+<span class="ln">111</span>        nk: number of wavenumbers per state, &gt;= 1.
+<span class="ln">112</span>        nmass: number of mass quadrature nodes, &gt;= 1.
+<span class="ln">113</span>        weight: [na][nselection][nmass] dn S_i = dlnM (dn/dlnM) S_i, in L^-3, nonnegative.
+<span class="ln">114</span>        bias: [na][nmass] linear halo bias b(M).
+<span class="ln">115</span>        profile: [na][nk][nmass] p(k|M) = (M/rho) u(k|M), in L^3.
+<span class="ln">116</span>        density: output (row = state*nselection + selection; every entry is written), [2][row]: n_i and
+<span class="ln">117</span>            dn_i/d(delta_b), in L^-3.
+<span class="ln">118</span>        single: output, [2][row][nk]: J01(k) and J11(k), dimensionless.
+<span class="ln">119</span>        pair: output, [3][row][nk(nk+1)/2]: J02(K,Q) in L^3, J03(K,K,Q) and J03(K,Q,Q) in L^6, for each
+<span class="ln">120</span>            upper-triangle pair of wavenumber indices, index(K) &lt;= index(Q), in the order (0,0),(0,1),...,(1,1),...
+<span class="ln">121</span>    Returns: nothing; the three outputs are written in place.
+<span class="ln">122</span>    &quot;&quot;&quot;
+<span class="ln">123</span>    # The counts (C lines 115-122).
+<span class="ln">124</span>    if na &lt; 1 \
+<span class="ln">125</span>            or nselection &lt; 1 \
+<span class="ln">126</span>            or nk &lt; 1 \
+<span class="ln">127</span>            or nmass &lt; 1:
+<span class="ln">128</span>        log.log_fatal(&quot;moments_cluster_cov needs positive state, selection, &quot;
+<span class="ln">129</span>                      &quot;profile and mass counts&quot;)
+<span class="ln">130</span>        raise SystemExit(1)
+<span class="ln">131</span>
+<span class="ln">132</span>    # --- 1. ABUNDANCE AND ITS FIXED-SELECTION RESPONSE ---
+<span class="ln">133</span>
+<span class="ln">134</span>    # Integrate every selected population independently. One iteration
+<span class="ln">135</span>    # handles one population, a (state, selection) row, over all masses in
+<span class="ln">136</span>    # increasing order. Lane 0 counts its halos, n_i = integral dn S_i,
+<span class="ln">137</span>    # while lane 1 weights those same halos by their linear response to
+<span class="ln">138</span>    # delta_b, dn_i/d(delta_b) = integral dn S_i b. The two lanes stay
+<span class="ln">139</span>    # separate sums; keeping them together reuses the selection read.
+<span class="ln">140</span>    # (C lines 126-137.)
+<span class="ln">141</span>    # OpenMP: parallel for collapse(2) over (state, bin), schedule(static) (C line 132)
+<span class="ln">142</span>    for state in range(na):
+<span class="ln">143</span>        for bin in range(nselection):
+<span class="ln">144</span>            row = state*nselection+bin  # flattened output population
+<span class="ln">145</span>            measure = weight[state][bin]  # dn*S_i
+<span class="ln">146</span>            halo_bias = bias[state]  # b(M) at this a
+<span class="ln">147</span>
+<span class="ln">148</span>            # scalar: with number = response = 0 initially,
+<span class="ln">149</span>            #   for (int mass=0; mass&lt;nmass; mass++) {
+<span class="ln">150</span>            #     number = fma(measure[mass], 1.0, number);
+<span class="ln">151</span>            #     response = fma(measure[mass], halo_bias[mass], response);
+<span class="ln">152</span>            #   }
+<span class="ln">153</span>            # The first sum counts the selected halos per volume; bias weights
+<span class="ln">154</span>            # how their abundance changes with background density. SIMD assigns
+<span class="ln">155</span>            # one lane to number and one to response, not to different masses.
+<span class="ln">156</span>            # fma(x, 1.0, s) is s + x rounded once, an ordinary addition,
+<span class="ln">157</span>            # because x*1.0 is exact.
+<span class="ln">158</span>            # setzero sets both lanes to 0.0: lane 0 starts n_i and lane 1
+<span class="ln">159</span>            # dn_i/d(delta_b); no mass node has contributed yet.
+<span class="ln">160</span>            # (C lines 139-151.)
+<span class="ln">161</span>            sum: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">162</span>
+<span class="ln">163</span>            # Adding each mass node counts the objects it contributes and the
+<span class="ln">164</span>            # change of that contribution under a unit background overdensity.
+<span class="ln">165</span>            # (C lines 153-170.)
+<span class="ln">166</span>            for mass in range(nmass):
+<span class="ln">167</span>                # set1 copies measure[mass] = dn S_i at this mass node into both
+<span class="ln">168</span>                # lanes: both integrals use the same selected number measure.
+<span class="ln">169</span>                vweight: v2d = simde.simde_mm_set1_pd(measure[mass])
+<span class="ln">170</span>
+<span class="ln">171</span>                # set_pd(high, low) lists the high lane first: lane 0 gets 1.0,
+<span class="ln">172</span>                # which counts the halos, and lane 1 gets halo_bias[mass] = b(M),
+<span class="ln">173</span>                # which weights them by their response.
+<span class="ln">174</span>                factor: v2d = simde.simde_mm_set_pd(halo_bias[mass], 1.0)
+<span class="ln">175</span>
+<span class="ln">176</span>                # fmadd_pd(a, b, c) = a*b + c: lane 0 becomes fma(measure[mass],
+<span class="ln">177</span>                # 1.0, number) and lane 1 fma(measure[mass], halo_bias[mass],
+<span class="ln">178</span>                # response). Each lane is rounded once with an FMA instruction
+<span class="ln">179</span>                # (see the note at v2d).
+<span class="ln">180</span>                sum = simde.simde_mm_fmadd_pd(vweight, factor, sum)
+<span class="ln">181</span>            result = np.zeros(2)  # n_i and its abundance response, both in L^-3
+<span class="ln">182</span>
+<span class="ln">183</span>            # storeu writes lane 0, n_i, to result[0] and lane 1,
+<span class="ln">184</span>            # dn_i/d(delta_b), to result[1]. The ordinary stack array needs no
+<span class="ln">185</span>            # vector alignment.
+<span class="ln">186</span>            # (C lines 171-178.)
+<span class="ln">187</span>            simde.simde_mm_storeu_pd(result, sum)
+<span class="ln">188</span>            density[0][row] = result[0]
+<span class="ln">189</span>            density[1][row] = result[1]
+<span class="ln">190</span>
+<span class="ln">191</span>    # --- 2. SINGLE-PROFILE MOMENTS ---
+<span class="ln">192</span>
+<span class="ln">193</span>    # A selected halo contributes p(k) to its surrounding matter field.
+<span class="ln">194</span>    # Integrate it once with the abundance weight and once with the biased
+<span class="ln">195</span>    # abundance weight. Each SIMD lane owns a different k; the two moments
+<span class="ln">196</span>    # use separate accumulators so a response never mixes with a mean.
+<span class="ln">197</span>    # One iteration integrates the wavenumbers mode (lane 0) and next
+<span class="ln">198</span>    # (lane 1) of one population over all masses in increasing order.
+<span class="ln">199</span>    # mode advances by two. When nk is odd, the last iteration repeats mode
+<span class="ln">200</span>    # in lane 1 (next = mode), and that duplicate is discarded when
+<span class="ln">201</span>    # storing. Every iteration writes distinct output entries.
+<span class="ln">202</span>    # (C lines 184-202.)
+<span class="ln">203</span>    # OpenMP: parallel for collapse(3) over (state, bin, mode), schedule(static) (C line 193)
+<span class="ln">204</span>    for state in range(na):
+<span class="ln">205</span>        for bin in range(nselection):
+<span class="ln">206</span>            for mode in range(0, nk, 2):
+<span class="ln">207</span>                next = mode+1 if mode+1 &lt; nk else mode  # valid second lane
+<span class="ln">208</span>                row = state*nselection+bin  # flattened population
+<span class="ln">209</span>                measure = weight[state][bin]  # dn*S_i
+<span class="ln">210</span>                halo_bias = bias[state]  # b(M)
+<span class="ln">211</span>                first = profile[state][mode]  # p(K|M)
+<span class="ln">212</span>                second = profile[state][next]  # p(Q|M)
+<span class="ln">213</span>
+<span class="ln">214</span>                # scalar: for either mode j = mode, next,
+<span class="ln">215</span>                #   mean = 0;
+<span class="ln">216</span>                #   response = 0;
+<span class="ln">217</span>                #   for (int mass=0; mass&lt;nmass; mass++) {
+<span class="ln">218</span>                #     p = profile[state][j][mass];
+<span class="ln">219</span>                #     mean = fma(measure[mass], p, mean);
+<span class="ln">220</span>                #     response = fma(measure[mass]*halo_bias[mass], p, response);
+<span class="ln">221</span>                #   }
+<span class="ln">222</span>                # The profile gives the matter associated with each selected halo;
+<span class="ln">223</span>                # bias weights the change in their abundance. SIMD keeps one mode
+<span class="ln">224</span>                # per lane and separate accumulators for the mean and its response.
+<span class="ln">225</span>                # In the response line, measure*halo_bias is rounded before the fma.
+<span class="ln">226</span>                # setzero sets both lanes of mean to 0.0: lane 0 will hold J01 at
+<span class="ln">227</span>                # K = k_mode and lane 1 at Q = k_next; neither has a mass yet.
+<span class="ln">228</span>                # (C lines 204-218.)
+<span class="ln">229</span>                mean: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">230</span>
+<span class="ln">231</span>                # setzero starts the bias-weighted integrals J11 at k_mode (lane
+<span class="ln">232</span>                # 0) and k_next (lane 1) at 0.0 too.
+<span class="ln">233</span>                # (C lines 220-222.)
+<span class="ln">234</span>                response: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">235</span>
+<span class="ln">236</span>                # Reuse each selected mass weight for both k values. Profiles were
+<span class="ln">237</span>                # evaluated by the caller, so this loop only multiplies and sums.
+<span class="ln">238</span>                # (C lines 224-251.)
+<span class="ln">239</span>                for mass in range(nmass):
+<span class="ln">240</span>                    # set_pd(high, low) lists the high lane first: lane 0 gets
+<span class="ln">241</span>                    # first[mass] = p(k_mode|M) and lane 1 second[mass] =
+<span class="ln">242</span>                    # p(k_next|M), the halo&#x27;s mass-weighted profile at both k.
+<span class="ln">243</span>                    p: v2d = simde.simde_mm_set_pd(second[mass], first[mass])
+<span class="ln">244</span>
+<span class="ln">245</span>                    # set1 copies measure[mass] = dn S_i into both lanes: both
+<span class="ln">246</span>                    # wavenumbers see the same selected halo population.
+<span class="ln">247</span>                    w: v2d = simde.simde_mm_set1_pd(measure[mass])
+<span class="ln">248</span>
+<span class="ln">249</span>                    # set1 copies the scalar product measure[mass]*halo_bias[mass]
+<span class="ln">250</span>                    # = dn S_i b, rounded once before the copy, into both lanes:
+<span class="ln">251</span>                    # the linear abundance response, shared by both k.
+<span class="ln">252</span>                    wb: v2d = simde.simde_mm_set1_pd(measure[mass]*halo_bias[mass])
+<span class="ln">253</span>
+<span class="ln">254</span>                    # fmadd_pd(a, b, c) = a*b + c: lane s becomes
+<span class="ln">255</span>                    # fma(measure[mass], p_s, mean_s), adding this mass node&#x27;s
+<span class="ln">256</span>                    # selected matter contribution to J01 at its own wavenumber;
+<span class="ln">257</span>                    # one rounding with an FMA instruction (see the note at v2d).
+<span class="ln">258</span>                    mean = simde.simde_mm_fmadd_pd(w, p, mean)
+<span class="ln">259</span>
+<span class="ln">260</span>                    # fmadd_pd: lane s becomes fma(measure[mass]*halo_bias[mass],
+<span class="ln">261</span>                    # p_s, response_s), the change of that contribution, added to
+<span class="ln">262</span>                    # J11 at the same wavenumber; one rounding.
+<span class="ln">263</span>                    response = simde.simde_mm_fmadd_pd(wb, p, response)
+<span class="ln">264</span>                result = np.zeros((2, 2))  # [mean/response][K/Q], dimensionless
+<span class="ln">265</span>
+<span class="ln">266</span>                # storeu writes lane 0, J01 at k_mode, to result[0][0] and lane 1,
+<span class="ln">267</span>                # J01 at k_next, to result[0][1]. The stack array needs no vector
+<span class="ln">268</span>                # alignment.
+<span class="ln">269</span>                # (C lines 252-257.)
+<span class="ln">270</span>                simde.simde_mm_storeu_pd(result[0], mean)
+<span class="ln">271</span>
+<span class="ln">272</span>                # storeu writes the J11 lanes to result[1][0] (k_mode) and
+<span class="ln">273</span>                # result[1][1] (k_next), in the same order.
+<span class="ln">274</span>                # (C lines 259-261.)
+<span class="ln">275</span>                simde.simde_mm_storeu_pd(result[1], response)
+<span class="ln">276</span>
+<span class="ln">277</span>                # Write mode&#x27;s moments, and next&#x27;s only when it is a distinct
+<span class="ln">278</span>                # wavenumber: for odd nk the final group repeated mode in lane 1,
+<span class="ln">279</span>                # and that duplicate is discarded here.
+<span class="ln">280</span>                # (C lines 263-271.)
+<span class="ln">281</span>                single[0][row][mode] = result[0, 0]
+<span class="ln">282</span>                single[1][row][mode] = result[1, 0]
+<span class="ln">283</span>                if mode+1 &lt; nk:
+<span class="ln">284</span>                    single[0][row][next] = result[0, 1]
+<span class="ln">285</span>                    single[1][row][next] = result[1, 1]
+<span class="ln">286</span>
+<span class="ln">287</span>    # --- 3. TWO- AND THREE-PROFILE MOMENTS ---
+<span class="ln">288</span>
+<span class="ln">289</span>    # The pair map (C lines 278-280).
+<span class="ln">290</span>    npair = nk*(nk+1)//2  # number of unordered wavenumber pairs
+<span class="ln">291</span>    modes = basics.malloc2d_int(2, npair)  # each pair&#x27;s K and Q IDs
+<span class="ln">292</span>    index = 0  # next triangular output index
+<span class="ln">293</span>
+<span class="ln">294</span>    # The upper triangle avoids evaluating symmetric pairs twice. The
+<span class="ln">295</span>    # two J03 outputs retain which member of that pair appears twice.
+<span class="ln">296</span>    # (C lines 282-290.)
+<span class="ln">297</span>    for first in range(nk):
+<span class="ln">298</span>        for second in range(first, nk):
+<span class="ln">299</span>            modes[0, index] = first
+<span class="ln">300</span>            modes[1, index] = second
+<span class="ln">301</span>            index += 1
+<span class="ln">302</span>
+<span class="ln">303</span>    # Same-halo correlations contain products of its profiles at K and Q.
+<span class="ln">304</span>    # Evaluate three products with shared reads: pK*pQ, pK^2*pQ, pK*pQ^2.
+<span class="ln">305</span>    # The lanes own different (K,Q) pairs. Every population and pair can
+<span class="ln">306</span>    # therefore be assigned to a worker without changing a mass-sum order.
+<span class="ln">307</span>    # One iteration integrates the wavenumber pairs item (lane 0) and next
+<span class="ln">308</span>    # (lane 1) of one population over all masses in increasing order. item
+<span class="ln">309</span>    # advances by two. When npair is odd, the last iteration repeats item
+<span class="ln">310</span>    # in lane 1 (next = item), and that duplicate is discarded when
+<span class="ln">311</span>    # storing.
+<span class="ln">312</span>    # (C lines 292-311.)
+<span class="ln">313</span>    # OpenMP: parallel for collapse(3) over (state, bin, item), schedule(static) (C line 301)
+<span class="ln">314</span>    for state in range(na):
+<span class="ln">315</span>        for bin in range(nselection):
+<span class="ln">316</span>            for item in range(0, npair, 2):
+<span class="ln">317</span>                next = item+1 if item+1 &lt; npair else item  # valid lane 1
+<span class="ln">318</span>                row = state*nselection+bin  # flattened population
+<span class="ln">319</span>                measure = weight[state][bin]  # dn*S_i
+<span class="ln">320</span>                k0 = profile[state][modes[0, item]]  # K0
+<span class="ln">321</span>                q0 = profile[state][modes[1, item]]  # Q0
+<span class="ln">322</span>                k1 = profile[state][modes[0, next]]  # K1
+<span class="ln">323</span>                q1 = profile[state][modes[1, next]]  # Q1
+<span class="ln">324</span>
+<span class="ln">325</span>                # scalar: at mass m, for either pair j = item, next,
+<span class="ln">326</span>                #   k = profile[state][modes[0][j]][m];
+<span class="ln">327</span>                #   q = profile[state][modes[1][j]][m];
+<span class="ln">328</span>                #   product = k*q;
+<span class="ln">329</span>                #   sum2 = fma(measure[m], product, sum2);
+<span class="ln">330</span>                #   sum3k = fma(measure[m], product*k, sum3k);
+<span class="ln">331</span>                #   sum3q = fma(measure[m], product*q, sum3q);
+<span class="ln">332</span>                # Start these three sums at zero and integrate all masses in order.
+<span class="ln">333</span>                # Each product is rounded once before its fma.
+<span class="ln">334</span>                # The profiles describe several matter legs in one selected halo,
+<span class="ln">335</span>                # so its membership probability appears only once in measure[m].
+<span class="ln">336</span>                # SIMD evaluates two complete pairs without mixing their profiles.
+<span class="ln">337</span>                # setzero sets both lanes of sum2 to 0.0: lane 0 will hold J02 of
+<span class="ln">338</span>                # pair item and lane 1 of pair next; no mass has contributed yet.
+<span class="ln">339</span>                # (C lines 313-327.)
+<span class="ln">340</span>                sum2: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">341</span>
+<span class="ln">342</span>                # setzero starts sum3k, the J03(K,K,Q) of the two pairs, at 0.0.
+<span class="ln">343</span>                # (C lines 329-330.)
+<span class="ln">344</span>                sum3k: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">345</span>
+<span class="ln">346</span>                # setzero starts sum3q, the J03(K,Q,Q) of the two pairs, at 0.0.
+<span class="ln">347</span>                # (C lines 332-333.)
+<span class="ln">348</span>                sum3q: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">349</span>
+<span class="ln">350</span>                # One selected halo supplies all legs of a same-halo moment, so
+<span class="ln">351</span>                # its probability occurs once in every product, never squared.
+<span class="ln">352</span>                # One iteration adds one mass node to all six sums.
+<span class="ln">353</span>                # (C lines 335-388.)
+<span class="ln">354</span>                for mass in range(nmass):
+<span class="ln">355</span>                    # scalar: k = p(K|M), q = p(Q|M) of each lane&#x27;s pair
+<span class="ln">356</span>
+<span class="ln">357</span>                    # set_pd(high, low) lists the high lane first: lane 0 gets
+<span class="ln">358</span>                    # k0[mass] = p(K|M) of pair item, lane 1 k1[mass] of pair next.
+<span class="ln">359</span>                    k: v2d = simde.simde_mm_set_pd(k1[mass], k0[mass])
+<span class="ln">360</span>
+<span class="ln">361</span>                    # set_pd(high, low): lane 0 gets q0[mass] = p(Q|M) of pair
+<span class="ln">362</span>                    # item, lane 1 q1[mass] of pair next, matching the K lanes.
+<span class="ln">363</span>                    q: v2d = simde.simde_mm_set_pd(q1[mass], q0[mass])
+<span class="ln">364</span>
+<span class="ln">365</span>                    # set1 copies measure[mass] = dn S_i into both lanes; both pair
+<span class="ln">366</span>                    # integrals run over the same selected halos.
+<span class="ln">367</span>                    w = simde.simde_mm_set1_pd(measure[mass])
+<span class="ln">368</span>
+<span class="ln">369</span>                    # scalar: product = k*q
+<span class="ln">370</span>
+<span class="ln">371</span>                    # mul_pd, lane by lane: p(K|M) p(Q|M) of each pair, rounded
+<span class="ln">372</span>                    # once. Profiles are multiplied within a pair, never across
+<span class="ln">373</span>                    # SIMD lanes.
+<span class="ln">374</span>                    product2: v2d = simde.simde_mm_mul_pd(k, q)
+<span class="ln">375</span>
+<span class="ln">376</span>                    # scalar: sum2 = fma(measure[m], product, sum2)
+<span class="ln">377</span>
+<span class="ln">378</span>                    # fmadd_pd(a, b, c) = a*b + c: lane s becomes
+<span class="ln">379</span>                    # fma(measure[mass], product_s, sum2_s), adding dn S_i p(K)
+<span class="ln">380</span>                    # p(Q) to that pair&#x27;s J02; one rounding with an FMA
+<span class="ln">381</span>                    # instruction (see the note at v2d).
+<span class="ln">382</span>                    sum2 = simde.simde_mm_fmadd_pd(w, product2, sum2)
+<span class="ln">383</span>
+<span class="ln">384</span>                    # scalar: sum3k = fma(measure[m], product*k, sum3k)
+<span class="ln">385</span>
+<span class="ln">386</span>                    # mul_pd: a third matter leg at K multiplies each pair by its
+<span class="ln">387</span>                    # own p(K), giving p(K)^2 p(Q), rounded once.
+<span class="ln">388</span>                    product3k: v2d = simde.simde_mm_mul_pd(product2, k)
+<span class="ln">389</span>
+<span class="ln">390</span>                    # fmadd_pd: lane s becomes fma(measure[mass], product3k_s,
+<span class="ln">391</span>                    # sum3k_s), the J03(K,K,Q) term of that pair; one rounding.
+<span class="ln">392</span>                    sum3k = simde.simde_mm_fmadd_pd(w, product3k, sum3k)
+<span class="ln">393</span>
+<span class="ln">394</span>                    # scalar: sum3q = fma(measure[m], product*q, sum3q)
+<span class="ln">395</span>
+<span class="ln">396</span>                    # mul_pd: a third leg at Q instead multiplies each pair by its
+<span class="ln">397</span>                    # own p(Q), giving p(K) p(Q)^2, rounded once.
+<span class="ln">398</span>                    product3q: v2d = simde.simde_mm_mul_pd(product2, q)
+<span class="ln">399</span>
+<span class="ln">400</span>                    # fmadd_pd: lane s becomes fma(measure[mass], product3q_s,
+<span class="ln">401</span>                    # sum3q_s), the J03(K,Q,Q) term in its separate accumulator;
+<span class="ln">402</span>                    # one rounding.
+<span class="ln">403</span>                    sum3q = simde.simde_mm_fmadd_pd(w, product3q, sum3q)
+<span class="ln">404</span>                result = np.zeros((3, 2))  # [J02/J03KKQ/J03KQQ][pair 0/pair 1]
+<span class="ln">405</span>
+<span class="ln">406</span>                # storeu writes lane 0, J02 of pair item, to result[0][0] and
+<span class="ln">407</span>                # lane 1, J02 of pair next, to result[0][1]. The ordinary stack
+<span class="ln">408</span>                # array needs no vector alignment.
+<span class="ln">409</span>                # (C lines 389-394.)
+<span class="ln">410</span>                simde.simde_mm_storeu_pd(result[0], sum2)
+<span class="ln">411</span>
+<span class="ln">412</span>                # storeu writes the J03(K,K,Q) lanes to result[1][0] (item) and
+<span class="ln">413</span>                # result[1][1] (next).
+<span class="ln">414</span>                # (C lines 396-398.)
+<span class="ln">415</span>                simde.simde_mm_storeu_pd(result[1], sum3k)
+<span class="ln">416</span>
+<span class="ln">417</span>                # storeu writes the J03(K,Q,Q) lanes to result[2][0] (item) and
+<span class="ln">418</span>                # result[2][1] (next).
+<span class="ln">419</span>                # (C lines 400-402.)
+<span class="ln">420</span>                simde.simde_mm_storeu_pd(result[2], sum3q)
+<span class="ln">421</span>
+<span class="ln">422</span>                # An odd final pair was duplicated into the spare SIMD lane.
+<span class="ln">423</span>                # Discard that lane rather than writing beyond the output row.
+<span class="ln">424</span>                # (C lines 404-411.)
+<span class="ln">425</span>                for role in range(3):
+<span class="ln">426</span>                    pair[role][row][item] = result[role, 0]
+<span class="ln">427</span>                    if item+1 &lt; npair:
+<span class="ln">428</span>                        pair[role][row][next] = result[role, 1]
+<span class="ln">429</span>
+<span class="ln">430</span>    # free(modes): nothing in Python (C line 416)
+<span class="ln">431</span>    modes = None  # noqa: F841</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><ol>
+<li><strong>Corrected: Question 1 asks what the code answers.</strong> Both bindings check every input for finiteness and the weights for $\ge0$ before calling C (<code>cluster_interface_cov.cpp</code> lines 393–409, <code>cluster_wrapper_cov.cpp</code> lines 505–516). <strong>Fix:</strong> State it in Design ("only a direct C caller is unchecked") and drop the question.</li>
+</ol>
+<p>Revised: Design states the bindings' checks; the question removed (question 2 renumbered 1).</p></div></details>
+</main></body></html>

@@ -1,0 +1,230 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/notebook_bindings_cov.hpp · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/notebook_bindings_cov.hpp</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/notebook_bindings_cov.hpp</h1>
+<p class='muted'>83 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/notebook_bindings_cov.hpp'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/notebook_bindings_cov.py</code>, 124 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p>Holds one inline template, <a href="#def-cosmolike_interface__notebook_input_cov"><code>notebook_input_cov</code></a>, which every notebook binding of the covariance uses to copy a NumPy argument into an owning Armadillo container before it calls a <code>*_cpp</code> wrapper: <a href="../../../files/cosmolike/covariances/generic_interface_cov.cpp.html">cosmolike/covariances/generic_interface_cov.cpp</a>, <a href="../../../files/cosmolike/covariances/generic_interface_cluster_cov.cpp.html">cosmolike/covariances/generic_interface_cluster_cov.cpp</a>, and <a href="../../../files/cosmolike/covariances/python_components_cov.cpp.html">cosmolike/covariances/python_components_cov.cpp</a>. The production bindings (<a href="../../../files/cosmolike/covariances/production_interface_cov.cpp.html">cosmolike/covariances/production_interface_cov.cpp</a> and the files it registers) do not use it: They borrow C-contiguous NumPy arrays instead. Invalid input ends the process through <code>spdlog::critical</code> and <code>exit(1)</code>, like the data-vector layer; no C++ exception is thrown.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
+<h2 id='bugs'>Suspected bugs, by priority</h2>
+<p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
+<div class='notes'><p>The comment of <code>notebook_input_cov</code> that describes an exception is gathered, with the others in the covariance bindings, in one entry on <a href="../../../files/cosmolike/covariances/production_interface_cov.cpp.html">cosmolike/covariances/production_interface_cov.cpp</a> (suspected bug 1).</p></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-cosmolike_interface'>cosmolike_interface</a> <span class='muted'>namespace</span></li>
+<li><a href='#def-cosmolike_interface__notebook_input_cov'>cosmolike_interface::notebook_input_cov</a> <span class='muted'>function · Copy one NumPy argument into an owning Armadillo container.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<p class='muted'>lines 16–82 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/notebook_bindings_cov.hpp#L16-L82'>GitHub</a></p>
+<pre>namespace cosmolike_interface</pre>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L16"><span class="ln">16</span>namespace cosmolike_interface {</span>
+<span class="line" id="L17"><span class="ln">17</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L18"><span class="ln">18</span>// Copy one NumPy argument into an owning Armadillo container.</span>
+<span class="line" id="L19"><span class="ln">19</span>//</span>
+<span class="line" id="L20"><span class="ln">20</span>// Every notebook binding passes its array arguments through this function</span>
+<span class="line" id="L21"><span class="ln">21</span>// before it calls an Armadillo *_cpp wrapper. Array selects the container:</span>
+<span class="line" id="L22"><span class="ln">22</span>// rank 1 gives arma::Col, rank 2 arma::Mat and rank 3 arma::Cube. This is</span>
+<span class="line" id="L23"><span class="ln">23</span>// conversion only: notebook calculations never see Python buffer details.</span>
+<span class="line" id="L24"><span class="ln">24</span>//</span>
+<span class="line" id="L25"><span class="ln">25</span>// 1. rank is the number of axes (NumPy ndim) that the wrapper expects;</span>
+<span class="line" id="L26"><span class="ln">26</span>//    another rank raises ValueError. The argument must be a NumPy array:</span>
+<span class="line" id="L27"><span class="ln">27</span>//    a Python list has neither ndim nor astype.</span>
+<span class="line" id="L28"><span class="ln">28</span>// 2. astype(dtype, order=&quot;F&quot;, copy=True) makes a new, private NumPy array</span>
+<span class="line" id="L29"><span class="ln">29</span>//    with the container&#x27;s element type: float64 for double, int32 for int.</span>
+<span class="line" id="L30"><span class="ln">30</span>//    NumPy&#x27;s default unsafe casting applies, so an integer argument given</span>
+<span class="line" id="L31"><span class="ln">31</span>//    as 2.7 silently becomes 2: pass catalog and probe IDs as integers.</span>
+<span class="line" id="L32"><span class="ln">32</span>//    Fortran order stores the first index fastest, exactly as Armadillo</span>
+<span class="line" id="L33"><span class="ln">33</span>//    does: matrix entry (i,j) sits at offset i + n_rows*j and cube entry</span>
+<span class="line" id="L34"><span class="ln">34</span>//    (i,j,k) at i + n_rows*j + n_rows*n_cols*k. copy=True always copies,</span>
+<span class="line" id="L35"><span class="ln">35</span>//    so the caller&#x27;s array is never written or aliased, whether it is</span>
+<span class="line" id="L36"><span class="ln">36</span>//    C-order, Fortran-order, a sliced (strided) view or read-only.</span>
+<span class="line" id="L37"><span class="ln">37</span>// 3. reinterpret_borrow views that same Python object as a pybind11</span>
+<span class="line" id="L38"><span class="ln">38</span>//    buffer, without copying. request() then returns its description</span>
+<span class="line" id="L39"><span class="ln">39</span>//    (data pointer, shape, element count) through the Python buffer</span>
+<span class="line" id="L40"><span class="ln">40</span>//    protocol. The copy is contiguous, so its elements are adjacent in</span>
+<span class="line" id="L41"><span class="ln">41</span>//    storage order; owned keeps it alive until this function returns.</span>
+<span class="line" id="L42"><span class="ln">42</span>// 4. std::copy_n copies those elements into an owning Armadillo object.</span>
+<span class="line" id="L43"><span class="ln">43</span>//</span>
+<span class="line" id="L44"><span class="ln">44</span>// CARMA&#x27;s own input caster is deliberately not used. It can rearrange</span>
+<span class="line" id="L45"><span class="ln">45</span>// user arrays or keep a pointer into a temporary. Armadillo also stores</span>
+<span class="line" id="L46"><span class="ln">46</span>// small objects inside the object itself: up to 16 elements for a matrix</span>
+<span class="line" id="L47"><span class="ln">47</span>// and 64 for a cube. The caster applies the matrix limit to cubes too, so</span>
+<span class="line" id="L48"><span class="ln">48</span>// a cube of 17 to 64 elements would get inconsistent memory ownership.</span>
+<span class="line" id="L49"><span class="ln">49</span>// A plain copy into an owning container avoids both problems; the extra</span>
+<span class="line" id="L50"><span class="ln">50</span>// copy is an accepted notebook cost.</span>
+<span class="line" id="L51"><span class="ln">51</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L52"><span class="ln">52</span>template &lt;typename Array&gt;</span>
+<span class="line" id="L53"><span class="ln">53</span>Array notebook_input_cov(const pybind11::object&amp; input, const int rank)</span>
+<span class="line" id="L54"><span class="ln">54</span>{</span>
+<span class="line" id="L55"><span class="ln">55</span>  if (pybind11::cast&lt;int&gt;(input.attr(&quot;ndim&quot;)) != rank) {</span>
+<span class="line" id="L56"><span class="ln">56</span>    spdlog::critical(&quot;{}: covariance input has the wrong array rank&quot;,</span>
+<span class="line" id="L57"><span class="ln">57</span>      &quot;notebook_input_cov&quot;);</span>
+<span class="line" id="L58"><span class="ln">58</span>    std::exit(1);</span>
+<span class="line" id="L59"><span class="ln">59</span>  }</span>
+<span class="line" id="L60"><span class="ln">60</span>  const pybind11::object owned = input.attr(&quot;astype&quot;)(</span>
+<span class="line" id="L61"><span class="ln">61</span>      pybind11::dtype::of&lt;typename Array::elem_type&gt;(),</span>
+<span class="line" id="L62"><span class="ln">62</span>      pybind11::arg(&quot;order&quot;) = &quot;F&quot;, pybind11::arg(&quot;copy&quot;) = true);</span>
+<span class="line" id="L63"><span class="ln">63</span>  const pybind11::buffer_info buffer =</span>
+<span class="line" id="L64"><span class="ln">64</span>      pybind11::reinterpret_borrow&lt;pybind11::buffer&gt;(owned).request();</span>
+<span class="line" id="L65"><span class="ln">65</span></span>
+<span class="line" id="L66"><span class="ln">66</span>  // Keep the physical axes unchanged. Storage order alone changes: a</span>
+<span class="line" id="L67"><span class="ln">67</span>  // matrix entry (i,j) or cube entry (i,j,k) retains its original meaning.</span>
+<span class="line" id="L68"><span class="ln">68</span>  // if constexpr chooses the set_size call at compile time: each template</span>
+<span class="line" id="L69"><span class="ln">69</span>  // instantiation keeps only the branch valid for its container type.</span>
+<span class="line" id="L70"><span class="ln">70</span>  Array output;</span>
+<span class="line" id="L71"><span class="ln">71</span>  if constexpr (arma::is_Cube&lt;Array&gt;::value) {</span>
+<span class="line" id="L72"><span class="ln">72</span>    output.set_size(buffer.shape[0], buffer.shape[1], buffer.shape[2]);</span>
+<span class="line" id="L73"><span class="ln">73</span>  } else if constexpr (arma::is_Col&lt;Array&gt;::value) {</span>
+<span class="line" id="L74"><span class="ln">74</span>    output.set_size(buffer.shape[0]);</span>
+<span class="line" id="L75"><span class="ln">75</span>  } else {</span>
+<span class="line" id="L76"><span class="ln">76</span>    output.set_size(buffer.shape[0], buffer.shape[1]);</span>
+<span class="line" id="L77"><span class="ln">77</span>  }</span>
+<span class="line" id="L78"><span class="ln">78</span>  std::copy_n(static_cast&lt;const typename Array::elem_type*&gt;(buffer.ptr),</span>
+<span class="line" id="L79"><span class="ln">79</span>              buffer.size, output.memptr());</span>
+<span class="line" id="L80"><span class="ln">80</span>  return output;</span>
+<span class="line" id="L81"><span class="ln">81</span>}</span>
+<span class="line" id="L82"><span class="ln">82</span>}</span></pre></details>
+</section>
+<section class='def' id='def-cosmolike_interface__notebook_input_cov'><h3><span class='kind'>function</span>cosmolike_interface::notebook_input_cov</h3>
+<p class='muted'>lines 52–81 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/notebook_bindings_cov.hpp#L52-L81'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p><code>notebook_input_cov&lt;Array&gt;(input, rank)</code>: checks that <code>input.ndim</code> equals <code>rank</code> (1 for <code>arma::Col</code>, 2 for <code>arma::Mat</code>, 3 for <code>arma::Cube</code>), makes a private Fortran-ordered copy with the container's element type (<code>astype(dtype, order="F", copy=True)</code>: float64 or int32), reads it through the buffer protocol, and copies its elements with <code>std::copy_n</code> into a new Armadillo object of the same shape. Fortran order is Armadillo's own (entry $(i,j)$ at offset $i + n_\mathrm{rows}\,j$), so every axis keeps its meaning. The caller's array is never written or aliased, whether it is C-ordered, a strided view, or read-only. The comment explains why CARMA's input caster is not used: It can rearrange user arrays or keep a pointer into a temporary, and it applies Armadillo's in-object storage limit of matrices (16 elements) to cubes (64), which would give a cube of 17 to 64 elements inconsistent ownership. The cost is one extra copy per argument.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Copy one NumPy argument into an owning Armadillo container.
+Every notebook binding passes its array arguments through this function
+before it calls an Armadillo *_cpp wrapper. Array selects the container:
+rank 1 gives arma::Col, rank 2 arma::Mat and rank 3 arma::Cube. This is
+conversion only: notebook calculations never see Python buffer details.
+1. rank is the number of axes (NumPy ndim) that the wrapper expects;
+another rank raises ValueError. The argument must be a NumPy array:
+a Python list has neither ndim nor astype.
+2. astype(dtype, order=&quot;F&quot;, copy=True) makes a new, private NumPy array
+with the container&#x27;s element type: float64 for double, int32 for int.
+NumPy&#x27;s default unsafe casting applies, so an integer argument given
+as 2.7 silently becomes 2: pass catalog and probe IDs as integers.
+Fortran order stores the first index fastest, exactly as Armadillo
+does: matrix entry (i,j) sits at offset i + n_rows*j and cube entry
+(i,j,k) at i + n_rows*j + n_rows*n_cols*k. copy=True always copies,
+so the caller&#x27;s array is never written or aliased, whether it is
+C-order, Fortran-order, a sliced (strided) view or read-only.
+3. reinterpret_borrow views that same Python object as a pybind11
+buffer, without copying. request() then returns its description
+(data pointer, shape, element count) through the Python buffer
+protocol. The copy is contiguous, so its elements are adjacent in
+storage order; owned keeps it alive until this function returns.
+4. std::copy_n copies those elements into an owning Armadillo object.
+CARMA&#x27;s own input caster is deliberately not used. It can rearrange
+user arrays or keep a pointer into a temporary. Armadillo also stores
+small objects inside the object itself: up to 16 elements for a matrix
+and 64 for a cube. The caster applies the matrix limit to cubes too, so
+a cube of 17 to 64 elements would get inconsistent memory ownership.
+A plain copy into an owning container avoids both problems; the extra
+copy is an accepted notebook cost.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/generic_interface_cluster_cov.cpp.html#def-cosmolike_interface__bind_covariance_cluster'>cosmolike_interface::bind_covariance_cluster</a> <span class='muted'>(cosmolike/covariances/generic_interface_cluster_cov.cpp)</span> ×20</li>
+<li><a href='../../../files/cosmolike/covariances/generic_interface_cov.cpp.html#def-cosmolike_interface__bind_covariance'>cosmolike_interface::bind_covariance</a> <span class='muted'>(cosmolike/covariances/generic_interface_cov.cpp)</span> ×2</li>
+<li><a href='../../../files/cosmolike/covariances/python_components_cov.cpp.html#def-cosmolike_interface__bind_covariance_components'>cosmolike_interface::bind_covariance_components</a> <span class='muted'>(cosmolike/covariances/python_components_cov.cpp)</span> ×42</li>
+<li><a href='../../../files/cosmolike/covariances/python_components_cov.cpp.html#def-cosmolike_interface__bind_covariance_wrappers'>cosmolike_interface::bind_covariance_wrappers</a> <span class='muted'>(cosmolike/covariances/python_components_cov.cpp)</span> ×14</li>
+</ul>
+<details><summary>External calls (12)</summary><p><code>attr</code> ×2, <code>constexpr</code> ×2, <code>memptr</code>, <code>pybind11::arg</code> ×2, <code>pybind11::cast</code>, <code>pybind11::dtype::of</code>, <code>pybind11::reinterpret_borrow</code>, <code>request</code>, <code>set_size</code> ×3, <code>spdlog::critical</code>, <code>std::copy_n</code>, <code>std::exit</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L52"><span class="ln">52</span>template &lt;typename Array&gt;</span>
+<span class="line" id="L53"><span class="ln">53</span>Array notebook_input_cov(const pybind11::object&amp; input, const int rank)</span>
+<span class="line" id="L54"><span class="ln">54</span>{</span>
+<span class="line" id="L55"><span class="ln">55</span>  if (pybind11::cast&lt;int&gt;(input.attr(&quot;ndim&quot;)) != rank) {</span>
+<span class="line" id="L56"><span class="ln">56</span>    spdlog::critical(&quot;{}: covariance input has the wrong array rank&quot;,</span>
+<span class="line" id="L57"><span class="ln">57</span>      &quot;notebook_input_cov&quot;);</span>
+<span class="line" id="L58"><span class="ln">58</span>    std::exit(1);</span>
+<span class="line" id="L59"><span class="ln">59</span>  }</span>
+<span class="line" id="L60"><span class="ln">60</span>  const pybind11::object owned = input.attr(&quot;astype&quot;)(</span>
+<span class="line" id="L61"><span class="ln">61</span>      pybind11::dtype::of&lt;typename Array::elem_type&gt;(),</span>
+<span class="line" id="L62"><span class="ln">62</span>      pybind11::arg(&quot;order&quot;) = &quot;F&quot;, pybind11::arg(&quot;copy&quot;) = true);</span>
+<span class="line" id="L63"><span class="ln">63</span>  const pybind11::buffer_info buffer =</span>
+<span class="line" id="L64"><span class="ln">64</span>      pybind11::reinterpret_borrow&lt;pybind11::buffer&gt;(owned).request();</span>
+<span class="line" id="L65"><span class="ln">65</span></span>
+<span class="line" id="L66"><span class="ln">66</span>  // Keep the physical axes unchanged. Storage order alone changes: a</span>
+<span class="line" id="L67"><span class="ln">67</span>  // matrix entry (i,j) or cube entry (i,j,k) retains its original meaning.</span>
+<span class="line" id="L68"><span class="ln">68</span>  // if constexpr chooses the set_size call at compile time: each template</span>
+<span class="line" id="L69"><span class="ln">69</span>  // instantiation keeps only the branch valid for its container type.</span>
+<span class="line" id="L70"><span class="ln">70</span>  Array output;</span>
+<span class="line" id="L71"><span class="ln">71</span>  if constexpr (arma::is_Cube&lt;Array&gt;::value) {</span>
+<span class="line" id="L72"><span class="ln">72</span>    output.set_size(buffer.shape[0], buffer.shape[1], buffer.shape[2]);</span>
+<span class="line" id="L73"><span class="ln">73</span>  } else if constexpr (arma::is_Col&lt;Array&gt;::value) {</span>
+<span class="line" id="L74"><span class="ln">74</span>    output.set_size(buffer.shape[0]);</span>
+<span class="line" id="L75"><span class="ln">75</span>  } else {</span>
+<span class="line" id="L76"><span class="ln">76</span>    output.set_size(buffer.shape[0], buffer.shape[1]);</span>
+<span class="line" id="L77"><span class="ln">77</span>  }</span>
+<span class="line" id="L78"><span class="ln">78</span>  std::copy_n(static_cast&lt;const typename Array::elem_type*&gt;(buffer.ptr),</span>
+<span class="line" id="L79"><span class="ln">79</span>              buffer.size, output.memptr());</span>
+<span class="line" id="L80"><span class="ln">80</span>  return output;</span>
+<span class="line" id="L81"><span class="ln">81</span>}</span></pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_elem_type'><summary>Python version (pycosmolike): _elem_type</summary><pre class='doc'>The NumPy dtype of the container&#x27;s element type: float64 for `double`, int32 for `int`.</pre><pre class='src'><span class="ln">29</span>def _elem_type(Array: str) -&gt; np.dtype:
+<span class="ln">30</span>    &quot;&quot;&quot;The NumPy dtype of the container&#x27;s element type: float64 for `double`, int32 for `int`.&quot;&quot;&quot;
+<span class="ln">31</span>    elem_type = Array[Array.index(&quot;&lt;&quot;)+1:Array.rindex(&quot;&gt;&quot;)]
+<span class="ln">32</span>    return np.dtype({&quot;double&quot;: np.float64, &quot;int&quot;: np.int32}[elem_type])</pre></details>
+<details class='py' id='py-_is_Cube'><summary>Python version (pycosmolike): _is_Cube</summary><pre class='doc'>arma::is_Cube&lt;Array&gt;::value.</pre><pre class='src'><span class="ln">35</span>def _is_Cube(Array: str) -&gt; bool:
+<span class="ln">36</span>    &quot;&quot;&quot;arma::is_Cube&lt;Array&gt;::value.&quot;&quot;&quot;
+<span class="ln">37</span>    return Array.startswith(&quot;arma::Cube&lt;&quot;)</pre></details>
+<details class='py' id='py-_is_Col'><summary>Python version (pycosmolike): _is_Col</summary><pre class='doc'>arma::is_Col&lt;Array&gt;::value.</pre><pre class='src'><span class="ln">40</span>def _is_Col(Array: str) -&gt; bool:
+<span class="ln">41</span>    &quot;&quot;&quot;arma::is_Col&lt;Array&gt;::value.&quot;&quot;&quot;
+<span class="ln">42</span>    return Array.startswith(&quot;arma::Col&lt;&quot;)</pre></details>
+<details class='py' id='py-notebook_input_cov'><summary>Python version (pycosmolike): notebook_input_cov</summary><pre class='doc'>Copy one NumPy argument into a new array of the container&#x27;s element type, shape, and Fortran order, after
+checking its rank; the caller&#x27;s array is never written or aliased.
+
+Translates: cosmolike/covariances/notebook_bindings_cov.hpp#cosmolike_interface::notebook_input_cov (3ab49b0)
+
+Parameters:
+    Array: the template argument, the C++ container type (&quot;arma::Col&lt;double&gt;&quot;, &quot;arma::Col&lt;int&gt;&quot;,
+        &quot;arma::Mat&lt;double&gt;&quot;, &quot;arma::Mat&lt;int&gt;&quot;, &quot;arma::Cube&lt;double&gt;&quot;).
+    input: the binding&#x27;s argument, a NumPy array (anything without ndim fails with AttributeError, as
+        pybind11&#x27;s attribute lookup does).
+    rank: the number of axes the wrapper expects: 1 (Col), 2 (Mat), or 3 (Cube).
+Returns: the owning copy, a Fortran-ordered float64 or int32 array of the input&#x27;s shape.</pre><pre class='src'><span class="ln">81</span>def notebook_input_cov(Array: str, input: object, rank: int) -&gt; np.ndarray:
+<span class="ln">82</span>    &quot;&quot;&quot;Copy one NumPy argument into a new array of the container&#x27;s element type, shape, and Fortran order, after
+<span class="ln">83</span>    checking its rank; the caller&#x27;s array is never written or aliased.
+<span class="ln">84</span>
+<span class="ln">85</span>    Translates: cosmolike/covariances/notebook_bindings_cov.hpp#cosmolike_interface::notebook_input_cov (3ab49b0)
+<span class="ln">86</span>
+<span class="ln">87</span>    Parameters:
+<span class="ln">88</span>        Array: the template argument, the C++ container type (&quot;arma::Col&lt;double&gt;&quot;, &quot;arma::Col&lt;int&gt;&quot;,
+<span class="ln">89</span>            &quot;arma::Mat&lt;double&gt;&quot;, &quot;arma::Mat&lt;int&gt;&quot;, &quot;arma::Cube&lt;double&gt;&quot;).
+<span class="ln">90</span>        input: the binding&#x27;s argument, a NumPy array (anything without ndim fails with AttributeError, as
+<span class="ln">91</span>            pybind11&#x27;s attribute lookup does).
+<span class="ln">92</span>        rank: the number of axes the wrapper expects: 1 (Col), 2 (Mat), or 3 (Cube).
+<span class="ln">93</span>    Returns: the owning copy, a Fortran-ordered float64 or int32 array of the input&#x27;s shape.
+<span class="ln">94</span>    &quot;&quot;&quot;
+<span class="ln">95</span>    # The rank check ends the process (header lines 55-59).
+<span class="ln">96</span>    # Suspected bug (see the page): the comment above says another rank &quot;raises ValueError&quot;; the code logs a
+<span class="ln">97</span>    # critical message and exits, which ends the Python process.
+<span class="ln">98</span>    if int(input.ndim) != rank:
+<span class="ln">99</span>        log.spdlog_critical(&quot;{}: covariance input has the wrong array rank&quot;,
+<span class="ln">100</span>                            &quot;notebook_input_cov&quot;)
+<span class="ln">101</span>        raise SystemExit(1)
+<span class="ln">102</span>
+<span class="ln">103</span>    # A private Fortran-ordered copy with the container&#x27;s element type, viewed through the buffer protocol
+<span class="ln">104</span>    # (header lines 60-64).
+<span class="ln">105</span>    owned = input.astype(_elem_type(Array), order=&quot;F&quot;, copy=True)
+<span class="ln">106</span>    buffer = memoryview(owned)
+<span class="ln">107</span>
+<span class="ln">108</span>    # Keep the physical axes unchanged. Storage order alone changes: a
+<span class="ln">109</span>    # matrix entry (i,j) or cube entry (i,j,k) retains its original meaning.
+<span class="ln">110</span>    # if constexpr chooses the set_size call at compile time: each template
+<span class="ln">111</span>    # instantiation keeps only the branch valid for its container type.
+<span class="ln">112</span>    # (header lines 66-77; set_size leaves the elements uninitialized, as np.empty)
+<span class="ln">113</span>    if _is_Cube(Array):
+<span class="ln">114</span>        output = np.empty((buffer.shape[0], buffer.shape[1], buffer.shape[2]), dtype=_elem_type(Array), order=&quot;F&quot;)
+<span class="ln">115</span>    elif _is_Col(Array):
+<span class="ln">116</span>        output = np.empty(buffer.shape[0], dtype=_elem_type(Array), order=&quot;F&quot;)
+<span class="ln">117</span>    else:
+<span class="ln">118</span>        output = np.empty((buffer.shape[0], buffer.shape[1]), dtype=_elem_type(Array), order=&quot;F&quot;)
+<span class="ln">119</span>
+<span class="ln">120</span>    # std::copy_n of buffer.size elements, in storage (Fortran) order, from buffer.ptr into output.memptr()
+<span class="ln">121</span>    # (header lines 78-80): both sides are flat views of their column-major storage.
+<span class="ln">122</span>    size = math.prod(buffer.shape)
+<span class="ln">123</span>    output.reshape(-1, order=&quot;F&quot;)[:size] = np.asarray(buffer).reshape(-1, order=&quot;F&quot;)[:size]
+<span class="ln">124</span>    return output</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: suspected bug 1 ("raises ValueError", <a href="#L26">line 26</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/notebook_bindings_cov.hpp#L26' title='these lines on GitHub'>↗</a>, against <code>std::exit(1)</code>, <a href="#L58">line 58</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/notebook_bindings_cov.hpp#L58' title='these lines on GitHub'>↗</a>).</p>
+<p>No findings.</p>
+<p>No change.</p></div></details>
+</main></body></html>

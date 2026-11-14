@@ -1,0 +1,196 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/halo_wrapper_cluster.hpp · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/halo_wrapper_cluster.hpp</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/halo_wrapper_cluster.hpp</h1>
+<p class='muted'>185 lines · 1 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.hpp'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: with its source file's, <code>cosmolike/halo_wrapper_cluster.py</code>.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p>Declares, in the namespace <code>cosmolike_interface</code>, the notebook wrappers defined in <a href="../../files/cosmolike/halo_wrapper_cluster.cpp.html">cosmolike/halo_wrapper_cluster.cpp</a>: the cluster analog of <a href="../../files/cosmolike/halo_wrapper.hpp.html">cosmolike/halo_wrapper.hpp</a>. Each C function of <a href="../../files/cosmolike/halo_cluster.c.html">cosmolike/halo_cluster.c</a>, <a href="../../files/cosmolike/redshift_spline_cluster.c.html">cosmolike/redshift_spline_cluster.c</a>, and <a href="../../files/cosmolike/radial_weights_cluster.c.html">cosmolike/radial_weights_cluster.c</a> gets a wrapper named with <code>_cpp</code>, in two overloads: a scalar one with the C function's arguments, and an array one (Armadillo, converted to numpy by carma) that returns every bin at once, the axes in the order of the C arguments. Its Python name is the C name; the comment traces <code>ci.ncl_richness(a)</code> → <code>m.def("ncl_richness", …)</code> in a project's <code>interface.cpp</code> → <code>ncl_richness_cpp</code> → <code>ncl_richness</code>.</p>
+<p>The header's comments also fix the units, passed through unconverted (code units: $\ln M$ with $M$ in $M_\odot/h$; $k$ in $(c/H_0)^{-1}$, $k = k[h/\mathrm{Mpc}] \times$ <code>coverH0</code> with <code>coverH0</code> $= c/H_0 = 2997.92458\ \mathrm{Mpc}/h$; $P$ in $(c/H_0)^3$; $n$ in $(c/H_0)^{-3}$), and the warm-up rule: Every wrapper of a cosmology-dependent function calls <code>cluster_warmup</code> on the calling thread, then loops serially; <code>phi_cluster</code> and <code>prob_richness_bin_given_m</code> need no cosmology and skip it. The table of functions is on the page of <a href="../../files/cosmolike/halo_wrapper_cluster.cpp.html">cosmolike/halo_wrapper_cluster.cpp</a>.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<p class='placeholder'>None yet.</p>
+<h2>Header comments</h2>
+<pre class='doc'>Python Binding</pre>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-cosmolike_interface'>cosmolike_interface</a> <span class='muted'>namespace</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<p class='muted'>lines 12–184 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.hpp#L12-L184'>GitHub</a></p>
+<pre>#include &lt;carma.h&gt; #include &lt;armadillo&gt; #include &lt;map&gt; // Python Binding #include &lt;pybind11/pybind11.h&gt; #include &lt;pybind11/pytypes.h&gt; #ifndef __COSMOLIKE_HALO_WRAPPER_CLUSTER_HPP #define __COSMOLIKE_HALO_WRAPPER_CLUSTER_HPP namespace cosmolike_interface</pre>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L12"><span class="ln">12</span>namespace cosmolike_interface</span>
+<span class="line" id="L13"><span class="ln">13</span>{</span>
+<span class="line" id="L14"><span class="ln">14</span></span>
+<span class="line" id="L15"><span class="ln">15</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L16"><span class="ln">16</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L17"><span class="ln">17</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L18"><span class="ln">18</span>// Cluster halo-model and radial-kernel bindings (halo_cluster.c,</span>
+<span class="line" id="L19"><span class="ln">19</span>// redshift_spline_cluster.c, radial_weights_cluster.c), implemented in</span>
+<span class="line" id="L20"><span class="ln">20</span>// halo_wrapper_cluster.cpp: the cluster analog of halo_wrapper.hpp.</span>
+<span class="line" id="L21"><span class="ln">21</span>//</span>
+<span class="line" id="L22"><span class="ln">22</span>// Those files compute the ingredients of every cluster statistic: the</span>
+<span class="line" id="L23"><span class="ln">23</span>// probability that a halo lands in a richness bin (the mass-observable</span>
+<span class="line" id="L24"><span class="ln">24</span>// relation), the number density, bias and one-halo spectrum of the</span>
+<span class="line" id="L25"><span class="ln">25</span>// clusters of a richness bin, the redshift selection of a cluster bin</span>
+<span class="line" id="L26"><span class="ln">26</span>// and the radial kernels built from it. This layer makes them callable</span>
+<span class="line" id="L27"><span class="ln">27</span>// from Python one number at a time (tests) or on whole arrays</span>
+<span class="line" id="L28"><span class="ln">28</span>// (notebooks).</span>
+<span class="line" id="L29"><span class="ln">29</span>//</span>
+<span class="line" id="L30"><span class="ln">30</span>// One Python call travels</span>
+<span class="line" id="L31"><span class="ln">31</span>//</span>
+<span class="line" id="L32"><span class="ln">32</span>//   ci.ncl_richness(a)                    (Python; a = numpy array)</span>
+<span class="line" id="L33"><span class="ln">33</span>//     -&gt; m.def(&quot;ncl_richness&quot;, ...)       (project interface.cpp)</span>
+<span class="line" id="L34"><span class="ln">34</span>//     -&gt; ncl_richness_cpp(a)              (this layer: warms the tables</span>
+<span class="line" id="L35"><span class="ln">35</span>//                                          on one thread, loops)</span>
+<span class="line" id="L36"><span class="ln">36</span>//     -&gt; ncl_richness(a, nl)              (halo_cluster.c: reads a</span>
+<span class="line" id="L37"><span class="ln">37</span>//                                          cached table)</span>
+<span class="line" id="L38"><span class="ln">38</span>//</span>
+<span class="line" id="L39"><span class="ln">39</span>// Names: each function below is the C function&#x27;s name plus _cpp, and</span>
+<span class="line" id="L40"><span class="ln">40</span>// its Python name is the C name itself: halo_cluster.c ncl_richness -&gt;</span>
+<span class="line" id="L41"><span class="ln">41</span>// ncl_richness_cpp -&gt; ci.ncl_richness.</span>
+<span class="line" id="L42"><span class="ln">42</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L43"><span class="ln">43</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L44"><span class="ln">44</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L47"><span class="ln">47</span>// Overloads: the scalar overload takes the C function&#x27;s arguments (one</span>
+<span class="line" id="L48"><span class="ln">48</span>// bin, one point) and returns one number; the array overload takes the</span>
+<span class="line" id="L49"><span class="ln">49</span>// continuous arguments as arrays and returns every bin at once, with</span>
+<span class="line" id="L50"><span class="ln">50</span>// the axes in the order of the C function&#x27;s arguments:</span>
+<span class="line" id="L51"><span class="ln">51</span>//</span>
+<span class="line" id="L52"><span class="ln">52</span>//   prob_richness_bin_given_m(lnM, z, nl) -&gt; (nlnM, nz, richness_nbin)</span>
+<span class="line" id="L53"><span class="ln">53</span>//   ncl_richness(a, nl), bcl_richness     -&gt; (na, richness_nbin)</span>
+<span class="line" id="L54"><span class="ln">54</span>//   pcm_1h_richness(k, a, nl)             -&gt; (nk, na, richness_nbin)</span>
+<span class="line" id="L55"><span class="ln">55</span>//   phi_cluster(z, ni)                    -&gt; (nz, zdist_nbin)</span>
+<span class="line" id="L56"><span class="ln">56</span>//   nz_cluster(z, ni, nl)                 -&gt; (nz, zdist_nbin, richness_nbin)</span>
+<span class="line" id="L57"><span class="ln">57</span>//   g_cluster, W_cluster, W_mag_cluster(a, ni, nl)</span>
+<span class="line" id="L58"><span class="ln">58</span>//                                         -&gt; (na, zdist_nbin, richness_nbin)</span>
+<span class="line" id="L59"><span class="ln">59</span>//</span>
+<span class="line" id="L60"><span class="ln">60</span>// Index names: nl = richness bin, ni = cluster redshift bin.</span>
+<span class="line" id="L61"><span class="ln">61</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L62"><span class="ln">62</span></span>
+<span class="line" id="L63"><span class="ln">63</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L64"><span class="ln">64</span>// Units: the C files work in cosmolike code units and this layer passes</span>
+<span class="line" id="L65"><span class="ln">65</span>// them through unconverted:</span>
+<span class="line" id="L66"><span class="ln">66</span>//</span>
+<span class="line" id="L67"><span class="ln">67</span>//   lnM = natural log of the halo mass in M_sun/h (M200m)</span>
+<span class="line" id="L68"><span class="ln">68</span>//   k   = wavenumber in (c/H0)^-1: k = k[h/Mpc] * coverH0, with</span>
+<span class="line" id="L69"><span class="ln">69</span>//         coverH0 = c/H0 = 2997.92458 Mpc/h</span>
+<span class="line" id="L70"><span class="ln">70</span>//   P   = power spectra in (c/H0)^3: P = P[(Mpc/h)^3] / coverH0^3</span>
+<span class="line" id="L71"><span class="ln">71</span>//   n   = comoving cluster number density in (c/H0)^-3</span>
+<span class="line" id="L72"><span class="ln">72</span>//   a   = scale factor, z = redshift</span>
+<span class="line" id="L73"><span class="ln">73</span>//</span>
+<span class="line" id="L74"><span class="ln">74</span>// Dimensionless: prob_richness_bin_given_m, bcl_richness, phi_cluster,</span>
+<span class="line" id="L75"><span class="ln">75</span>// g_cluster; nz_cluster is per unit z, W_cluster per unit comoving</span>
+<span class="line" id="L76"><span class="ln">76</span>// distance (c/H0).</span>
+<span class="line" id="L77"><span class="ln">77</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L78"><span class="ln">78</span></span>
+<span class="line" id="L79"><span class="ln">79</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L80"><span class="ln">80</span>// Warm-up and threading: the cluster tables are filled lazily and a</span>
+<span class="line" id="L81"><span class="ln">81</span>// refill is not thread-safe, so every wrapper of a cosmology-dependent</span>
+<span class="line" id="L82"><span class="ln">82</span>// function calls cluster_warmup() (halo_cluster.h) on the calling</span>
+<span class="line" id="L83"><span class="ln">83</span>// thread and then loops serially over its inputs. phi_cluster and</span>
+<span class="line" id="L84"><span class="ln">84</span>// prob_richness_bin_given_m need no cosmology and skip the warm-up</span>
+<span class="line" id="L85"><span class="ln">85</span>// (the selection-kernel table is built by the first, serial, read).</span>
+<span class="line" id="L86"><span class="ln">86</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L89"><span class="ln">89</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L90"><span class="ln">90</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L91"><span class="ln">91</span>// MASS-OBSERVABLE RELATION</span>
+<span class="line" id="L92"><span class="ln">92</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L93"><span class="ln">93</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L94"><span class="ln">94</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L95"><span class="ln">95</span></span>
+<span class="line" id="L96"><span class="ln">96</span>// probability that a halo of mass M at redshift z has observed richness</span>
+<span class="line" id="L97"><span class="ln">97</span>// in bin nl (closed-form erf difference)</span>
+<span class="line" id="L98"><span class="ln">98</span>double prob_richness_bin_given_m_cpp(</span>
+<span class="line" id="L99"><span class="ln">99</span>    const double lnM,</span>
+<span class="line" id="L100"><span class="ln">100</span>    const double z,</span>
+<span class="line" id="L101"><span class="ln">101</span>    const int nl</span>
+<span class="line" id="L102"><span class="ln">102</span>  );</span>
+<span class="line" id="L103"><span class="ln">103</span></span>
+<span class="line" id="L104"><span class="ln">104</span>arma::Cube&lt;double&gt; prob_richness_bin_given_m_cpp(</span>
+<span class="line" id="L105"><span class="ln">105</span>    const arma::Col&lt;double&gt; lnM,</span>
+<span class="line" id="L106"><span class="ln">106</span>    const arma::Col&lt;double&gt; z</span>
+<span class="line" id="L107"><span class="ln">107</span>  );</span>
+<span class="line" id="L108"><span class="ln">108</span></span>
+<span class="line" id="L109"><span class="ln">109</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L110"><span class="ln">110</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L111"><span class="ln">111</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L112"><span class="ln">112</span>// HALO-MODEL TABLES OF A RICHNESS BIN (cached tables in a)</span>
+<span class="line" id="L113"><span class="ln">113</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L114"><span class="ln">114</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L115"><span class="ln">115</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L116"><span class="ln">116</span></span>
+<span class="line" id="L117"><span class="ln">117</span>// comoving number density of the clusters of richness bin nl</span>
+<span class="line" id="L118"><span class="ln">118</span>double ncl_richness_cpp(const double a, const int nl);</span>
+<span class="line" id="L119"><span class="ln">119</span></span>
+<span class="line" id="L120"><span class="ln">120</span>arma::Mat&lt;double&gt; ncl_richness_cpp(const arma::Col&lt;double&gt; a);</span>
+<span class="line" id="L121"><span class="ln">121</span></span>
+<span class="line" id="L122"><span class="ln">122</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L123"><span class="ln">123</span></span>
+<span class="line" id="L124"><span class="ln">124</span>// richness-weighted linear bias of richness bin nl</span>
+<span class="line" id="L125"><span class="ln">125</span>double bcl_richness_cpp(const double a, const int nl);</span>
+<span class="line" id="L126"><span class="ln">126</span></span>
+<span class="line" id="L127"><span class="ln">127</span>arma::Mat&lt;double&gt; bcl_richness_cpp(const arma::Col&lt;double&gt; a);</span>
+<span class="line" id="L128"><span class="ln">128</span></span>
+<span class="line" id="L129"><span class="ln">129</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L130"><span class="ln">130</span></span>
+<span class="line" id="L131"><span class="ln">131</span>// one-halo cluster-matter power spectrum of richness bin nl</span>
+<span class="line" id="L132"><span class="ln">132</span>double pcm_1h_richness_cpp(const double k, const double a, const int nl);</span>
+<span class="line" id="L133"><span class="ln">133</span></span>
+<span class="line" id="L134"><span class="ln">134</span>arma::Cube&lt;double&gt; pcm_1h_richness_cpp(</span>
+<span class="line" id="L135"><span class="ln">135</span>    const arma::Col&lt;double&gt; k,</span>
+<span class="line" id="L136"><span class="ln">136</span>    const arma::Col&lt;double&gt; a</span>
+<span class="line" id="L137"><span class="ln">137</span>  );</span>
+<span class="line" id="L138"><span class="ln">138</span></span>
+<span class="line" id="L139"><span class="ln">139</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L140"><span class="ln">140</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L141"><span class="ln">141</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L142"><span class="ln">142</span>// REDSHIFT SELECTION AND RADIAL KERNELS OF A CLUSTER BIN</span>
+<span class="line" id="L143"><span class="ln">143</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L144"><span class="ln">144</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L145"><span class="ln">145</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L146"><span class="ln">146</span></span>
+<span class="line" id="L147"><span class="ln">147</span>// selection kernel &lt;phi_ni|z&gt; at true redshift z</span>
+<span class="line" id="L148"><span class="ln">148</span>double phi_cluster_cpp(const double z, const int ni);</span>
+<span class="line" id="L149"><span class="ln">149</span></span>
+<span class="line" id="L150"><span class="ln">150</span>arma::Mat&lt;double&gt; phi_cluster_cpp(const arma::Col&lt;double&gt; z);</span>
+<span class="line" id="L151"><span class="ln">151</span></span>
+<span class="line" id="L152"><span class="ln">152</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L153"><span class="ln">153</span></span>
+<span class="line" id="L154"><span class="ln">154</span>// normalized true-redshift distribution of the clusters of bin ni</span>
+<span class="line" id="L155"><span class="ln">155</span>// (richness bin nl for the abundance-weighted kernel)</span>
+<span class="line" id="L156"><span class="ln">156</span>double nz_cluster_cpp(const double z, const int ni, const int nl);</span>
+<span class="line" id="L157"><span class="ln">157</span></span>
+<span class="line" id="L158"><span class="ln">158</span>arma::Cube&lt;double&gt; nz_cluster_cpp(const arma::Col&lt;double&gt; z);</span>
+<span class="line" id="L159"><span class="ln">159</span></span>
+<span class="line" id="L160"><span class="ln">160</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L161"><span class="ln">161</span></span>
+<span class="line" id="L162"><span class="ln">162</span>// lensing efficiency of the cluster distribution (cluster magnification)</span>
+<span class="line" id="L163"><span class="ln">163</span>double g_cluster_cpp(const double a, const int ni, const int nl);</span>
+<span class="line" id="L164"><span class="ln">164</span></span>
+<span class="line" id="L165"><span class="ln">165</span>arma::Cube&lt;double&gt; g_cluster_cpp(const arma::Col&lt;double&gt; a);</span>
+<span class="line" id="L166"><span class="ln">166</span></span>
+<span class="line" id="L167"><span class="ln">167</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L168"><span class="ln">168</span></span>
+<span class="line" id="L169"><span class="ln">169</span>// cluster density kernel W_cluster = nz_cluster H/H0</span>
+<span class="line" id="L170"><span class="ln">170</span>double W_cluster_cpp(const double a, const int ni, const int nl);</span>
+<span class="line" id="L171"><span class="ln">171</span></span>
+<span class="line" id="L172"><span class="ln">172</span>arma::Cube&lt;double&gt; W_cluster_cpp(const arma::Col&lt;double&gt; a);</span>
+<span class="line" id="L173"><span class="ln">173</span></span>
+<span class="line" id="L174"><span class="ln">174</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>// cluster magnification kernel 1.5 Omega_m f_K/a g_cluster (without the</span>
+<span class="line" id="L177"><span class="ln">177</span>// coefficient cluster.magnification)</span>
+<span class="line" id="L178"><span class="ln">178</span>double W_mag_cluster_cpp(const double a, const int ni, const int nl);</span>
+<span class="line" id="L179"><span class="ln">179</span></span>
+<span class="line" id="L180"><span class="ln">180</span>arma::Cube&lt;double&gt; W_mag_cluster_cpp(const arma::Col&lt;double&gt; a);</span>
+<span class="line" id="L181"><span class="ln">181</span></span>
+<span class="line" id="L182"><span class="ln">182</span>// -----------------------------------------------------------------------------</span>
+<span class="line" id="L183"><span class="ln">183</span></span>
+<span class="line" id="L184"><span class="ln">184</span>}  // namespace cosmolike_interface</span></pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked against the header's comments (units, the trace, the warm-up rule). No findings.</p>
+<p>No change.</p></div></details>
+</main></body></html>

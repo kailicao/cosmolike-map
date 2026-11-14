@@ -1,0 +1,1284 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/operators_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/operators_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/operators_cov.c</h1>
+<p class='muted'>692 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/operators_cov.py</code>, 762 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file builds the two linear operators that turn harmonic quantities on an integer multipole grid into measured rows: bin-averaged full-sky kernels for the four real-space estimators $\xi_+$, $\xi_-$, $\gamma_t$, and $w$, and mode-weighted averages over Fourier bands. They depend only on geometry (bin edges, band limits, $\ell_\mathrm{max}$, and the quadrature rule), not on cosmology, so a caller builds them once and keeps them across cosmologies. No global structure is read and nothing is cached (the code's comments; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md"><code>cosmolike/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md#L462-L463">462–463</a>; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L997-L1070">997–1070</a>, "From spectra to measured bins").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> angular bin edges in radians, $\ell_\mathrm{max}$, and a Gauss–Legendre node count (real space); the integer grid and inclusive band limits (Fourier space). The output rows are caller-owned, possibly padded (row pointers, as <code>malloc2d</code> of <a href="../../../files/cosmolike/basics.c.html">cosmolike/basics.c</a> gives). Row order follows the enum <a href="../../../files/cosmolike/covariances/gaussian_cov.h.html#def-probe_cov"><code>probe_cov</code></a>: row <code>probe*nbin+bin</code>.</li>
+<li><strong>Who calls it:</strong> the production interface, <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_realspace_operator"><code>covariance_realspace_operator</code></a> and <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_bandpower_operator"><code>covariance_bandpower_operator</code></a>, and the notebook wrappers, <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_realspace_operator_cpp"><code>covariance_realspace_operator_cpp</code></a> and <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_bandpower_operator_cpp"><code>covariance_bandpower_operator_cpp</code></a> (registered for Python in <a href="../../../files/cosmolike/covariances/python_components_cov.cpp.html">cosmolike/covariances/python_components_cov.cpp</a>). No C file calls them: The Python survey assembly builds the operators and hands them to the matrix assemblers of <a href="../../../files/cosmolike/covariances/assembly_cov.c.html">cosmolike/covariances/assembly_cov.c</a>, which apply them through <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html#def-gaussian_project_cov"><code>gaussian_project_cov</code></a>.</li>
+<li><strong>What it calls:</strong> <code>malloc1d_int</code>, <code>malloc3d</code>, and <code>malloc_gslint_glfixed</code> of <a href="../../../files/cosmolike/basics.c.html">cosmolike/basics.c</a>; GSL's fixed Gauss–Legendre rule; SIMDe intrinsics.</li>
+<li><strong>Output:</strong> the operator rows, overwritten in full.</li>
+</ul>
+<p><strong>The method.</strong></p>
+<p><em>1. Real-space kernels</em> (<a href="#def-realspace_operator_cov"><code>realspace_operator_cov</code></a>). A correlation predicted from a spectrum is $X(\theta)=\sum_\ell \frac{2\ell+1}{4\pi}\,d^\ell_{m&#x27;m}(\theta)\,C_\ell$, with $d^\ell_{m&#x27;m}$ Wigner's small rotation matrix: $d^\ell_{22}$ for $\xi_+$ (acting on EE+BB), $d^\ell_{2,-2}$ for $\xi_-$ (EE−BB), $d^\ell_{20}$ for $\gamma_t$, and $d^\ell_{00}=P_\ell$ for $w$. The operator is the area average of this kernel over the bin,</p>
+<p>$$K_{b\ell}=\frac{2\ell+1}{4\pi}\,\frac{\int_{\theta_\mathrm{lo}}^{\theta_\mathrm{hi}}d\theta\,\sin\theta\,d^\ell_{m&#x27;m}(\theta)}{\cos\theta_\mathrm{lo}-\cos\theta_\mathrm{hi}},$$</p>
+<p>For $w$ this is the bin-averaged weight $\overline{P^w_\ell}$ of Fang et al. (2020a, Eq. 5.12). Their weights for $\gamma_t$ and $\xi_\pm$ (Eqs. 5.13–5.14) are those of the core's convention below: Since $P^2_\ell=\sqrt{(\ell+2)!/(\ell-2)!}\,d^\ell_{20}$, their $\frac{2\ell+1}{4\pi\ell(\ell+1)}P^2_\ell$ is $\frac{2\ell+1}{4\pi}\sqrt{\frac{(\ell-1)(\ell+2)}{\ell(\ell+1)}}\,d^\ell_{20}$, not this file's kernel. With $x=\cos\theta$, $s=\sin(\theta/2)$, $c=\cos(\theta/2)$, and $n=\ell-2$, the code evaluates</p>
+<p>$$d^\ell_{22}=c^4P_n^{(0,4)}(x),\quad d^\ell_{2,-2}=s^4P_n^{(4,0)}(x),\quad d^\ell_{20}=s^2c^2\sqrt{\frac{(\ell+2)(\ell+1)}{\ell(\ell-1)}}\,P_n^{(2,2)}(x),\quad d^\ell_{00}=P_\ell(x),$$</p>
+<p>with $P_n^{(\alpha,\beta)}$ Jacobi polynomials advanced by their three-term recurrence $P_{n+1}=(A_nx+B_n)P_n-C_nP_{n-1}$ (coefficients from DLMF 18.9.1–2, built once per probe and degree). The half-angle factors are computed from $\sin(\theta/2)$ directly, so the $\theta^4$ smallness of $d^\ell_{2,-2}$ survives at tiny separations; the denominator is written $2\sin\frac{\theta_\mathrm{hi}+\theta_\mathrm{lo}}{2}\sin\frac{\theta_\mathrm{hi}-\theta_\mathrm{lo}}{2}$ for the same reason. The integral is numerical: Each bin is split into $\lceil\ell_\mathrm{max}(\theta_\mathrm{hi}-\theta_\mathrm{lo})/128\rceil$ equal panels, each integrated with the same <code>nquad</code>-node rule (64 to 8192 nodes), and every panel's weights are divided by the whole bin's area. Spin rows are zero at $\ell=0,1$; the $w$ row keeps its monopole and dipole. All angles are in radians; the kernels are dimensionless.</p>
+<p><em>The spectrum convention.</em> The kernels act on the spectra of the observed fields (shear normalized so that white shape noise is $\sigma_\mathrm{comp}^2/n$). The core's real-space transforms use instead $\frac{(\ell-1)(\ell+2)}{\ell(\ell+1)}d^\ell_{2,\pm2}$ for $\xi_\pm$ and the square root of that factor times $d^\ell_{20}$ for $\gamma_t$, so a core spectrum must be multiplied by $\sqrt{(\ell-1)(\ell+2)/[\ell(\ell+1)]}$ per source leg, never on the noise, to match them. The code's comment leaves the survey's choice to "its own validation" (question 1).</p>
+<p><em>2. Fourier bands</em> (<a href="#def-bandpower_operator_cov"><code>bandpower_operator_cov</code></a>). Each integer $\ell$ of an inclusive band $[\ell_1,\ell_2]$ gets the weight</p>
+<p>$$O_{b\ell}=\frac{2\ell+1}{N_b},\qquad N_b=\sum_{\ell=\ell_1}^{\ell_2}(2\ell+1)=(\ell_2-\ell_1+1)(\ell_2+\ell_1+1),$$</p>
+<p>and every column outside the band is zero. Projected on both sides of a Gaussian covariance $X/[(2\ell+1)f_\mathrm{sky}]$ with constant $X$, it gives $X/(f_\mathrm{sky}N_b)$, the $\Omega_\mathrm{s}(2l+1)\Delta l/4\pi$ mode count of Krause &amp; Eifler (2017, Eq. A2) summed over the band; a connected matrix gets no second mode-count division. Overlapping bands are allowed and come out correlated.</p>
+<p><strong>Design.</strong> Both functions validate their arguments and stop with <code>log_fatal</code> and <code>exit(1)</code>. Each OpenMP worker owns whole output rows, and the two SIMD lanes hold either two quadrature nodes of one bin (their subtotals added once, in a fixed order) or two adjacent multipoles of a band (stored separately), so on one machine the results do not depend on the thread count; the comments note that the last bits can differ between x86 and arm64, where SIMDe does not fuse <code>fmsub</code>. Unlike <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a>, the real-space loop has no <code>if(!omp_in_parallel())</code> guard: It allocates one scratch block per <code>omp_get_max_threads()</code> and is meant to be called outside a parallel region. The developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_operators.md"><code>references/covariance_operators.md</code></a>, record the checks (against 60-digit rotation matrices, SciPy through $\ell=50000$, 256 against 512 nodes) and the timing. Mask-dependent weighting of pair separations is not included (the comment).</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>The spectrum convention for real space.</strong> The operators expect observed-shear spectra, and a core spectrum must be multiplied by $\sqrt{(\ell-1)(\ell+2)/[\ell(\ell+1)]}$ per source leg to reproduce the core's transforms; the comment says "which convention a survey should adopt needs its own validation". Which convention does the Roman covariance use, and where is the conversion applied: in <a href="../../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a> or in the Python survey assembly? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> The Python survey assembly applies it, not <a href="../../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a>: <code>survey.py</code> multiplies by the source-leg factor (lines 120–124 and 617).</li>
+<li><strong>Scalar low modes.</strong> The $w$ row keeps $\ell=0,1$, and the comment asks that an estimator removing them remove them from signal and noise alike. Does the survey assembly remove the monopole and dipole, and in both places? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> Yes: <code>survey.py</code> drops the kernels' columns $\ell = 0$ and $1$ (line 650), and the Gaussian calls pass <code>ell_min=2</code>.</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>Called inside a parallel region.</strong> Add an assertion <code>!omp_in_parallel()</code> at the entry of <code>realspace_operator_cov</code> and build a Roman covariance; it should never fire.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>function · Area-averaged full-sky angular operators for observed scalar/shear fields.</span></li>
+<li><a href='#def-bandpower_operator_cov'>bandpower_operator_cov</a> <span class='muted'>function · Exact discrete Fourier-band averaging on an integer multipole grid.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-realspace_operator_cov'><h3><span class='kind'>function</span>realspace_operator_cov</h3>
+<p class='muted'>lines 163–564 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c#L163-L564'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Area-averaged full-sky angular operators for observed scalar/shear fields.
+PHYSICS AND NORMALIZATION
+A harmonic spectrum C_ell predicts a two-point correlation through
+X(theta) = sum_ell (2 ell+1)/(4 pi) d_ell(theta) C_ell.
+The factor (2 ell+1)/(4 pi) is the number of harmonic modes of degree
+ell, 2 ell+1, per steradian of the full sky. The kernel d_ell is an
+element of Wigner&#x27;s small rotation matrix d^ell_(m&#x27;,m)(theta). Shear has
+spin two: rotating the local axes by an angle psi multiplies
+gamma_1 + i gamma_2 by exp(2 i psi). A correlation function measures
+shear in the tangential and cross components defined by the line joining
+the two objects, and d^ell_(m&#x27;,m) rotates spin-m&#x27; and spin-m harmonic
+modes into that frame. With both spins zero it is the Legendre
+polynomial P_ell(cos theta). The four rows of this operator are
+xi+     = &lt;gamma_t gamma_t&gt; + &lt;gamma_x gamma_x&gt;:  d^ell_(2,2),  EE+BB
+xi-     = &lt;gamma_t gamma_t&gt; - &lt;gamma_x gamma_x&gt;:  d^ell_(2,-2), EE-BB
+gamma_t = &lt;delta_g gamma_t&gt;:                      d^ell_(2,0),  gE
+w       = &lt;delta_g delta_g&gt;:                      d^ell_(0,0),  gg
+Tangential shear has the positive P_ell^2 convention of Friedrich et al.,
+arXiv:2012.08568, Appendices A/B, Eqs. 95 and 98-100; for example
+d^2_(2,0) = sqrt(3/8) sin^2(theta) &gt; 0. These are also the full-sky
+kernels of the Core Cosmology Library (arXiv:1812.05995) for spin-2
+E/B spectra.
+Here C_ell is the spectrum of the observed fields: galaxy overdensity
+and the spin-2 E and B modes of the measured shear, normalized so that
+white shape noise is sigma_component^2/n. The core real-space
+transformation uses different kernels: its xi+- kernels are
+(ell-1)(ell+2)/(ell(ell+1)) times d^ell_(2,+-2), and its gamma_t kernel
+is the square root of that factor times d^ell_(2,0). To reproduce it,
+multiply each source (shear) leg of the core spectrum by
+sqrt[(ell-1)(ell+2)/(ell(ell+1))] first: twice for source-source, once
+for lens-source, never for lens-lens and never for the white noise,
+which already describes the measured shear. The core&#x27;s Limber shear
+spectra already carry the curved-sky factor
+sqrt[(ell-1)ell(ell+1)(ell+2)]/(ell+1/2)^2 per source leg, which contains
+this spin factor once; the conversion applies it a second time, as the
+core kernels do. Which convention a survey should adopt needs its own
+validation; these operators cannot settle it. Xi+ acts on EE+BB, xi- on
+EE-BB; B-mode bookkeeping belongs to the caller.
+With x = cos(theta), s = sin(theta/2), c = cos(theta/2) and n = ell-2,
+the rotation elements, normalized so that d^ell_(m,m)(0) = 1, are
+d^ell_(2, 2) = c^4 P_n^(0,4)(x),
+d^ell_(2,-2) = s^4 P_n^(4,0)(x),
+d^ell_(2, 0) = s^2 c^2 sqrt[(ell+2)(ell+1)/(ell(ell-1))] P_n^(2,2)(x),
+d^ell_(0, 0) = P_ell^(0,0)(x) = P_ell(x).
+P_n^(alpha,beta) is the Jacobi polynomial of degree n: a polynomial in
+x, orthogonal on [-1,1] with weight (1-x)^alpha (1+x)^beta. The
+half-angle factors carry the small-angle behavior explicitly. For xi-,
+d^ell_(2,-2) is of order theta^4 at small theta, and s^4 is computed
+from sin(theta/2) directly. Writing s^2 as (1-x)/2 with x near one, or
+subtracting two nearly equal antiderivatives at the bin edges as an
+analytic bin average does, would lose that small signal to cancellation.
+NUMERICAL STEPS
+A measured bin averages the correlation over the annulus between its
+edges, weighting each separation by its spherical area
+2 pi sin(theta) dtheta. The average is the integral of f sin(theta)
+dtheta divided by the annulus measure cos(theta_low)-cos(theta_high),
+which is evaluated as two sines to avoid cancellation. Mask-dependent
+pair-separation weighting is not included.
+At large ell the kernel oscillates roughly as cos(ell*theta), so a wide
+bin contains many sign changes, and one low-order rule across the whole
+bin could miss those oscillations. Each bin is therefore split into
+equal panels with ell_max*panel_width &lt;= 128 radians, and the same
+precomputed nquad-node Gauss-Legendre rule integrates every panel.
+Across one panel the fastest kernel completes at most 128/(2 pi), about
+20, oscillations, so even the smallest 64-node rule puts about three
+nodes on each. To see the margin another way, map a panel to t in
+[-1,1]: its oscillatory phase varies as at most 64*t, whereas a 64-node
+Gaussian rule integrates every polynomial through degree 127 exactly,
+leaving room to resolve the oscillation&#x27;s polynomial expansion. This is
+numerical averaging, not an exact endpoint formula, and the margin is
+not an error bound: refine nquad to test it. The analytic scalar-bin
+integral supplies an independent high-ell check. Panel boundaries depend
+on bin geometry and ell_max, not on nquad, so changing integration
+accuracy tests the same panel integrals.
+At every angular node, Jacobi polynomials follow the three-term relation
+P_(n+1) = (A_n x + B_n) P_n - C_n P_(n-1),
+starting from P_0 = 1 and P_(-1) = 0. DLMF 18.9.1-2 gives the
+coefficients. They depend only on degree and on (alpha,beta), so they
+are constructed once for all bins. Each step needs only the two previous
+degrees: two rolling rows over the nodes replace a node-by-multipole
+work table.
+PHYSICAL DERIVATION &amp; LOGIC FLOW
+1. For each bin and node: x = cos(theta), the area weight
+w = dtheta sin(theta)/[cos(theta_low)-cos(theta_high)], s^2, c^2.
+2. For each probe and degree: A_n, B_n, C_n of P_n^(alpha,beta), and
+norm = (2 ell+1)/(4 pi), times the d^ell_(2,0) square root for
+gamma_t.
+3. For each (probe,bin) row and degree n, at ell = n+2 (ell = n for w):
+kernel[probe*nbin+bin][ell] = norm * sum_node w h P_n(x),
+with half-angle prefactor h = c^4, s^4, s^2 c^2 or 1 for xi+, xi-,
+gamma_t, w; then every node advances from P_n to P_(n+1).
+OWNERSHIP, MODES AND THREADS
+Output row probe*nbin+bin has ell = 0..ell_max. Spin rows (xi+, xi-,
+gamma_t) are zero at ell = 0, 1, where no spin-2 harmonic exists. The
+scalar w row retains its monopole and dipole; a survey estimator that
+removes them must remove the same modes from its signal/noise treatment
+explicitly. All angles are radians and the operators are dimensionless.
+Each OpenMP worker computes complete (probe,bin) rows, one degree after
+another. Inside a row, SIMDe advances two quadrature nodes and their two
+partial sums; the final two-lane addition is fixed, so the result is
+independent of the thread count. Grouped scratch is allocated before
+the parallel region. Output rows must be disjoint. No BLAS call.
+Cache invalidation:
+No static cache. Rebuild only when bin edges, ell_max or nquad change;
+the caller can retain these geometry-only operators across cosmologies.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-fmax'>fmax</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc1d_int'>malloc1d_int</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc3d'>malloc3d</a> <span class='muted'>(cosmolike/basics.c)</span> ×3</li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc_gslint_glfixed'>malloc_gslint_glfixed</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_realspace_operator'>cosmolike_interface::covariance_realspace_operator</a> <span class='muted'>(cosmolike/covariances/components_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_realspace_operator_cpp'>cosmolike_interface::covariance_realspace_operator_cpp</a> <span class='muted'>(cosmolike/covariances/components_wrapper_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (19)</summary><p><code>ceil</code>, <code>cos</code> ×2, <code>exit</code> ×5, <code>free</code> ×4, <code>gsl_integration_glfixed_point</code>, <code>gsl_integration_glfixed_table_free</code>, <code>isfinite</code>, <code>log_fatal</code> ×5, <code>omp_get_max_threads</code>, <code>omp_get_thread_num</code>, <code>simde_mm_fmadd_pd</code> ×2, <code>simde_mm_fmsub_pd</code>, <code>simde_mm_loadu_pd</code> ×4, <code>simde_mm_mul_pd</code>, <code>simde_mm_set1_pd</code> ×3, <code>simde_mm_setzero_pd</code>, <code>simde_mm_storeu_pd</code> ×3, <code>sin</code> ×4, <code>sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L163"><span class="ln">163</span>void realspace_operator_cov(</span>
+<span class="line" id="L164"><span class="ln">164</span>    const int nbin,            // number of angular bins</span>
+<span class="line" id="L165"><span class="ln">165</span>    const double* edges_rad,   // [nbin+1], increasing angles in radians</span>
+<span class="line" id="L166"><span class="ln">166</span>    const int ell_max,         // highest included multipole</span>
+<span class="line" id="L167"><span class="ln">167</span>    const int nquad,           // precomputed GSL nodes per angular panel</span>
+<span class="line" id="L168"><span class="ln">168</span>    double* const* kernel      // [4*nbin][ell_max+1], caller-owned rows</span>
+<span class="line" id="L169"><span class="ln">169</span>  )</span>
+<span class="line" id="L170"><span class="ln">170</span>{</span>
+<span class="line" id="L171"><span class="ln">171</span>  if (nbin &lt; 1</span>
+<span class="line" id="L172"><span class="ln">172</span>      || ell_max &lt; 2) {</span>
+<span class="line" id="L173"><span class="ln">173</span>    log_fatal(&quot;realspace_operator_cov needs nbin&gt;=1 and ell_max&gt;=2&quot;);</span>
+<span class="line" id="L174"><span class="ln">174</span>    exit(1);</span>
+<span class="line" id="L175"><span class="ln">175</span>  }</span>
+<span class="line" id="L176"><span class="ln">176</span>  if (nquad != 64</span>
+<span class="line" id="L177"><span class="ln">177</span>      &amp;&amp; nquad != 96</span>
+<span class="line" id="L178"><span class="ln">178</span>      &amp;&amp; nquad != 128</span>
+<span class="line" id="L179"><span class="ln">179</span>      &amp;&amp; nquad != 256</span>
+<span class="line" id="L180"><span class="ln">180</span>      &amp;&amp; nquad != 512</span>
+<span class="line" id="L181"><span class="ln">181</span>      &amp;&amp; nquad != 1024</span>
+<span class="line" id="L182"><span class="ln">182</span>      &amp;&amp; nquad != 2048</span>
+<span class="line" id="L183"><span class="ln">183</span>      &amp;&amp; nquad != 4096</span>
+<span class="line" id="L184"><span class="ln">184</span>      &amp;&amp; nquad != 8192) {</span>
+<span class="line" id="L185"><span class="ln">185</span>    log_fatal(&quot;realspace_operator_cov: unsupported GL size %d&quot;, nquad);</span>
+<span class="line" id="L186"><span class="ln">186</span>    exit(1);</span>
+<span class="line" id="L187"><span class="ln">187</span>  }</span>
+<span class="line" id="L188"><span class="ln">188</span>  // Validate each angular boundary before allocating tables: bins must</span>
+<span class="line" id="L189"><span class="ln">189</span>  // have positive width and lie within physical separations from 0 to pi.</span>
+<span class="line" id="L190"><span class="ln">190</span>  for (int edge=0; edge&lt;=nbin; edge++) {</span>
+<span class="line" id="L191"><span class="ln">191</span>    if (!isfinite(edges_rad[edge])</span>
+<span class="line" id="L192"><span class="ln">192</span>        || edges_rad[edge] &lt; 0.0</span>
+<span class="line" id="L193"><span class="ln">193</span>        || edges_rad[edge] &gt; M_PI) {</span>
+<span class="line" id="L194"><span class="ln">194</span>      log_fatal(&quot;realspace_operator_cov: angle %d is outside [0,pi]&quot;, edge);</span>
+<span class="line" id="L195"><span class="ln">195</span>      exit(1);</span>
+<span class="line" id="L196"><span class="ln">196</span>    }</span>
+<span class="line" id="L197"><span class="ln">197</span>    if (edge &gt; 0</span>
+<span class="line" id="L198"><span class="ln">198</span>        &amp;&amp; edges_rad[edge] &lt;= edges_rad[edge-1]) {</span>
+<span class="line" id="L199"><span class="ln">199</span>      log_fatal(&quot;realspace_operator_cov: angular edges must increase&quot;);</span>
+<span class="line" id="L200"><span class="ln">200</span>      exit(1);</span>
+<span class="line" id="L201"><span class="ln">201</span>    }</span>
+<span class="line" id="L202"><span class="ln">202</span>  }</span>
+<span class="line" id="L203"><span class="ln">203</span></span>
+<span class="line" id="L204"><span class="ln">204</span>  // --- 1. SAMPLE THE GEOMETRY OF EACH ANGULAR BIN ---</span>
+<span class="line" id="L205"><span class="ln">205</span></span>
+<span class="line" id="L206"><span class="ln">206</span>  // Count the panels of each bin. ell_max*(theta_high - theta_low) is the</span>
+<span class="line" id="L207"><span class="ln">207</span>  // phase, in radians, by which the fastest kernel cos(ell_max theta)</span>
+<span class="line" id="L208"><span class="ln">208</span>  // advances across the bin; ceil(phase/128) equal panels keep the advance</span>
+<span class="line" id="L209"><span class="ln">209</span>  // within one panel at or below 128 radians, and a narrow bin keeps a</span>
+<span class="line" id="L210"><span class="ln">210</span>  // single panel. For example, a 200-250 arcmin bin at ell_max = 50000</span>
+<span class="line" id="L211"><span class="ln">211</span>  // spans about 727 radians and gets 6 panels. More panels resolve more</span>
+<span class="line" id="L212"><span class="ln">212</span>  // oscillations without constructing a new GSL rule. Store each bin&#x27;s</span>
+<span class="line" id="L213"><span class="ln">213</span>  // node count and size the shared scratch for the widest bin.</span>
+<span class="line" id="L214"><span class="ln">214</span>  int* nnode = (int*) <a href="../../../files/cosmolike/basics.c.html#def-malloc1d_int" title="malloc1d_int in cosmolike/basics.c">malloc1d_int</a>(nbin); // total nodes in each angular bin</span>
+<span class="line" id="L215"><span class="ln">215</span>  int max_nodes = 0; // largest count, setting the padded workspace size</span>
+<span class="line" id="L216"><span class="ln">216</span></span>
+<span class="line" id="L217"><span class="ln">217</span>  for (int bin=0; bin&lt;nbin; bin++) {</span>
+<span class="line" id="L218"><span class="ln">218</span>    const double phase = ell_max*(edges_rad[bin+1]-edges_rad[bin]);</span>
+<span class="line" id="L219"><span class="ln">219</span>    const int npanel = (int) <a href="../../../files/cosmolike/basics.c.html#def-fmax" title="fmax in cosmolike/basics.c">fmax</a>(1.0, ceil(phase/128.0)); // resolved panels</span>
+<span class="line" id="L220"><span class="ln">220</span>    nnode[bin] = npanel*nquad;</span>
+<span class="line" id="L221"><span class="ln">221</span>    if (nnode[bin] &gt; max_nodes) {</span>
+<span class="line" id="L222"><span class="ln">222</span>      max_nodes = nnode[bin];</span>
+<span class="line" id="L223"><span class="ln">223</span>    }</span>
+<span class="line" id="L224"><span class="ln">224</span>  }</span>
+<span class="line" id="L225"><span class="ln">225</span></span>
+<span class="line" id="L226"><span class="ln">226</span>  // Allocate all four geometry tables together, indexed</span>
+<span class="line" id="L227"><span class="ln">227</span>  // [quantity][angular bin][quadrature node]. The quantities are</span>
+<span class="line" id="L228"><span class="ln">228</span>  //   0: x = cos(theta), the argument of the Jacobi polynomials,</span>
+<span class="line" id="L229"><span class="ln">229</span>  //   1: the normalized area weight of the node,</span>
+<span class="line" id="L230"><span class="ln">230</span>  //   2: s^2 = sin^2(theta/2),</span>
+<span class="line" id="L231"><span class="ln">231</span>  //   3: c^2 = cos^2(theta/2).</span>
+<span class="line" id="L232"><span class="ln">232</span>  // A bin with fewer than max_nodes nodes leaves the end of its rows unused.</span>
+<span class="line" id="L233"><span class="ln">233</span>  double*** geometry = (double***) <a href="../../../files/cosmolike/basics.c.html#def-malloc3d" title="malloc3d in cosmolike/basics.c">malloc3d</a>(4, nbin, max_nodes);</span>
+<span class="line" id="L234"><span class="ln">234</span></span>
+<span class="line" id="L235"><span class="ln">235</span>  // A Gauss-Legendre rule approximates an integral over an interval by a</span>
+<span class="line" id="L236"><span class="ln">236</span>  // weighted sum of the integrand at nquad special nodes; it is exact for</span>
+<span class="line" id="L237"><span class="ln">237</span>  // polynomials through degree 2 nquad - 1. GSL tabulates nodes and weights</span>
+<span class="line" id="L238"><span class="ln">238</span>  // once; every panel of every bin maps them onto its own boundaries.</span>
+<span class="line" id="L239"><span class="ln">239</span>  gsl_integration_glfixed_table* rule = <a href="../../../files/cosmolike/basics.c.html#def-malloc_gslint_glfixed" title="malloc_gslint_glfixed in cosmolike/basics.c">malloc_gslint_glfixed</a>(nquad);</span>
+<span class="line" id="L240"><span class="ln">240</span></span>
+<span class="line" id="L241"><span class="ln">241</span>  // Build the geometry of one angular annulus per iteration. Its boundaries</span>
+<span class="line" id="L242"><span class="ln">242</span>  // set the area normalization; Gaussian nodes supply the angles and</span>
+<span class="line" id="L243"><span class="ln">243</span>  // weights stored for reuse by every probe and multipole.</span>
+<span class="line" id="L244"><span class="ln">244</span>  for (int bin=0; bin&lt;nbin; bin++) {</span>
+<span class="line" id="L245"><span class="ln">245</span>    // These are the two angular boundaries of the measured annulus.</span>
+<span class="line" id="L246"><span class="ln">246</span>    const double lower = edges_rad[bin];</span>
+<span class="line" id="L247"><span class="ln">247</span>    const double upper = edges_rad[bin+1];</span>
+<span class="line" id="L248"><span class="ln">248</span></span>
+<span class="line" id="L249"><span class="ln">249</span>    // The spherical area element is 2 pi sin(theta) dtheta. Dividing an</span>
+<span class="line" id="L250"><span class="ln">250</span>    // annulus integral by its area cancels 2 pi, leaving the normalization</span>
+<span class="line" id="L251"><span class="ln">251</span>    // width = integral sin(theta) dtheta = cos(lower)-cos(upper).</span>
+<span class="line" id="L252"><span class="ln">252</span>    // The identity cos(a)-cos(b) = 2 sin((a+b)/2) sin((b-a)/2) avoids</span>
+<span class="line" id="L253"><span class="ln">253</span>    // subtracting two cosines near one in a narrow small-angle bin.</span>
+<span class="line" id="L254"><span class="ln">254</span>    const double width = 2.0*sin((upper+lower)/2.0)*sin((upper-lower)/2.0);</span>
+<span class="line" id="L255"><span class="ln">255</span></span>
+<span class="line" id="L256"><span class="ln">256</span>    // A zero-area annulus cannot define an average correlation.</span>
+<span class="line" id="L257"><span class="ln">257</span>    if (width &lt;= 0.0) {</span>
+<span class="line" id="L258"><span class="ln">258</span>      log_fatal(&quot;realspace_operator_cov: bin %d has zero angular area&quot;, bin);</span>
+<span class="line" id="L259"><span class="ln">259</span>      exit(1);</span>
+<span class="line" id="L260"><span class="ln">260</span>    }</span>
+<span class="line" id="L261"><span class="ln">261</span></span>
+<span class="line" id="L262"><span class="ln">262</span>    // Each panel contributes part of the same measured annulus; its</span>
+<span class="line" id="L263"><span class="ln">263</span>    // weights use the full annulus area above, not a separate panel area.</span>
+<span class="line" id="L264"><span class="ln">264</span>    const int npanel = nnode[bin]/nquad; // fixed across integration levels</span>
+<span class="line" id="L265"><span class="ln">265</span>    const double step = (upper-lower)/npanel; // angular panel width</span>
+<span class="line" id="L266"><span class="ln">266</span></span>
+<span class="line" id="L267"><span class="ln">267</span>    // The flat node index visits panels in angle order. Its quotient</span>
+<span class="line" id="L268"><span class="ln">268</span>    // selects a panel; its remainder selects the precomputed Gaussian</span>
+<span class="line" id="L269"><span class="ln">269</span>    // node inside that panel. Every later multipole reuses this geometry.</span>
+<span class="line" id="L270"><span class="ln">270</span>    for (int node=0; node&lt;nnode[bin]; node++) {</span>
+<span class="line" id="L271"><span class="ln">271</span>      // GSL returns theta and its weight for integral f(theta) dtheta.</span>
+<span class="line" id="L272"><span class="ln">272</span>      // The spherical sin(theta) factor is added explicitly below.</span>
+<span class="line" id="L273"><span class="ln">273</span>      double theta;   // angle at this Gaussian node, in radians</span>
+<span class="line" id="L274"><span class="ln">274</span>      double measure; // integration weight for dtheta</span>
+<span class="line" id="L275"><span class="ln">275</span></span>
+<span class="line" id="L276"><span class="ln">276</span>      const int panel = node/nquad; // panel containing this angular node</span>
+<span class="line" id="L277"><span class="ln">277</span>      const double begin = lower+panel*step; // lower panel boundary</span>
+<span class="line" id="L278"><span class="ln">278</span>      const double end = lower+(panel+1)*step; // upper panel boundary</span>
+<span class="line" id="L279"><span class="ln">279</span>      gsl_integration_glfixed_point(begin, end, node % nquad,</span>
+<span class="line" id="L280"><span class="ln">280</span>                                    &amp;theta, &amp;measure, rule);</span>
+<span class="line" id="L281"><span class="ln">281</span></span>
+<span class="line" id="L282"><span class="ln">282</span>      // The spin-two rotation kernels use powers of these half angles.</span>
+<span class="line" id="L283"><span class="ln">283</span>      // Evaluating them directly retains precision at tiny separations.</span>
+<span class="line" id="L284"><span class="ln">284</span>      const double sine = sin(theta/2.0);</span>
+<span class="line" id="L285"><span class="ln">285</span>      const double cosine = cos(theta/2.0);</span>
+<span class="line" id="L286"><span class="ln">286</span></span>
+<span class="line" id="L287"><span class="ln">287</span>      // Jacobi polynomials are evaluated at x = cos(theta).</span>
+<span class="line" id="L288"><span class="ln">288</span>      geometry[0][bin][node] = cos(theta);</span>
+<span class="line" id="L289"><span class="ln">289</span></span>
+<span class="line" id="L290"><span class="ln">290</span>      // Convert the dtheta weight to a normalized spherical-area weight,</span>
+<span class="line" id="L291"><span class="ln">291</span>      // w = measure sin(theta)/width. Summed over the bin&#x27;s nodes these</span>
+<span class="line" id="L292"><span class="ln">292</span>      // weights approximate the area average of unity, which is one.</span>
+<span class="line" id="L293"><span class="ln">293</span>      geometry[1][bin][node] = measure*sin(theta)/width;</span>
+<span class="line" id="L294"><span class="ln">294</span></span>
+<span class="line" id="L295"><span class="ln">295</span>      // Cache the squared half angles: every multipole reuses them.</span>
+<span class="line" id="L296"><span class="ln">296</span>      geometry[2][bin][node] = sine*sine;</span>
+<span class="line" id="L297"><span class="ln">297</span>      geometry[3][bin][node] = cosine*cosine;</span>
+<span class="line" id="L298"><span class="ln">298</span>    }</span>
+<span class="line" id="L299"><span class="ln">299</span>  }</span>
+<span class="line" id="L300"><span class="ln">300</span></span>
+<span class="line" id="L301"><span class="ln">301</span>  // All sample angles and weights have been copied into geometry.</span>
+<span class="line" id="L302"><span class="ln">302</span>  gsl_integration_glfixed_table_free(rule);</span>
+<span class="line" id="L303"><span class="ln">303</span></span>
+<span class="line" id="L304"><span class="ln">304</span>  // --- 2. PRECOMPUTE THE POLYNOMIAL RECURRENCE ---</span>
+<span class="line" id="L305"><span class="ln">305</span></span>
+<span class="line" id="L306"><span class="ln">306</span>  // Jacobi parameters (alpha, beta) of each probe in enum probe_cov order:</span>
+<span class="line" id="L307"><span class="ln">307</span>  // xi+ (0,4), xi- (4,0), gamma_t (2,2) and w (0,0), the Legendre case.</span>
+<span class="line" id="L308"><span class="ln">308</span>  // coefficient[probe][role][degree] holds role 0: A_n, 1: B_n, 2: C_n,</span>
+<span class="line" id="L309"><span class="ln">309</span>  // and 3: the harmonic normalization (2 ell+1)/(4 pi), which for gamma_t</span>
+<span class="line" id="L310"><span class="ln">310</span>  // also includes the square root of the d^ell_(2,0) representation.</span>
+<span class="line" id="L311"><span class="ln">311</span>  const double alpha[4] = {0.0, 4.0, 2.0, 0.0};</span>
+<span class="line" id="L312"><span class="ln">312</span>  const double beta[4] = {4.0, 0.0, 2.0, 0.0};</span>
+<span class="line" id="L313"><span class="ln">313</span>  double*** coefficient = (double***) <a href="../../../files/cosmolike/basics.c.html#def-malloc3d" title="malloc3d in cosmolike/basics.c">malloc3d</a>(4, 4, ell_max+1);</span>
+<span class="line" id="L314"><span class="ln">314</span></span>
+<span class="line" id="L315"><span class="ln">315</span>  // Each probe has its own Jacobi-polynomial parameters. Build its degree</span>
+<span class="line" id="L316"><span class="ln">316</span>  // coefficients and harmonic normalizations once, shared by all bins.</span>
+<span class="line" id="L317"><span class="ln">317</span>  for (int probe=0; probe&lt;4; probe++) {</span>
+<span class="line" id="L318"><span class="ln">318</span>    const double sum = alpha[probe]+beta[probe];</span>
+<span class="line" id="L319"><span class="ln">319</span>    const double difference = alpha[probe]-beta[probe];</span>
+<span class="line" id="L320"><span class="ln">320</span>    const int first_ell = probe == W_THETA_COV ? 0 : 2;</span>
+<span class="line" id="L321"><span class="ln">321</span></span>
+<span class="line" id="L322"><span class="ln">322</span>    // Store A_n, B_n and C_n for advancing this probe&#x27;s polynomial by one</span>
+<span class="line" id="L323"><span class="ln">323</span>    // degree, plus the normalization mapping that degree to physical ell.</span>
+<span class="line" id="L324"><span class="ln">324</span>    for (int degree=0; degree&lt;=ell_max-first_ell; degree++) {</span>
+<span class="line" id="L325"><span class="ln">325</span>      const double n = degree;</span>
+<span class="line" id="L326"><span class="ln">326</span>      const double twice = 2.0*n+sum;</span>
+<span class="line" id="L327"><span class="ln">327</span>      const double denominator = 2.0*(n+1.0)*(n+sum+1.0);</span>
+<span class="line" id="L328"><span class="ln">328</span></span>
+<span class="line" id="L329"><span class="ln">329</span>      // A multiplies x P_n, B multiplies P_n and C multiplies P_(n-1).</span>
+<span class="line" id="L330"><span class="ln">330</span>      // DLMF 18.9.2 with a = alpha, b = beta and t = twice = 2n+a+b:</span>
+<span class="line" id="L331"><span class="ln">331</span>      //   A_n = (t+1)(t+2) / [2(n+1)(n+a+b+1)],</span>
+<span class="line" id="L332"><span class="ln">332</span>      //   B_n = (a^2-b^2)(t+1) / [2(n+1)(n+a+b+1) t],</span>
+<span class="line" id="L333"><span class="ln">333</span>      //   C_n = (n+a)(n+b)(t+2) / [(n+1)(n+a+b+1) t],</span>
+<span class="line" id="L334"><span class="ln">334</span>      // with a^2-b^2 = difference*sum; the 2 in the code&#x27;s C_n numerator</span>
+<span class="line" id="L335"><span class="ln">335</span>      // cancels the 2 of the shared denominator. At n = 0 the general B_n</span>
+<span class="line" id="L336"><span class="ln">336</span>      // is 0/0 for w (t = a+b = 0), so every probe uses the special form:</span>
+<span class="line" id="L337"><span class="ln">337</span>      // P_1 = A_0 x + (a-b)/2 gives B_0 = (a-b)/2, and C_0 multiplies</span>
+<span class="line" id="L338"><span class="ln">338</span>      // P_(-1) = 0, so it is set to zero.</span>
+<span class="line" id="L339"><span class="ln">339</span>      coefficient[probe][0][degree] = (twice+1.0)*(twice+2.0)/denominator;</span>
+<span class="line" id="L340"><span class="ln">340</span>      if (degree == 0) {</span>
+<span class="line" id="L341"><span class="ln">341</span>        coefficient[probe][1][degree] = difference/2.0;</span>
+<span class="line" id="L342"><span class="ln">342</span>        coefficient[probe][2][degree] = 0.0;</span>
+<span class="line" id="L343"><span class="ln">343</span>      } else {</span>
+<span class="line" id="L344"><span class="ln">344</span>        coefficient[probe][1][degree] = difference*sum*(twice+1.0)</span>
+<span class="line" id="L345"><span class="ln">345</span>                                         /(denominator*twice);</span>
+<span class="line" id="L346"><span class="ln">346</span>        coefficient[probe][2][degree] = 2.0*(n+alpha[probe])*(n+beta[probe])</span>
+<span class="line" id="L347"><span class="ln">347</span>                                         *(twice+2.0)/(denominator*twice);</span>
+<span class="line" id="L348"><span class="ln">348</span>      }</span>
+<span class="line" id="L349"><span class="ln">349</span></span>
+<span class="line" id="L350"><span class="ln">350</span>      // Convert the area-averaged polynomial into the harmonic operator at</span>
+<span class="line" id="L351"><span class="ln">351</span>      // ell = degree + first_ell. Gamma_t also needs the square root of</span>
+<span class="line" id="L352"><span class="ln">352</span>      // the d^ell_(2,0) representation; ell &gt;= 2 keeps ell(ell-1) &gt; 0.</span>
+<span class="line" id="L353"><span class="ln">353</span>      const double ell = degree+first_ell;</span>
+<span class="line" id="L354"><span class="ln">354</span>      double normalization = (2.0*ell+1.0)/(4.0*M_PI);</span>
+<span class="line" id="L355"><span class="ln">355</span>      if (probe == GAMMA_T_COV) {</span>
+<span class="line" id="L356"><span class="ln">356</span>        normalization *= sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)));</span>
+<span class="line" id="L357"><span class="ln">357</span>      }</span>
+<span class="line" id="L358"><span class="ln">358</span>      coefficient[probe][3][degree] = normalization;</span>
+<span class="line" id="L359"><span class="ln">359</span>    }</span>
+<span class="line" id="L360"><span class="ln">360</span>  }</span>
+<span class="line" id="L361"><span class="ln">361</span></span>
+<span class="line" id="L362"><span class="ln">362</span>  // --- 3. SPIN POLYNOMIALS AND AREA AVERAGES ---</span>
+<span class="line" id="L363"><span class="ln">363</span></span>
+<span class="line" id="L364"><span class="ln">364</span>  // Per-worker scratch work[worker][row][node], three rows per worker:</span>
+<span class="line" id="L365"><span class="ln">365</span>  //   row 0, previous: P_(n-1) at every node of the current bin;</span>
+<span class="line" id="L366"><span class="ln">366</span>  //   row 1, current:  P_n at every node;</span>
+<span class="line" id="L367"><span class="ln">367</span>  //   row 2, weight:   the node&#x27;s area weight times the probe&#x27;s half-angle</span>
+<span class="line" id="L368"><span class="ln">368</span>  //                    prefactor, which does not change with degree.</span>
+<span class="line" id="L369"><span class="ln">369</span>  // Every worker reuses its rows for the next bin; no allocation occurs</span>
+<span class="line" id="L370"><span class="ln">370</span>  // inside OpenMP.</span>
+<span class="line" id="L371"><span class="ln">371</span>  const int nthreads = omp_get_max_threads();</span>
+<span class="line" id="L372"><span class="ln">372</span>  double*** work = (double***) <a href="../../../files/cosmolike/basics.c.html#def-malloc3d" title="malloc3d in cosmolike/basics.c">malloc3d</a>(nthreads, 3, max_nodes);</span>
+<span class="line" id="L373"><span class="ln">373</span></span>
+<span class="line" id="L374"><span class="ln">374</span>  // A measured angular bin averages correlations over an annulus, rather</span>
+<span class="line" id="L375"><span class="ln">375</span>  // than observing the correlation at just its center. For each multipole</span>
+<span class="line" id="L376"><span class="ln">376</span>  // we therefore integrate the appropriate spin kernel over the sample</span>
+<span class="line" id="L377"><span class="ln">377</span>  // angles, using the area weights prepared above. The polynomial recurrence</span>
+<span class="line" id="L378"><span class="ln">378</span>  // obtains the next multipole from the previous two without starting over.</span>
+<span class="line" id="L379"><span class="ln">379</span>  // One iteration of the collapsed (probe,bin) loop builds one complete</span>
+<span class="line" id="L380"><span class="ln">380</span>  // output row; rows are independent, so static scheduling hands whole rows</span>
+<span class="line" id="L381"><span class="ln">381</span>  // to workers and no row is shared. SIMD evaluates two angles together:</span>
+<span class="line" id="L382"><span class="ln">382</span>  // the lanes accumulate even/odd-node contributions to the same bin</span>
+<span class="line" id="L383"><span class="ln">383</span>  // integral, so their subtotals are added after visiting all angles.</span>
+<span class="line" id="L384"><span class="ln">384</span>  #pragma omp parallel for collapse(2) schedule(static)</span>
+<span class="line" id="L385"><span class="ln">385</span>  for (int probe=0; probe&lt;4; probe++) {</span>
+<span class="line" id="L386"><span class="ln">386</span>    // For this probe, use each bin&#x27;s own geometry to fill its ell row.</span>
+<span class="line" id="L387"><span class="ln">387</span>    // The two SIMD lanes always refer to two angles inside that same bin.</span>
+<span class="line" id="L388"><span class="ln">388</span>    for (int bin=0; bin&lt;nbin; bin++) {</span>
+<span class="line" id="L389"><span class="ln">389</span>      const int thread = omp_get_thread_num();</span>
+<span class="line" id="L390"><span class="ln">390</span>      const int first_ell = probe == W_THETA_COV ? 0 : 2;</span>
+<span class="line" id="L391"><span class="ln">391</span></span>
+<span class="line" id="L392"><span class="ln">392</span>      // Local restrict pointers. The three scratch rows are distinct padded</span>
+<span class="line" id="L393"><span class="ln">393</span>      // rows of this worker, the output row belongs to this (probe,bin)</span>
+<span class="line" id="L394"><span class="ln">394</span>      // alone, and the geometry is read-only, so a store through one</span>
+<span class="line" id="L395"><span class="ln">395</span>      // pointer never changes what another reads. restrict promises the</span>
+<span class="line" id="L396"><span class="ln">396</span>      // compiler exactly this, so it need not reload values after each</span>
+<span class="line" id="L397"><span class="ln">397</span>      // store. Writes cannot change another worker&#x27;s input or output.</span>
+<span class="line" id="L398"><span class="ln">398</span>      double* restrict previous = work[thread][0];</span>
+<span class="line" id="L399"><span class="ln">399</span>      double* restrict current = work[thread][1];</span>
+<span class="line" id="L400"><span class="ln">400</span>      double* restrict weight = work[thread][2];</span>
+<span class="line" id="L401"><span class="ln">401</span>      double* restrict output = kernel[probe*nbin+bin];</span>
+<span class="line" id="L402"><span class="ln">402</span>      const double* restrict cosine = geometry[0][bin];</span>
+<span class="line" id="L403"><span class="ln">403</span></span>
+<span class="line" id="L404"><span class="ln">404</span>      // Start the recurrence at every node with P_(-1) = 0 in previous and</span>
+<span class="line" id="L405"><span class="ln">405</span>      // P_0 = 1 in current. Attach the probe&#x27;s half-angle prefactor h to</span>
+<span class="line" id="L406"><span class="ln">406</span>      // the area weight: c^4 for xi+, s^4 for xi-, s^2 c^2 for gamma_t and</span>
+<span class="line" id="L407"><span class="ln">407</span>      // 1 for w. It does not change with degree, so it is applied once.</span>
+<span class="line" id="L408"><span class="ln">408</span>      for (int node=0; node&lt;nnode[bin]; node++) {</span>
+<span class="line" id="L409"><span class="ln">409</span>        const double sine2 = geometry[2][bin][node];</span>
+<span class="line" id="L410"><span class="ln">410</span>        const double cosine2 = geometry[3][bin][node];</span>
+<span class="line" id="L411"><span class="ln">411</span>        double prefactor = 1.0;</span>
+<span class="line" id="L412"><span class="ln">412</span></span>
+<span class="line" id="L413"><span class="ln">413</span>        if (probe == XI_PLUS_COV) {</span>
+<span class="line" id="L414"><span class="ln">414</span>          prefactor = cosine2*cosine2;</span>
+<span class="line" id="L415"><span class="ln">415</span>        } else if (probe == XI_MINUS_COV) {</span>
+<span class="line" id="L416"><span class="ln">416</span>          prefactor = sine2*sine2;</span>
+<span class="line" id="L417"><span class="ln">417</span>        } else if (probe == GAMMA_T_COV) {</span>
+<span class="line" id="L418"><span class="ln">418</span>          prefactor = sine2*cosine2;</span>
+<span class="line" id="L419"><span class="ln">419</span>        }</span>
+<span class="line" id="L420"><span class="ln">420</span></span>
+<span class="line" id="L421"><span class="ln">421</span>        previous[node] = 0.0;</span>
+<span class="line" id="L422"><span class="ln">422</span>        current[node] = 1.0;</span>
+<span class="line" id="L423"><span class="ln">423</span>        weight[node] = geometry[1][bin][node]*prefactor;</span>
+<span class="line" id="L424"><span class="ln">424</span>      }</span>
+<span class="line" id="L425"><span class="ln">425</span></span>
+<span class="line" id="L426"><span class="ln">426</span>      // d^ell_(2,m) exists only for ell &gt;= 2: a spin-two field has no</span>
+<span class="line" id="L427"><span class="ln">427</span>      // ell=0 or ell=1 contribution, so the spin rows start with two zeros.</span>
+<span class="line" id="L428"><span class="ln">428</span>      // The w row has first_ell = 0 and keeps its monopole and dipole.</span>
+<span class="line" id="L429"><span class="ln">429</span>      for (int ell=0; ell&lt;first_ell; ell++) {</span>
+<span class="line" id="L430"><span class="ln">430</span>        output[ell] = 0.0;</span>
+<span class="line" id="L431"><span class="ln">431</span>      }</span>
+<span class="line" id="L432"><span class="ln">432</span></span>
+<span class="line" id="L433"><span class="ln">433</span>      // Each degree n produces one harmonic-operator entry, at</span>
+<span class="line" id="L434"><span class="ln">434</span>      // ell = n + first_ell: sum the current polynomial over angles, then</span>
+<span class="line" id="L435"><span class="ln">435</span>      // advance its recurrence. SIMD keeps separate even/odd-node sums until</span>
+<span class="line" id="L436"><span class="ln">436</span>      // their final addition. All allowed rules are even, and nnode[bin] is</span>
+<span class="line" id="L437"><span class="ln">437</span>      // a multiple of nquad, so each two-node load has two real angular</span>
+<span class="line" id="L438"><span class="ln">438</span>      // samples of this bin.</span>
+<span class="line" id="L439"><span class="ln">439</span>      for (int degree=0; degree&lt;=ell_max-first_ell; degree++) {</span>
+<span class="line" id="L440"><span class="ln">440</span>        // scalar: one degree, with A = coefficient[probe][0][degree] and B,</span>
+<span class="line" id="L441"><span class="ln">441</span>        // C in roles 1, 2, visiting the nodes j in increasing order:</span>
+<span class="line" id="L442"><span class="ln">442</span>        //   double subtotal[2] = {0.0, 0.0};</span>
+<span class="line" id="L443"><span class="ln">443</span>        //   for (int j=0; j&lt;nnode[bin]; j++) {</span>
+<span class="line" id="L444"><span class="ln">444</span>        //     subtotal[j%2] = fma(weight[j], current[j], subtotal[j%2]);</span>
+<span class="line" id="L445"><span class="ln">445</span>        //     const double linear = fma(A, cosine[j], B);</span>
+<span class="line" id="L446"><span class="ln">446</span>        //     const double next = fma(linear, current[j], -(C*previous[j]));</span>
+<span class="line" id="L447"><span class="ln">447</span>        //     previous[j] = current[j];</span>
+<span class="line" id="L448"><span class="ln">448</span>        //     current[j] = next;</span>
+<span class="line" id="L449"><span class="ln">449</span>        //   }</span>
+<span class="line" id="L450"><span class="ln">450</span>        //   output[degree+first_ell] = (subtotal[0]+subtotal[1])</span>
+<span class="line" id="L451"><span class="ln">451</span>        //                              *coefficient[probe][3][degree];</span>
+<span class="line" id="L452"><span class="ln">452</span>        // The first statement in the loop integrates the current polynomial</span>
+<span class="line" id="L453"><span class="ln">453</span>        // over the bin; the other four advance it by one degree. The fma</span>
+<span class="line" id="L454"><span class="ln">454</span>        // for next is what x86 with FMA computes; on arm64 SIMDe rounds</span>
+<span class="line" id="L455"><span class="ln">455</span>        // linear*current[j] before subtracting C*previous[j] (see the top</span>
+<span class="line" id="L456"><span class="ln">456</span>        // of this file). Lane 0 carries subtotal[0] (nodes 0, 2, 4, ...)</span>
+<span class="line" id="L457"><span class="ln">457</span>        // and lane 1 subtotal[1] (nodes 1, 3, 5, ...), each accumulated in</span>
+<span class="line" id="L458"><span class="ln">458</span>        // increasing node order, so the vector loop preserves this scalar</span>
+<span class="line" id="L459"><span class="ln">459</span>        // summation order.</span>
+<span class="line" id="L460"><span class="ln">460</span>        //</span>
+<span class="line" id="L461"><span class="ln">461</span>        // Rolling rows. On entry to degree n, previous[j] = P_(n-1)(x_j)</span>
+<span class="line" id="L462"><span class="ln">462</span>        // and current[j] = P_n(x_j) at every node j (0 and 1 when n = 0).</span>
+<span class="line" id="L463"><span class="ln">463</span>        // A vector step at nodes node, node+1 reads both rows there and</span>
+<span class="line" id="L464"><span class="ln">464</span>        // overwrites them with P_n and P_(n+1); nodes not yet visited still</span>
+<span class="line" id="L465"><span class="ln">465</span>        // hold P_(n-1) and P_n. After the node loop previous holds P_n and</span>
+<span class="line" id="L466"><span class="ln">466</span>        // current holds P_(n+1) at every node, ready for degree n+1. The</span>
+<span class="line" id="L467"><span class="ln">467</span>        // last degree also computes a P_(n+1) beyond ell_max; it is unused.</span>
+<span class="line" id="L468"><span class="ln">468</span></span>
+<span class="line" id="L469"><span class="ln">469</span>        // A_n in lanes 0 and 1 (set1_pd copies one double into both lanes):</span>
+<span class="line" id="L470"><span class="ln">470</span>        // the recurrence coefficient is the same at the two angles, even</span>
+<span class="line" id="L471"><span class="ln">471</span>        // though the polynomial values differ.</span>
+<span class="line" id="L472"><span class="ln">472</span>        const v2d va = simde_mm_set1_pd(coefficient[probe][0][degree]);</span>
+<span class="line" id="L473"><span class="ln">473</span></span>
+<span class="line" id="L474"><span class="ln">474</span>        // B_n in both lanes (set1_pd): the angle-independent additive term</span>
+<span class="line" id="L475"><span class="ln">475</span>        // of A_n x + B_n.</span>
+<span class="line" id="L476"><span class="ln">476</span>        const v2d vb = simde_mm_set1_pd(coefficient[probe][1][degree]);</span>
+<span class="line" id="L477"><span class="ln">477</span></span>
+<span class="line" id="L478"><span class="ln">478</span>        // C_n in both lanes (set1_pd): the weight of the previous-degree</span>
+<span class="line" id="L479"><span class="ln">479</span>        // contribution C_n P_(n-1).</span>
+<span class="line" id="L480"><span class="ln">480</span>        const v2d vc = simde_mm_set1_pd(coefficient[probe][2][degree]);</span>
+<span class="line" id="L481"><span class="ln">481</span></span>
+<span class="line" id="L482"><span class="ln">482</span>        // [0.0, 0.0] (setzero_pd clears both lanes): two partial bin</span>
+<span class="line" id="L483"><span class="ln">483</span>        // integrals of this degree. Lane 0 will sum nodes 0,2,4,... and</span>
+<span class="line" id="L484"><span class="ln">484</span>        // lane 1 nodes 1,3,5,..., always in this fixed order.</span>
+<span class="line" id="L485"><span class="ln">485</span>        v2d vsum = simde_mm_setzero_pd();</span>
+<span class="line" id="L486"><span class="ln">486</span></span>
+<span class="line" id="L487"><span class="ln">487</span>        // Process two angles together: accumulate weight*P_n, advance both</span>
+<span class="line" id="L488"><span class="ln">488</span>        // polynomials to P_(n+1), and save them for the next degree. Lane 0</span>
+<span class="line" id="L489"><span class="ln">489</span>        // owns node and lane 1 owns node+1; their sums stay separate here.</span>
+<span class="line" id="L490"><span class="ln">490</span>        // node advances by two up to the even nnode[bin]: no remainder.</span>
+<span class="line" id="L491"><span class="ln">491</span>        for (int node=0; node&lt;nnode[bin]; node+=2) {</span>
+<span class="line" id="L492"><span class="ln">492</span>          // vcurrent = [P_n at node, P_n at node+1]: loadu reads</span>
+<span class="line" id="L493"><span class="ln">493</span>          // current[node] into lane 0 and current[node+1] into lane 1. It</span>
+<span class="line" id="L494"><span class="ln">494</span>          // needs no vector alignment; both nodes exist in this bin.</span>
+<span class="line" id="L495"><span class="ln">495</span>          const v2d vcurrent = simde_mm_loadu_pd(current+node);</span>
+<span class="line" id="L496"><span class="ln">496</span></span>
+<span class="line" id="L497"><span class="ln">497</span>          // vprevious = [P_(n-1) at node, at node+1], from previous[node]</span>
+<span class="line" id="L498"><span class="ln">498</span>          // and previous[node+1] (loadu, no alignment needed).</span>
+<span class="line" id="L499"><span class="ln">499</span>          const v2d vprevious = simde_mm_loadu_pd(previous+node);</span>
+<span class="line" id="L500"><span class="ln">500</span></span>
+<span class="line" id="L501"><span class="ln">501</span>          // vx = [cos(theta) at node, at node+1], from cosine[node] and</span>
+<span class="line" id="L502"><span class="ln">502</span>          // cosine[node+1] (loadu): each lane&#x27;s polynomial argument x.</span>
+<span class="line" id="L503"><span class="ln">503</span>          const v2d vx = simde_mm_loadu_pd(cosine+node);</span>
+<span class="line" id="L504"><span class="ln">504</span></span>
+<span class="line" id="L505"><span class="ln">505</span>          // vweight = [w h at node, at node+1], from weight[node] and</span>
+<span class="line" id="L506"><span class="ln">506</span>          // weight[node+1] (loadu): area weight times half-angle prefactor.</span>
+<span class="line" id="L507"><span class="ln">507</span>          const v2d vweight = simde_mm_loadu_pd(weight+node);</span>
+<span class="line" id="L508"><span class="ln">508</span></span>
+<span class="line" id="L509"><span class="ln">509</span>          // vsum[lane] = fma(weight, P_n, vsum[lane]): each lane adds</span>
+<span class="line" id="L510"><span class="ln">510</span>          // weight*P_n of its own node to its own bin-integral subtotal,</span>
+<span class="line" id="L511"><span class="ln">511</span>          // rounded once on x86 with FMA and on arm64. Lane 0 is never</span>
+<span class="line" id="L512"><span class="ln">512</span>          // added to lane 1 here.</span>
+<span class="line" id="L513"><span class="ln">513</span>          vsum = simde_mm_fmadd_pd(vweight, vcurrent, vsum);</span>
+<span class="line" id="L514"><span class="ln">514</span></span>
+<span class="line" id="L515"><span class="ln">515</span>          // vlinear[lane] = fma(A_n, x, B_n) = A_n*cos(theta) + B_n at each</span>
+<span class="line" id="L516"><span class="ln">516</span>          // lane&#x27;s angle, rounded once on x86 with FMA and on arm64.</span>
+<span class="line" id="L517"><span class="ln">517</span>          const v2d vlinear = simde_mm_fmadd_pd(va, vx, vb);</span>
+<span class="line" id="L518"><span class="ln">518</span></span>
+<span class="line" id="L519"><span class="ln">519</span>          // vbackward[lane] = C_n*P_(n-1), lane by lane. This product is</span>
+<span class="line" id="L520"><span class="ln">520</span>          // rounded before it enters the subtraction in the next step.</span>
+<span class="line" id="L521"><span class="ln">521</span>          const v2d vbackward = simde_mm_mul_pd(vc, vprevious);</span>
+<span class="line" id="L522"><span class="ln">522</span></span>
+<span class="line" id="L523"><span class="ln">523</span>          // vnext[lane] = vlinear*P_n - vbackward = P_(n+1) at each angle.</span>
+<span class="line" id="L524"><span class="ln">524</span>          // fmsub means multiply-minus-third-argument. With native x86 FMA</span>
+<span class="line" id="L525"><span class="ln">525</span>          // it is fma(vlinear, P_n, -vbackward), one rounding; on arm64</span>
+<span class="line" id="L526"><span class="ln">526</span>          // SIMDe rounds vlinear*P_n first and then the difference.</span>
+<span class="line" id="L527"><span class="ln">527</span>          const v2d vnext = simde_mm_fmsub_pd(vlinear, vcurrent, vbackward);</span>
+<span class="line" id="L528"><span class="ln">528</span></span>
+<span class="line" id="L529"><span class="ln">529</span>          // previous[node] and previous[node+1] = P_n of lanes 0 and 1:</span>
+<span class="line" id="L530"><span class="ln">530</span>          // the degree just summed becomes the P_(n-1) of the next degree.</span>
+<span class="line" id="L531"><span class="ln">531</span>          // storeu needs two valid doubles, but no vector-aligned address.</span>
+<span class="line" id="L532"><span class="ln">532</span>          simde_mm_storeu_pd(previous+node, vcurrent);</span>
+<span class="line" id="L533"><span class="ln">533</span></span>
+<span class="line" id="L534"><span class="ln">534</span>          // current[node] and current[node+1] = P_(n+1) of lanes 0 and 1,</span>
+<span class="line" id="L535"><span class="ln">535</span>          // the polynomial of the next degree (storeu, no alignment). Both</span>
+<span class="line" id="L536"><span class="ln">536</span>          // rows have now advanced at these two nodes; later nodes still</span>
+<span class="line" id="L537"><span class="ln">537</span>          // hold P_(n-1) and P_n until the loop reaches them.</span>
+<span class="line" id="L538"><span class="ln">538</span>          simde_mm_storeu_pd(current+node, vnext);</span>
+<span class="line" id="L539"><span class="ln">539</span>        }</span>
+<span class="line" id="L540"><span class="ln">540</span></span>
+<span class="line" id="L541"><span class="ln">541</span>        // The two lane subtotals of this degree, read out of the register.</span>
+<span class="line" id="L542"><span class="ln">542</span>        double sum[2];</span>
+<span class="line" id="L543"><span class="ln">543</span></span>
+<span class="line" id="L544"><span class="ln">544</span>        // sum[0] = lane 0, the even-node subtotal, and sum[1] = lane 1, the</span>
+<span class="line" id="L545"><span class="ln">545</span>        // odd-node subtotal. storeu allows this stack array without special</span>
+<span class="line" id="L546"><span class="ln">546</span>        // vector alignment.</span>
+<span class="line" id="L547"><span class="ln">547</span>        simde_mm_storeu_pd(sum, vsum);</span>
+<span class="line" id="L548"><span class="ln">548</span></span>
+<span class="line" id="L549"><span class="ln">549</span>        // This is the only addition between lanes. Its order is fixed (even</span>
+<span class="line" id="L550"><span class="ln">550</span>        // plus odd) and independent of the thread count. The normalization</span>
+<span class="line" id="L551"><span class="ln">551</span>        // (2 ell+1)/(4 pi), with the d^ell_(2,0) square root for gamma_t,</span>
+<span class="line" id="L552"><span class="ln">552</span>        // then converts the bin average of h P_n into K_ell at</span>
+<span class="line" id="L553"><span class="ln">553</span>        // ell = degree + first_ell.</span>
+<span class="line" id="L554"><span class="ln">554</span>        output[degree+first_ell] = (sum[0]+sum[1])</span>
+<span class="line" id="L555"><span class="ln">555</span>                                  *coefficient[probe][3][degree];</span>
+<span class="line" id="L556"><span class="ln">556</span>      }</span>
+<span class="line" id="L557"><span class="ln">557</span>    }</span>
+<span class="line" id="L558"><span class="ln">558</span>  }</span>
+<span class="line" id="L559"><span class="ln">559</span></span>
+<span class="line" id="L560"><span class="ln">560</span>  free(work);</span>
+<span class="line" id="L561"><span class="ln">561</span>  free(coefficient);</span>
+<span class="line" id="L562"><span class="ln">562</span>  free(geometry);</span>
+<span class="line" id="L563"><span class="ln">563</span>  free(nnode);</span>
+<span class="line" id="L564"><span class="ln">564</span>}</span></pre></details>
+<details class='py' id='py-realspace_operator_cov'><summary>Python version (pycosmolike): realspace_operator_cov</summary><pre class='doc'>The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell] = (2 ell+1)/(4 pi)
+times the area average over the bin of the probe&#x27;s Wigner kernel, by Jacobi recurrences and Gauss-Legendre
+panels.
+
+Translates: cosmolike/covariances/operators_cov.c#realspace_operator_cov (3ab49b0)
+
+Header (lines 8-17): a binned correlation is sum_ell kernel[row][ell] C_ell; spin rows are zero at ell = 0, 1.
+A wide bin is split into panels: nquad counts the Gauss-Legendre nodes of each panel (a supported stored or
+generated rule), not of the whole bin.
+
+Parameters:
+    nbin: the number of angular bins.
+    edges_rad: [nbin+1], strictly increasing angles in radians, in [0, pi].
+    ell_max: the highest included integer multipole, &gt;= 2.
+    nquad: the GSL Gauss-Legendre nodes per angular panel (64, 96, 128, 256, ..., 8192).
+    kernel: [4*nbin][ell_max+1], caller-owned rows, overwritten.
+Returns: nothing; the operators are written into kernel.</pre><pre class='src'><span class="ln">181</span>def realspace_operator_cov(nbin: int, edges_rad: np.ndarray, ell_max: int, nquad: int, kernel: np.ndarray) -&gt; None:
+<span class="ln">182</span>    &quot;&quot;&quot;The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell] = (2 ell+1)/(4 pi)
+<span class="ln">183</span>    times the area average over the bin of the probe&#x27;s Wigner kernel, by Jacobi recurrences and Gauss-Legendre
+<span class="ln">184</span>    panels.
+<span class="ln">185</span>
+<span class="ln">186</span>    Translates: cosmolike/covariances/operators_cov.c#realspace_operator_cov (3ab49b0)
+<span class="ln">187</span>
+<span class="ln">188</span>    Header (lines 8-17): a binned correlation is sum_ell kernel[row][ell] C_ell; spin rows are zero at ell = 0, 1.
+<span class="ln">189</span>    A wide bin is split into panels: nquad counts the Gauss-Legendre nodes of each panel (a supported stored or
+<span class="ln">190</span>    generated rule), not of the whole bin.
+<span class="ln">191</span>
+<span class="ln">192</span>    Parameters:
+<span class="ln">193</span>        nbin: the number of angular bins.
+<span class="ln">194</span>        edges_rad: [nbin+1], strictly increasing angles in radians, in [0, pi].
+<span class="ln">195</span>        ell_max: the highest included integer multipole, &gt;= 2.
+<span class="ln">196</span>        nquad: the GSL Gauss-Legendre nodes per angular panel (64, 96, 128, 256, ..., 8192).
+<span class="ln">197</span>        kernel: [4*nbin][ell_max+1], caller-owned rows, overwritten.
+<span class="ln">198</span>    Returns: nothing; the operators are written into kernel.
+<span class="ln">199</span>    &quot;&quot;&quot;
+<span class="ln">200</span>    # Invalid sizes stop the program (C lines 171-175).
+<span class="ln">201</span>    if (nbin &lt; 1
+<span class="ln">202</span>            or ell_max &lt; 2):
+<span class="ln">203</span>        log.log_fatal(&quot;realspace_operator_cov needs nbin&gt;=1 and ell_max&gt;=2&quot;)
+<span class="ln">204</span>        raise SystemExit(1)
+<span class="ln">205</span>    # Only the supported rules (C lines 176-187).
+<span class="ln">206</span>    if (nquad != 64
+<span class="ln">207</span>            and nquad != 96
+<span class="ln">208</span>            and nquad != 128
+<span class="ln">209</span>            and nquad != 256
+<span class="ln">210</span>            and nquad != 512
+<span class="ln">211</span>            and nquad != 1024
+<span class="ln">212</span>            and nquad != 2048
+<span class="ln">213</span>            and nquad != 4096
+<span class="ln">214</span>            and nquad != 8192):
+<span class="ln">215</span>        log.log_fatal(&quot;realspace_operator_cov: unsupported GL size %d&quot;, nquad)
+<span class="ln">216</span>        raise SystemExit(1)
+<span class="ln">217</span>    # Validate each angular boundary before allocating tables: bins must
+<span class="ln">218</span>    # have positive width and lie within physical separations from 0 to pi.
+<span class="ln">219</span>    # (C lines 188-202)
+<span class="ln">220</span>    for edge in range(nbin+1):
+<span class="ln">221</span>        if (not math.isfinite(edges_rad[edge])
+<span class="ln">222</span>                or edges_rad[edge] &lt; 0.0
+<span class="ln">223</span>                or edges_rad[edge] &gt; math.pi):
+<span class="ln">224</span>            log.log_fatal(&quot;realspace_operator_cov: angle %d is outside [0,pi]&quot;, edge)
+<span class="ln">225</span>            raise SystemExit(1)
+<span class="ln">226</span>        if (edge &gt; 0
+<span class="ln">227</span>                and edges_rad[edge] &lt;= edges_rad[edge-1]):
+<span class="ln">228</span>            log.log_fatal(&quot;realspace_operator_cov: angular edges must increase&quot;)
+<span class="ln">229</span>            raise SystemExit(1)
+<span class="ln">230</span>
+<span class="ln">231</span>    # --- 1. SAMPLE THE GEOMETRY OF EACH ANGULAR BIN ---
+<span class="ln">232</span>
+<span class="ln">233</span>    # Count the panels of each bin. ell_max*(theta_high - theta_low) is the
+<span class="ln">234</span>    # phase, in radians, by which the fastest kernel cos(ell_max theta)
+<span class="ln">235</span>    # advances across the bin; ceil(phase/128) equal panels keep the advance
+<span class="ln">236</span>    # within one panel at or below 128 radians, and a narrow bin keeps a
+<span class="ln">237</span>    # single panel. For example, a 200-250 arcmin bin at ell_max = 50000
+<span class="ln">238</span>    # spans about 727 radians and gets 6 panels. More panels resolve more
+<span class="ln">239</span>    # oscillations without constructing a new GSL rule. Store each bin&#x27;s
+<span class="ln">240</span>    # node count and size the shared scratch for the widest bin.
+<span class="ln">241</span>    # (C lines 206-215)
+<span class="ln">242</span>    nnode = basics.malloc1d_int(nbin)  # total nodes in each angular bin
+<span class="ln">243</span>    max_nodes = 0  # largest count, setting the padded workspace size
+<span class="ln">244</span>
+<span class="ln">245</span>    # The node count of each bin (C lines 217-224).
+<span class="ln">246</span>    for bin in range(nbin):
+<span class="ln">247</span>        phase = ell_max*(edges_rad[bin+1]-edges_rad[bin])
+<span class="ln">248</span>        npanel = int(max(1.0, float(math.ceil(phase/128.0))))  # resolved panels
+<span class="ln">249</span>        nnode[bin] = npanel*nquad
+<span class="ln">250</span>        if nnode[bin] &gt; max_nodes:
+<span class="ln">251</span>            max_nodes = int(nnode[bin])
+<span class="ln">252</span>
+<span class="ln">253</span>    # Allocate all four geometry tables together, indexed
+<span class="ln">254</span>    # [quantity][angular bin][quadrature node]. The quantities are
+<span class="ln">255</span>    #   0: x = cos(theta), the argument of the Jacobi polynomials,
+<span class="ln">256</span>    #   1: the normalized area weight of the node,
+<span class="ln">257</span>    #   2: s^2 = sin^2(theta/2),
+<span class="ln">258</span>    #   3: c^2 = cos^2(theta/2).
+<span class="ln">259</span>    # A bin with fewer than max_nodes nodes leaves the end of its rows unused.
+<span class="ln">260</span>    # (C lines 226-233)
+<span class="ln">261</span>    geometry = basics.malloc3d(4, nbin, max_nodes)
+<span class="ln">262</span>
+<span class="ln">263</span>    # A Gauss-Legendre rule approximates an integral over an interval by a
+<span class="ln">264</span>    # weighted sum of the integrand at nquad special nodes; it is exact for
+<span class="ln">265</span>    # polynomials through degree 2 nquad - 1. GSL tabulates nodes and weights
+<span class="ln">266</span>    # once; every panel of every bin maps them onto its own boundaries.
+<span class="ln">267</span>    # (C lines 235-239)
+<span class="ln">268</span>    rule = basics.malloc_gslint_glfixed(nquad)
+<span class="ln">269</span>
+<span class="ln">270</span>    # Build the geometry of one angular annulus per iteration. Its boundaries
+<span class="ln">271</span>    # set the area normalization; Gaussian nodes supply the angles and
+<span class="ln">272</span>    # weights stored for reuse by every probe and multipole.
+<span class="ln">273</span>    # (C lines 241-299)
+<span class="ln">274</span>    for bin in range(nbin):
+<span class="ln">275</span>        # These are the two angular boundaries of the measured annulus.
+<span class="ln">276</span>        lower = edges_rad[bin]
+<span class="ln">277</span>        upper = edges_rad[bin+1]
+<span class="ln">278</span>
+<span class="ln">279</span>        # The spherical area element is 2 pi sin(theta) dtheta. Dividing an
+<span class="ln">280</span>        # annulus integral by its area cancels 2 pi, leaving the normalization
+<span class="ln">281</span>        # width = integral sin(theta) dtheta = cos(lower)-cos(upper).
+<span class="ln">282</span>        # The identity cos(a)-cos(b) = 2 sin((a+b)/2) sin((b-a)/2) avoids
+<span class="ln">283</span>        # subtracting two cosines near one in a narrow small-angle bin.
+<span class="ln">284</span>        width = 2.0*math.sin((upper+lower)/2.0)*math.sin((upper-lower)/2.0)
+<span class="ln">285</span>
+<span class="ln">286</span>        # A zero-area annulus cannot define an average correlation.
+<span class="ln">287</span>        if width &lt;= 0.0:
+<span class="ln">288</span>            log.log_fatal(&quot;realspace_operator_cov: bin %d has zero angular area&quot;, bin)
+<span class="ln">289</span>            raise SystemExit(1)
+<span class="ln">290</span>
+<span class="ln">291</span>        # Each panel contributes part of the same measured annulus; its
+<span class="ln">292</span>        # weights use the full annulus area above, not a separate panel area.
+<span class="ln">293</span>        npanel = int(nnode[bin])//nquad  # fixed across integration levels
+<span class="ln">294</span>        step = (upper-lower)/npanel  # angular panel width
+<span class="ln">295</span>
+<span class="ln">296</span>        # The flat node index visits panels in angle order. Its quotient
+<span class="ln">297</span>        # selects a panel; its remainder selects the precomputed Gaussian
+<span class="ln">298</span>        # node inside that panel. Every later multipole reuses this geometry.
+<span class="ln">299</span>        for node in range(nnode[bin]):
+<span class="ln">300</span>            # GSL returns theta and its weight for integral f(theta) dtheta.
+<span class="ln">301</span>            # The spherical sin(theta) factor is added explicitly below.
+<span class="ln">302</span>            # Declared without a value in C and written by GSL: set to 0.0 first.
+<span class="ln">303</span>            theta = 0.0    # angle at this Gaussian node, in radians
+<span class="ln">304</span>            measure = 0.0  # integration weight for dtheta
+<span class="ln">305</span>
+<span class="ln">306</span>            panel = node//nquad  # panel containing this angular node
+<span class="ln">307</span>            begin = lower+panel*step  # lower panel boundary
+<span class="ln">308</span>            end = lower+(panel+1)*step  # upper panel boundary
+<span class="ln">309</span>            _, theta, measure = gsl.gsl_integration_glfixed_point(begin, end, node % nquad,
+<span class="ln">310</span>                                                                  theta, measure, rule)
+<span class="ln">311</span>
+<span class="ln">312</span>            # The spin-two rotation kernels use powers of these half angles.
+<span class="ln">313</span>            # Evaluating them directly retains precision at tiny separations.
+<span class="ln">314</span>            sine = math.sin(theta/2.0)
+<span class="ln">315</span>            cosine = math.cos(theta/2.0)
+<span class="ln">316</span>
+<span class="ln">317</span>            # Jacobi polynomials are evaluated at x = cos(theta).
+<span class="ln">318</span>            geometry[0][bin][node] = math.cos(theta)
+<span class="ln">319</span>
+<span class="ln">320</span>            # Convert the dtheta weight to a normalized spherical-area weight,
+<span class="ln">321</span>            # w = measure sin(theta)/width. Summed over the bin&#x27;s nodes these
+<span class="ln">322</span>            # weights approximate the area average of unity, which is one.
+<span class="ln">323</span>            geometry[1][bin][node] = measure*math.sin(theta)/width
+<span class="ln">324</span>
+<span class="ln">325</span>            # Cache the squared half angles: every multipole reuses them.
+<span class="ln">326</span>            geometry[2][bin][node] = sine*sine
+<span class="ln">327</span>            geometry[3][bin][node] = cosine*cosine
+<span class="ln">328</span>
+<span class="ln">329</span>    # All sample angles and weights have been copied into geometry (C lines 301-302).
+<span class="ln">330</span>    gsl.gsl_integration_glfixed_table_free(rule)
+<span class="ln">331</span>
+<span class="ln">332</span>    # --- 2. PRECOMPUTE THE POLYNOMIAL RECURRENCE ---
+<span class="ln">333</span>
+<span class="ln">334</span>    # Jacobi parameters (alpha, beta) of each probe in enum probe_cov order:
+<span class="ln">335</span>    # xi+ (0,4), xi- (4,0), gamma_t (2,2) and w (0,0), the Legendre case.
+<span class="ln">336</span>    # coefficient[probe][role][degree] holds role 0: A_n, 1: B_n, 2: C_n,
+<span class="ln">337</span>    # and 3: the harmonic normalization (2 ell+1)/(4 pi), which for gamma_t
+<span class="ln">338</span>    # also includes the square root of the d^ell_(2,0) representation.
+<span class="ln">339</span>    # (C lines 306-313)
+<span class="ln">340</span>    alpha = np.array([0.0, 4.0, 2.0, 0.0])
+<span class="ln">341</span>    beta = np.array([4.0, 0.0, 2.0, 0.0])
+<span class="ln">342</span>    coefficient = basics.malloc3d(4, 4, ell_max+1)
+<span class="ln">343</span>
+<span class="ln">344</span>    # Each probe has its own Jacobi-polynomial parameters. Build its degree
+<span class="ln">345</span>    # coefficients and harmonic normalizations once, shared by all bins.
+<span class="ln">346</span>    # (C lines 315-360)
+<span class="ln">347</span>    for probe in range(4):
+<span class="ln">348</span>        sum = alpha[probe]+beta[probe]
+<span class="ln">349</span>        difference = alpha[probe]-beta[probe]
+<span class="ln">350</span>        first_ell = 0 if probe == gaussian_cov.W_THETA_COV else 2
+<span class="ln">351</span>
+<span class="ln">352</span>        # Store A_n, B_n and C_n for advancing this probe&#x27;s polynomial by one
+<span class="ln">353</span>        # degree, plus the normalization mapping that degree to physical ell.
+<span class="ln">354</span>        for degree in range(ell_max-first_ell+1):
+<span class="ln">355</span>            n = float(degree)
+<span class="ln">356</span>            twice = 2.0*n+sum
+<span class="ln">357</span>            denominator = 2.0*(n+1.0)*(n+sum+1.0)
+<span class="ln">358</span>
+<span class="ln">359</span>            # A multiplies x P_n, B multiplies P_n and C multiplies P_(n-1).
+<span class="ln">360</span>            # DLMF 18.9.2 with a = alpha, b = beta and t = twice = 2n+a+b:
+<span class="ln">361</span>            #   A_n = (t+1)(t+2) / [2(n+1)(n+a+b+1)],
+<span class="ln">362</span>            #   B_n = (a^2-b^2)(t+1) / [2(n+1)(n+a+b+1) t],
+<span class="ln">363</span>            #   C_n = (n+a)(n+b)(t+2) / [(n+1)(n+a+b+1) t],
+<span class="ln">364</span>            # with a^2-b^2 = difference*sum; the 2 in the code&#x27;s C_n numerator
+<span class="ln">365</span>            # cancels the 2 of the shared denominator. At n = 0 the general B_n
+<span class="ln">366</span>            # is 0/0 for w (t = a+b = 0), so every probe uses the special form:
+<span class="ln">367</span>            # P_1 = A_0 x + (a-b)/2 gives B_0 = (a-b)/2, and C_0 multiplies
+<span class="ln">368</span>            # P_(-1) = 0, so it is set to zero.
+<span class="ln">369</span>            coefficient[probe][0][degree] = (twice+1.0)*(twice+2.0)/denominator
+<span class="ln">370</span>            if degree == 0:
+<span class="ln">371</span>                coefficient[probe][1][degree] = difference/2.0
+<span class="ln">372</span>                coefficient[probe][2][degree] = 0.0
+<span class="ln">373</span>            else:
+<span class="ln">374</span>                coefficient[probe][1][degree] = (difference*sum*(twice+1.0)
+<span class="ln">375</span>                                                 / (denominator*twice))
+<span class="ln">376</span>                coefficient[probe][2][degree] = (2.0*(n+alpha[probe])*(n+beta[probe])
+<span class="ln">377</span>                                                 * (twice+2.0)/(denominator*twice))
+<span class="ln">378</span>
+<span class="ln">379</span>            # Convert the area-averaged polynomial into the harmonic operator at
+<span class="ln">380</span>            # ell = degree + first_ell. Gamma_t also needs the square root of
+<span class="ln">381</span>            # the d^ell_(2,0) representation; ell &gt;= 2 keeps ell(ell-1) &gt; 0.
+<span class="ln">382</span>            ell = float(degree+first_ell)
+<span class="ln">383</span>            normalization = (2.0*ell+1.0)/(4.0*math.pi)
+<span class="ln">384</span>            if probe == gaussian_cov.GAMMA_T_COV:
+<span class="ln">385</span>                normalization *= math.sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)))
+<span class="ln">386</span>            coefficient[probe][3][degree] = normalization
+<span class="ln">387</span>
+<span class="ln">388</span>    # --- 3. SPIN POLYNOMIALS AND AREA AVERAGES ---
+<span class="ln">389</span>
+<span class="ln">390</span>    # Per-worker scratch work[worker][row][node], three rows per worker:
+<span class="ln">391</span>    #   row 0, previous: P_(n-1) at every node of the current bin;
+<span class="ln">392</span>    #   row 1, current:  P_n at every node;
+<span class="ln">393</span>    #   row 2, weight:   the node&#x27;s area weight times the probe&#x27;s half-angle
+<span class="ln">394</span>    #                    prefactor, which does not change with degree.
+<span class="ln">395</span>    # Every worker reuses its rows for the next bin; no allocation occurs
+<span class="ln">396</span>    # inside OpenMP (C lines 364-372).
+<span class="ln">397</span>    nthreads = omp.omp_get_max_threads()
+<span class="ln">398</span>    work = basics.malloc3d(nthreads, 3, max_nodes)
+<span class="ln">399</span>
+<span class="ln">400</span>    # A measured angular bin averages correlations over an annulus, rather
+<span class="ln">401</span>    # than observing the correlation at just its center. For each multipole
+<span class="ln">402</span>    # we therefore integrate the appropriate spin kernel over the sample
+<span class="ln">403</span>    # angles, using the area weights prepared above. The polynomial recurrence
+<span class="ln">404</span>    # obtains the next multipole from the previous two without starting over.
+<span class="ln">405</span>    # One iteration of the collapsed (probe,bin) loop builds one complete
+<span class="ln">406</span>    # output row; rows are independent, so static scheduling hands whole rows
+<span class="ln">407</span>    # to workers and no row is shared. SIMD evaluates two angles together:
+<span class="ln">408</span>    # the lanes accumulate even/odd-node contributions to the same bin
+<span class="ln">409</span>    # integral, so their subtotals are added after visiting all angles.
+<span class="ln">410</span>    # OpenMP: parallel for collapse(2) schedule(static) over (probe, bin) (C line 384)
+<span class="ln">411</span>    for probe in range(4):
+<span class="ln">412</span>        # For this probe, use each bin&#x27;s own geometry to fill its ell row.
+<span class="ln">413</span>        # The two SIMD lanes always refer to two angles inside that same bin.
+<span class="ln">414</span>        for bin in range(nbin):
+<span class="ln">415</span>            thread = omp.omp_get_thread_num()
+<span class="ln">416</span>            first_ell = 0 if probe == gaussian_cov.W_THETA_COV else 2
+<span class="ln">417</span>
+<span class="ln">418</span>            # Local restrict pointers. The three scratch rows are distinct padded
+<span class="ln">419</span>            # rows of this worker, the output row belongs to this (probe,bin)
+<span class="ln">420</span>            # alone, and the geometry is read-only, so a store through one
+<span class="ln">421</span>            # pointer never changes what another reads. restrict promises the
+<span class="ln">422</span>            # compiler exactly this, so it need not reload values after each
+<span class="ln">423</span>            # store. Writes cannot change another worker&#x27;s input or output.
+<span class="ln">424</span>            # (C lines 392-402)
+<span class="ln">425</span>            previous = work[thread][0]
+<span class="ln">426</span>            current = work[thread][1]
+<span class="ln">427</span>            weight = work[thread][2]
+<span class="ln">428</span>            output = kernel[probe*nbin+bin]
+<span class="ln">429</span>            cosine = geometry[0][bin]
+<span class="ln">430</span>
+<span class="ln">431</span>            # Start the recurrence at every node with P_(-1) = 0 in previous and
+<span class="ln">432</span>            # P_0 = 1 in current. Attach the probe&#x27;s half-angle prefactor h to
+<span class="ln">433</span>            # the area weight: c^4 for xi+, s^4 for xi-, s^2 c^2 for gamma_t and
+<span class="ln">434</span>            # 1 for w. It does not change with degree, so it is applied once.
+<span class="ln">435</span>            # (C lines 404-424)
+<span class="ln">436</span>            for node in range(nnode[bin]):
+<span class="ln">437</span>                sine2 = geometry[2][bin][node]
+<span class="ln">438</span>                cosine2 = geometry[3][bin][node]
+<span class="ln">439</span>                prefactor = 1.0
+<span class="ln">440</span>
+<span class="ln">441</span>                if probe == gaussian_cov.XI_PLUS_COV:
+<span class="ln">442</span>                    prefactor = cosine2*cosine2
+<span class="ln">443</span>                elif probe == gaussian_cov.XI_MINUS_COV:
+<span class="ln">444</span>                    prefactor = sine2*sine2
+<span class="ln">445</span>                elif probe == gaussian_cov.GAMMA_T_COV:
+<span class="ln">446</span>                    prefactor = sine2*cosine2
+<span class="ln">447</span>
+<span class="ln">448</span>                previous[node] = 0.0
+<span class="ln">449</span>                current[node] = 1.0
+<span class="ln">450</span>                weight[node] = geometry[1][bin][node]*prefactor
+<span class="ln">451</span>
+<span class="ln">452</span>            # d^ell_(2,m) exists only for ell &gt;= 2: a spin-two field has no
+<span class="ln">453</span>            # ell=0 or ell=1 contribution, so the spin rows start with two zeros.
+<span class="ln">454</span>            # The w row has first_ell = 0 and keeps its monopole and dipole.
+<span class="ln">455</span>            # (C lines 426-431)
+<span class="ln">456</span>            for ell in range(first_ell):
+<span class="ln">457</span>                output[ell] = 0.0
+<span class="ln">458</span>
+<span class="ln">459</span>            if accel.USE_NUMBA:  # the Numba kernel of the recurrence below (accel.py)
+<span class="ln">460</span>                _realspace_operator_cov_nb(coefficient[probe], cosine, weight, previous, current,
+<span class="ln">461</span>                                           int(nnode[bin]), first_ell, ell_max-first_ell+1, output)
+<span class="ln">462</span>            else:
+<span class="ln">463</span>                # Each degree n produces one harmonic-operator entry, at
+<span class="ln">464</span>                # ell = n + first_ell: sum the current polynomial over angles, then
+<span class="ln">465</span>                # advance its recurrence. SIMD keeps separate even/odd-node sums until
+<span class="ln">466</span>                # their final addition. All allowed rules are even, and nnode[bin] is
+<span class="ln">467</span>                # a multiple of nquad, so each two-node load has two real angular
+<span class="ln">468</span>                # samples of this bin (C lines 433-439).
+<span class="ln">469</span>                for degree in range(ell_max-first_ell+1):
+<span class="ln">470</span>                    # scalar: one degree, with A = coefficient[probe][0][degree] and B,
+<span class="ln">471</span>                    # C in roles 1, 2, visiting the nodes j in increasing order:
+<span class="ln">472</span>                    #   double subtotal[2] = {0.0, 0.0};
+<span class="ln">473</span>                    #   for (int j=0; j&lt;nnode[bin]; j++) {
+<span class="ln">474</span>                    #     subtotal[j%2] = fma(weight[j], current[j], subtotal[j%2]);
+<span class="ln">475</span>                    #     const double linear = fma(A, cosine[j], B);
+<span class="ln">476</span>                    #     const double next = fma(linear, current[j], -(C*previous[j]));
+<span class="ln">477</span>                    #     previous[j] = current[j];
+<span class="ln">478</span>                    #     current[j] = next;
+<span class="ln">479</span>                    #   }
+<span class="ln">480</span>                    #   output[degree+first_ell] = (subtotal[0]+subtotal[1])
+<span class="ln">481</span>                    #                              *coefficient[probe][3][degree];
+<span class="ln">482</span>                    # The first statement in the loop integrates the current polynomial
+<span class="ln">483</span>                    # over the bin; the other four advance it by one degree. The fma
+<span class="ln">484</span>                    # for next is what x86 with FMA computes; on arm64 SIMDe rounds
+<span class="ln">485</span>                    # linear*current[j] before subtracting C*previous[j] (see the top
+<span class="ln">486</span>                    # of this file). Lane 0 carries subtotal[0] (nodes 0, 2, 4, ...)
+<span class="ln">487</span>                    # and lane 1 subtotal[1] (nodes 1, 3, 5, ...), each accumulated in
+<span class="ln">488</span>                    # increasing node order, so the vector loop preserves this scalar
+<span class="ln">489</span>                    # summation order.
+<span class="ln">490</span>                    #
+<span class="ln">491</span>                    # Rolling rows. On entry to degree n, previous[j] = P_(n-1)(x_j)
+<span class="ln">492</span>                    # and current[j] = P_n(x_j) at every node j (0 and 1 when n = 0).
+<span class="ln">493</span>                    # A vector step at nodes node, node+1 reads both rows there and
+<span class="ln">494</span>                    # overwrites them with P_n and P_(n+1); nodes not yet visited still
+<span class="ln">495</span>                    # hold P_(n-1) and P_n. After the node loop previous holds P_n and
+<span class="ln">496</span>                    # current holds P_(n+1) at every node, ready for degree n+1. The
+<span class="ln">497</span>                    # last degree also computes a P_(n+1) beyond ell_max; it is unused.
+<span class="ln">498</span>                    # (C lines 440-467)
+<span class="ln">499</span>
+<span class="ln">500</span>                    # A_n in lanes 0 and 1 (set1_pd copies one double into both lanes):
+<span class="ln">501</span>                    # the recurrence coefficient is the same at the two angles, even
+<span class="ln">502</span>                    # though the polynomial values differ (C lines 469-472).
+<span class="ln">503</span>                    va = simde.simde_mm_set1_pd(coefficient[probe][0][degree])
+<span class="ln">504</span>
+<span class="ln">505</span>                    # B_n in both lanes (set1_pd): the angle-independent additive term
+<span class="ln">506</span>                    # of A_n x + B_n (C lines 474-476).
+<span class="ln">507</span>                    vb = simde.simde_mm_set1_pd(coefficient[probe][1][degree])
+<span class="ln">508</span>
+<span class="ln">509</span>                    # C_n in both lanes (set1_pd): the weight of the previous-degree
+<span class="ln">510</span>                    # contribution C_n P_(n-1) (C lines 478-480).
+<span class="ln">511</span>                    vc = simde.simde_mm_set1_pd(coefficient[probe][2][degree])
+<span class="ln">512</span>
+<span class="ln">513</span>                    # [0.0, 0.0] (setzero_pd clears both lanes): two partial bin
+<span class="ln">514</span>                    # integrals of this degree. Lane 0 will sum nodes 0,2,4,... and
+<span class="ln">515</span>                    # lane 1 nodes 1,3,5,..., always in this fixed order (C lines 482-485).
+<span class="ln">516</span>                    vsum = simde.simde_mm_setzero_pd()
+<span class="ln">517</span>
+<span class="ln">518</span>                    # Process two angles together: accumulate weight*P_n, advance both
+<span class="ln">519</span>                    # polynomials to P_(n+1), and save them for the next degree. Lane 0
+<span class="ln">520</span>                    # owns node and lane 1 owns node+1; their sums stay separate here.
+<span class="ln">521</span>                    # node advances by two up to the even nnode[bin]: no remainder.
+<span class="ln">522</span>                    # (C lines 487-539)
+<span class="ln">523</span>                    for node in range(0, nnode[bin], 2):
+<span class="ln">524</span>                        # vcurrent = [P_n at node, P_n at node+1]: loadu reads
+<span class="ln">525</span>                        # current[node] into lane 0 and current[node+1] into lane 1. It
+<span class="ln">526</span>                        # needs no vector alignment; both nodes exist in this bin.
+<span class="ln">527</span>                        vcurrent = simde.simde_mm_loadu_pd(current[node:])
+<span class="ln">528</span>
+<span class="ln">529</span>                        # vprevious = [P_(n-1) at node, at node+1], from previous[node]
+<span class="ln">530</span>                        # and previous[node+1] (loadu, no alignment needed).
+<span class="ln">531</span>                        vprevious = simde.simde_mm_loadu_pd(previous[node:])
+<span class="ln">532</span>
+<span class="ln">533</span>                        # vx = [cos(theta) at node, at node+1], from cosine[node] and
+<span class="ln">534</span>                        # cosine[node+1] (loadu): each lane&#x27;s polynomial argument x.
+<span class="ln">535</span>                        vx = simde.simde_mm_loadu_pd(cosine[node:])
+<span class="ln">536</span>
+<span class="ln">537</span>                        # vweight = [w h at node, at node+1], from weight[node] and
+<span class="ln">538</span>                        # weight[node+1] (loadu): area weight times half-angle prefactor.
+<span class="ln">539</span>                        vweight = simde.simde_mm_loadu_pd(weight[node:])
+<span class="ln">540</span>
+<span class="ln">541</span>                        # vsum[lane] = fma(weight, P_n, vsum[lane]): each lane adds
+<span class="ln">542</span>                        # weight*P_n of its own node to its own bin-integral subtotal,
+<span class="ln">543</span>                        # rounded once on x86 with FMA and on arm64. Lane 0 is never
+<span class="ln">544</span>                        # added to lane 1 here.
+<span class="ln">545</span>                        vsum = simde.simde_mm_fmadd_pd(vweight, vcurrent, vsum)
+<span class="ln">546</span>
+<span class="ln">547</span>                        # vlinear[lane] = fma(A_n, x, B_n) = A_n*cos(theta) + B_n at each
+<span class="ln">548</span>                        # lane&#x27;s angle, rounded once on x86 with FMA and on arm64.
+<span class="ln">549</span>                        vlinear = simde.simde_mm_fmadd_pd(va, vx, vb)
+<span class="ln">550</span>
+<span class="ln">551</span>                        # vbackward[lane] = C_n*P_(n-1), lane by lane. This product is
+<span class="ln">552</span>                        # rounded before it enters the subtraction in the next step.
+<span class="ln">553</span>                        vbackward = simde.simde_mm_mul_pd(vc, vprevious)
+<span class="ln">554</span>
+<span class="ln">555</span>                        # vnext[lane] = vlinear*P_n - vbackward = P_(n+1) at each angle.
+<span class="ln">556</span>                        # fmsub means multiply-minus-third-argument. With native x86 FMA
+<span class="ln">557</span>                        # it is fma(vlinear, P_n, -vbackward), one rounding; on arm64
+<span class="ln">558</span>                        # SIMDe rounds vlinear*P_n first and then the difference.
+<span class="ln">559</span>                        vnext = simde.simde_mm_fmsub_pd(vlinear, vcurrent, vbackward)
+<span class="ln">560</span>
+<span class="ln">561</span>                        # previous[node] and previous[node+1] = P_n of lanes 0 and 1:
+<span class="ln">562</span>                        # the degree just summed becomes the P_(n-1) of the next degree.
+<span class="ln">563</span>                        # storeu needs two valid doubles, but no vector-aligned address.
+<span class="ln">564</span>                        simde.simde_mm_storeu_pd(previous[node:], vcurrent)
+<span class="ln">565</span>
+<span class="ln">566</span>                        # current[node] and current[node+1] = P_(n+1) of lanes 0 and 1,
+<span class="ln">567</span>                        # the polynomial of the next degree (storeu, no alignment). Both
+<span class="ln">568</span>                        # rows have now advanced at these two nodes; later nodes still
+<span class="ln">569</span>                        # hold P_(n-1) and P_n until the loop reaches them.
+<span class="ln">570</span>                        simde.simde_mm_storeu_pd(current[node:], vnext)
+<span class="ln">571</span>
+<span class="ln">572</span>                    # The two lane subtotals of this degree, read out of the register
+<span class="ln">573</span>                    # (C lines 541-542).
+<span class="ln">574</span>                    sum = np.empty(2)
+<span class="ln">575</span>
+<span class="ln">576</span>                    # sum[0] = lane 0, the even-node subtotal, and sum[1] = lane 1, the
+<span class="ln">577</span>                    # odd-node subtotal. storeu allows this stack array without special
+<span class="ln">578</span>                    # vector alignment (C lines 544-547).
+<span class="ln">579</span>                    simde.simde_mm_storeu_pd(sum, vsum)
+<span class="ln">580</span>
+<span class="ln">581</span>                    # This is the only addition between lanes. Its order is fixed (even
+<span class="ln">582</span>                    # plus odd) and independent of the thread count. The normalization
+<span class="ln">583</span>                    # (2 ell+1)/(4 pi), with the d^ell_(2,0) square root for gamma_t,
+<span class="ln">584</span>                    # then converts the bin average of h P_n into K_ell at
+<span class="ln">585</span>                    # ell = degree + first_ell (C lines 549-555).
+<span class="ln">586</span>                    output[degree+first_ell] = ((sum[0]+sum[1])
+<span class="ln">587</span>                                                * coefficient[probe][3][degree])
+<span class="ln">588</span>
+<span class="ln">589</span>    # The scratch and tables released (C lines 560-563).
+<span class="ln">590</span>    # free(work): nothing in Python
+<span class="ln">591</span>    work = None
+<span class="ln">592</span>    # free(coefficient): nothing in Python
+<span class="ln">593</span>    coefficient = None
+<span class="ln">594</span>    # free(geometry): nothing in Python
+<span class="ln">595</span>    geometry = None
+<span class="ln">596</span>    # free(nnode): nothing in Python
+<span class="ln">597</span>    nnode = None  # noqa: F841</pre></details>
+</section>
+<section class='def' id='def-bandpower_operator_cov'><h3><span class='kind'>function</span>bandpower_operator_cov</h3>
+<p class='muted'>lines 598–692 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c#L598-L692'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Exact discrete Fourier-band averaging on an integer multipole grid.
+Each ell has 2 ell+1 angular modes (m = -ell..ell). A mode-weighted band
+counts each of its modes once:
+C_band = sum_(ell=first)^last (2 ell+1) C_ell / N_band,
+N_band = (last+1)^2-first^2 = (last-first+1)(last+first+1).
+The factored form avoids subtracting two close squared integers. A
+spectrum that is constant across the band returns that constant.
+Multiplying these operators on both sides of a covariance, O Cov O^T,
+performs the band average. For Gaussian covariance proportional to
+1/(2 ell+1), G(ell) = X/[(2 ell+1) fsky], a constant Wick numerator X
+gives exactly its value divided by fsky*N_band:
+sum_ell [(2 ell+1)/N_band]^2 X/[(2 ell+1) fsky] = X/(fsky N_band).
+Non-Gaussian covariance gets no extra mode-count division: it has no
+1/(2 ell+1) of its own, its two band sums already contain both
+normalizations, and a constant matrix stays constant. See Krause &amp;
+Eifler, arXiv:1601.05779, Appendix A. Overlapping bands are allowed and
+correlated.
+Parameters: first/last are inclusive absolute multipoles, not column IDs;
+column j of a row is multipole ell_min + j. Every band must fit within
+the supplied integer grid. All rows, including columns outside each
+band, are overwritten. No allocation or static cache.
+Each worker owns whole band rows; within a row the two SIMD lanes fill
+two adjacent multipoles, separate entries that are never added.
+Cache invalidation:
+No static state. The caller can reuse these weights until the integer
+multipole grid or inclusive band limits change.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_bandpower_operator'>cosmolike_interface::covariance_bandpower_operator</a> <span class='muted'>(cosmolike/covariances/components_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_bandpower_operator_cpp'>cosmolike_interface::covariance_bandpower_operator_cpp</a> <span class='muted'>(cosmolike/covariances/components_wrapper_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2, <code>simde_mm_mul_pd</code>, <code>simde_mm_set1_pd</code>, <code>simde_mm_set_pd</code>, <code>simde_mm_storeu_pd</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L598"><span class="ln">598</span>void bandpower_operator_cov(</span>
+<span class="line" id="L599"><span class="ln">599</span>    const int nband,           // number of Fourier bands</span>
+<span class="line" id="L600"><span class="ln">600</span>    const int ell_min,         // first integer multipole of output columns</span>
+<span class="line" id="L601"><span class="ln">601</span>    const int nell,            // number of consecutive multipoles</span>
+<span class="line" id="L602"><span class="ln">602</span>    const int* first,          // [nband], inclusive lower edges</span>
+<span class="line" id="L603"><span class="ln">603</span>    const int* last,           // [nband], inclusive upper edges</span>
+<span class="line" id="L604"><span class="ln">604</span>    double* const* kernel      // [nband][nell], caller-owned rows</span>
+<span class="line" id="L605"><span class="ln">605</span>  )</span>
+<span class="line" id="L606"><span class="ln">606</span>{</span>
+<span class="line" id="L607"><span class="ln">607</span>  if (nband &lt; 1</span>
+<span class="line" id="L608"><span class="ln">608</span>      || ell_min &lt; 0</span>
+<span class="line" id="L609"><span class="ln">609</span>      || nell &lt; 1) {</span>
+<span class="line" id="L610"><span class="ln">610</span>    log_fatal(&quot;bandpower_operator_cov: invalid band count or ell grid&quot;);</span>
+<span class="line" id="L611"><span class="ln">611</span>    exit(1);</span>
+<span class="line" id="L612"><span class="ln">612</span>  }</span>
+<span class="line" id="L613"><span class="ln">613</span>  for (int band=0; band&lt;nband; band++) {</span>
+<span class="line" id="L614"><span class="ln">614</span>    if (first[band] &lt; ell_min</span>
+<span class="line" id="L615"><span class="ln">615</span>        || last[band] &lt; first[band]</span>
+<span class="line" id="L616"><span class="ln">616</span>        || (double) last[band] &gt;= (double) ell_min+nell) {</span>
+<span class="line" id="L617"><span class="ln">617</span>      log_fatal(&quot;bandpower_operator_cov: band %d outside ell grid&quot;, band);</span>
+<span class="line" id="L618"><span class="ln">618</span>      exit(1);</span>
+<span class="line" id="L619"><span class="ln">619</span>    }</span>
+<span class="line" id="L620"><span class="ln">620</span>  }</span>
+<span class="line" id="L621"><span class="ln">621</span></span>
+<span class="line" id="L622"><span class="ln">622</span>  // A Fourier band combines many multipoles. An ell with more independent</span>
+<span class="line" id="L623"><span class="ln">623</span>  // modes should contribute more to this average, hence its weight 2*ell+1.</span>
+<span class="line" id="L624"><span class="ln">624</span>  // Dividing by the band&#x27;s total mode count makes the weights sum to one.</span>
+<span class="line" id="L625"><span class="ln">625</span>  // One iteration fills one band&#x27;s row, leaving zero outside its limits;</span>
+<span class="line" id="L626"><span class="ln">626</span>  // rows are independent, so static scheduling hands whole rows to workers.</span>
+<span class="line" id="L627"><span class="ln">627</span>  // SIMD computes weights for two neighboring ell values; these are separate</span>
+<span class="line" id="L628"><span class="ln">628</span>  // operator entries, so they are stored separately rather than added here.</span>
+<span class="line" id="L629"><span class="ln">629</span>  #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L630"><span class="ln">630</span>  for (int band=0; band&lt;nband; band++) {</span>
+<span class="line" id="L631"><span class="ln">631</span>    double* restrict row = kernel[band]; // this band owns its writable row</span>
+<span class="line" id="L632"><span class="ln">632</span>    const double lower = first[band];</span>
+<span class="line" id="L633"><span class="ln">633</span>    const double upper = last[band];</span>
+<span class="line" id="L634"><span class="ln">634</span></span>
+<span class="line" id="L635"><span class="ln">635</span>    // The sum of 2 ell+1 over this inclusive band is the mode count</span>
+<span class="line" id="L636"><span class="ln">636</span>    // N_band, a product of two integers that is exact in double precision.</span>
+<span class="line" id="L637"><span class="ln">637</span>    const double modes = (upper-lower+1.0)*(upper+lower+1.0);</span>
+<span class="line" id="L638"><span class="ln">638</span></span>
+<span class="line" id="L639"><span class="ln">639</span>    // Both adjacent multipoles use the same band normalization. set1_pd</span>
+<span class="line" id="L640"><span class="ln">640</span>    // copies 1/N_band into lane 0 and lane 1: [1/N_band, 1/N_band]. The</span>
+<span class="line" id="L641"><span class="ln">641</span>    // reciprocal is rounded once here and shared by every vector step.</span>
+<span class="line" id="L642"><span class="ln">642</span>    const v2d vnorm = simde_mm_set1_pd(1.0/modes);</span>
+<span class="line" id="L643"><span class="ln">643</span></span>
+<span class="line" id="L644"><span class="ln">644</span>    // Multipoles outside this band must contribute zero to its average.</span>
+<span class="line" id="L645"><span class="ln">645</span>    for (int node=0; node&lt;nell; node++) {</span>
+<span class="line" id="L646"><span class="ln">646</span>      row[node] = 0.0;</span>
+<span class="line" id="L647"><span class="ln">647</span>    }</span>
+<span class="line" id="L648"><span class="ln">648</span></span>
+<span class="line" id="L649"><span class="ln">649</span>    // Convert absolute ell limits into indices of the supplied row.</span>
+<span class="line" id="L650"><span class="ln">650</span>    int node = first[band]-ell_min;</span>
+<span class="line" id="L651"><span class="ln">651</span>    const int end = last[band]-ell_min;</span>
+<span class="line" id="L652"><span class="ln">652</span></span>
+<span class="line" id="L653"><span class="ln">653</span>    // scalar: for each column j from node to end,</span>
+<span class="line" id="L654"><span class="ln">654</span>    //   const double mode = 2.0*((double) ell_min+j)+1.0;</span>
+<span class="line" id="L655"><span class="ln">655</span>    //   row[j] = mode*(1.0/modes);</span>
+<span class="line" id="L656"><span class="ln">656</span>    // The numerator counts full-sky modes at that multipole; the common</span>
+<span class="line" id="L657"><span class="ln">657</span>    // denominator makes their weights sum to one across the whole band.</span>
+<span class="line" id="L658"><span class="ln">658</span>    // The vector loop takes j = node (lane 0) and node+1 (lane 1) per step,</span>
+<span class="line" id="L659"><span class="ln">659</span>    // only while both are in the band, and writes two separate weights,</span>
+<span class="line" id="L660"><span class="ln">660</span>    // not their sum. Mathematically each is (2 ell+1)/N_band; the scalar</span>
+<span class="line" id="L661"><span class="ln">661</span>    // remainder below divides directly, which can differ from</span>
+<span class="line" id="L662"><span class="ln">662</span>    // mode*(1/N_band) in the last bit.</span>
+<span class="line" id="L663"><span class="ln">663</span>    for (; node+1&lt;=end; node+=2) {</span>
+<span class="line" id="L664"><span class="ln">664</span>      // mode = 2 ell+1 at ell = ell_min+node, an exact integer in double</span>
+<span class="line" id="L665"><span class="ln">665</span>      // precision. Increasing ell by one adds two modes:</span>
+<span class="line" id="L666"><span class="ln">666</span>      // (2(ell+1)+1) = mode+2, also exact.</span>
+<span class="line" id="L667"><span class="ln">667</span>      const double mode = 2.0*((double) ell_min+node)+1.0;</span>
+<span class="line" id="L668"><span class="ln">668</span></span>
+<span class="line" id="L669"><span class="ln">669</span>      // set_pd(high, low) takes lane 1 first. Its second argument becomes</span>
+<span class="line" id="L670"><span class="ln">670</span>      // lane 0, so the vector is [mode, mode+2] in increasing ell order.</span>
+<span class="line" id="L671"><span class="ln">671</span>      const v2d vmode = simde_mm_set_pd(mode+2.0, mode);</span>
+<span class="line" id="L672"><span class="ln">672</span></span>
+<span class="line" id="L673"><span class="ln">673</span>      // Multiply matching lanes, each product rounded once:</span>
+<span class="line" id="L674"><span class="ln">674</span>      // [(2 ell+1)/N_band, (2(ell+1)+1)/N_band], the weights of columns</span>
+<span class="line" id="L675"><span class="ln">675</span>      // node and node+1. The two weights are independent.</span>
+<span class="line" id="L676"><span class="ln">676</span>      const v2d vband_weight = simde_mm_mul_pd(vmode, vnorm);</span>
+<span class="line" id="L677"><span class="ln">677</span></span>
+<span class="line" id="L678"><span class="ln">678</span>      // Write lane 0 to row[node] and lane 1 to row[node+1]. storeu allows</span>
+<span class="line" id="L679"><span class="ln">679</span>      // an ordinary double-array address without special vector alignment;</span>
+<span class="line" id="L680"><span class="ln">680</span>      // node+1 &lt;= end keeps both writes inside the band.</span>
+<span class="line" id="L681"><span class="ln">681</span>      simde_mm_storeu_pd(row+node, vband_weight);</span>
+<span class="line" id="L682"><span class="ln">682</span>    }</span>
+<span class="line" id="L683"><span class="ln">683</span></span>
+<span class="line" id="L684"><span class="ln">684</span>    // An odd number of multipoles leaves one final weight, node == end.</span>
+<span class="line" id="L685"><span class="ln">685</span>    // Compute it scalarly so no two-value store writes beyond the band</span>
+<span class="line" id="L686"><span class="ln">686</span>    // boundary. This direct division can differ from the vector lanes&#x27;</span>
+<span class="line" id="L687"><span class="ln">687</span>    // mode*(1/N_band) in the last bit.</span>
+<span class="line" id="L688"><span class="ln">688</span>    if (node &lt;= end) {</span>
+<span class="line" id="L689"><span class="ln">689</span>      row[node] = (2.0*((double) ell_min+node)+1.0)/modes;</span>
+<span class="line" id="L690"><span class="ln">690</span>    }</span>
+<span class="line" id="L691"><span class="ln">691</span>  }</span>
+<span class="line" id="L692"><span class="ln">692</span>}</span></pre></details>
+<details class='py' id='py-bandpower_operator_cov'><summary>Python version (pycosmolike): bandpower_operator_cov</summary><pre class='doc'>The mode-weighted band operators: each integer ell inside an inclusive band gets (2 ell+1)/N_band, with
+N_band = (last-first+1)(last+first+1); all columns outside the band are zero.
+
+Translates: cosmolike/covariances/operators_cov.c#bandpower_operator_cov (3ab49b0)
+
+Header (lines 26-29): bounds are inclusive absolute multipoles, while output column zero corresponds to ell_min.
+
+Parameters:
+    nband: the number of Fourier bands.
+    ell_min: the first integer multipole of the output columns.
+    nell: the number of consecutive integer multipoles.
+    first: int [nband], the inclusive lower edges (absolute multipoles, not column IDs).
+    last: int [nband], the inclusive upper edges; every band must fit within the supplied grid.
+    kernel: [nband][nell], caller-owned rows, overwritten in full (no allocation or static cache).
+Returns: nothing; the weights are written into kernel.</pre><pre class='src'><span class="ln">629</span>def bandpower_operator_cov(nband: int, ell_min: int, nell: int, first: np.ndarray, last: np.ndarray,
+<span class="ln">630</span>                           kernel: np.ndarray) -&gt; None:
+<span class="ln">631</span>    &quot;&quot;&quot;The mode-weighted band operators: each integer ell inside an inclusive band gets (2 ell+1)/N_band, with
+<span class="ln">632</span>    N_band = (last-first+1)(last+first+1); all columns outside the band are zero.
+<span class="ln">633</span>
+<span class="ln">634</span>    Translates: cosmolike/covariances/operators_cov.c#bandpower_operator_cov (3ab49b0)
+<span class="ln">635</span>
+<span class="ln">636</span>    Header (lines 26-29): bounds are inclusive absolute multipoles, while output column zero corresponds to ell_min.
+<span class="ln">637</span>
+<span class="ln">638</span>    Parameters:
+<span class="ln">639</span>        nband: the number of Fourier bands.
+<span class="ln">640</span>        ell_min: the first integer multipole of the output columns.
+<span class="ln">641</span>        nell: the number of consecutive integer multipoles.
+<span class="ln">642</span>        first: int [nband], the inclusive lower edges (absolute multipoles, not column IDs).
+<span class="ln">643</span>        last: int [nband], the inclusive upper edges; every band must fit within the supplied grid.
+<span class="ln">644</span>        kernel: [nband][nell], caller-owned rows, overwritten in full (no allocation or static cache).
+<span class="ln">645</span>    Returns: nothing; the weights are written into kernel.
+<span class="ln">646</span>    &quot;&quot;&quot;
+<span class="ln">647</span>    # Invalid sizes and bands stop the program (C lines 607-620).
+<span class="ln">648</span>    if (nband &lt; 1
+<span class="ln">649</span>            or ell_min &lt; 0
+<span class="ln">650</span>            or nell &lt; 1):
+<span class="ln">651</span>        log.log_fatal(&quot;bandpower_operator_cov: invalid band count or ell grid&quot;)
+<span class="ln">652</span>        raise SystemExit(1)
+<span class="ln">653</span>    for band in range(nband):
+<span class="ln">654</span>        if (first[band] &lt; ell_min
+<span class="ln">655</span>                or last[band] &lt; first[band]
+<span class="ln">656</span>                or float(last[band]) &gt;= float(ell_min)+nell):
+<span class="ln">657</span>            log.log_fatal(&quot;bandpower_operator_cov: band %d outside ell grid&quot;, band)
+<span class="ln">658</span>            raise SystemExit(1)
+<span class="ln">659</span>
+<span class="ln">660</span>    # A Fourier band combines many multipoles. An ell with more independent
+<span class="ln">661</span>    # modes should contribute more to this average, hence its weight 2*ell+1.
+<span class="ln">662</span>    # Dividing by the band&#x27;s total mode count makes the weights sum to one.
+<span class="ln">663</span>    # One iteration fills one band&#x27;s row, leaving zero outside its limits;
+<span class="ln">664</span>    # rows are independent, so static scheduling hands whole rows to workers.
+<span class="ln">665</span>    # SIMD computes weights for two neighboring ell values; these are separate
+<span class="ln">666</span>    # operator entries, so they are stored separately rather than added here.
+<span class="ln">667</span>    # OpenMP: parallel for schedule(static) over band (C line 629)
+<span class="ln">668</span>    for band in range(nband):
+<span class="ln">669</span>        row = kernel[band]  # this band owns its writable row
+<span class="ln">670</span>        lower = float(first[band])
+<span class="ln">671</span>        upper = float(last[band])
+<span class="ln">672</span>
+<span class="ln">673</span>        # The sum of 2 ell+1 over this inclusive band is the mode count
+<span class="ln">674</span>        # N_band, a product of two integers that is exact in double precision.
+<span class="ln">675</span>        # (C lines 635-637)
+<span class="ln">676</span>        modes = (upper-lower+1.0)*(upper+lower+1.0)
+<span class="ln">677</span>
+<span class="ln">678</span>        # Both adjacent multipoles use the same band normalization. set1_pd
+<span class="ln">679</span>        # copies 1/N_band into lane 0 and lane 1: [1/N_band, 1/N_band]. The
+<span class="ln">680</span>        # reciprocal is rounded once here and shared by every vector step.
+<span class="ln">681</span>        # (C lines 639-642)
+<span class="ln">682</span>        vnorm = simde.simde_mm_set1_pd(1.0/modes)
+<span class="ln">683</span>
+<span class="ln">684</span>        # Multipoles outside this band must contribute zero to its average.
+<span class="ln">685</span>        # (C lines 644-647)
+<span class="ln">686</span>        for node in range(nell):
+<span class="ln">687</span>            row[node] = 0.0
+<span class="ln">688</span>
+<span class="ln">689</span>        # Convert absolute ell limits into indices of the supplied row.
+<span class="ln">690</span>        # (C lines 649-651)
+<span class="ln">691</span>        node = int(first[band])-ell_min
+<span class="ln">692</span>        end = int(last[band])-ell_min
+<span class="ln">693</span>
+<span class="ln">694</span>        # scalar: for each column j from node to end,
+<span class="ln">695</span>        #   const double mode = 2.0*((double) ell_min+j)+1.0;
+<span class="ln">696</span>        #   row[j] = mode*(1.0/modes);
+<span class="ln">697</span>        # The numerator counts full-sky modes at that multipole; the common
+<span class="ln">698</span>        # denominator makes their weights sum to one across the whole band.
+<span class="ln">699</span>        # The vector loop takes j = node (lane 0) and node+1 (lane 1) per step,
+<span class="ln">700</span>        # only while both are in the band, and writes two separate weights,
+<span class="ln">701</span>        # not their sum. Mathematically each is (2 ell+1)/N_band; the scalar
+<span class="ln">702</span>        # remainder below divides directly, which can differ from
+<span class="ln">703</span>        # mode*(1/N_band) in the last bit.
+<span class="ln">704</span>        # The loop&#x27;s index carries on past it, so it is a while loop (C lines 653-682).
+<span class="ln">705</span>        while node+1 &lt;= end:
+<span class="ln">706</span>            # mode = 2 ell+1 at ell = ell_min+node, an exact integer in double
+<span class="ln">707</span>            # precision. Increasing ell by one adds two modes:
+<span class="ln">708</span>            # (2(ell+1)+1) = mode+2, also exact.
+<span class="ln">709</span>            mode = 2.0*(float(ell_min)+node)+1.0
+<span class="ln">710</span>
+<span class="ln">711</span>            # set_pd(high, low) takes lane 1 first. Its second argument becomes
+<span class="ln">712</span>            # lane 0, so the vector is [mode, mode+2] in increasing ell order.
+<span class="ln">713</span>            vmode = simde.simde_mm_set_pd(mode+2.0, mode)
+<span class="ln">714</span>
+<span class="ln">715</span>            # Multiply matching lanes, each product rounded once:
+<span class="ln">716</span>            # [(2 ell+1)/N_band, (2(ell+1)+1)/N_band], the weights of columns
+<span class="ln">717</span>            # node and node+1. The two weights are independent.
+<span class="ln">718</span>            vband_weight = simde.simde_mm_mul_pd(vmode, vnorm)
+<span class="ln">719</span>
+<span class="ln">720</span>            # Write lane 0 to row[node] and lane 1 to row[node+1]. storeu allows
+<span class="ln">721</span>            # an ordinary double-array address without special vector alignment;
+<span class="ln">722</span>            # node+1 &lt;= end keeps both writes inside the band.
+<span class="ln">723</span>            simde.simde_mm_storeu_pd(row[node:], vband_weight)
+<span class="ln">724</span>            node += 2
+<span class="ln">725</span>
+<span class="ln">726</span>        # An odd number of multipoles leaves one final weight, node == end.
+<span class="ln">727</span>        # Compute it scalarly so no two-value store writes beyond the band
+<span class="ln">728</span>        # boundary. This direct division can differ from the vector lanes&#x27;
+<span class="ln">729</span>        # mode*(1/N_band) in the last bit (C lines 684-690).
+<span class="ln">730</span>        if node &lt;= end:
+<span class="ln">731</span>            row[node] = (2.0*(float(ell_min)+node)+1.0)/modes</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_realspace_operator_cov_nb'><summary>Python version (pycosmolike): _realspace_operator_cov_nb</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
+weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
+as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
+multiply-adds, in the plain loop&#x27;s operations and order.
+
+Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
+    current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
+    output [first_ell+ndegree], written from first_ell on.
+Returns: nothing.</pre><pre class='src'><span class="ln">735</span>def _realspace_operator_cov_nb(coefficient, cosine, weight, previous, current, nnode, first_ell, ndegree, output):
+<span class="ln">736</span>    &quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
+<span class="ln">737</span>    weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
+<span class="ln">738</span>    as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
+<span class="ln">739</span>    multiply-adds, in the plain loop&#x27;s operations and order.
+<span class="ln">740</span>
+<span class="ln">741</span>    Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
+<span class="ln">742</span>        current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
+<span class="ln">743</span>        output [first_ell+ndegree], written from first_ell on.
+<span class="ln">744</span>    Returns: nothing.
+<span class="ln">745</span>    &quot;&quot;&quot;
+<span class="ln">746</span>    for degree in range(ndegree):
+<span class="ln">747</span>        a = coefficient[0, degree]
+<span class="ln">748</span>        b = coefficient[1, degree]
+<span class="ln">749</span>        c = coefficient[2, degree]
+<span class="ln">750</span>        sum0 = 0.0
+<span class="ln">751</span>        sum1 = 0.0
+<span class="ln">752</span>        for node in range(0, nnode, 2):
+<span class="ln">753</span>            sum0 = accel.fma(weight[node], current[node], sum0)
+<span class="ln">754</span>            sum1 = accel.fma(weight[node+1], current[node+1], sum1)
+<span class="ln">755</span>            for lane in range(2):
+<span class="ln">756</span>                q = node+lane
+<span class="ln">757</span>                linear = accel.fma(a, cosine[q], b)
+<span class="ln">758</span>                backward = c*previous[q]
+<span class="ln">759</span>                following = accel.fma(linear, current[q], -backward)
+<span class="ln">760</span>                previous[q] = current[q]
+<span class="ln">761</span>                current[q] = following
+<span class="ln">762</span>        output[degree+first_ell] = (sum0+sum1)*coefficient[3, degree]</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the Jacobi forms of the rotation matrices and the $d^\ell_{20}$ normalization (comment lines 89–91, against the standard Jacobi form of $d^\ell_{m&#x27;m}$), the panel count $\lceil\ell_\mathrm{max}\Delta\theta/128\rceil$ (<a href="#L219">line 219</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c#L219' title='these lines on GitHub'>↗</a>), the <code>nquad</code> list, the band weights; Fang et al. (2020a), Section 5, equations counted: 5.12–5.14 are $\overline{P^w_\ell}$, $\overline{P^{\gamma_t}_\ell}$, $\overline{G^+\pm G^-}$.</p>
+<ol>
+<li><strong>Corrected (an equation tied to a paper):</strong> The kernel is called "the bin-averaged weight $\overline{P^\Xi_\ell}$ of Fang et al. (2020a, Eqs. 5.12–5.14) written with rotation matrices". This holds for $w$ only. Fang et al.'s $\gamma_t$ weight is $\frac{2\ell+1}{4\pi\ell(\ell+1)}P^2_\ell=\frac{2\ell+1}{4\pi}\sqrt{\frac{(\ell-1)(\ell+2)}{\ell(\ell+1)}}d^\ell_{20}$, the core's convention that the page's next paragraph contrasts with this file's kernels (and likewise for $\xi_\pm$). <strong>Fix:</strong> Tie the kernel to Eq. 5.12 for $w$ only, and say that Eqs. 5.13–5.14 carry the core's factor.</li>
+</ol>
+<p>Revised: the sentence replaced as proposed.</p></div></details>
+</main></body></html>

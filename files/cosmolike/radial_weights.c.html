@@ -1,0 +1,598 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/radial_weights.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/radial_weights.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/radial_weights.c</h1>
+<p class='muted'>279 lines · 9 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/radial_weights.py</code>, 277 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (7)</summary><p><a href='../../glossary.html#term-cosmology-coverh0' data-def='$c/H_0 = 2997.92458\ \mathrm{Mpc}/h$, the code&#x27;s unit of distance (structs.h:187; structs.c:95)'>cosmology.coverH0</a>, <a href='../../glossary.html#term-cosmology-g' data-def='row 0 $z$, row 1 $G(z)$ with the linear growth factor $D = G\,a$, row 2 the growth rate $f = d\ln D/d\ln a$; set by &lt;code&gt;set_growth&lt;/code&gt; (structs.h:278–283)'>cosmology.G</a>, <a href='../../glossary.html#term-cosmology-h0' data-def='$h = H_0/(100\ \mathrm{km\,s^{-1}\,Mpc^{-1}})$, dimensionless (structs.h:184)'>cosmology.h0</a>, <a href='../../glossary.html#term-cosmology-omega-m' data-def='total matter density $\Omega_m$, massive neutrinos included; set by &lt;code&gt;set_cosmological_parameters&lt;/code&gt; (structs.h:182)'>cosmology.Omega_m</a>, <a href='../../glossary.html#term-cosmology-random' data-def='cache key of every cosmology-dependent table, redrawn by each cosmology setter when its input changed (structs.h:175)'>cosmology.random</a>, <a href='../../glossary.html#term-nuisance-gb' data-def='&lt;code&gt;[param][lens bin]&lt;/code&gt;: 0 linear bias $b_\mathrm{g}^i$ (Krause &amp;amp; Eifler 2017, Eq. 9), 1 $b_2$, 2 $b_{s^2}$, 3 $b_3$, 4 magnification bias $b_\mathrm{mag}^i$ (Fang et al. 2020a, Eq. 2.6), 5 $b_K$; set by &lt;code&gt;set_nuisance_bias_fastpt&lt;/code&gt; (structs.h:363–369)'>nuisance.gb</a>, <a href='../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:539, 551)'>redshift.shear_nbin</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file holds the radial weight functions (the line-of-sight kernels) of the Limber integrals: for each tracer, the function of distance by which the three-dimensional power spectrum is weighted when it is projected onto the sky. In the notation of Krause &amp; Eifler (2017, Eq. 4),</p>
+<p>$$C_{AB}^{ij}(l)=\int d\chi\,\frac{q_A^i(\chi)\,q_B^j(\chi)}{\chi^2}P_{AB}(l/\chi,z(\chi)),$$</p>
+<p>and these functions are the $q_A^i$: the lensing convergence, the galaxy density, magnification, redshift-space distortions (RSD), CMB lensing, and the thermal SZ effect. Each is a thin evaluation of a table built elsewhere (the $n(z)$ and lensing efficiencies of <code>redshift_spline.c</code>, the growth rate of <code>cosmo3D.c</code>) times a prefactor.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> the scale factor $a$ and, from the caller, $f_K(\chi(a))$ or $H(a)/H_0$ (passed in so that the caller computes them once per quadrature node); the globals <a class='term' href='../../glossary.html#term-cosmology-omega-m'><code>cosmology.Omega_m</code></a>, <a class='term' href='../../glossary.html#term-cosmology-coverh0'><code>cosmology.coverH0</code></a>, <a class='term' href='../../glossary.html#term-cosmology-h0'><code>cosmology.h0</code></a>, <a class='term' href='../../glossary.html#term-redshift-shear-nbin'><code>redshift.shear_nbin</code></a>, and <code>redshift.clustering_nbin</code> (<a href="../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>).</li>
+<li><strong>Who calls it:</strong> the Limber $C_\ell$ builders of <a href="../../files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a> (<code>C_ss_tomo_limber_work</code>, <code>C_gs_tomo_limber_work</code>, <code>C_gg_tomo_limber_work</code>, <code>C_gk_tomo_limber_work</code>, <code>C_ks_tomo_limber_work</code>, the scale-cut <code>dC_*_dlnk_tomo_limber_work</code>, and the non-Limber cores <code>C_gs_tomo_core</code>, <code>C_cl_tomo_core</code>), the cluster files <a href="../../files/cosmolike/cosmo2D_cluster.c.html">cosmolike/cosmo2D_cluster.c</a> and <a href="../../files/cosmolike/covariances/nonlimber_cluster_cov.c.html">cosmolike/covariances/nonlimber_cluster_cov.c</a> (<code>cluster_nonlimber_cov</code>), and the covariance's radial fills (<a href="../../files/cosmolike/covariances/spectra_cov.c.html#def-fill_radial_cov"><code>fill_radial_cov</code></a>, <a href="../../files/cosmolike/covariances/spectra_cov.c.html#def-limber_spectra_cov"><code>limber_spectra_cov</code></a>). The callers fill tables of kernel values at their Gauss–Legendre nodes once per cosmology and reuse them for every multipole.</li>
+<li><strong>What it calls:</strong> <a href="../../files/cosmolike/redshift_spline.c.html#def-g_tomo"><code>g_tomo</code></a>, <a href="../../files/cosmolike/redshift_spline.c.html#def-g2_tomo"><code>g2_tomo</code></a>, <a href="../../files/cosmolike/redshift_spline.c.html#def-g_lens"><code>g_lens</code></a>, <a href="../../files/cosmolike/redshift_spline.c.html#def-g_cmb"><code>g_cmb</code></a>, <a href="../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz"><code>nz_lens_photoz</code></a>, <a href="../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz"><code>nz_source_photoz</code></a>, <a href="../../files/cosmolike/cosmo3D.c.html#def-f_growth"><code>f_growth</code></a>, and <a href="../../files/cosmolike/cosmo3D.c.html#def-hoverh0"><code>hoverh0</code></a>. Those functions keep the caches (keyed on <code>redshift.random_*</code>, <code>nuisance.random_photoz_*</code>, and <a class='term' href='../../glossary.html#term-cosmology-random'><code>cosmology.random</code></a>); this file has none.</li>
+<li><strong>Output:</strong> a number per call; nothing is written.</li>
+</ul>
+<p><strong>The kernels.</strong> Distances are in units of $c/H_0$, so $H_0/c = 1$ and the lensing prefactor $3H_0^2\Omega_m/(2c^2)$ of Krause &amp; Eifler (2017, Eq. 7) becomes <code>1.5*cosmology.Omega_m</code>. With $f_K = f_K(\chi(a))$:</p>
+<p>$$W_\kappa^i(a) = \frac{3}{2}\Omega_m\,\frac{f_K}{a}\,g^i(a),\qquad W_\mathrm{mag}^i(a) = \frac{3}{2}\Omega_m\,\frac{f_K}{a}\,g_\mathrm{lens}^i(a),\qquad W_\mathrm{CMB}(a) = \frac{3}{2}\Omega_m\,\frac{f_K}{a}\,g_\mathrm{CMB}(a),$$</p>
+<p>where $g^i$ (<code>g_tomo</code>) is the lensing efficiency of source bin $i$, the integral in Krause &amp; Eifler (2017), Eq. 7, so that $W_\kappa^i$ is their $q_\kappa^i(\chi)$; $g_\mathrm{lens}^i$ (<code>g_lens</code>) is the same integral over the lens $n(z)$, related to the magnification kernel of Fang et al. (2020a, Eq. 2.6) by $W^\mathrm{M} = (b_\mathrm{mag}/2)\,g_\mathrm{lens}^i/\chi$ for a constant $b_\mathrm{mag}$ (flat space); with $k = (\ell+1/2)/\chi$ it follows that their $\tilde\Delta^\mathrm{M}$ (Eq. 4.5) is $b_\mathrm{mag}\,\ell(\ell+1)/(\ell+1/2)^2\,W_\mathrm{mag}^i$, the two factors the callers apply (<a href="#def-W_mag"><code>W_mag</code></a>); and $g_\mathrm{CMB}(a) = f_K(\chi_\mathrm{CMB}-\chi)/f_K(\chi_\mathrm{CMB})$, the efficiency of the CMB source plane (the comment of <a href="#def-W_k"><code>W_k</code></a>).</p>
+<p>The galaxy-density kernels convert a redshift distribution into a distribution in distance, $dz/d\chi = H(z)/H_0$ in these units:</p>
+<p>$$W_\mathrm{gal}^i(a) = n_\mathrm{lens}^i(z)\,\frac{H(z)}{H_0},\qquad W_\mathrm{source}^i(a) = n_\mathrm{source}^i(z)\,\frac{H(z)}{H_0},\qquad z = 1/a-1,$$</p>
+<p>which is $q_{\delta_\mathrm{g}}^i(\chi)$ of Krause &amp; Eifler (2017, Eq. 5) when $n^i$ is normalized ($\bar n^i = 1$); whether <code>nz_lens_photoz</code> returns a normalized $n(z)$ is settled in <code>redshift_spline.c</code>. Galaxy bias is applied by the callers. <code>W_source</code> enters the intrinsic-alignment terms, where the callers combine it with the IA amplitude of <a href="../../files/cosmolike/IA.c.html#def-IA_A1_Z1"><code>IA_A1_Z1</code></a>.</p>
+<p><strong>RSD</strong> (<a href="#def-W_RSD"><code>W_RSD</code></a>) is the Limber form of the RSD transfer function of Fang et al. (2020a, Eq. 4.4), with the density kernel $\tilde\Delta^\mathrm{D} = n\,b\,H/c$ times $f/b$:</p>
+<p>$$W_\mathrm{RSD}^i = \frac{1+8l}{(2l+1)^2}\,n^i(z_0)\,\frac{H(z_0)}{H_0}\,f(z_0) - \frac{4}{2l+3}\sqrt{\frac{2l+1}{2l+3}}\;n^i(z_1)\,\frac{H(z_1)}{H_0}\,f(z_1),$$</p>
+<p>with $f = d\ln D/d\ln a$ the growth rate (<code>f_rsd</code>), $z_0$ at $\chi_0 = l/k$ and $z_1$ at $\chi_1 = (l+1)/k$. The callers pass $l = \ell + 1/2$ (comments in <code>cosmo2D.c</code> near line 4290 and in <code>spectra_cov.c</code>), so the two points are $\chi_\ell = (\ell+1/2)/k$ and $\chi_{\ell+1} = (\ell+3/2)/k$ as in the paper; the prefactors, however, are then evaluated at $\ell+1/2$ where the paper has $\ell$ (question 1).</p>
+<p><strong>tSZ</strong> (<a href="#def-W_y"><code>W_y</code></a>): $W_y(a) = \sigma_\mathrm{T}/(m_ec^2\,a^2)$ in code units, after Eq. D9 of arXiv:2005.00009 (the code's comment).</p>
+<p><strong>Design.</strong> Every function except <code>W_y</code> checks $0&lt;a&lt;1$ and the bin index and stops the program (<code>log_fatal</code>, <code>exit(1)</code>) on a bad value, so a kernel evaluated exactly at $a = 1$ ($z = 0$) is an error, not 0. <code>W2_kappa</code> is defined but not declared in <a href="../../files/cosmolike/radial_weights.h.html">cosmolike/radial_weights.h</a>, and nothing calls it.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>The RSD prefactors at $\ell+1/2$.</strong> <code>W_RSD</code> uses its argument <code>l</code> both for the distances, $\chi_0 = l/k$, and for the prefactors $(1+8l)/(2l+1)^2$ and $4/(2l+3)\sqrt{(2l+1)/(2l+3)}$. The callers pass $l = \ell+1/2$, which places the distances where Fang et al. (2020a, Eq. 4.4) place them, but evaluates the prefactors at $\ell+1/2$ instead of the integer $\ell$ of the paper. The difference is of order $1/\ell$ relative (suspected bug 1 says where it enters). Does a reference evaluate the prefactors at $\ell+1/2$, or should they take $\ell = l - 1/2$? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> Fang et al. evaluate the distances at $\chi_\ell = (\ell+\frac12)/k$ but the prefactors at the integer $\ell$, from the recurrence relations of the spherical Bessel functions, and give no reason for $\ell+\frac12$ (Fang et al. 2020a, arXiv:1911.11947, Eq. 4.4 and the text after Eq. 4.5). By the paper, the prefactors would take $\ell = l - \frac12$ (suspected bug 1).</li>
+<li><strong><code>W_y</code> constants.</strong> The Thomson cross-section $7.012\times10^{-74}$ ($\mathrm{Mpc}^2$) and the conversion $5.6131\times10^{-38}$ from MeV to $G(M_\odot/h)^2/(c/H_0)$ are hard-coded (the Thomson cross-section of CODATA, $6.6525\times10^{-29}\ \mathrm{m}^2$, is $6.987\times10^{-74}\ \mathrm{Mpc}^2$, 0.4% below the code's value; which value applies?); <code>W_y</code> has no check of $a$, and nothing in the compiled code calls it (the tSZ probes are in <code>future_port_unfinished/</code>). Should it stay in the compiled library? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> The CODATA value applies: $\sigma_\mathrm{T} = 6.6524587\times10^{-29}\ \mathrm{m}^2$ is $6.987\times10^{-74}\ \mathrm{Mpc}^2$, and the code's $7.012\times10^{-74}$ is what a megaparsec rounded to $3.08\times10^{22}\ \mathrm{m}$ gives (CODATA 2022, the NIST value of the Thomson cross section; suspected bug 2). <code>W_y</code> has no caller (not called on the paths documented here).</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>The range check at $a = 1$</strong> (the kernels). Log the largest $a$ each caller passes for the Roman setup, including the covariance's radial panels (last edge at $z = 10^{-5}$); every value should stay strictly below 1, or the run would stop.</li>
+<li><strong>The RSD prefactors</strong> (suspected bug 1). Compute the Roman 3x2pt data vector with the prefactors at $l$ and at $l - \frac12$ and take $\Delta\chi^2$ under the Roman covariance; a value far below 1 means the choice does not matter for Roman.</li>
+</ol></div>
+<h2 id='not-called'>Not called on the paths documented here</h2>
+<div class='notes'><ul>
+<li><a href="#def-W2_kappa"><code>W2_kappa</code></a>: no caller, and not declared in the header.</li>
+<li><a href="#def-W_y"><code>W_y</code></a>: no caller in the compiled code (the tSZ probes are in <code>future_port_unfinished/</code>).</li>
+</ul></div>
+<h2 id='bugs'>Suspected bugs, by priority</h2>
+<p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
+<div class='notes'><ol>
+<li id='b1'><strong>(a)</strong> <strong>Suspected; small, not measured.</strong> <a href="#def-W_RSD"><code>W_RSD</code></a>, <a href="#L223-L227">lines 223–227</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L223-L227' title='these lines on GitHub'>↗</a>: The callers pass $l = \ell+\frac12$, which places the distances $\chi_0 = l/k$ and $\chi_1 = (l+1)/k$ where Fang et al. (2020a, Eq. 4.4) place them, but the same $l$ enters the prefactors $(1+8l)/(2l+1)^2$ and $4/(2l+3)\sqrt{(2l+1)/(2l+3)}$, which the paper evaluates at the integer $\ell$ (question 1). The paths that run by default are clustering (<a href="../../files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a>, <code>C_gg_tomo_limber_work</code>, line 5586, under <code>include_RSD_GG = 1</code>) and the covariance (<a href="../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a>, line 1357, with <code>ell_shift = l+0.5</code>, line 1324); the galaxy–galaxy lensing call (<code>cosmo2D.c</code>, line 4302) is off by default (<code>include_RSD_GS = 0</code>, line 62). Each prefactor is then changed by about $-1/(2\ell)$ relative at large $\ell$; since the kernel is a difference of two nearly equal terms, the change of the kernel itself is of order $1/\ell$ and not computed here. For Roman, clustering is non-Limber below $\ell = 150$ (<code>adopt_limber_gg: 0</code>, <code>likelihood/combo_3x2pt.yaml</code>, line 23; <code>LMAX_NOLIMBER = 150</code>, <a href="../../files/cosmolike/structs.c.html">cosmolike/structs.c</a>, line 42), where this Limber kernel enters only through the difference $C^\mathrm{Limber}(P_\mathrm{NL}) - C^\mathrm{Limber}(P_\mathrm{lin})$ (<code>cosmo2D.c</code>, lines 172–181); so the effect is not obviously largest at the lowest multipoles. The convention is already in the earliest commit of the core's history (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/commit/69e5aeb">69e5aeb</a>, Nov 13, 2020, <code>radial_weights.c</code>, <a href="#L68">line 68</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L68' title='these lines on GitHub'>↗</a> there), so it predates the CoCoA history. A test: compute $\Delta\chi^2$ of the Roman data vector between the two choices of the prefactors under the Roman covariance. <strong>A possible fix:</strong> Evaluate the prefactors at $\ell = l - \frac12$ (or pass $\ell$ and $\chi_0$ separately).</li>
+<li id='b2'><strong>(d)</strong> <strong>Suspected.</strong> Matters only if <code>W_y</code> is kept: <a href="#def-W_y"><code>W_y</code></a>, <a href="#L275">line 275</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L275' title='these lines on GitHub'>↗</a>, takes the Thomson cross-section as $7.012\times10^{-74}\ \mathrm{Mpc}^2$, 0.4% above the CODATA value, $6.987\times10^{-74}\ \mathrm{Mpc}^2$, as a megaparsec rounded to $3.08\times10^{22}\ \mathrm{m}$ gives (question 2). <strong>A possible fix:</strong> Use $6.987\times10^{-74}$, or compute it from the CODATA value in metres and the megaparsec of the code's constants.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-W_kappa'>W_kappa</a> <span class='muted'>function · Lensing convergence projection kernel for source tomographic bin nz.</span></li>
+<li><a href='#def-W2_kappa'>W2_kappa</a> <span class='muted'>function · Squared-efficiency convergence kernel for source tomographic bin nz.</span></li>
+<li><a href='#def-W_mag'>W_mag</a> <span class='muted'>function · Magnification convergence kernel for lens tomographic bin nz.</span></li>
+<li><a href='#def-W_gal'>W_gal</a> <span class='muted'>function · Radial galaxy density kernel for lens tomographic bin ni.</span></li>
+<li><a href='#def-W_source'>W_source</a> <span class='muted'>function · Radial galaxy density kernel for source tomographic bin ni.</span></li>
+<li><a href='#def-f_rsd'>f_rsd</a> <span class='muted'>function · Logarithmic growth rate at scale factor a.</span></li>
+<li><a href='#def-W_RSD'>W_RSD</a> <span class='muted'>function · Linear redshift-space distortion kernel for lens tomographic bin ni.</span></li>
+<li><a href='#def-W_k'>W_k</a> <span class='muted'>function · CMB lensing convergence kernel.</span></li>
+<li><a href='#def-W_y'>W_y</a> <span class='muted'>function · Compton-y projection kernel (thermal Sunyaev-Zeldovich).</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-W_kappa'><h3><span class='kind'>function</span>W_kappa</h3>
+<p class='muted'>lines 32–43 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L32-L43'>GitHub</a></p>
+<pre>#include &lt;assert.h&gt; #include &lt;math.h&gt; #include &lt;stdio.h&gt; #include &lt;stdlib.h&gt; #include &lt;string.h&gt; #include &quot;log.c/src/log.h&quot; #include &quot;basics.h&quot; #include &quot;bias.h&quot; #include &quot;cosmo3D.h&quot; #include &quot;redshift_spline.h&quot; #include &quot;structs.h&quot; // ----------------------------------------------------------------</pre>
+<div class='notes'><p>The convergence kernel of source bin <code>nz</code>, $\frac{3}{2}\Omega_m\,(f_K/a)\,g^i(a)$: Krause &amp; Eifler (2017), Eq. 7, in units of $c/H_0$.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Lensing convergence projection kernel for source tomographic bin nz.
+W_kappa(a, nz) = 1.5 * Omega_m * (H0/c)^2 * fK(chi(a))/a * g_tomo(a, nz)
+where g_tomo is the cumulative lensing efficiency of the source n(z)
+(see redshift_spline.c). Distances are in c/H0 units, so (H0/c)^2 = 1
+and the code prefactor reduces to 1.5*Omega_m.
+Parameters:
+a  - scale factor, 0 &lt; a &lt; 1
+fK - comoving angular diameter distance f_K(chi(a)) in c/H0 units
+nz - source tomographic bin index (0 .. shear_nbin-1)
+Returns:
+convergence kernel value at (a, nz).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g_tomo'>g_tomo</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ks_tomo_limber_work'>C_ks_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ss_tomo_limber_work'>C_ss_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-dC_ks_dlnk_tomo_limber_work'>dC_ks_dlnk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-dC_ss_dlnk_tomo_limber_work'>dC_ss_dlnk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cs_tomo_limber_work'>C_cs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L32"><span class="ln">32</span>double W_kappa(const double a, const double fK, const int nz) </span>
+<span class="line" id="L33"><span class="ln">33</span>{</span>
+<span class="line" id="L34"><span class="ln">34</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L35"><span class="ln">35</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;);</span>
+<span class="line" id="L36"><span class="ln">36</span>    exit(1);</span>
+<span class="line" id="L37"><span class="ln">37</span>  }</span>
+<span class="line" id="L38"><span class="ln">38</span>  if (nz &lt; 0 || nz &gt; redshift.shear_nbin - 1) {</span>
+<span class="line" id="L39"><span class="ln">39</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, nz);</span>
+<span class="line" id="L40"><span class="ln">40</span>    exit(1);</span>
+<span class="line" id="L41"><span class="ln">41</span>  }</span>
+<span class="line" id="L42"><span class="ln">42</span>  return (1.5*cosmology.Omega_m*fK/a) * <a href="../../files/cosmolike/redshift_spline.c.html#def-g_tomo" title="g_tomo in cosmolike/redshift_spline.c">g_tomo</a>(a, nz);</span>
+<span class="line" id="L43"><span class="ln">43</span>}</span></pre></details>
+<details class='py' id='py-W_kappa'><summary>Python version (pycosmolike): W_kappa</summary><pre class='doc'>The convergence kernel of source bin nz, 1.5 Omega_m fK/a g_tomo(a, nz) (Krause &amp; Eifler 2017, Eq. 7).
+
+Translates: cosmolike/radial_weights.c#W_kappa (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; nz: source bin (0 .. shear_nbin-1).
+Returns the convergence kernel value at (a, nz).</pre><pre class='src'><span class="ln">26</span>def W_kappa(a: float, fK: float, nz: int) -&gt; float:
+<span class="ln">27</span>    &quot;&quot;&quot;The convergence kernel of source bin nz, 1.5 Omega_m fK/a g_tomo(a, nz) (Krause &amp; Eifler 2017, Eq. 7).
+<span class="ln">28</span>
+<span class="ln">29</span>    Translates: cosmolike/radial_weights.c#W_kappa (3ab49b0)
+<span class="ln">30</span>
+<span class="ln">31</span>    a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; nz: source bin (0 .. shear_nbin-1).
+<span class="ln">32</span>    Returns the convergence kernel value at (a, nz).
+<span class="ln">33</span>    &quot;&quot;&quot;
+<span class="ln">34</span>    # Range checks (C lines 34-41).
+<span class="ln">35</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">36</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;)
+<span class="ln">37</span>        raise SystemExit(1)
+<span class="ln">38</span>    if nz &lt; 0 or nz &gt; structs.redshift.shear_nbin - 1:
+<span class="ln">39</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, nz)
+<span class="ln">40</span>        raise SystemExit(1)
+<span class="ln">41</span>
+<span class="ln">42</span>    # The kernel (C line 42).
+<span class="ln">43</span>    return (1.5*structs.cosmology.Omega_m*fK/a) * redshift_spline.g_tomo(a, nz)</pre></details>
+</section>
+<section class='def' id='def-W2_kappa'><h3><span class='kind'>function</span>W2_kappa</h3>
+<p class='muted'>lines 65–77 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L65-L77'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$\left(\frac{3}{2}\Omega_m f_K/a\right)^2 g_2^i(a)$, with <code>g2_tomo</code> the integral of the squared efficiency over the source $n(z)$, not the square of the integral. Not called.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Squared-efficiency convergence kernel for source tomographic bin nz.
+W2_kappa(a, nz) = (1.5 * Omega_m * fK(chi(a))/a)^2 * g2_tomo(a, nz)
+g2_tomo is the integral of the squared lensing efficiency over the
+source n(z), not the square of the integral, so W2_kappa differs from
+W_kappa^2: both of its lensing factors belong to the same source
+galaxy (see g2_tomo in redshift_spline.c). Nothing in this library
+calls W2_kappa, and radial_weights.h does not declare it. Distances in
+c/H0 units.
+Parameters:
+a  - scale factor, 0 &lt; a &lt; 1
+fK - comoving angular diameter distance f_K(chi(a)) in c/H0 units
+nz - source tomographic bin index (0 .. shear_nbin-1)
+Returns:
+squared-kernel weight at (a, nz).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g2_tomo'>g2_tomo</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L65"><span class="ln">65</span>double W2_kappa(double a, double fK, int nz) </span>
+<span class="line" id="L66"><span class="ln">66</span>{</span>
+<span class="line" id="L67"><span class="ln">67</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L68"><span class="ln">68</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;);</span>
+<span class="line" id="L69"><span class="ln">69</span>    exit(1);</span>
+<span class="line" id="L70"><span class="ln">70</span>  }</span>
+<span class="line" id="L71"><span class="ln">71</span>  if (nz &lt; 0 || nz &gt; redshift.shear_nbin - 1) {</span>
+<span class="line" id="L72"><span class="ln">72</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, nz);</span>
+<span class="line" id="L73"><span class="ln">73</span>    exit(1);</span>
+<span class="line" id="L74"><span class="ln">74</span>  }</span>
+<span class="line" id="L75"><span class="ln">75</span>  const double tmp = (1.5*cosmology.Omega_m*fK/a);</span>
+<span class="line" id="L76"><span class="ln">76</span>  return tmp*tmp*<a href="../../files/cosmolike/redshift_spline.c.html#def-g2_tomo" title="g2_tomo in cosmolike/redshift_spline.c">g2_tomo</a>(a, nz);</span>
+<span class="line" id="L77"><span class="ln">77</span>}</span></pre></details>
+<details class='py' id='py-W2_kappa'><summary>Python version (pycosmolike): W2_kappa</summary><pre class='doc'>The squared-efficiency convergence kernel of source bin nz, (1.5 Omega_m fK/a)^2 g2_tomo(a, nz) (no caller).
+
+Translates: cosmolike/radial_weights.c#W2_kappa (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; nz: source bin (0 .. shear_nbin-1).
+Returns the squared-kernel weight at (a, nz).</pre><pre class='src'><span class="ln">58</span>def W2_kappa(a: float, fK: float, nz: int) -&gt; float:
+<span class="ln">59</span>    &quot;&quot;&quot;The squared-efficiency convergence kernel of source bin nz, (1.5 Omega_m fK/a)^2 g2_tomo(a, nz) (no caller).
+<span class="ln">60</span>
+<span class="ln">61</span>    Translates: cosmolike/radial_weights.c#W2_kappa (3ab49b0)
+<span class="ln">62</span>
+<span class="ln">63</span>    a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; nz: source bin (0 .. shear_nbin-1).
+<span class="ln">64</span>    Returns the squared-kernel weight at (a, nz).
+<span class="ln">65</span>    &quot;&quot;&quot;
+<span class="ln">66</span>    # Range checks (C lines 67-74).
+<span class="ln">67</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">68</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;)
+<span class="ln">69</span>        raise SystemExit(1)
+<span class="ln">70</span>    if nz &lt; 0 or nz &gt; structs.redshift.shear_nbin - 1:
+<span class="ln">71</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, nz)
+<span class="ln">72</span>        raise SystemExit(1)
+<span class="ln">73</span>
+<span class="ln">74</span>    # The kernel (C lines 75-76).
+<span class="ln">75</span>    tmp = (1.5*structs.cosmology.Omega_m*fK/a)
+<span class="ln">76</span>    return tmp*tmp*redshift_spline.g2_tomo(a, nz)</pre></details>
+</section>
+<section class='def' id='def-W_mag'><h3><span class='kind'>function</span>W_mag</h3>
+<p class='muted'>lines 97–108 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L97-L108'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>The magnification kernel of lens bin <code>nz</code>: the convergence prefactor times the lensing efficiency of the lens sample, <code>g_lens</code>. The magnification bias $b_\mathrm{mag}^i$ (<code>nuisance.gb[4][i]</code>) and the multipole prefactor $\ell(\ell+1)/(\ell+1/2)^2$ are applied by the callers.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Magnification convergence kernel for lens tomographic bin nz.
+W_mag(a, nz) = 1.5 * Omega_m * fK(chi(a))/a * g_lens(a, nz)
+Same convergence prefactor as W_kappa, with the lensing efficiency
+g_lens integrated over the lens-sample n(z): the magnified galaxies are
+the lenses of bin nz. The magnification bias amplitude (gbmag) is
+applied by the callers, not here. Distances in c/H0 units.
+Parameters:
+a  - scale factor, 0 &lt; a &lt; 1
+fK - comoving angular diameter distance f_K(chi(a)) in c/H0 units
+nz - lens tomographic bin index (0 .. clustering_nbin-1)
+Returns:
+magnification kernel value at (a, nz).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g_lens'>g_lens</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_cl_tomo_core'>C_cl_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cg_tomo_limber_work'>C_cg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cluster_nonlimber_core'>C_cluster_nonlimber_core</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L97"><span class="ln">97</span>double W_mag(double a, double fK, int nz) </span>
+<span class="line" id="L98"><span class="ln">98</span>{</span>
+<span class="line" id="L99"><span class="ln">99</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L100"><span class="ln">100</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;);</span>
+<span class="line" id="L101"><span class="ln">101</span>    exit(1);</span>
+<span class="line" id="L102"><span class="ln">102</span>  }</span>
+<span class="line" id="L103"><span class="ln">103</span>  if (nz &lt; 0 || nz &gt; redshift.clustering_nbin - 1) {</span>
+<span class="line" id="L104"><span class="ln">104</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, nz);</span>
+<span class="line" id="L105"><span class="ln">105</span>    exit(1);</span>
+<span class="line" id="L106"><span class="ln">106</span>  }</span>
+<span class="line" id="L107"><span class="ln">107</span>  return (1.5 * cosmology.Omega_m * fK / a) * <a href="../../files/cosmolike/redshift_spline.c.html#def-g_lens" title="g_lens in cosmolike/redshift_spline.c">g_lens</a>(a, nz);</span>
+<span class="line" id="L108"><span class="ln">108</span>}</span></pre></details>
+<details class='py' id='py-W_mag'><summary>Python version (pycosmolike): W_mag</summary><pre class='doc'>The magnification kernel of lens bin nz, 1.5 Omega_m fK/a g_lens(a, nz); the callers apply bmag.
+
+Translates: cosmolike/radial_weights.c#W_mag (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; nz: lens bin (0 .. clustering_nbin-1).
+Returns the magnification kernel value at (a, nz).</pre><pre class='src'><span class="ln">89</span>def W_mag(a: float, fK: float, nz: int) -&gt; float:
+<span class="ln">90</span>    &quot;&quot;&quot;The magnification kernel of lens bin nz, 1.5 Omega_m fK/a g_lens(a, nz); the callers apply bmag.
+<span class="ln">91</span>
+<span class="ln">92</span>    Translates: cosmolike/radial_weights.c#W_mag (3ab49b0)
+<span class="ln">93</span>
+<span class="ln">94</span>    a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; nz: lens bin (0 .. clustering_nbin-1).
+<span class="ln">95</span>    Returns the magnification kernel value at (a, nz).
+<span class="ln">96</span>    &quot;&quot;&quot;
+<span class="ln">97</span>    # Range checks (C lines 99-106).
+<span class="ln">98</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">99</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;)
+<span class="ln">100</span>        raise SystemExit(1)
+<span class="ln">101</span>    if nz &lt; 0 or nz &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">102</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, nz)
+<span class="ln">103</span>        raise SystemExit(1)
+<span class="ln">104</span>
+<span class="ln">105</span>    # The kernel (C line 107).
+<span class="ln">106</span>    return (1.5 * structs.cosmology.Omega_m * fK / a) * redshift_spline.g_lens(a, nz)</pre></details>
+</section>
+<section class='def' id='def-W_gal'><h3><span class='kind'>function</span>W_gal</h3>
+<p class='muted'>lines 127–136 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L127-L136'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$n_\mathrm{lens}^i(z)\,H/H_0$: the lens bin's density per unit comoving distance. The photo-z shift and stretch enter inside <code>nz_lens_photoz</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Radial galaxy density kernel for lens tomographic bin ni.
+W_gal(a, ni) = n_i(z(a)) * dz/dchi = nz_lens_photoz(1/a - 1, ni) * H/H0
+The hoverh0 factor converts the normalized redshift distribution into a
+distribution in comoving distance (chi in c/H0 units gives dz/dchi =
+H(z)/H0). Galaxy bias is applied by the callers, not here.
+Parameters:
+a       - scale factor, 0 &lt; a &lt; 1
+ni      - lens tomographic bin index (0 .. clustering_nbin-1)
+hoverh0 - H(a)/H0, supplied by the caller (avoids recomputation)
+Returns:
+n_i(chi(a)), the lens density per unit comoving distance.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cg_tomo_limber_work'>C_cg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/covariances/nonlimber_cluster_cov.c.html#def-cluster_nonlimber_cov'>cluster_nonlimber_cov</a> <span class='muted'>(cosmolike/covariances/nonlimber_cluster_cov.c)</span></li>
+<li><a href='../../files/cosmolike/covariances/spectra_cov.c.html#def-fill_radial_cov'>fill_radial_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L127"><span class="ln">127</span>double W_gal(double a, int ni, double hoverh0) {</span>
+<span class="line" id="L128"><span class="ln">128</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L129"><span class="ln">129</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); exit(1);</span>
+<span class="line" id="L130"><span class="ln">130</span>  }</span>
+<span class="line" id="L131"><span class="ln">131</span>  if (ni &lt; 0 || ni &gt; redshift.clustering_nbin - 1) {</span>
+<span class="line" id="L132"><span class="ln">132</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, ni); exit(1);</span>
+<span class="line" id="L133"><span class="ln">133</span>  }</span>
+<span class="line" id="L134"><span class="ln">134</span>  const double z = 1. / a - 1;</span>
+<span class="line" id="L135"><span class="ln">135</span>  return <a href="../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz" title="nz_lens_photoz in cosmolike/redshift_spline.c">nz_lens_photoz</a>(z, ni) * hoverh0;</span>
+<span class="line" id="L136"><span class="ln">136</span>}</span></pre></details>
+<details class='py' id='py-W_gal'><summary>Python version (pycosmolike): W_gal</summary><pre class='doc'>The lens bin&#x27;s density per unit comoving distance, nz_lens_photoz(1/a - 1, ni) H/H0.
+
+Translates: cosmolike/radial_weights.c#W_gal (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; ni: lens bin (0 .. clustering_nbin-1); hoverh0: H(a)/H0, supplied by the caller.
+Returns n_i(chi(a)), the lens density per unit comoving distance.</pre><pre class='src'><span class="ln">118</span>def W_gal(a: float, ni: int, hoverh0: float) -&gt; float:
+<span class="ln">119</span>    &quot;&quot;&quot;The lens bin&#x27;s density per unit comoving distance, nz_lens_photoz(1/a - 1, ni) H/H0.
+<span class="ln">120</span>
+<span class="ln">121</span>    Translates: cosmolike/radial_weights.c#W_gal (3ab49b0)
+<span class="ln">122</span>
+<span class="ln">123</span>    a: scale factor, 0 &lt; a &lt; 1; ni: lens bin (0 .. clustering_nbin-1); hoverh0: H(a)/H0, supplied by the caller.
+<span class="ln">124</span>    Returns n_i(chi(a)), the lens density per unit comoving distance.
+<span class="ln">125</span>    &quot;&quot;&quot;
+<span class="ln">126</span>    # Range checks (C lines 128-133).
+<span class="ln">127</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">128</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); raise SystemExit(1)
+<span class="ln">129</span>    if ni &lt; 0 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">130</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, ni); raise SystemExit(1)
+<span class="ln">131</span>
+<span class="ln">132</span>    # The kernel (C lines 134-135).
+<span class="ln">133</span>    z = 1. / a - 1
+<span class="ln">134</span>    return redshift_spline.nz_lens_photoz(z, ni) * hoverh0</pre></details>
+</section>
+<section class='def' id='def-W_source'><h3><span class='kind'>function</span>W_source</h3>
+<p class='muted'>lines 155–165 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L155-L165'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$n_\mathrm{source}^i(z)\,H/H_0$, for the intrinsic-alignment terms.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Radial galaxy density kernel for source tomographic bin ni.
+W_source(a, ni) = n_i(z(a)) * dz/dchi
+= nz_source_photoz(1/a - 1, ni) * H/H0
+Same construction as W_gal with the source photo-z distribution; it
+enters the intrinsic alignment and source-clustering terms.
+Parameters:
+a       - scale factor, 0 &lt; a &lt; 1
+ni      - source tomographic bin index (0 .. shear_nbin-1)
+hoverh0 - H(a)/H0, supplied by the caller (avoids recomputation)
+Returns:
+n_i(chi(a)), the source density per unit comoving distance.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ks_tomo_limber_work'>C_ks_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ss_tomo_limber_work'>C_ss_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-dC_ks_dlnk_tomo_limber_work'>dC_ks_dlnk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-dC_ss_dlnk_tomo_limber_work'>dC_ss_dlnk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cs_tomo_limber_work'>C_cs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/covariances/spectra_cov.c.html#def-fill_radial_cov'>fill_radial_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span> ×3</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L155"><span class="ln">155</span>double W_source(double a, int ni, double hoverh0)</span>
+<span class="line" id="L156"><span class="ln">156</span>{</span>
+<span class="line" id="L157"><span class="ln">157</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L158"><span class="ln">158</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); exit(1);</span>
+<span class="line" id="L159"><span class="ln">159</span>  }</span>
+<span class="line" id="L160"><span class="ln">160</span>  if (ni &lt; 0 || ni &gt; redshift.shear_nbin - 1) {</span>
+<span class="line" id="L161"><span class="ln">161</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, ni); exit(1);</span>
+<span class="line" id="L162"><span class="ln">162</span>  }</span>
+<span class="line" id="L163"><span class="ln">163</span>  const double z = 1.0 / a - 1.0;</span>
+<span class="line" id="L164"><span class="ln">164</span>  return <a href="../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz" title="nz_source_photoz in cosmolike/redshift_spline.c">nz_source_photoz</a>(z, ni) * hoverh0;</span>
+<span class="line" id="L165"><span class="ln">165</span>}</span></pre></details>
+<details class='py' id='py-W_source'><summary>Python version (pycosmolike): W_source</summary><pre class='doc'>The source bin&#x27;s density per unit comoving distance, nz_source_photoz(1/a - 1, ni) H/H0 (for IA terms).
+
+Translates: cosmolike/radial_weights.c#W_source (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; ni: source bin (0 .. shear_nbin-1); hoverh0: H(a)/H0, supplied by the caller.
+Returns n_i(chi(a)), the source density per unit comoving distance.</pre><pre class='src'><span class="ln">146</span>def W_source(a: float, ni: int, hoverh0: float) -&gt; float:
+<span class="ln">147</span>    &quot;&quot;&quot;The source bin&#x27;s density per unit comoving distance, nz_source_photoz(1/a - 1, ni) H/H0 (for IA terms).
+<span class="ln">148</span>
+<span class="ln">149</span>    Translates: cosmolike/radial_weights.c#W_source (3ab49b0)
+<span class="ln">150</span>
+<span class="ln">151</span>    a: scale factor, 0 &lt; a &lt; 1; ni: source bin (0 .. shear_nbin-1); hoverh0: H(a)/H0, supplied by the caller.
+<span class="ln">152</span>    Returns n_i(chi(a)), the source density per unit comoving distance.
+<span class="ln">153</span>    &quot;&quot;&quot;
+<span class="ln">154</span>    # Range checks (C lines 157-162).
+<span class="ln">155</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">156</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); raise SystemExit(1)
+<span class="ln">157</span>    if ni &lt; 0 or ni &gt; structs.redshift.shear_nbin - 1:
+<span class="ln">158</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, ni); raise SystemExit(1)
+<span class="ln">159</span>
+<span class="ln">160</span>    # The kernel (C lines 163-164).
+<span class="ln">161</span>    z = 1.0 / a - 1.0
+<span class="ln">162</span>    return redshift_spline.nz_source_photoz(z, ni) * hoverh0</pre></details>
+</section>
+<section class='def' id='def-f_rsd'><h3><span class='kind'>function</span>f_rsd</h3>
+<p class='muted'>lines 180–187 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L180-L187'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>The growth rate $f(z) = d\ln D/d\ln a$ at $z = 1/a-1$, read from the third row of <a class='term' href='../../glossary.html#term-cosmology-g'><code>cosmology.G</code></a> by <a href="../../files/cosmolike/cosmo3D.c.html#def-f_growth"><code>f_growth</code></a>. The developers' working notes (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/fable_review_growth_factor.md"><code>references/fable_review_growth_factor.md</code></a>, "Growth rate f") discuss the accuracy of this $f$ when the growth table is sampled at a horizon-scale $k$.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Logarithmic growth rate at scale factor a.
+f_rsd(a) = f_growth(z = 1/a - 1) = dln D / dln a
+Thin wrapper converting a to redshift for the RSD kernel below.
+Parameters:
+a - scale factor, 0 &lt; a &lt; 1
+Returns:
+linear growth rate f(z(a)) (dimensionless).</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo3D.c.html#def-f_growth'>f_growth</a> <span class='muted'>(cosmolike/cosmo3D.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-W_RSD'>W_RSD</a> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code>, <code>log_fatal</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L180"><span class="ln">180</span>double f_rsd(double a) </span>
+<span class="line" id="L181"><span class="ln">181</span>{</span>
+<span class="line" id="L182"><span class="ln">182</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L183"><span class="ln">183</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); exit(1);</span>
+<span class="line" id="L184"><span class="ln">184</span>  }</span>
+<span class="line" id="L185"><span class="ln">185</span>  const double z = 1.0 / a - 1.0;</span>
+<span class="line" id="L186"><span class="ln">186</span>  return <a href="../../files/cosmolike/cosmo3D.c.html#def-f_growth" title="f_growth in cosmolike/cosmo3D.c">f_growth</a>(z);</span>
+<span class="line" id="L187"><span class="ln">187</span>}</span></pre></details>
+<details class='py' id='py-f_rsd'><summary>Python version (pycosmolike): f_rsd</summary><pre class='doc'>The growth rate f = dln D/dln a at z = 1/a - 1.
+
+Translates: cosmolike/radial_weights.c#f_rsd (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1. Returns the linear growth rate f(z(a)) (dimensionless).</pre><pre class='src'><span class="ln">172</span>def f_rsd(a: float) -&gt; float:
+<span class="ln">173</span>    &quot;&quot;&quot;The growth rate f = dln D/dln a at z = 1/a - 1.
+<span class="ln">174</span>
+<span class="ln">175</span>    Translates: cosmolike/radial_weights.c#f_rsd (3ab49b0)
+<span class="ln">176</span>
+<span class="ln">177</span>    a: scale factor, 0 &lt; a &lt; 1. Returns the linear growth rate f(z(a)) (dimensionless).
+<span class="ln">178</span>    &quot;&quot;&quot;
+<span class="ln">179</span>    # Range check (C lines 182-184).
+<span class="ln">180</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">181</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); raise SystemExit(1)
+<span class="ln">182</span>
+<span class="ln">183</span>    # The growth rate (C lines 185-186).
+<span class="ln">184</span>    z = 1.0 / a - 1.0
+<span class="ln">185</span>    return cosmo3D.f_growth(z)</pre></details>
+</section>
+<section class='def' id='def-W_RSD'><h3><span class='kind'>function</span>W_RSD</h3>
+<p class='muted'>lines 212–230 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L212-L230'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>The Limber RSD kernel (equation above), evaluated at two scale factors <code>a0</code>, <code>a1</code> that the caller computes from $\chi_0$ and $\chi_1$. Each call reads the lens $n(z)$, $H/H_0$, and $f$ twice.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Linear redshift-space distortion kernel for lens tomographic bin ni.
+Limber RSD correction to the galaxy density kernel, combining the
+growth-weighted density f * n_i * H/H0 at two line-of-sight points:
+W_RSD = (1 + 8*l)/(2*l + 1)^2 * n_i(z(a0)) * (H/H0)(a0) * f_rsd(a0)
+- 4/(2*l + 3) * sqrt((2*l + 1)/(2*l + 3))
+* n_i(z(a1)) * (H/H0)(a1) * f_rsd(a1)
+with n_i = nz_lens_photoz. The Limber callers pass l = ell + 0.5 (a
+half-integer) and the scale factors of the two Bessel-peak points,
+a0 = a(chi) at chi = l/k and a1 = a(chi&#x27;) at chi&#x27; = (l + 1)/k.
+Parameters:
+l  - multipole argument of the RSD prefactors (callers pass ell + 0.5)
+a0 - scale factor of the first evaluation point, 0 &lt; a0 &lt; 1
+a1 - scale factor of the second evaluation point, 0 &lt; a1 &lt; 1
+ni - lens tomographic bin index (0 .. clustering_nbin-1)
+Returns:
+RSD kernel value.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-f_rsd'>f_rsd</a> ×2</li>
+<li><a href='../../files/cosmolike/cosmo3D.c.html#def-hoverh0'>hoverh0</a> <span class='muted'>(cosmolike/cosmo3D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/covariances/spectra_cov.c.html#def-limber_spectra_cov'>limber_spectra_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>exit</code> ×3, <code>log_fatal</code> ×3, <code>sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L212"><span class="ln">212</span>double W_RSD(double l, double a0, double a1, int ni) </span>
+<span class="line" id="L213"><span class="ln">213</span>{</span>
+<span class="line" id="L214"><span class="ln">214</span>  if (!(a0&gt;0) || !(a0&lt;1)) {</span>
+<span class="line" id="L215"><span class="ln">215</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); exit(1);</span>
+<span class="line" id="L216"><span class="ln">216</span>  }</span>
+<span class="line" id="L217"><span class="ln">217</span>  if (!(a1&gt;0) || !(a1&lt;1)) {</span>
+<span class="line" id="L218"><span class="ln">218</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); exit(1);</span>
+<span class="line" id="L219"><span class="ln">219</span>  }</span>
+<span class="line" id="L220"><span class="ln">220</span>  if (ni &lt; 0 || ni &gt; redshift.clustering_nbin - 1) {</span>
+<span class="line" id="L221"><span class="ln">221</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, ni); exit(1);</span>
+<span class="line" id="L222"><span class="ln">222</span>  }</span>
+<span class="line" id="L223"><span class="ln">223</span>  double w = (1 + 8. * l) / ((2. * l + 1.) * (2. * l + 1.)) *</span>
+<span class="line" id="L224"><span class="ln">224</span>    <a href="../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz" title="nz_lens_photoz in cosmolike/redshift_spline.c">nz_lens_photoz</a>(1. / a0 - 1., ni) * <a href="../../files/cosmolike/cosmo3D.c.html#def-hoverh0" title="hoverh0 in cosmolike/cosmo3D.c">hoverh0</a>(a0) * <a href="#def-f_rsd" title="f_rsd in cosmolike/radial_weights.c">f_rsd</a>(a0);</span>
+<span class="line" id="L225"><span class="ln">225</span>  </span>
+<span class="line" id="L226"><span class="ln">226</span>  w -= 4. / (2 * l + 3.) * sqrt((2 * l + 1.) / (2 * l + 3.)) *</span>
+<span class="line" id="L227"><span class="ln">227</span>    <a href="../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz" title="nz_lens_photoz in cosmolike/redshift_spline.c">nz_lens_photoz</a>(1./a1 - 1., ni) * <a href="../../files/cosmolike/cosmo3D.c.html#def-hoverh0" title="hoverh0 in cosmolike/cosmo3D.c">hoverh0</a>(a1) * <a href="#def-f_rsd" title="f_rsd in cosmolike/radial_weights.c">f_rsd</a>(a1);</span>
+<span class="line" id="L228"><span class="ln">228</span>  </span>
+<span class="line" id="L229"><span class="ln">229</span>  return w;</span>
+<span class="line" id="L230"><span class="ln">230</span>}</span></pre></details>
+<details class='py' id='py-W_RSD'><summary>Python version (pycosmolike): W_RSD</summary><pre class='doc'>The Limber RSD kernel of lens bin ni (Fang et al. 2020a, Eq. 4.4), from two line-of-sight points.
+
+Translates: cosmolike/radial_weights.c#W_RSD (3ab49b0)
+
+l: multipole argument of the RSD prefactors (callers pass ell + 0.5); a0, a1: scale factors of the two evaluation
+points, each in (0, 1); ni: lens bin (0 .. clustering_nbin-1). Returns the RSD kernel value.</pre><pre class='src'><span class="ln">202</span>def W_RSD(l: float, a0: float, a1: float, ni: int) -&gt; float:
+<span class="ln">203</span>    &quot;&quot;&quot;The Limber RSD kernel of lens bin ni (Fang et al. 2020a, Eq. 4.4), from two line-of-sight points.
+<span class="ln">204</span>
+<span class="ln">205</span>    Translates: cosmolike/radial_weights.c#W_RSD (3ab49b0)
+<span class="ln">206</span>
+<span class="ln">207</span>    l: multipole argument of the RSD prefactors (callers pass ell + 0.5); a0, a1: scale factors of the two evaluation
+<span class="ln">208</span>    points, each in (0, 1); ni: lens bin (0 .. clustering_nbin-1). Returns the RSD kernel value.
+<span class="ln">209</span>    &quot;&quot;&quot;
+<span class="ln">210</span>    # Range checks (C lines 214-222).
+<span class="ln">211</span>    if not (a0 &gt; 0) or not (a0 &lt; 1):
+<span class="ln">212</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); raise SystemExit(1)
+<span class="ln">213</span>    if not (a1 &gt; 0) or not (a1 &lt; 1):
+<span class="ln">214</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;); raise SystemExit(1)
+<span class="ln">215</span>    if ni &lt; 0 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">216</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, ni); raise SystemExit(1)
+<span class="ln">217</span>
+<span class="ln">218</span>    # The two terms (C lines 223-229).
+<span class="ln">219</span>    # `cosmolike/radial_weights.c`, suspected bug 1: the prefactors take l = ell + 1/2, where Fang et al.
+<span class="ln">220</span>    # (2020a, Eq. 4.4) take the integer ell.
+<span class="ln">221</span>    w = (1 + 8. * l) / ((2. * l + 1.) * (2. * l + 1.)) * \
+<span class="ln">222</span>        redshift_spline.nz_lens_photoz(1. / a0 - 1., ni) * cosmo3D.hoverh0(a0) * <a href="#def-f_rsd" title="f_rsd in cosmolike/radial_weights.c">f_rsd</a>(a0)
+<span class="ln">223</span>
+<span class="ln">224</span>    w -= 4. / (2 * l + 3.) * math.sqrt((2 * l + 1.) / (2 * l + 3.)) * \
+<span class="ln">225</span>        redshift_spline.nz_lens_photoz(1./a1 - 1., ni) * cosmo3D.hoverh0(a1) * <a href="#def-f_rsd" title="f_rsd in cosmolike/radial_weights.c">f_rsd</a>(a1)
+<span class="ln">226</span>
+<span class="ln">227</span>    return w</pre></details>
+</section>
+<section class='def' id='def-W_k'><h3><span class='kind'>function</span>W_k</h3>
+<p class='muted'>lines 248–255 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L248-L255'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>The CMB-lensing convergence kernel, with the CMB as a single source plane.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>CMB lensing convergence kernel.
+W_k(a) = 1.5 * Omega_m * fK(chi(a))/a * g_cmb(a)
+with g_cmb(a) = f_K(chi_cmb - chi(a)) / f_K(chi_cmb), the lensing
+efficiency of the CMB source plane (see redshift_spline.c). Distances
+in c/H0 units, so the (H0/c)^2 prefactor is unity.
+Parameters:
+a  - scale factor, 0 &lt; a &lt; 1
+fK - comoving angular diameter distance f_K(chi(a)) in c/H0 units
+Returns:
+CMB convergence kernel value at a.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g_cmb'>g_cmb</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ks_tomo_limber_work'>C_ks_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-dC_ks_dlnk_tomo_limber_work'>dC_ks_dlnk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-int_for_C_kk_limber'>int_for_C_kk_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code>, <code>log_fatal</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L248"><span class="ln">248</span>double W_k(double a, double fK) </span>
+<span class="line" id="L249"><span class="ln">249</span>{</span>
+<span class="line" id="L250"><span class="ln">250</span>  if (!(a&gt;0) || !(a&lt;1)) {</span>
+<span class="line" id="L251"><span class="ln">251</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;);</span>
+<span class="line" id="L252"><span class="ln">252</span>    exit(1);</span>
+<span class="line" id="L253"><span class="ln">253</span>  }</span>
+<span class="line" id="L254"><span class="ln">254</span>  return (1.5*cosmology.Omega_m*fK/a)*<a href="../../files/cosmolike/redshift_spline.c.html#def-g_cmb" title="g_cmb in cosmolike/redshift_spline.c">g_cmb</a>(a);</span>
+<span class="line" id="L255"><span class="ln">255</span>}</span></pre></details>
+<details class='py' id='py-W_k'><summary>Python version (pycosmolike): W_k</summary><pre class='doc'>The CMB-lensing convergence kernel, 1.5 Omega_m fK/a g_cmb(a), with the CMB as one source plane.
+
+Translates: cosmolike/radial_weights.c#W_k (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units. Returns the CMB convergence kernel value at a.</pre><pre class='src'><span class="ln">239</span>def W_k(a: float, fK: float) -&gt; float:
+<span class="ln">240</span>    &quot;&quot;&quot;The CMB-lensing convergence kernel, 1.5 Omega_m fK/a g_cmb(a), with the CMB as one source plane.
+<span class="ln">241</span>
+<span class="ln">242</span>    Translates: cosmolike/radial_weights.c#W_k (3ab49b0)
+<span class="ln">243</span>
+<span class="ln">244</span>    a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units. Returns the CMB convergence kernel value at a.
+<span class="ln">245</span>    &quot;&quot;&quot;
+<span class="ln">246</span>    # Range check (C lines 250-253).
+<span class="ln">247</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">248</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true&quot;)
+<span class="ln">249</span>        raise SystemExit(1)
+<span class="ln">250</span>
+<span class="ln">251</span>    # The kernel (C line 254).
+<span class="ln">252</span>    return (1.5*structs.cosmology.Omega_m*fK/a)*redshift_spline.g_cmb(a)</pre></details>
+</section>
+<section class='def' id='def-W_y'><h3><span class='kind'>function</span>W_y</h3>
+<p class='muted'>lines 272–279 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights.c#L272-L279'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>The Compton-$y$ kernel $\sigma_\mathrm{T}/(m_ec^2a^2)$, with $\sigma_\mathrm{T}$ converted from $\mathrm{Mpc}^2$ to $(c/H_0)^2$ through <code>coverH0/h0</code> (the Hubble distance in Mpc) and the electron rest energy, 0.511 MeV, to $G(M_\odot/h)^2/(c/H_0)$.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Compton-y projection kernel (thermal Sunyaev-Zeldovich).
+W_y(a) = sigma_Th / (m_e c^2 * a^2)      (Eq. D9 of 2005.00009)
+evaluated in code units: sigma_Th converted from Mpc^2 to (c/H0)^2 and
+the electron rest energy from MeV to G*(M_solar/h)^2/(c/H0) (the body
+comments give the conversion factors). No range check is applied to a.
+Parameters:
+a - scale factor
+Returns:
+kernel value; units [c/H0]^2 / [G*(M_solar/h)^2/(c/H0)].</pre></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L272"><span class="ln">272</span>double W_y(double a) // efficiency weight function for Compton-y</span>
+<span class="line" id="L273"><span class="ln">273</span>{ // sigma_Th /(m_e*c^2) / a^2 , see Eq.D9 of 2005.00009.</span>
+<span class="line" id="L274"><span class="ln">274</span>  const double real_coverH0 = cosmology.coverH0 / cosmology.h0; // unit Mpc</span>
+<span class="line" id="L275"><span class="ln">275</span>  const double sigma_Th = 7.012e-74 / (real_coverH0*real_coverH0); // from Mpc^2 to (c/H0)^2</span>
+<span class="line" id="L276"><span class="ln">276</span>  const double E_e = 0.511*cosmology.h0*5.6131e-38;  // from MeV to [G(M_solar/h)^2/(c/H0)]</span>
+<span class="line" id="L277"><span class="ln">277</span>  return sigma_Th/(E_e*a*a); //  dim = [comoving L]^2 / [Energy], </span>
+<span class="line" id="L278"><span class="ln">278</span>                             // units = [c/H0]^2 / [G(M_solar/h)^2/(c/H0)]</span>
+<span class="line" id="L279"><span class="ln">279</span>}</span></pre></details>
+<details class='py' id='py-W_y'><summary>Python version (pycosmolike): W_y</summary><pre class='doc'>The Compton-y kernel sigma_Th/(m_e c^2 a^2) in code units (no caller in the compiled code).
+
+Translates: cosmolike/radial_weights.c#W_y (3ab49b0)
+
+a: scale factor. Returns the kernel value; units [c/H0]^2 / [G*(M_solar/h)^2/(c/H0)].</pre><pre class='src'><span class="ln">264</span>def W_y(a: float) -&gt; float:  # efficiency weight function for Compton-y
+<span class="ln">265</span>    &quot;&quot;&quot;The Compton-y kernel sigma_Th/(m_e c^2 a^2) in code units (no caller in the compiled code).
+<span class="ln">266</span>
+<span class="ln">267</span>    Translates: cosmolike/radial_weights.c#W_y (3ab49b0)
+<span class="ln">268</span>
+<span class="ln">269</span>    a: scale factor. Returns the kernel value; units [c/H0]^2 / [G*(M_solar/h)^2/(c/H0)].
+<span class="ln">270</span>    &quot;&quot;&quot;
+<span class="ln">271</span>    # sigma_Th /(m_e*c^2) / a^2 , see Eq.D9 of 2005.00009 (C lines 273-278).
+<span class="ln">272</span>    # `cosmolike/radial_weights.c`, suspected bug 2: 7.012e-74 Mpc^2 is 0.4% above the CODATA Thomson cross-section.
+<span class="ln">273</span>    real_coverH0 = structs.cosmology.coverH0 / structs.cosmology.h0  # unit Mpc
+<span class="ln">274</span>    sigma_Th = 7.012e-74 / (real_coverH0*real_coverH0)  # from Mpc^2 to (c/H0)^2
+<span class="ln">275</span>    E_e = 0.511*structs.cosmology.h0*5.6131e-38  # from MeV to [G(M_solar/h)^2/(c/H0)]
+<span class="ln">276</span>    return sigma_Th/(E_e*a*a)  # dim = [comoving L]^2 / [Energy],</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><ol>
+<li><strong>Corrected.</strong> The magnification sentence calls $g_\mathrm{lens}^i$ "the magnification kernel $W^\mathrm{M}$ of Fang et al. (2020a, Eq. 2.6) without its $b_\mathrm{mag}/2$". With <code>g_lens</code> $=\int n\,(\chi&#x27;-\chi)/\chi&#x27;$ (<code>redshift_spline.c</code>, its comment), $W^\mathrm{M} = (b_\mathrm{mag}/2)\,g_\mathrm{lens}/\chi$: A factor $\chi$ differs. Derived: with $k = (\ell+1/2)/\chi$, Eq. 4.5's $\tilde\Delta^\mathrm{M} = b_\mathrm{mag}\,\ell(\ell+1)/(\ell+1/2)^2\,W_\mathrm{mag}$, the two factors the callers apply (<code>cosmo2D.c</code> line 5272). Fix: Write that relation.</li>
+<li><strong>Added.</strong> Callers: <code>cluster_nonlimber_cov</code> (<code>covariances/nonlimber_cluster_cov.c</code>) calls <code>W_gal</code> (callgraph). Fix: Add it.</li>
+<li><strong>Added.</strong> Question 3 on the hard-coded $\sigma_\mathrm{T}$: CODATA's $6.6525\times10^{-29}\,\mathrm{m}^2$ is $6.987\times10^{-74}\,\mathrm{Mpc}^2$, 0.4% below the code's 7.012 (the energy conversion agrees to 0.05%). Fix: Add to the question.</li>
+<li>Checked: the RSD kernel against Fang et al. (2020a, Eq. 4.4): The callers pass $\ell+1/2$ (<code>cosmo2D.c</code> lines 4289–4302, <code>spectra_cov.c</code> line 1357), so the distances match the paper and the prefactors are taken at $\ell+1/2$ (question 1 holds). $W_\kappa$ is $q_\kappa$ of Krause &amp; Eifler (2017, Eq. 7), $W_\mathrm{gal}$ their $q_{\delta_\mathrm{g}}$ (Eq. 5).</li>
+</ol>
+<p>Revised: findings 1–3 applied.</p></div></details>
+</main><script src='../../terms.js' defer></script></body></html>

@@ -1,0 +1,242 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>roman_real/covariance/roman_real_covariance.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ roman_real/covariance/roman_real_covariance.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>roman_real/covariance/roman_real_covariance.py</h1>
+<p class='muted'>156 lines · 3 definitions · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/covariance/roman_real_covariance.py'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: none needed; this file is Python.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The survey adapter of the Roman covariance: the project's choices of survey, cosmology, and accuracy, in a form the shared covariance code takes. The covariance notebook (<code>EXAMPLE_EVALUATE_COVARIANCE.ipynb</code>) and the command-line runner <a href="../../../files/roman_real/covariance/compute_covariance.py.html">roman_real/covariance/compute_covariance.py</a> share it. <a href="#def-configuration"><code>configuration</code></a> returns every choice, <a href="#def-initialize"><code>initialize</code></a> installs them in the compiled interface, and <a href="#def-compute"><code>compute</code></a> returns the matrices. The numerical algorithms are in <code>cosmolike_notebook_utils.covariance</code> (the core's shared Python package, not mapped on this site), which calls the C covariance code under <code>cosmolike/covariances/</code> through the bindings of <a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> <code>covariance/default.yaml</code> (the accuracy baseline), the redshift file <code>data/example1.nz</code> (a $z$ column, then one column per bin, used for lenses and sources alike), and the overrides passed by the caller.</li>
+<li><strong>Who calls it:</strong> <code>run_covariance</code> (through <code>compute_covariance.py</code>) and the notebook.</li>
+<li><strong>What it calls:</strong> <code>load_covariance_accuracy</code>, <code>halo_mass_edges</code>, <code>gaussian_model</code>, <code>initialize_forecast</code>, and <code>compute_forecast</code> of <code>cosmolike_notebook_utils.covariance</code>.</li>
+<li><strong>Output:</strong> the dictionaries of settings and of results; <code>initialize</code> replaces the interface's global cosmology and nuisance state (<a href="../../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>) and loads no likelihood data, mask, or covariance.</li>
+</ul>
+<p><strong>The forecast it describes</strong> (<code>configuration</code>; the module docstring says it "does not reproduce the project's frozen likelihood"):</p>
+<ul>
+<li><strong>Cosmology:</strong> $\Omega_m = 0.3$, $\Omega_b = 0.04$, $H_0 = 67.32$, $n_s = 0.96605$, $10^9A_s = 2.1$, $w = -1$, massless neutrinos; CAMB with the Takahashi Halofit, run once and shared by G, SSC, and cNG.</li>
+<li><strong>Survey:</strong> 2415 square degrees; 41.3 galaxies per square arcminute in each catalog, split equally over 8 lens and 8 source bins; shape noise $\sigma_\mathrm{comp} = 0.30$ per ellipticity component (the per-component convention of <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html#def-gaussian_noise_pair_cov"><code>gaussian_noise_pair_cov</code></a>); linear galaxy bias 1.18, 1.40, 1.55, 1.71, 1.90, 2.15, 2.52, 2.44 for the 8 lens bins. The covariance README ("Which survey does the example use?") says these are explicit forecast assumptions.</li>
+<li><strong>Layout:</strong> the lens–source pairs (6,0), (7,0), (7,1) absent from $\gamma_t$; 15 angular bins, log-spaced edges from 2.5 to 250 arcmin; for the Fourier-space alternative, 15 bands of integer multipoles from 30 to 4000 (16 rounded log-spaced edges, band $i$ covering <code>band_first[i]</code> to <code>band_last[i]</code> inclusive, so each integer $\ell$ counts once). The real-space matrix has 2115 rows and the Fourier one 1575 (<code>compute</code>'s docstring): 15 bins times 141 or 105 two-point functions.</li>
+<li><strong>Numerics:</strong> the halo-mass panels <code>halo_mass_edges()</code>, and the radial quadrature panels in $a$ at $z = 4, 2, 1.5, 1, 0.7, 0.4, 0.2, 10^{-5}$.</li>
+<li><strong>Gaussian model:</strong> <code>gaussian_model(gaussian=…, nsource=8)</code> resolves the optional non-Limber and IA choices of the Gaussian term (the README: non-Limber clustering and galaxy–shear spectra, NLA or TATT, while SSC and cNG keep a zero-IA Limber model).</li>
+</ul></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>Lens and source distributions.</strong> Both catalogs read the same file <code>data/example1.nz</code>, so lens bin $i$ and source bin $i$ have the same $n(z)$ shape; the likelihood's <code>data/example1.dataset</code> names the same file for both (<code>nz_lens_file</code>, <code>nz_source_file</code>). Is this a placeholder for the example, and which files would a Roman forecast use?</li>
+<li><strong>Bias values.</strong> The linear bias of the 8 lens bins is called "the project's linear galaxy bias of each lens bin". Where are these values from (the likelihood's fiducial parameters, <code>params_lens.yaml</code>)? The last bin's 2.44 is lower than the seventh's 2.52.</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>Real-space bins against the dataset.</strong> Compare the angular edges written in this script (2.5–250 arcmin, 15 bins) with those of <code>data/example1.dataset</code>; they must agree for the covariance to fit the data vector.</li>
+</ol></div>
+<h2>Header comments</h2>
+<pre class='doc'>Project choices for the shared galaxy/shear covariance calculation.
+
+The covariance notebook (EXAMPLE_EVALUATE_COVARIANCE.ipynb) and the
+command-line runner compute_covariance.py share this module, the survey
+adapter: configuration() returns every survey, cosmology and accuracy
+choice, initialize() installs them in the compiled interface, and compute()
+returns the matrices. The numerical algorithms live in
+cosmolike_notebook_utils.covariance.
+
+The example uses the project&#x27;s 8 lens and 8 source distributions. It is a
+massless-neutrino forecast with explicit Gaussian non-Limber and IA choices
+and number densities; it does not reproduce the project&#x27;s frozen
+likelihood.</pre>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-configuration'>configuration</a> <span class='muted'>function · Return resolved survey, cosmology and YAML accuracy choices.</span></li>
+<li><a href='#def-initialize'>initialize</a> <span class='muted'>function · Run CAMB once and install the complete forecast state without a covariance.</span></li>
+<li><a href='#def-compute'>compute</a> <span class='muted'>function · Return the galaxy/shear forecast with G, SSC, connected and total matrices.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-configuration'><h3><span class='kind'>function</span>configuration</h3>
+<p class='muted'>lines 28–112 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/covariance/roman_real_covariance.py#L28-L112'>GitHub</a></p>
+<pre>def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):</pre>
+<div class='notes'><p>Returns the resolved settings: the accuracy options of <code>default.yaml</code> (with <code>accuracy_boost</code> 1, 2, 4, or 8, or named overrides), the cosmology, survey, and layout above, and the Gaussian model.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return resolved survey, cosmology and YAML accuracy choices.
+
+The covariance README records the catalog assumptions and their sources.
+Redshift-file normalization sets a shape, not a catalog number density.
+
+Arguments:
+    accuracy_boost = None uses default.yaml; 1, 2, 4 or 8 refines it.
+    gaussian = optional nonlimber/ia/A1/A2/B_TA model mapping.
+    accuracy_overrides = named internal controls from default.yaml;
+        **accuracy_overrides collects every other keyword argument
+        into this dict.
+Returns:
+    Fully resolved settings, including the unboosted accuracy parameters.</pre></details>
+<details><summary>External calls (9)</summary><p><code>cosmolike_notebook_utils.covariance.forecast.gaussian_model</code>, <code>cosmolike_notebook_utils.covariance.halo_mass_edges</code>, <code>cosmolike_notebook_utils.covariance.load_covariance_accuracy</code>, <code>len</code>, <code>numpy.array</code>, <code>numpy.geomspace</code> ×2, <code>numpy.rint</code>, <code>pathlib.Path</code>, <code>settings.update</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L28"><span class="ln">28</span>def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):</span>
+<span class="line" id="L29"><span class="ln">29</span>    &quot;&quot;&quot;Return resolved survey, cosmology and YAML accuracy choices.</span>
+<span class="line" id="L30"><span class="ln">30</span></span>
+<span class="line" id="L31"><span class="ln">31</span>    The covariance README records the catalog assumptions and their sources.</span>
+<span class="line" id="L32"><span class="ln">32</span>    Redshift-file normalization sets a shape, not a catalog number density.</span>
+<span class="line" id="L33"><span class="ln">33</span></span>
+<span class="line" id="L34"><span class="ln">34</span>    Arguments:</span>
+<span class="line" id="L35"><span class="ln">35</span>        accuracy_boost = None uses default.yaml; 1, 2, 4 or 8 refines it.</span>
+<span class="line" id="L36"><span class="ln">36</span>        gaussian = optional nonlimber/ia/A1/A2/B_TA model mapping.</span>
+<span class="line" id="L37"><span class="ln">37</span>        accuracy_overrides = named internal controls from default.yaml;</span>
+<span class="line" id="L38"><span class="ln">38</span>            **accuracy_overrides collects every other keyword argument</span>
+<span class="line" id="L39"><span class="ln">39</span>            into this dict.</span>
+<span class="line" id="L40"><span class="ln">40</span>    Returns:</span>
+<span class="line" id="L41"><span class="ln">41</span>        Fully resolved settings, including the unboosted accuracy parameters.</span>
+<span class="line" id="L42"><span class="ln">42</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L43"><span class="ln">43</span>    numerical = cov.load_covariance_accuracy(</span>
+<span class="line" id="L44"><span class="ln">44</span>        filename=Path(__file__).with_name(&quot;default.yaml&quot;),</span>
+<span class="line" id="L45"><span class="ln">45</span>        accuracy_boost=accuracy_boost, **accuracy_overrides,</span>
+<span class="line" id="L46"><span class="ln">46</span>    )</span>
+<span class="line" id="L47"><span class="ln">47</span></span>
+<span class="line" id="L48"><span class="ln">48</span>    # 16 rounded log-spaced edges give 15 Fourier bands from l = 30 to 4000.</span>
+<span class="line" id="L49"><span class="ln">49</span>    # Band i covers the integers band_first[i] .. band_last[i], both</span>
+<span class="line" id="L50"><span class="ln">50</span>    # included, so every integer multipole is counted once.</span>
+<span class="line" id="L51"><span class="ln">51</span>    band_edges = np.rint(np.geomspace(30, 4001, 16)).astype(np.int32)</span>
+<span class="line" id="L52"><span class="ln">52</span></span>
+<span class="line" id="L53"><span class="ln">53</span>    # The fiducial is shared by G, SSC and cNG; CAMB runs only once.</span>
+<span class="line" id="L54"><span class="ln">54</span>    # mnu = 0: the forecast uses massless neutrinos.</span>
+<span class="line" id="L55"><span class="ln">55</span>    settings = {</span>
+<span class="line" id="L56"><span class="ln">56</span>        &quot;cosmology&quot;: {</span>
+<span class="line" id="L57"><span class="ln">57</span>            &quot;omegam&quot;: 0.3,</span>
+<span class="line" id="L58"><span class="ln">58</span>            &quot;omegab&quot;: 0.04,</span>
+<span class="line" id="L59"><span class="ln">59</span>            &quot;H0&quot;: 67.32,</span>
+<span class="line" id="L60"><span class="ln">60</span>            &quot;ns&quot;: 0.96605,</span>
+<span class="line" id="L61"><span class="ln">61</span>            &quot;As_1e9&quot;: 2.1,</span>
+<span class="line" id="L62"><span class="ln">62</span>            &quot;w&quot;: -1.0,</span>
+<span class="line" id="L63"><span class="ln">63</span>            &quot;w0pwa&quot;: -1.0,</span>
+<span class="line" id="L64"><span class="ln">64</span>            &quot;mnu&quot;: 0.0,</span>
+<span class="line" id="L65"><span class="ln">65</span>            &quot;AccuracyBoost&quot;: 1.0,</span>
+<span class="line" id="L66"><span class="ln">66</span>            &quot;CLAccuracyBoost&quot;: 1.0,</span>
+<span class="line" id="L67"><span class="ln">67</span>            &quot;CAMBAccuracyBoost&quot;: 1.0,</span>
+<span class="line" id="L68"><span class="ln">68</span>            &quot;kmax&quot;: 20.0,</span>
+<span class="line" id="L69"><span class="ln">69</span>            &quot;k_per_logint&quot;: 20,</span>
+<span class="line" id="L70"><span class="ln">70</span>            &quot;non_linear_emul&quot;: 2,</span>
+<span class="line" id="L71"><span class="ln">71</span>            &quot;lens_potential_accuracy&quot;: 1.0,</span>
+<span class="line" id="L72"><span class="ln">72</span>            &quot;halofit_version&quot;: &quot;takahashi&quot;,</span>
+<span class="line" id="L73"><span class="ln">73</span>        },</span>
+<span class="line" id="L74"><span class="ln">74</span></span>
+<span class="line" id="L75"><span class="ln">75</span>        # n(z) files: each column gives the shape of one bin&#x27;s redshift</span>
+<span class="line" id="L76"><span class="ln">76</span>        # distribution. The two flags mirror the likelihood yaml:</span>
+<span class="line" id="L77"><span class="ln">77</span>        # interpolation 0 = cubic spline, z column 0 = left bin edges.</span>
+<span class="line" id="L78"><span class="ln">78</span>        &quot;lens_file&quot;: &quot;data/example1.nz&quot;,</span>
+<span class="line" id="L79"><span class="ln">79</span>        &quot;source_file&quot;: &quot;data/example1.nz&quot;,</span>
+<span class="line" id="L80"><span class="ln">80</span>        &quot;photoz_interpolation&quot;: 0,</span>
+<span class="line" id="L81"><span class="ln">81</span>        &quot;photoz_zmid&quot;: 0,</span>
+<span class="line" id="L82"><span class="ln">82</span></span>
+<span class="line" id="L83"><span class="ln">83</span>        # Layout choices kept fixed when the accuracy is refined: the</span>
+<span class="line" id="L84"><span class="ln">84</span>        # [lens, source] pairs absent from gamma_t (zero-based), the Fourier</span>
+<span class="line" id="L85"><span class="ln">85</span>        # bands and the panels of the halo-mass integrals (ln M edges).</span>
+<span class="line" id="L86"><span class="ln">86</span>        &quot;excluded_gammat&quot;: [[6, 0], [7, 0], [7, 1]],</span>
+<span class="line" id="L87"><span class="ln">87</span>        &quot;band_first&quot;: band_edges[:-1],</span>
+<span class="line" id="L88"><span class="ln">88</span>        &quot;band_last&quot;: band_edges[1:]-1,</span>
+<span class="line" id="L89"><span class="ln">89</span>        &quot;lnm_edges&quot;: cov.halo_mass_edges(),</span>
+<span class="line" id="L90"><span class="ln">90</span></span>
+<span class="line" id="L91"><span class="ln">91</span>        # Forecast assumptions (covariance/README.md, &quot;Which survey does</span>
+<span class="line" id="L92"><span class="ln">92</span>        # the example use?&quot;): 2415 square degrees, 41.3 galaxies per square</span>
+<span class="line" id="L93"><span class="ln">93</span>        # arcminute in each catalog split equally into 8 bins, shape noise</span>
+<span class="line" id="L94"><span class="ln">94</span>        # 0.30 per ellipticity component, and the project&#x27;s linear galaxy</span>
+<span class="line" id="L95"><span class="ln">95</span>        # bias of each lens bin.</span>
+<span class="line" id="L96"><span class="ln">96</span>        &quot;area_deg2&quot;: 2415.0,</span>
+<span class="line" id="L97"><span class="ln">97</span>        &quot;lens_density_arcmin2&quot;: [41.3/8]*8,</span>
+<span class="line" id="L98"><span class="ln">98</span>        &quot;source_density_arcmin2&quot;: [41.3/8]*8,</span>
+<span class="line" id="L99"><span class="ln">99</span>        &quot;sigma_e_component&quot;: [0.30]*8,</span>
+<span class="line" id="L100"><span class="ln">100</span>        &quot;bias&quot;: [1.18, 1.40, 1.55, 1.71, 1.90, 2.15, 2.52, 2.44],</span>
+<span class="line" id="L101"><span class="ln">101</span></span>
+<span class="line" id="L102"><span class="ln">102</span>        # 16 log-spaced edges: the 15 angular bins of the dataset, 2.5 to</span>
+<span class="line" id="L103"><span class="ln">103</span>        # 250 arcmin. a_edges: scale-factor panels of the radial quadrature,</span>
+<span class="line" id="L104"><span class="ln">104</span>        # increasing in a from z = 4 to the observer end, z = 1e-5.</span>
+<span class="line" id="L105"><span class="ln">105</span>        &quot;theta_edges_arcmin&quot;: np.geomspace(start=2.5, stop=250.0, num=16),</span>
+<span class="line" id="L106"><span class="ln">106</span>        &quot;a_edges&quot;: 1.0/(1.0+np.array([4.0, 2., 1.5, 1., .7, .4, .2, 1.e-5])),</span>
+<span class="line" id="L107"><span class="ln">107</span>    }</span>
+<span class="line" id="L108"><span class="ln">108</span>    settings.update(numerical)</span>
+<span class="line" id="L109"><span class="ln">109</span>    settings[&quot;gaussian&quot;] = gaussian_model(</span>
+<span class="line" id="L110"><span class="ln">110</span>        gaussian=gaussian, nsource=len(settings[&quot;source_density_arcmin2&quot;]),</span>
+<span class="line" id="L111"><span class="ln">111</span>    )</span>
+<span class="line" id="L112"><span class="ln">112</span>    return settings</span></pre></details>
+</section>
+<section class='def' id='def-initialize'><h3><span class='kind'>function</span>initialize</h3>
+<p class='muted'>lines 115–131 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/covariance/roman_real_covariance.py#L115-L131'>GitHub</a></p>
+<pre>def initialize(interface, settings):</pre>
+<div class='notes'><p>Runs CAMB once and installs the forecast's cosmology, redshift distributions, and nuisance state in the interface (<code>initialize_forecast</code>), without any likelihood data; returns the CAMB input tables.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Run CAMB once and install the complete forecast state without a covariance.
+
+Arguments:
+    interface = imported cosmolike_roman_real_interface module.
+    settings = resolved mapping from configuration().
+
+Returns:
+    CAMB input tables as a dict, suitable for saving beside results.
+Side effects:
+    Replaces the interface&#x27;s global cosmology and nuisance state. The
+    likelihood covariance, data vector and mask are never loaded.</pre></details>
+<details><summary>External calls (2)</summary><p><code>cosmolike_notebook_utils.covariance.forecast.initialize_forecast</code>, <code>pathlib.Path</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L115"><span class="ln">115</span>def initialize(interface, settings):</span>
+<span class="line" id="L116"><span class="ln">116</span>    &quot;&quot;&quot;Run CAMB once and install the complete forecast state without a covariance.</span>
+<span class="line" id="L117"><span class="ln">117</span></span>
+<span class="line" id="L118"><span class="ln">118</span>    Arguments:</span>
+<span class="line" id="L119"><span class="ln">119</span>        interface = imported cosmolike_roman_real_interface module.</span>
+<span class="line" id="L120"><span class="ln">120</span>        settings = resolved mapping from configuration().</span>
+<span class="line" id="L121"><span class="ln">121</span></span>
+<span class="line" id="L122"><span class="ln">122</span>    Returns:</span>
+<span class="line" id="L123"><span class="ln">123</span>        CAMB input tables as a dict, suitable for saving beside results.</span>
+<span class="line" id="L124"><span class="ln">124</span>    Side effects:</span>
+<span class="line" id="L125"><span class="ln">125</span>        Replaces the interface&#x27;s global cosmology and nuisance state. The</span>
+<span class="line" id="L126"><span class="ln">126</span>        likelihood covariance, data vector and mask are never loaded.</span>
+<span class="line" id="L127"><span class="ln">127</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L128"><span class="ln">128</span>    return initialize_forecast(</span>
+<span class="line" id="L129"><span class="ln">129</span>        interface=interface, settings=settings,</span>
+<span class="line" id="L130"><span class="ln">130</span>        project=Path(__file__).resolve().parents[1],</span>
+<span class="line" id="L131"><span class="ln">131</span>    )</span></pre></details>
+</section>
+<section class='def' id='def-compute'><h3><span class='kind'>function</span>compute</h3>
+<p class='muted'>lines 134–156 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/covariance/roman_real_covariance.py#L134-L156'>GitHub</a></p>
+<pre>def compute(interface, settings, space=&quot;real&quot;, rows=None, progress=None,
+            backend=None):</pre>
+<div class='notes'><p>Returns the forecast dictionary with the G, SSC, cNG, and total matrices in <code>"real"</code> or <code>"fourier"</code> space, optionally for a subset of rows, through <code>compute_forecast</code>; <code>backend</code> is <code>None</code> for the notebook wrappers and <code>interface.covariance</code> for the command-line runner.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Return the galaxy/shear forecast with G, SSC, connected and total matrices.
+
+Arguments:
+    interface = the compiled project module, after initialize().
+    settings = the mapping from configuration().
+    space = &quot;real&quot; or &quot;fourier&quot;.
+    rows = optional subset of measured rows.
+    progress = optional callback, called as progress(stage,
+        elapsed_seconds).
+    backend = None for the notebook wrappers, interface.covariance for
+        the command-line runner.
+
+Returns:
+    the shared forecast dict, including the resolved settings and the
+    coordinates. The full real-space layout has 2115 entries; the
+    Fourier layout has 1575.</pre></details>
+<details><summary>External calls (1)</summary><p><code>cosmolike_notebook_utils.covariance.forecast.compute_forecast</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L134"><span class="ln">134</span>def compute(interface, settings, space=&quot;real&quot;, rows=None, progress=None,</span>
+<span class="line" id="L135"><span class="ln">135</span>            backend=None):</span>
+<span class="line" id="L136"><span class="ln">136</span>    &quot;&quot;&quot;Return the galaxy/shear forecast with G, SSC, connected and total matrices.</span>
+<span class="line" id="L137"><span class="ln">137</span></span>
+<span class="line" id="L138"><span class="ln">138</span>    Arguments:</span>
+<span class="line" id="L139"><span class="ln">139</span>        interface = the compiled project module, after initialize().</span>
+<span class="line" id="L140"><span class="ln">140</span>        settings = the mapping from configuration().</span>
+<span class="line" id="L141"><span class="ln">141</span>        space = &quot;real&quot; or &quot;fourier&quot;.</span>
+<span class="line" id="L142"><span class="ln">142</span>        rows = optional subset of measured rows.</span>
+<span class="line" id="L143"><span class="ln">143</span>        progress = optional callback, called as progress(stage,</span>
+<span class="line" id="L144"><span class="ln">144</span>            elapsed_seconds).</span>
+<span class="line" id="L145"><span class="ln">145</span>        backend = None for the notebook wrappers, interface.covariance for</span>
+<span class="line" id="L146"><span class="ln">146</span>            the command-line runner.</span>
+<span class="line" id="L147"><span class="ln">147</span></span>
+<span class="line" id="L148"><span class="ln">148</span>    Returns:</span>
+<span class="line" id="L149"><span class="ln">149</span>        the shared forecast dict, including the resolved settings and the</span>
+<span class="line" id="L150"><span class="ln">150</span>        coordinates. The full real-space layout has 2115 entries; the</span>
+<span class="line" id="L151"><span class="ln">151</span>        Fourier layout has 1575.</span>
+<span class="line" id="L152"><span class="ln">152</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L153"><span class="ln">153</span>    return compute_forecast(</span>
+<span class="line" id="L154"><span class="ln">154</span>        interface=interface, settings=settings, space=space, rows=rows,</span>
+<span class="line" id="L155"><span class="ln">155</span>        progress=progress, backend=backend,</span>
+<span class="line" id="L156"><span class="ln">156</span>    )</span></pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><ol>
+<li><strong>Unclear.</strong> "<code>data/example1.nz</code> (one column per bin …)": The file has a $z$ column and then 8 bin columns (9 in all). Fix: Say so.</li>
+<li><strong>Added.</strong> Question 1 asks whether the shared lens and source file is a placeholder; the likelihood's own <code>data/example1.dataset</code> names the same file for both (<code>nz_lens_file</code>, <code>nz_source_file</code>, lines 4–5), which the question should say. Fix: Add it.</li>
+<li>Checked and holding: the cosmology, survey, and layout values; 141 and 105 two-point functions ($72+61+8$, $36+61+8$); the $a$ panels.</li>
+</ol>
+<p>Revised: findings 1–2 applied.</p></div></details>
+</main></body></html>

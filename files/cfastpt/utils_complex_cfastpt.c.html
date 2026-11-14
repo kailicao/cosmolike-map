@@ -1,0 +1,598 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cfastpt/utils_complex_cfastpt.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cfastpt/utils_complex_cfastpt.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cfastpt/utils_complex_cfastpt.c</h1>
+<p class='muted'>318 lines · 6 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cfastpt/utils_complex_cfastpt.py</code>, 385 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The complex-valued helpers of the C FAST-PT: the ratios of Gamma functions that serve as kernels of the FFTLog integrals of <a href="../../files/cfastpt/cfastpt.c.html">cfastpt/cfastpt.c</a>, and a real FFT convolution used by the two direct-convolution terms of the TATT spectra.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Who calls it:</strong> <a href="../../files/cfastpt/cfastpt.c.html#def-J_abJ1J2Jk"><code>J_abJ1J2Jk</code></a> and <a href="../../files/cfastpt/cfastpt.c.html#def-get_cached_gm_abl"><code>get_cached_gm_abl</code></a> call <a href="#def-g_m_vals"><code>g_m_vals</code></a>; <a href="../../files/cfastpt/cfastpt.c.html#def-J_abl"><code>J_abl</code></a> calls <a href="#def-f_z"><code>f_z</code></a>; <a href="../../files/cosmolike/pt_cfastpt.c.html#def-get_FPT_IA"><code>get_FPT_IA</code></a> calls <a href="#def-fftconvolve_real"><code>fftconvolve_real</code></a> twice. <a href="#def-gamma_ratios"><code>gamma_ratios</code></a> has no caller.</li>
+<li><strong>What it calls:</strong> the C complex library and FFTW.</li>
+<li><strong>Output:</strong> the caller's arrays; only <code>fftconvolve_real</code> keeps state (static buffers and plans).</li>
+</ul>
+<p><strong>The kernels.</strong> The log-Gamma function is the Lanczos approximation with $g = 7$ and nine coefficients (<code>LANCZOS_P</code>):
+$$\ln\Gamma(z+1) = \tfrac12\ln 2\pi + \left(z + \tfrac12\right)\ln\left(z + 7.5\right) - \left(z + 7.5\right) + \ln\left(p_0 + \sum_{n=1}^{8}\frac{p_n}{z + n}\right).$$
+<a href="#def-lngamma_ratio"><code>lngamma_ratio</code></a> evaluates $\ln\Gamma(a) - \ln\Gamma(b)$ in one pass, and the kernels exponentiate it, which avoids the overflow of the Gamma functions themselves at large imaginary arguments:
+$$g(\mu, q; \eta) = \frac{\Gamma\left(\frac{\mu + 1 + q + i\eta}{2}\right)}{\Gamma\left(\frac{\mu + 1 - q - i\eta}{2}\right)},\qquad f_z(z; \tau) = \frac{\sqrt\pi}{2}\,2^{z + i\tau}\,g\left(\tfrac12, z - \tfrac12; \tau\right),$$</p>
+<p>the first from <code>g_m_vals</code>, the second from <code>f_z</code>.</p>
+<p><strong>The convolution.</strong> <code>fftconvolve_real</code> gives the linear convolution $\mathrm{out}_k = \sum_j \mathrm{in1}_j\,\mathrm{in2}_{k-j}$, of length $N_1 + N_2 - 1$, through zero-padded real FFTs of that length, normalized by $1/(N_1 + N_2 - 1)$.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong><code>f_z</code>'s comment</strong> names its first argument "the biasing exponent nu"; <code>J_abl</code> passes $p + 1 = -4 - 2\nu - \alpha - \beta$. A comment to correct? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> Yes: <code>J_abl</code> passes $p + 1$, not $\nu$ (<code>cfastpt.c</code>, line 1382).</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>The Lanczos ratio's domain</strong> (<code>lngamma_ratio</code>, at the edge $\mathrm{Re}\thinspace a = 0.5$ for the present terms). Compare it with <code>lngamma_lanczos</code> on every argument the present terms pass; they should agree to $10^{-12}$ relative.</li>
+<li><strong>FFTW alignment in <code>fftconvolve_real</code>.</strong> Allocate the output of <code>get_FPT_IA</code> with <code>fftw_malloc</code> instead of <code>malloc</code> and compare the IA tables; they should agree bit for bit.</li>
+</ol></div>
+<h2 id='not-called'>Not called on the paths documented here</h2>
+<div class='notes'><ul>
+<li><a href="#def-lngamma_lanczos">lngamma_lanczos</a>: no caller but itself.</li>
+<li><a href="#def-gamma_ratios">gamma_ratios</a>: no caller.</li>
+<li><code>c_window</code>: declared in the header, defined nowhere.</li>
+</ul></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-lngamma_lanczos'>lngamma_lanczos</a> <span class='muted'>function · lngamma_lanczos: Compute ln(Gamma(z)) for complex z using the Lanczos</span></li>
+<li><a href='#def-lngamma_ratio'>lngamma_ratio</a> <span class='muted'>function · lngamma_ratio: Compute ln(Gamma(a)) - ln(Gamma(b)) in a single pass.</span></li>
+<li><a href='#def-g_m_vals'>g_m_vals</a> <span class='muted'>function · g_m_vals: Compute the g_m kernel values for the FAST-PT algorithm.</span></li>
+<li><a href='#def-gamma_ratios'>gamma_ratios</a> <span class='muted'>function · gamma_ratios: Compute ratios of Gamma functions for the FFT-PT kernels.</span></li>
+<li><a href='#def-f_z'>f_z</a> <span class='muted'>function · f_z: Compute the f(z) kernel for the FFT-PT algorithm.</span></li>
+<li><a href='#def-fftconvolve_real'>fftconvolve_real</a> <span class='muted'>function · Not thread-safe: uses static buffers/plans.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-lngamma_lanczos'><h3><span class='kind'>function</span>lngamma_lanczos</h3>
+<p class='muted'>lines 50–59 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c#L50-L59'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>lngamma_lanczos: Compute ln(Gamma(z)) for complex z using the Lanczos
+approximation with g=7 and 9 coefficients.
+The Lanczos approximation gives:
+Gamma(z) ≈ sqrt(2*pi) * (z + g - 0.5)^(z - 0.5) * exp(-(z + g - 0.5)) * x(z)
+where x(z) = P[0] + sum_{n=1}^{8} P[n]/(z-1+n).
+Taking the logarithm:
+ln(Gamma(z)) = 0.5*ln(2*pi) + (z-0.5)*ln(z+g-0.5) - (z+g-0.5) + ln(x(z))
+For Re(z) &lt; 0.5, the Euler reflection formula is used:
+Gamma(z) * Gamma(1-z) = pi / sin(pi*z)
+=&gt; ln(Gamma(z)) = ln(pi) - ln(sin(pi*z)) - ln(Gamma(1-z))
+This recurses once with (1-z), which has Re(1-z) &gt; 0.5.
+NOTE: This function is only used standalone for rare cases
+The hot path uses lngamma_ratio instead, which computes ln(Gamma(a)) - ln(Gamma(b))
+in a single fused pass for better performance and numerical stability.
+Parameters:
+z:  complex argument
+Returns:
+ln(Gamma(z)) as a double complex</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-lngamma_lanczos'>lngamma_lanczos</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-lngamma_lanczos'>lngamma_lanczos</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>clog</code> ×4, <code>creal</code>, <code>csin</code>, <code>log</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L50"><span class="ln">50</span>static inline double complex lngamma_lanczos(double complex z) {</span>
+<span class="line" id="L51"><span class="ln">51</span>  if (creal(z) &lt; 0.5)</span>
+<span class="line" id="L52"><span class="ln">52</span>    return clog(M_PI) - clog(csin(M_PI*z)) - <a href="#def-lngamma_lanczos" title="lngamma_lanczos in cfastpt/utils_complex_cfastpt.c">lngamma_lanczos</a>(1. - z);</span>
+<span class="line" id="L53"><span class="ln">53</span>  z -= 1;</span>
+<span class="line" id="L54"><span class="ln">54</span>  double complex x = LANCZOS_P[0];</span>
+<span class="line" id="L55"><span class="ln">55</span>  for (int n = 1; n &lt; 9; n++)</span>
+<span class="line" id="L56"><span class="ln">56</span>    x += LANCZOS_P[n] / (z + (double)n);</span>
+<span class="line" id="L57"><span class="ln">57</span>  double complex t = z + 7.5;</span>
+<span class="line" id="L58"><span class="ln">58</span>  return 0.5 * log(2*M_PI) + (z+0.5)*clog(t) - t + clog(x);</span>
+<span class="line" id="L59"><span class="ln">59</span>}</span></pre></details>
+<details class='py' id='py-lngamma_lanczos'><summary>Python version (pycosmolike): lngamma_lanczos</summary><pre class='doc'>ln Gamma(z) for complex z by the Lanczos approximation (g = 7), with Euler&#x27;s reflection for Re z &lt; 0.5.
+No caller but itself.
+
+Translates: cfastpt/utils_complex_cfastpt.c#lngamma_lanczos (3ab49b0)
+
+Parameters: z, the complex argument.
+Returns: ln(Gamma(z)) as a complex.</pre><pre class='src'><span class="ln">59</span>def lngamma_lanczos(z: complex) -&gt; complex:
+<span class="ln">60</span>    &quot;&quot;&quot;ln Gamma(z) for complex z by the Lanczos approximation (g = 7), with Euler&#x27;s reflection for Re z &lt; 0.5.
+<span class="ln">61</span>    No caller but itself.
+<span class="ln">62</span>
+<span class="ln">63</span>    Translates: cfastpt/utils_complex_cfastpt.c#lngamma_lanczos (3ab49b0)
+<span class="ln">64</span>
+<span class="ln">65</span>    Parameters: z, the complex argument.
+<span class="ln">66</span>    Returns: ln(Gamma(z)) as a complex.
+<span class="ln">67</span>    &quot;&quot;&quot;
+<span class="ln">68</span>    # The reflection formula for Re z &lt; 0.5 (C lines 51-52).
+<span class="ln">69</span>    if z.real &lt; 0.5:
+<span class="ln">70</span>        return cmath.log(math.pi) - cmath.log(cmath.sin(math.pi*z)) - <a href="#def-lngamma_lanczos" title="lngamma_lanczos in cfastpt/utils_complex_cfastpt.c">lngamma_lanczos</a>(1. - z)
+<span class="ln">71</span>
+<span class="ln">72</span>    # The Lanczos series and the logarithm of the approximation (C lines 53-58).
+<span class="ln">73</span>    z -= 1
+<span class="ln">74</span>    x = complex(LANCZOS_P[0])
+<span class="ln">75</span>    for n in range(1, 9):
+<span class="ln">76</span>        x += LANCZOS_P[n] / (z + float(n))
+<span class="ln">77</span>    t = z + 7.5
+<span class="ln">78</span>    return 0.5 * math.log(2*math.pi) + (z+0.5)*cmath.log(t) - t + cmath.log(x)</pre></details>
+</section>
+<section class='def' id='def-lngamma_ratio'><h3><span class='kind'>function</span>lngamma_ratio</h3>
+<p class='muted'>lines 85–97 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c#L85-L97'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>lngamma_ratio: Compute ln(Gamma(a)) - ln(Gamma(b)) in a single pass.
+Instead of two independent lngamma_lanczos calls (each doing 9 complex
+divisions, a clog, etc.), this fused version shares the Lanczos series
+loop: both xa and xb are accumulated in the same iteration, halving
+the number of complex divisions.
+The Lanczos approximation (g=7) gives:
+ln(Gamma(z+1)) = 0.5*ln(2*pi) + (z+0.5)*ln(z+g+0.5) - (z+g+0.5) + ln(x(z))
+where x(z) = P[0] + sum_{n=1}^{8} P[n]/(z+n).
+For the ratio ln(Gamma(a)) - ln(Gamma(b)), the 0.5*ln(2*pi) terms cancel,
+leaving only the difference of the remaining terms.
+ASSUMPTION: Re(a) &gt;= 0.5 and Re(b) &gt;= 0.5, so the Lanczos reflection
+formula (for Re(z) &lt; 0.5) is not needed. This holds for all FAST-PT
+calls where a and b come from (mu+1+q)/2 with mu &gt;= 0.5.
+Parameters:
+a, b:  complex arguments with Re(a) &gt;= 0.5 and Re(b) &gt;= 0.5
+Returns:
+ln(Gamma(a)) - ln(Gamma(b))  as a double complex</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-g_m_vals'>g_m_vals</a></li>
+<li><a href='#def-gamma_ratios'>gamma_ratios</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>clog</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L85"><span class="ln">85</span>static inline double complex lngamma_ratio(double complex a, double complex b) {</span>
+<span class="line" id="L86"><span class="ln">86</span>  a -= 1;</span>
+<span class="line" id="L87"><span class="ln">87</span>  b -= 1;</span>
+<span class="line" id="L88"><span class="ln">88</span>  double complex xa = LANCZOS_P[0];</span>
+<span class="line" id="L89"><span class="ln">89</span>  double complex xb = LANCZOS_P[0];</span>
+<span class="line" id="L90"><span class="ln">90</span>  for (int n = 1; n &lt; 9; n++) {</span>
+<span class="line" id="L91"><span class="ln">91</span>    xa += LANCZOS_P[n] / (a + (double)n);</span>
+<span class="line" id="L92"><span class="ln">92</span>    xb += LANCZOS_P[n] / (b + (double)n);</span>
+<span class="line" id="L93"><span class="ln">93</span>  }</span>
+<span class="line" id="L94"><span class="ln">94</span>  double complex ta = a + 7.5;</span>
+<span class="line" id="L95"><span class="ln">95</span>  double complex tb = b + 7.5;</span>
+<span class="line" id="L96"><span class="ln">96</span>  return (a+0.5)*clog(ta) - (b+0.5)*clog(tb) - ta + tb + clog(xa) - clog(xb);</span>
+<span class="line" id="L97"><span class="ln">97</span>}</span></pre></details>
+<details class='py' id='py-lngamma_ratio'><summary>Python version (pycosmolike): lngamma_ratio</summary><pre class='doc'>ln Gamma(a) - ln Gamma(b) in one Lanczos pass (no reflection: Re a, Re b &gt;= 0.5 assumed).
+
+Translates: cfastpt/utils_complex_cfastpt.c#lngamma_ratio (3ab49b0)
+
+Parameters: a, b, complex arguments with Re(a) &gt;= 0.5 and Re(b) &gt;= 0.5.
+Returns: ln(Gamma(a)) - ln(Gamma(b)) as a complex.</pre><pre class='src'><span class="ln">100</span>def lngamma_ratio(a: complex, b: complex) -&gt; complex:
+<span class="ln">101</span>    &quot;&quot;&quot;ln Gamma(a) - ln Gamma(b) in one Lanczos pass (no reflection: Re a, Re b &gt;= 0.5 assumed).
+<span class="ln">102</span>
+<span class="ln">103</span>    Translates: cfastpt/utils_complex_cfastpt.c#lngamma_ratio (3ab49b0)
+<span class="ln">104</span>
+<span class="ln">105</span>    Parameters: a, b, complex arguments with Re(a) &gt;= 0.5 and Re(b) &gt;= 0.5.
+<span class="ln">106</span>    Returns: ln(Gamma(a)) - ln(Gamma(b)) as a complex.
+<span class="ln">107</span>    &quot;&quot;&quot;
+<span class="ln">108</span>    # Both Lanczos series in one loop (C lines 86-93).
+<span class="ln">109</span>    a -= 1
+<span class="ln">110</span>    b -= 1
+<span class="ln">111</span>    xa = complex(LANCZOS_P[0])
+<span class="ln">112</span>    xb = complex(LANCZOS_P[0])
+<span class="ln">113</span>    for n in range(1, 9):
+<span class="ln">114</span>        xa += LANCZOS_P[n] / (a + float(n))
+<span class="ln">115</span>        xb += LANCZOS_P[n] / (b + float(n))
+<span class="ln">116</span>
+<span class="ln">117</span>    # The difference of the logarithms; the 0.5*ln(2*pi) terms cancel (C lines 94-96).
+<span class="ln">118</span>    ta = a + 7.5
+<span class="ln">119</span>    tb = b + 7.5
+<span class="ln">120</span>    return (a+0.5)*cmath.log(ta) - (b+0.5)*cmath.log(tb) - ta + tb + cmath.log(xa) - cmath.log(xb)</pre></details>
+</section>
+<section class='def' id='def-g_m_vals'><h3><span class='kind'>function</span>g_m_vals</h3>
+<p class='muted'>lines 120–128 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c#L120-L128'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>g_m_vals: Compute the g_m kernel values for the FAST-PT algorithm.
+Evaluates the ratio of Gamma functions:
+g_m(mu, q, q_imag) = Gamma((mu+1+q+I*q_imag)/2) / Gamma((mu+1-q-I*q_imag)/2)
+for each frequency mode i, where q_imag = q_imag[i].
+This kernel appears in the Mellin-space representation of the FAST-PT
+convolution integrals. The mu parameter controls the spherical Bessel function
+order (mu = J + 0.5 for the J_abJ1J2Jk_ar terms), and q_real is the biasing exponent.
+Uses lngamma_ratio for numerical stability: the log of the Gamma ratio
+is computed in a single Lanczos pass (no overflow), then exponentiated.
+Parameters:
+mu:      order parameter (typically J + 0.5)
+q_real:  real part of the biasing exponent
+q_imag:  array of imaginary parts (Fourier frequencies), length N
+gm:      output array of complex g_m values, length N
+N:       number of frequency modes</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-lngamma_ratio'>lngamma_ratio</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-f_z'>f_z</a></li>
+<li><a href='../../files/cfastpt/cfastpt.c.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(cfastpt/cfastpt.c)</span> ×2</li>
+<li><a href='../../files/cfastpt/cfastpt.c.html#def-get_cached_gm_abl'>get_cached_gm_abl</a> <span class='muted'>(cfastpt/cfastpt.c)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cexp</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L120"><span class="ln">120</span>void g_m_vals(double mu, double q_real, double *q_imag, double complex *gm, long N) {</span>
+<span class="line" id="L121"><span class="ln">121</span>  const double a_real = (mu + 1. + q_real) / 2.;</span>
+<span class="line" id="L122"><span class="ln">122</span>  const double b_real = (mu + 1. - q_real) / 2.;</span>
+<span class="line" id="L123"><span class="ln">123</span>  #pragma omp parallel for</span>
+<span class="line" id="L124"><span class="ln">124</span>  for (long i = 0; i &lt; N; i++) {</span>
+<span class="line" id="L125"><span class="ln">125</span>    double qi = q_imag[i] / 2.;</span>
+<span class="line" id="L126"><span class="ln">126</span>    gm[i] = cexp(<a href="#def-lngamma_ratio" title="lngamma_ratio in cfastpt/utils_complex_cfastpt.c">lngamma_ratio</a>(a_real + I*qi, b_real - I*qi));</span>
+<span class="line" id="L127"><span class="ln">127</span>  }</span>
+<span class="line" id="L128"><span class="ln">128</span>}</span></pre></details>
+<details class='py' id='py-g_m_vals'><summary>Python version (pycosmolike): g_m_vals</summary><pre class='doc'>The kernel g_m = Gamma((mu+1+q+i q_imag)/2) / Gamma((mu+1-q-i q_imag)/2) at each frequency q_imag[i].
+
+Translates: cfastpt/utils_complex_cfastpt.c#g_m_vals (3ab49b0)
+
+Parameters:
+    mu: the order parameter (typically J + 0.5).
+    q_real: the real part of the biasing exponent.
+    q_imag: double array [N], the imaginary parts (Fourier frequencies).
+    gm: complex array [N], written: the kernel values.
+    N: the number of frequency modes.
+Returns: nothing (gm is written in place).</pre><pre class='src'><span class="ln">137</span>def g_m_vals(mu: float, q_real: float, q_imag: np.ndarray, gm: np.ndarray, N: int) -&gt; None:
+<span class="ln">138</span>    &quot;&quot;&quot;The kernel g_m = Gamma((mu+1+q+i q_imag)/2) / Gamma((mu+1-q-i q_imag)/2) at each frequency q_imag[i].
+<span class="ln">139</span>
+<span class="ln">140</span>    Translates: cfastpt/utils_complex_cfastpt.c#g_m_vals (3ab49b0)
+<span class="ln">141</span>
+<span class="ln">142</span>    Parameters:
+<span class="ln">143</span>        mu: the order parameter (typically J + 0.5).
+<span class="ln">144</span>        q_real: the real part of the biasing exponent.
+<span class="ln">145</span>        q_imag: double array [N], the imaginary parts (Fourier frequencies).
+<span class="ln">146</span>        gm: complex array [N], written: the kernel values.
+<span class="ln">147</span>        N: the number of frequency modes.
+<span class="ln">148</span>    Returns: nothing (gm is written in place).
+<span class="ln">149</span>    &quot;&quot;&quot;
+<span class="ln">150</span>    # The real parts of the two Gamma arguments (C lines 121-122).
+<span class="ln">151</span>    a_real = (mu + 1. + q_real) / 2.
+<span class="ln">152</span>    b_real = (mu + 1. - q_real) / 2.
+<span class="ln">153</span>
+<span class="ln">154</span>    # The kernel at each frequency (C lines 123-127).
+<span class="ln">155</span>    # OpenMP: parallel for over i (C line 123)
+<span class="ln">156</span>    for i in range(N):
+<span class="ln">157</span>        qi = q_imag[i] / 2.
+<span class="ln">158</span>        gm[i] = cmath.exp(<a href="#def-lngamma_ratio" title="lngamma_ratio in cfastpt/utils_complex_cfastpt.c">lngamma_ratio</a>(a_real + 1j*qi, b_real - 1j*qi))</pre></details>
+</section>
+<section class='def' id='def-gamma_ratios'><h3><span class='kind'>function</span>gamma_ratios</h3>
+<p class='muted'>lines 152–161 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c#L152-L161'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>gamma_ratios: Compute ratios of Gamma functions for the FFT-PT kernels.
+Evaluates g_l(nu, eta) = Gamma((l+nu+I*eta)/2) / Gamma((3+l-nu-I*eta)/2)
+for each frequency mode i, where eta = eta[i].
+These ratios appear in the spherical Bessel function decomposition of the
+FAST-PT integrals. The l parameter is the order of the spherical Bessel
+function, and nu is the biasing exponent.
+The computation uses lngamma_ratio to evaluate the log of the ratio
+in a single pass (shared Lanczos series loop, no overflow risk), then
+exponentiates once. This is both faster and more numerically stable
+than computing two separate lngamma calls.
+Parameters:
+l:    spherical Bessel function order (integer, but passed as double)
+nu:   biasing exponent
+eta:  array of Fourier frequencies, length N
+gl:   output array of complex Gamma ratios, length N
+N:    number of frequency modes</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-lngamma_ratio'>lngamma_ratio</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>cexp</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L152"><span class="ln">152</span>void gamma_ratios(double l, double nu, double *eta, double complex *gl, long N) {</span>
+<span class="line" id="L153"><span class="ln">153</span>  const double a_real = (l + nu) * 0.5;</span>
+<span class="line" id="L154"><span class="ln">154</span>  const double b_real = (3. + l - nu) * 0.5;</span>
+<span class="line" id="L155"><span class="ln">155</span></span>
+<span class="line" id="L156"><span class="ln">156</span>  #pragma omp parallel for</span>
+<span class="line" id="L157"><span class="ln">157</span>  for (long i = 0; i &lt; N; i++) {</span>
+<span class="line" id="L158"><span class="ln">158</span>    double ei = eta[i] * 0.5;</span>
+<span class="line" id="L159"><span class="ln">159</span>    gl[i] = cexp(<a href="#def-lngamma_ratio" title="lngamma_ratio in cfastpt/utils_complex_cfastpt.c">lngamma_ratio</a>(a_real + I*ei, b_real - I*ei));</span>
+<span class="line" id="L160"><span class="ln">160</span>  }</span>
+<span class="line" id="L161"><span class="ln">161</span>}</span></pre></details>
+<details class='py' id='py-gamma_ratios'><summary>Python version (pycosmolike): gamma_ratios</summary><pre class='doc'>The ratio g_l = Gamma((l+nu+i eta)/2) / Gamma((3+l-nu-i eta)/2) at each frequency eta[i] (no caller).
+
+Translates: cfastpt/utils_complex_cfastpt.c#gamma_ratios (3ab49b0)
+
+Parameters:
+    l: the spherical Bessel function&#x27;s order (an integer, passed as a double).
+    nu: the biasing exponent.
+    eta: double array [N], the Fourier frequencies.
+    gl: complex array [N], written: the Gamma ratios.
+    N: the number of frequency modes.
+Returns: nothing (gl is written in place).</pre><pre class='src'><span class="ln">176</span>def gamma_ratios(l: float, nu: float, eta: np.ndarray, gl: np.ndarray, N: int) -&gt; None:
+<span class="ln">177</span>    &quot;&quot;&quot;The ratio g_l = Gamma((l+nu+i eta)/2) / Gamma((3+l-nu-i eta)/2) at each frequency eta[i] (no caller).
+<span class="ln">178</span>
+<span class="ln">179</span>    Translates: cfastpt/utils_complex_cfastpt.c#gamma_ratios (3ab49b0)
+<span class="ln">180</span>
+<span class="ln">181</span>    Parameters:
+<span class="ln">182</span>        l: the spherical Bessel function&#x27;s order (an integer, passed as a double).
+<span class="ln">183</span>        nu: the biasing exponent.
+<span class="ln">184</span>        eta: double array [N], the Fourier frequencies.
+<span class="ln">185</span>        gl: complex array [N], written: the Gamma ratios.
+<span class="ln">186</span>        N: the number of frequency modes.
+<span class="ln">187</span>    Returns: nothing (gl is written in place).
+<span class="ln">188</span>    &quot;&quot;&quot;
+<span class="ln">189</span>    # The real parts of the two Gamma arguments (C lines 153-154).
+<span class="ln">190</span>    a_real = (l + nu) * 0.5
+<span class="ln">191</span>    b_real = (3. + l - nu) * 0.5
+<span class="ln">192</span>
+<span class="ln">193</span>    # The ratio at each frequency (C lines 156-160).
+<span class="ln">194</span>    # OpenMP: parallel for over i (C line 156)
+<span class="ln">195</span>    for i in range(N):
+<span class="ln">196</span>        ei = eta[i] * 0.5
+<span class="ln">197</span>        gl[i] = cmath.exp(<a href="#def-lngamma_ratio" title="lngamma_ratio in cfastpt/utils_complex_cfastpt.c">lngamma_ratio</a>(a_real + 1j*ei, b_real - 1j*ei))</pre></details>
+</section>
+<section class='def' id='def-f_z'><h3><span class='kind'>function</span>f_z</h3>
+<p class='muted'>lines 187–208 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c#L187-L208'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>f_z: Compute the f(z) kernel for the FFT-PT algorithm.
+Computes f(z) = sqrt(pi)/2 * 2^z * g_m(0.5, z_real - 0.5, z_imag)
+where z = z_real + I*z_imag[i] for each frequency mode i.
+This function evaluates the Fourier-space kernel needed by the FAST-PT
+convolution integrals. It combines two pieces:
+1. g_m_vals(mu=0.5, q=z_real-0.5): ratio of Gamma functions
+Gamma((mu+1+q+I*q_imag)/2) / Gamma((mu+1-q-I*q_imag)/2)
+evaluated at each imaginary frequency z_imag[i].
+2. The factor sqrt(pi)/2 * 2^z, where the power 2^z = exp(z * ln2)
+is computed for complex z via cexp.
+The relationship between f_z and the original gamma_ratios formulation:
+f_z encodes g_l = exp(z*ln2 + lngamma((l+z)/2) - lngamma((3+l-z)/2))
+specialized to l=0, rewritten in terms of g_m_vals for efficiency.
+Parameters:
+z_real:  real part of z (the biasing exponent nu)
+z_imag:  array of imaginary parts (Fourier frequencies), length N
+fz:      output array of complex f(z) values, length N
+N:       number of frequency modes</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-g_m_vals'>g_m_vals</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cfastpt/cfastpt.c.html#def-J_abl'>J_abl</a> <span class='muted'>(cfastpt/cfastpt.c)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cexp</code>, <code>sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L187"><span class="ln">187</span>void f_z(double z_real, double *z_imag, double complex *fz, long N) {</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>  // Step 1: Compute the Gamma-function ratio part.</span>
+<span class="line" id="L190"><span class="ln">190</span>  // g_m_vals with mu=0.5 and q_real=z_real-0.5 gives:</span>
+<span class="line" id="L191"><span class="ln">191</span>  //   fz[i] = Gamma((1.5 + z_real - 0.5 + I*z_imag[i]) / 2)</span>
+<span class="line" id="L192"><span class="ln">192</span>  //         / Gamma((1.5 - z_real + 0.5 - I*z_imag[i]) / 2)</span>
+<span class="line" id="L193"><span class="ln">193</span>  //         = Gamma((1 + z_real + I*z_imag[i]) / 2)</span>
+<span class="line" id="L194"><span class="ln">194</span>  //         / Gamma((2 - z_real - I*z_imag[i]) / 2)</span>
+<span class="line" id="L195"><span class="ln">195</span>  <a href="#def-g_m_vals" title="g_m_vals in cfastpt/utils_complex_cfastpt.c">g_m_vals</a>(0.5, z_real - 0.5, z_imag, fz, N);</span>
+<span class="line" id="L196"><span class="ln">196</span></span>
+<span class="line" id="L197"><span class="ln">197</span>  // Step 2: Multiply by the prefactor sqrt(pi)/2 * 2^z.</span>
+<span class="line" id="L198"><span class="ln">198</span>  // The 2^z = exp(z * ln2) factor arises from the change of variables</span>
+<span class="line" id="L199"><span class="ln">199</span>  // in the Hankel-like transform underlying FFT-PT.</span>
+<span class="line" id="L200"><span class="ln">200</span>  // M_LN2 = ln(2) from gsl/gsl_math.h, avoids recomputing log(2).</span>
+<span class="line" id="L201"><span class="ln">201</span>  const double sqrt_pi_2 = sqrt(M_PI) / 2.;</span>
+<span class="line" id="L202"><span class="ln">202</span></span>
+<span class="line" id="L203"><span class="ln">203</span>  #pragma omp parallel for</span>
+<span class="line" id="L204"><span class="ln">204</span>  for (long i = 0; i &lt; N; i++) {</span>
+<span class="line" id="L205"><span class="ln">205</span>    double complex z = z_real + I*z_imag[i];</span>
+<span class="line" id="L206"><span class="ln">206</span>    fz[i] *= sqrt_pi_2 * cexp(z * M_LN2);</span>
+<span class="line" id="L207"><span class="ln">207</span>  }</span>
+<span class="line" id="L208"><span class="ln">208</span>}</span></pre></details>
+<details class='py' id='py-f_z'><summary>Python version (pycosmolike): f_z</summary><pre class='doc'>The kernel f(z) = sqrt(pi)/2 * 2^z * g_m(0.5, z_real - 0.5; z_imag[i]), z = z_real + i z_imag[i].
+
+Translates: cfastpt/utils_complex_cfastpt.c#f_z (3ab49b0)
+
+Parameters:
+    z_real: the real part of z (the C&#x27;s comment: &quot;the biasing exponent nu&quot;; J_abl passes p + 1).
+    z_imag: double array [N], the imaginary parts (Fourier frequencies).
+    fz: complex array [N], written: the kernel values.
+    N: the number of frequency modes.
+Returns: nothing (fz is written in place).</pre><pre class='src'><span class="ln">218</span>def f_z(z_real: float, z_imag: np.ndarray, fz: np.ndarray, N: int) -&gt; None:
+<span class="ln">219</span>    &quot;&quot;&quot;The kernel f(z) = sqrt(pi)/2 * 2^z * g_m(0.5, z_real - 0.5; z_imag[i]), z = z_real + i z_imag[i].
+<span class="ln">220</span>
+<span class="ln">221</span>    Translates: cfastpt/utils_complex_cfastpt.c#f_z (3ab49b0)
+<span class="ln">222</span>
+<span class="ln">223</span>    Parameters:
+<span class="ln">224</span>        z_real: the real part of z (the C&#x27;s comment: &quot;the biasing exponent nu&quot;; J_abl passes p + 1).
+<span class="ln">225</span>        z_imag: double array [N], the imaginary parts (Fourier frequencies).
+<span class="ln">226</span>        fz: complex array [N], written: the kernel values.
+<span class="ln">227</span>        N: the number of frequency modes.
+<span class="ln">228</span>    Returns: nothing (fz is written in place).
+<span class="ln">229</span>    &quot;&quot;&quot;
+<span class="ln">230</span>    # Question (see the page): the C&#x27;s comment calls z_real &quot;the biasing exponent nu&quot;, while J_abl passes p + 1.
+<span class="ln">231</span>
+<span class="ln">232</span>    # Step 1: Compute the Gamma-function ratio part.
+<span class="ln">233</span>    # g_m_vals with mu=0.5 and q_real=z_real-0.5 gives:
+<span class="ln">234</span>    #   fz[i] = Gamma((1.5 + z_real - 0.5 + I*z_imag[i]) / 2)
+<span class="ln">235</span>    #         / Gamma((1.5 - z_real + 0.5 - I*z_imag[i]) / 2)
+<span class="ln">236</span>    #         = Gamma((1 + z_real + I*z_imag[i]) / 2)
+<span class="ln">237</span>    #         / Gamma((2 - z_real - I*z_imag[i]) / 2)
+<span class="ln">238</span>    # (C lines 189-195).
+<span class="ln">239</span>    <a href="#def-g_m_vals" title="g_m_vals in cfastpt/utils_complex_cfastpt.c">g_m_vals</a>(0.5, z_real - 0.5, z_imag, fz, N)
+<span class="ln">240</span>
+<span class="ln">241</span>    # Step 2: Multiply by the prefactor sqrt(pi)/2 * 2^z.
+<span class="ln">242</span>    # The 2^z = exp(z * ln2) factor arises from the change of variables
+<span class="ln">243</span>    # in the Hankel-like transform underlying FFT-PT.
+<span class="ln">244</span>    # M_LN2 = ln(2) from gsl/gsl_math.h, avoids recomputing log(2).
+<span class="ln">245</span>    # (C lines 197-207).
+<span class="ln">246</span>    sqrt_pi_2 = math.sqrt(math.pi) / 2.
+<span class="ln">247</span>
+<span class="ln">248</span>    # OpenMP: parallel for over i (C line 203)
+<span class="ln">249</span>    for i in range(N):
+<span class="ln">250</span>        z = z_real + 1j*z_imag[i]
+<span class="ln">251</span>        fz[i] *= sqrt_pi_2 * cmath.exp(z * M_LN2)</pre></details>
+</section>
+<section class='def' id='def-fftconvolve_real'><h3><span class='kind'>function</span>fftconvolve_real</h3>
+<p class='muted'>lines 235–318 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_complex_cfastpt.c#L235-L318'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Not thread-safe: uses static buffers/plans.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/pt_cfastpt.c.html#def-get_FPT_IA'>get_FPT_IA</a> <span class='muted'>(cosmolike/pt_cfastpt.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (9)</summary><p><code>fftw_destroy_plan</code> ×3, <code>fftw_execute</code> ×2, <code>fftw_execute_dft_c2r</code>, <code>fftw_free</code> ×4, <code>fftw_malloc</code> ×4, <code>fftw_plan_dft_c2r_1d</code>, <code>fftw_plan_dft_r2c_1d</code> ×2, <code>memcpy</code> ×2, <code>memset</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L235"><span class="ln">235</span>void fftconvolve_real(double *in1, double *in2, long N1, long N2, double *out) {</span>
+<span class="line" id="L236"><span class="ln">236</span>  //---------------------------------------------------------------------------</span>
+<span class="line" id="L237"><span class="ln">237</span>  // STATIC CACHE: buffers and plans persist across calls.</span>
+<span class="line" id="L238"><span class="ln">238</span>  // Rebuilt only if N1 or N2 change (which in practice never happens).</span>
+<span class="line" id="L239"><span class="ln">239</span>  // ---------------------------------------------------------------------------</span>
+<span class="line" id="L240"><span class="ln">240</span>  static long s_N1 = 0, s_N2 = 0;       // cached input sizes</span>
+<span class="line" id="L241"><span class="ln">241</span>  static long s_Ntotal = 0;              // N1 + N2 - 1 (output/FFT size)</span>
+<span class="line" id="L242"><span class="ln">242</span>  static long s_Ncomplex = 0;            // number of complex bins in r2c output</span>
+<span class="line" id="L243"><span class="ln">243</span>  static double s_inv_Ntotal = 0;        // 1.0 / Ntotal (IFFT normalization)</span>
+<span class="line" id="L244"><span class="ln">244</span>  static double *s_a = NULL, *s_b = NULL;           // real input buffers</span>
+<span class="line" id="L245"><span class="ln">245</span>  static fftw_complex *s_a1 = NULL, *s_b1 = NULL;  // complex FFT output buffers</span>
+<span class="line" id="L246"><span class="ln">246</span>  static fftw_plan s_pa = NULL;          // r2c plan: s_a -&gt; s_a1</span>
+<span class="line" id="L247"><span class="ln">247</span>  static fftw_plan s_pb = NULL;          // r2c plan: s_b -&gt; s_b1</span>
+<span class="line" id="L248"><span class="ln">248</span>  static fftw_plan s_pc = NULL;          // c2r plan: s_a1 -&gt; out (template)</span>
+<span class="line" id="L249"><span class="ln">249</span></span>
+<span class="line" id="L250"><span class="ln">250</span>  // Rebuild if sizes changed</span>
+<span class="line" id="L251"><span class="ln">251</span>  if (s_N1 != N1 || s_N2 != N2) {</span>
+<span class="line" id="L252"><span class="ln">252</span>    </span>
+<span class="line" id="L253"><span class="ln">253</span>    // Free old buffers and plans if they exist</span>
+<span class="line" id="L254"><span class="ln">254</span>    if (s_a) {</span>
+<span class="line" id="L255"><span class="ln">255</span>      fftw_destroy_plan(s_pa);</span>
+<span class="line" id="L256"><span class="ln">256</span>      fftw_destroy_plan(s_pb);</span>
+<span class="line" id="L257"><span class="ln">257</span>      fftw_destroy_plan(s_pc);</span>
+<span class="line" id="L258"><span class="ln">258</span>      fftw_free(s_a);</span>
+<span class="line" id="L259"><span class="ln">259</span>      fftw_free(s_b);</span>
+<span class="line" id="L260"><span class="ln">260</span>      fftw_free(s_a1);</span>
+<span class="line" id="L261"><span class="ln">261</span>      fftw_free(s_b1);</span>
+<span class="line" id="L262"><span class="ln">262</span>    }</span>
+<span class="line" id="L263"><span class="ln">263</span></span>
+<span class="line" id="L264"><span class="ln">264</span>    // Cache sizes and normalization constant</span>
+<span class="line" id="L265"><span class="ln">265</span>    s_N1 = N1;</span>
+<span class="line" id="L266"><span class="ln">266</span>    s_N2 = N2;</span>
+<span class="line" id="L267"><span class="ln">267</span>    s_Ntotal = N1 + N2 - 1;</span>
+<span class="line" id="L268"><span class="ln">268</span>    // Number of complex bins in r2c output: floor(Ntotal/2) + 1</span>
+<span class="line" id="L269"><span class="ln">269</span>    s_Ncomplex = (s_Ntotal % 2 == 1) ? (s_Ntotal + 1) / 2 : s_Ntotal / 2 + 1;</span>
+<span class="line" id="L270"><span class="ln">270</span>    s_inv_Ntotal = 1.0 / (double)s_Ntotal;</span>
+<span class="line" id="L271"><span class="ln">271</span></span>
+<span class="line" id="L272"><span class="ln">272</span>    // Allocate zero-padded real buffers (length Ntotal each).</span>
+<span class="line" id="L273"><span class="ln">273</span>    // in1 has N1 data points + (Ntotal-N1) zeros at the tail.</span>
+<span class="line" id="L274"><span class="ln">274</span>    // in2 has N2 data points + (Ntotal-N2) zeros at the tail.</span>
+<span class="line" id="L275"><span class="ln">275</span>    s_a = fftw_malloc(sizeof(double) * s_Ntotal);</span>
+<span class="line" id="L276"><span class="ln">276</span>    s_b = fftw_malloc(sizeof(double) * s_Ntotal);</span>
+<span class="line" id="L277"><span class="ln">277</span></span>
+<span class="line" id="L278"><span class="ln">278</span>    // Allocate complex buffers for r2c FFT output</span>
+<span class="line" id="L279"><span class="ln">279</span>    s_a1 = fftw_malloc(sizeof(fftw_complex) * s_Ncomplex);</span>
+<span class="line" id="L280"><span class="ln">280</span>    s_b1 = fftw_malloc(sizeof(fftw_complex) * s_Ncomplex);</span>
+<span class="line" id="L281"><span class="ln">281</span></span>
+<span class="line" id="L282"><span class="ln">282</span>    // Create FFTW plans:</span>
+<span class="line" id="L283"><span class="ln">283</span>    //   s_pa, s_pb: forward r2c, always applied to s_a/s_b -&gt; s_a1/s_b1</span>
+<span class="line" id="L284"><span class="ln">284</span>    //   s_pc: backward c2r template, created with s_a1 -&gt; s_a but applied</span>
+<span class="line" id="L285"><span class="ln">285</span>    //         via fftw_execute_dft_c2r to write into the caller&#x27;s &#x27;out&#x27;</span>
+<span class="line" id="L286"><span class="ln">286</span>    s_pa = fftw_plan_dft_r2c_1d(s_Ntotal, s_a, s_a1, FFTW_ESTIMATE);</span>
+<span class="line" id="L287"><span class="ln">287</span>    s_pb = fftw_plan_dft_r2c_1d(s_Ntotal, s_b, s_b1, FFTW_ESTIMATE);</span>
+<span class="line" id="L288"><span class="ln">288</span>    s_pc = fftw_plan_dft_c2r_1d(s_Ntotal, s_a1, s_a, FFTW_ESTIMATE);</span>
+<span class="line" id="L289"><span class="ln">289</span></span>
+<span class="line" id="L290"><span class="ln">290</span>    // Pre-zero-pad the tails once. Per-call memcpy only overwrites the</span>
+<span class="line" id="L291"><span class="ln">291</span>    // data portion (indices 0..N1-1 and 0..N2-1), leaving zeros intact.</span>
+<span class="line" id="L292"><span class="ln">292</span>    memset(s_a + N1, 0, sizeof(double) * (s_Ntotal - N1));</span>
+<span class="line" id="L293"><span class="ln">293</span>    memset(s_b + N2, 0, sizeof(double) * (s_Ntotal - N2));</span>
+<span class="line" id="L294"><span class="ln">294</span>  }</span>
+<span class="line" id="L295"><span class="ln">295</span></span>
+<span class="line" id="L296"><span class="ln">296</span>  // Copy input data into the cached buffers (zero-padded tails untouched)</span>
+<span class="line" id="L297"><span class="ln">297</span>  memcpy(s_a, in1, sizeof(double) * N1);</span>
+<span class="line" id="L298"><span class="ln">298</span>  memcpy(s_b, in2, sizeof(double) * N2);</span>
+<span class="line" id="L299"><span class="ln">299</span></span>
+<span class="line" id="L300"><span class="ln">300</span>  // Forward r2c FFTs: real input -&gt; complex frequency domain</span>
+<span class="line" id="L301"><span class="ln">301</span>  fftw_execute(s_pa);</span>
+<span class="line" id="L302"><span class="ln">302</span>  fftw_execute(s_pb);</span>
+<span class="line" id="L303"><span class="ln">303</span></span>
+<span class="line" id="L304"><span class="ln">304</span>  // Pointwise multiply in frequency domain (convolution theorem)</span>
+<span class="line" id="L305"><span class="ln">305</span>  for (long i = 0; i &lt; s_Ncomplex; i++) {</span>
+<span class="line" id="L306"><span class="ln">306</span>    s_a1[i] *= s_b1[i];</span>
+<span class="line" id="L307"><span class="ln">307</span>  }</span>
+<span class="line" id="L308"><span class="ln">308</span></span>
+<span class="line" id="L309"><span class="ln">309</span>  // Backward c2r FFT: complex frequency domain -&gt; real output.</span>
+<span class="line" id="L310"><span class="ln">310</span>  // Uses fftw_execute_dft_c2r to write directly into caller&#x27;s &#x27;out&#x27;</span>
+<span class="line" id="L311"><span class="ln">311</span>  // buffer instead of an intermediate array.</span>
+<span class="line" id="L312"><span class="ln">312</span>  fftw_execute_dft_c2r(s_pc, s_a1, out);</span>
+<span class="line" id="L313"><span class="ln">313</span>  </span>
+<span class="line" id="L314"><span class="ln">314</span>  // FFTW&#x27;s backward transform is unnormalized — divide by Ntotal</span>
+<span class="line" id="L315"><span class="ln">315</span>  for (long i = 0; i &lt; s_Ntotal; i++) {</span>
+<span class="line" id="L316"><span class="ln">316</span>    out[i] *= s_inv_Ntotal;</span>
+<span class="line" id="L317"><span class="ln">317</span>  }</span>
+<span class="line" id="L318"><span class="ln">318</span>}</span></pre></details>
+<details class='py' id='py-fftconvolve_real'><summary>Python version (pycosmolike): fftconvolve_real</summary><pre class='doc'>The linear convolution out[k] = sum_j in1[j] in2[k-j], of length N1 + N2 - 1, by zero-padded real FFTs.
+Keeps its buffers and plans between calls (not thread-safe).
+
+Translates: cfastpt/utils_complex_cfastpt.c#fftconvolve_real (3ab49b0)
+
+Parameters:
+    in1: double array [N1], the first input.
+    in2: double array [N2], the second input.
+    N1, N2: their lengths.
+    out: double array [N1 + N2 - 1], written: the convolution.
+Returns: nothing (out is written in place).</pre><pre class='src'><span class="ln">296</span>def fftconvolve_real(in1: np.ndarray, in2: np.ndarray, N1: int, N2: int, out: np.ndarray) -&gt; None:
+<span class="ln">297</span>    &quot;&quot;&quot;The linear convolution out[k] = sum_j in1[j] in2[k-j], of length N1 + N2 - 1, by zero-padded real FFTs.
+<span class="ln">298</span>    Keeps its buffers and plans between calls (not thread-safe).
+<span class="ln">299</span>
+<span class="ln">300</span>    Translates: cfastpt/utils_complex_cfastpt.c#fftconvolve_real (3ab49b0)
+<span class="ln">301</span>
+<span class="ln">302</span>    Parameters:
+<span class="ln">303</span>        in1: double array [N1], the first input.
+<span class="ln">304</span>        in2: double array [N2], the second input.
+<span class="ln">305</span>        N1, N2: their lengths.
+<span class="ln">306</span>        out: double array [N1 + N2 - 1], written: the convolution.
+<span class="ln">307</span>    Returns: nothing (out is written in place).
+<span class="ln">308</span>    &quot;&quot;&quot;
+<span class="ln">309</span>    global _fftconvolve_real_s_N1, _fftconvolve_real_s_N2, _fftconvolve_real_s_Ntotal
+<span class="ln">310</span>    global _fftconvolve_real_s_Ncomplex, _fftconvolve_real_s_inv_Ntotal
+<span class="ln">311</span>    global _fftconvolve_real_s_a, _fftconvolve_real_s_b, _fftconvolve_real_s_a1, _fftconvolve_real_s_b1
+<span class="ln">312</span>    global _fftconvolve_real_s_pa, _fftconvolve_real_s_pb, _fftconvolve_real_s_pc
+<span class="ln">313</span>
+<span class="ln">314</span>    # Rebuild if sizes changed (C lines 250-251).
+<span class="ln">315</span>    if _fftconvolve_real_s_N1 != N1 or _fftconvolve_real_s_N2 != N2:
+<span class="ln">316</span>
+<span class="ln">317</span>        # Free old buffers and plans if they exist (C lines 253-262).
+<span class="ln">318</span>        if _fftconvolve_real_s_a is not None:
+<span class="ln">319</span>            fftw.fftw_destroy_plan(_fftconvolve_real_s_pa)
+<span class="ln">320</span>            fftw.fftw_destroy_plan(_fftconvolve_real_s_pb)
+<span class="ln">321</span>            fftw.fftw_destroy_plan(_fftconvolve_real_s_pc)
+<span class="ln">322</span>            # fftw_free(s_a): nothing in Python
+<span class="ln">323</span>            # fftw_free(s_b): nothing in Python
+<span class="ln">324</span>            # fftw_free(s_a1): nothing in Python
+<span class="ln">325</span>            # fftw_free(s_b1): nothing in Python
+<span class="ln">326</span>
+<span class="ln">327</span>        # Cache sizes and normalization constant (C lines 264-270).
+<span class="ln">328</span>        _fftconvolve_real_s_N1 = N1
+<span class="ln">329</span>        _fftconvolve_real_s_N2 = N2
+<span class="ln">330</span>        _fftconvolve_real_s_Ntotal = N1 + N2 - 1
+<span class="ln">331</span>        # Number of complex bins in r2c output: floor(Ntotal/2) + 1
+<span class="ln">332</span>        _fftconvolve_real_s_Ncomplex = ((_fftconvolve_real_s_Ntotal + 1) // 2 if _fftconvolve_real_s_Ntotal % 2 == 1
+<span class="ln">333</span>                                        else _fftconvolve_real_s_Ntotal // 2 + 1)
+<span class="ln">334</span>        _fftconvolve_real_s_inv_Ntotal = 1.0 / float(_fftconvolve_real_s_Ntotal)
+<span class="ln">335</span>
+<span class="ln">336</span>        # Allocate zero-padded real buffers (length Ntotal each).
+<span class="ln">337</span>        # in1 has N1 data points + (Ntotal-N1) zeros at the tail.
+<span class="ln">338</span>        # in2 has N2 data points + (Ntotal-N2) zeros at the tail.
+<span class="ln">339</span>        # (C lines 272-276; fftw_malloc.)
+<span class="ln">340</span>        _fftconvolve_real_s_a = np.empty(_fftconvolve_real_s_Ntotal)
+<span class="ln">341</span>        _fftconvolve_real_s_b = np.empty(_fftconvolve_real_s_Ntotal)
+<span class="ln">342</span>
+<span class="ln">343</span>        # Allocate complex buffers for r2c FFT output (C lines 278-280; fftw_malloc).
+<span class="ln">344</span>        _fftconvolve_real_s_a1 = np.empty(_fftconvolve_real_s_Ncomplex, dtype=np.complex128)
+<span class="ln">345</span>        _fftconvolve_real_s_b1 = np.empty(_fftconvolve_real_s_Ncomplex, dtype=np.complex128)
+<span class="ln">346</span>
+<span class="ln">347</span>        # Create FFTW plans:
+<span class="ln">348</span>        #   s_pa, s_pb: forward r2c, always applied to s_a/s_b -&gt; s_a1/s_b1
+<span class="ln">349</span>        #   s_pc: backward c2r template, created with s_a1 -&gt; s_a but applied
+<span class="ln">350</span>        #         via fftw_execute_dft_c2r to write into the caller&#x27;s &#x27;out&#x27;
+<span class="ln">351</span>        # (C lines 282-288).
+<span class="ln">352</span>        _fftconvolve_real_s_pa = fftw.fftw_plan_dft_r2c_1d(_fftconvolve_real_s_Ntotal, _fftconvolve_real_s_a,
+<span class="ln">353</span>                                                           _fftconvolve_real_s_a1, fftw.FFTW_ESTIMATE)
+<span class="ln">354</span>        _fftconvolve_real_s_pb = fftw.fftw_plan_dft_r2c_1d(_fftconvolve_real_s_Ntotal, _fftconvolve_real_s_b,
+<span class="ln">355</span>                                                           _fftconvolve_real_s_b1, fftw.FFTW_ESTIMATE)
+<span class="ln">356</span>        _fftconvolve_real_s_pc = fftw.fftw_plan_dft_c2r_1d(_fftconvolve_real_s_Ntotal, _fftconvolve_real_s_a1,
+<span class="ln">357</span>                                                           _fftconvolve_real_s_a, fftw.FFTW_ESTIMATE)
+<span class="ln">358</span>
+<span class="ln">359</span>        # Pre-zero-pad the tails once. Per-call memcpy only overwrites the
+<span class="ln">360</span>        # data portion (indices 0..N1-1 and 0..N2-1), leaving zeros intact.
+<span class="ln">361</span>        # (C lines 290-293.)
+<span class="ln">362</span>        _fftconvolve_real_s_a[N1:_fftconvolve_real_s_Ntotal] = 0.0  # memset(s_a + N1, 0, ...)
+<span class="ln">363</span>        _fftconvolve_real_s_b[N2:_fftconvolve_real_s_Ntotal] = 0.0  # memset(s_b + N2, 0, ...)
+<span class="ln">364</span>
+<span class="ln">365</span>    # Copy input data into the cached buffers (zero-padded tails untouched) (C lines 296-298).
+<span class="ln">366</span>    _fftconvolve_real_s_a[:N1] = in1[:N1]  # memcpy(s_a, in1, sizeof(double) * N1)
+<span class="ln">367</span>    _fftconvolve_real_s_b[:N2] = in2[:N2]  # memcpy(s_b, in2, sizeof(double) * N2)
+<span class="ln">368</span>
+<span class="ln">369</span>    # Forward r2c FFTs: real input -&gt; complex frequency domain (C lines 300-302).
+<span class="ln">370</span>    fftw.fftw_execute(_fftconvolve_real_s_pa)
+<span class="ln">371</span>    fftw.fftw_execute(_fftconvolve_real_s_pb)
+<span class="ln">372</span>
+<span class="ln">373</span>    # Pointwise multiply in frequency domain (convolution theorem) (C lines 304-307).
+<span class="ln">374</span>    for i in range(_fftconvolve_real_s_Ncomplex):
+<span class="ln">375</span>        _fftconvolve_real_s_a1[i] *= _fftconvolve_real_s_b1[i]
+<span class="ln">376</span>
+<span class="ln">377</span>    # Backward c2r FFT: complex frequency domain -&gt; real output.
+<span class="ln">378</span>    # Uses fftw_execute_dft_c2r to write directly into caller&#x27;s &#x27;out&#x27;
+<span class="ln">379</span>    # buffer instead of an intermediate array.
+<span class="ln">380</span>    # (C lines 309-312.)
+<span class="ln">381</span>    fftw.fftw_execute_dft_c2r(_fftconvolve_real_s_pc, _fftconvolve_real_s_a1, out)
+<span class="ln">382</span>
+<span class="ln">383</span>    # FFTW&#x27;s backward transform is unnormalized — divide by Ntotal (C lines 314-317).
+<span class="ln">384</span>    for i in range(_fftconvolve_real_s_Ntotal):
+<span class="ln">385</span>        out[i] *= _fftconvolve_real_s_inv_Ntotal</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings. Checked: the Lanczos formula (with $z$ shifted by one), the canceled $\tfrac12\ln2\pi$, $f_z$ through <code>g_m_vals(0.5, z - 0.5, …)</code>, the edge $\mathrm{Re}\,a=0.5$ of question 1 for the 13 bias terms (all with $\alpha+\beta=0$), the normalization of <code>fftconvolve_real</code>, and the <code>malloc</code> output of <code>get_FPT_IA</code> in question 4.</p>
+<p>No change.</p></div></details>
+</main></body></html>

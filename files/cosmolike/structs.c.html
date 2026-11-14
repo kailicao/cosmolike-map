@@ -1,0 +1,1483 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/structs.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/structs.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/structs.c</h1>
+<p class='muted'>312 lines · 9 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/structs.py</code>, 866 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (17)</summary><p><a href='../../glossary.html#term-cosmology-chi' data-def='row 0 $z$, row 1 comoving distance $\chi(z)$ (installed in $\mathrm{Mpc}/h$; &lt;code&gt;chi(a)&lt;/code&gt; returns $c/H_0$ units); set by &lt;code&gt;set_distances&lt;/code&gt; (structs.h:254–257)'>cosmology.chi</a>, <a href='../../glossary.html#term-cosmology-chi-bucket' data-def='the bucket index of &lt;code&gt;a_chi&lt;/code&gt;, $2n$ equal buckets of $[\chi_0,\chi_{n-1}]$ (in $\mathrm{Mpc}/h$) each holding the table bracket of its lower edge; set by &lt;code&gt;set_chi_bucket_index&lt;/code&gt;, called by &lt;code&gt;set_distances&lt;/code&gt; (structs.h:259–265)'>cosmology.chi_bucket</a>, <a href='../../glossary.html#term-cosmology-coverh0' data-def='$c/H_0 = 2997.92458\ \mathrm{Mpc}/h$, the code&#x27;s unit of distance (structs.h:187; structs.c:95)'>cosmology.coverH0</a>, <a href='../../glossary.html#term-cosmology-g' data-def='row 0 $z$, row 1 $G(z)$ with the linear growth factor $D = G\,a$, row 2 the growth rate $f = d\ln D/d\ln a$; set by &lt;code&gt;set_growth&lt;/code&gt; (structs.h:278–283)'>cosmology.G</a>, <a href='../../glossary.html#term-cosmology-lnp' data-def='$\ln P_\mathrm{NL}(k,z)$ and $\ln P_\mathrm{lin}(k,z)$ tables, $k$ in $h/\mathrm{Mpc}$, $P$ in $(\mathrm{Mpc}/h)^3$; $\log_{10}k$ in the last column, $z$ in the last row; $P_\mathrm{NL}$ is $P_\mathrm{mm}$ of Krause &amp;amp; Eifler (2017) and $P_\delta$ of Fang et al.; set by &lt;code&gt;set_non_linear_power_spectrum&lt;/code&gt;, &lt;code&gt;set_linear_power_spectrum&lt;/code&gt; (structs.h:195–235)'>cosmology.lnP</a>, <a href='../../glossary.html#term-cosmology-lnpl-cb' data-def='$\ln P_\mathrm{cb}$, linear spectrum of cold dark matter and baryons on the grid of &lt;code&gt;lnPL&lt;/code&gt;, for the halo model; NULL if not installed (structs.h:237–248)'>cosmology.lnPL_cb</a>, <a href='../../glossary.html#term-cosmology-rho-crit' data-def='critical density $\rho_\mathrm{cr} = 3H_0^2/8\pi G = 7.4775\times10^{21}\,(M_\odot/h)/(c/H_0)^3$ (structs.h:188; structs.c:96)'>cosmology.rho_crit</a>, <a href='../../glossary.html#term-like-adopt-limber' data-def='slots &lt;code&gt;LIMBER_GG&lt;/code&gt;, &lt;code&gt;LIMBER_GS&lt;/code&gt;; 1 = Limber at every $\ell$, 0 = non-Limber below &lt;code&gt;limits.LMAX_NOLIMBER&lt;/code&gt; (150); defaults gg 0, gs 1 (&lt;code&gt;initial_setup&lt;/code&gt;); set by &lt;code&gt;init_adopt_limber_gg/gs&lt;/code&gt; (structs.h:445)'>like.adopt_limber</a>, <a href='../../glossary.html#term-like-halo-model' data-def='the halo-model menu, &lt;code&gt;[0]&lt;/code&gt; mass function (&lt;code&gt;HMF_TINKER_2010&lt;/code&gt;, &lt;code&gt;HMF_TINKER_2008&lt;/code&gt;), &lt;code&gt;[1]&lt;/code&gt; halo bias (&lt;code&gt;HALO_BIAS_TINKER_2010&lt;/code&gt;, &lt;code&gt;HALO_BIAS_SHETH_MO_TORMEN_2001&lt;/code&gt;), &lt;code&gt;[2]&lt;/code&gt; concentration (&lt;code&gt;CONCENTRATION_BHATTACHARYA_2013&lt;/code&gt;, &lt;code&gt;CONCENTRATION_DUFFY_2008&lt;/code&gt;), &lt;code&gt;[3]&lt;/code&gt; profile (&lt;code&gt;HALO_PROFILE_NFW&lt;/code&gt;); codes in &lt;code&gt;halo.h&lt;/code&gt;, all 0 by default (structs.c:87–90); no Python setter yet (developers&#x27; working notes, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/halo_model_options.md&quot;&gt;&lt;code&gt;references/halo_model_options.md&lt;/code&gt;&lt;/a&gt;)'>like.halo_model</a>, <a href='../../glossary.html#term-like-ncl' data-def='number, centers, and range of the Fourier-space $\ell$ bands, log-spaced; set by &lt;code&gt;init_binning_fourier&lt;/code&gt; (structs.h:432–437)'>like.ell</a>, <a href='../../glossary.html#term-like-ndata' data-def='length of the full data vector, the sum of the probe blocks, masked rows included; set by &lt;code&gt;init_data_Mx2pt_N&lt;/code&gt; (structs.h:434)'>like.Ndata</a>, <a href='../../glossary.html#term-like-probe' data-def='flags, slot &lt;code&gt;PROBE_SS&lt;/code&gt; = cosmic shear $\xi_\pm$, &lt;code&gt;PROBE_GS&lt;/code&gt; = galaxy–galaxy lensing $\gamma_t$, &lt;code&gt;PROBE_GG&lt;/code&gt; = clustering $w$ (1 = in the data vector); set by &lt;code&gt;init_probes&lt;/code&gt; from &quot;xi&quot;, &quot;3x2pt&quot;, … (structs.h:443)'>like.probe</a>, <a href='../../glossary.html#term-nuisance-c1rhocrit-ia' data-def='$C_1\rho_\mathrm{cr}$ of the NLA amplitude, 0.01389 (Fang et al. 2020a, Eq. 4.9, give 0.0134) (structs.h:343)'>nuisance.c1rhocrit_ia</a>, <a href='../../glossary.html#term-nuisance-photoz' data-def='&lt;code&gt;[sample][param][bin]&lt;/code&gt;, sample 0 sources, 1 lenses; param 0 the shift $\Delta_z^i$ (Krause &amp;amp; Eifler 2017, Eq. 17; Fang et al. 2020b, §4.1.3), 1 the stretch (default 1); set by &lt;code&gt;set_nuisance_shear_photoz&lt;/code&gt;, &lt;code&gt;set_nuisance_clustering_photoz&lt;/code&gt; (structs.h:351)'>nuisance.photoz</a>, <a href='../../glossary.html#term-pdeltaparams-runmode' data-def='the run mode string; &lt;code&gt;&quot;linear&quot;&lt;/code&gt; makes &lt;code&gt;Pdelta&lt;/code&gt; return $P_\mathrm{lin}$ for the rest of the process, anything else $P_\mathrm{NL}$ (structs.h:478; cosmo3D.c:976–988)'>pdeltaparams.runmode</a>, <a href='../../glossary.html#term-tomo-ggl-exclude' data-def='excluded lens–source pairs, flat list (lens, source, …), and their number; set by &lt;code&gt;init_ggl_exclude&lt;/code&gt; (structs.h:518–519)'>tomo.ggl_exclude</a>, <a href='../../glossary.html#term-tomo-random-ggl' data-def='cache key of the list of lens–source pairs and of the pair maps built from it; redrawn by &lt;code&gt;init_ntomo_powerspectra&lt;/code&gt; and &lt;code&gt;init_ggl_exclude&lt;/code&gt; (structs.h:520; generic_interface.cpp:1993, 2169)'>tomo.random_ggl</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file defines the twelve global structures declared in <a href="../../files/cosmolike/structs.h.html">cosmolike/structs.h</a> and their default values. Three of them get static initializers (<code>pdeltaparams</code>, <code>cmb</code>, <code>limits</code>); the others start as zeroed C globals and receive their defaults from the reset functions here.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Who calls it:</strong> <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup"><code>initial_setup</code></a> calls seven of the reset functions (redshift, nuisance, cosmology, tomo, Ntable, like, cmb) at the start of every likelihood's setup; Python reaches it as <code>ci.initial_setup()</code> (<a href="../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>). After that, <code>initial_setup</code> sets <a class='term' href='../../glossary.html#term-like-adopt-limber'><code>like.adopt_limber</code></a> and <a class='term' href='../../glossary.html#term-pdeltaparams-runmode'><code>pdeltaparams.runmode</code></a> again itself.</li>
+<li><strong>Never called:</strong> <a href="#def-reset_survey_struct"><code>reset_survey_struct</code></a> and <a href="#def-reset_pdeltaparams_struct"><code>reset_pdeltaparams_struct</code></a> (neither is declared in <a href="../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>). <code>reset_bary_struct</code>, declared in <code>structs.h</code>, is defined in <a href="../../files/cosmolike/baryons.c.html">cosmolike/baryons.c</a>.</li>
+<li><strong>What it calls:</strong> only <code>free</code> and <code>sprintf</code>.</li>
+</ul>
+<p><strong>Defaults that set the physics.</strong> The values a reader of the other files needs:</p>
+<ul>
+<li><code>cosmology.coverH0 = 2997.92458</code>: the Hubble distance $c/H_0$ in $\mathrm{Mpc}/h$ ($c = 299792.458\ \mathrm{km\,s^{-1}}$ divided by $100\ \mathrm{km\,s^{-1}\,Mpc^{-1}}$), the unit of every distance in the computing code.</li>
+<li><code>cosmology.rho_crit = 7.4775e+21</code>: the critical density $\rho_\mathrm{cr} = 3H_0^2/(8\pi G)$ in $(M_\odot/h)/(c/H_0)^3$; divided by <code>coverH0</code>$^3$ it is $2.7752\times10^{11}\,(M_\odot/h)/(\mathrm{Mpc}/h)^3$ (<a href="../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>, line 188, gives the formula; $c/H_0 = 2997.92458\,\mathrm{Mpc}/h$, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md"><code>cosmolike/README.md</code></a>, line <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md#L563">563</a>).</li>
+<li><code>nuisance.c1rhocrit_ia = 0.01389</code>: the product $C_1\rho_\mathrm{cr}$ of the NLA amplitude (Fang et al. 2020a, Eq. 4.9, write $C_1\rho_\mathrm{cr}\simeq0.0134$; question 1). <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_IA"><code>set_nuisance_IA</code></a> writes the same value again at every call.</li>
+<li><code>nuisance.photoz[*][1][*] = 1</code>: The photo-z stretch parameters default to no stretch; all shifts to 0.</li>
+<li><code>limits</code>: $a_\mathrm{min} = 1/41$ ($z = 40$, "needed for CMB lensing"), $k$ from $0.02$ to $3\times10^6$ in units of $H_0/c$, <code>LMIN_tab = 20</code>, <code>LMAX_NOLIMBER = 150</code> (the multipole below which the non-Limber path runs, as the Roman yaml files say: "non-Limber below l = 150"), and the halo-mass range $10^4$ to $10^{17}\,M_\odot/h$.</li>
+<li><code>like.adopt_limber</code>: galaxy clustering non-Limber (0), galaxy–galaxy lensing Limber (1).</li>
+<li><code>Ntable</code>: the grid sizes, "Multiples of 8 (cache line; OpenMP Core usually set to 4/8; AVX2)", as the function's first comment says: <code>LMAX = 100000</code>, <code>N_a = 256</code>, <code>N_k_lin = N_k_nlin = 512</code>, <code>N_ell = 512</code> dense and 192 coarse, <code>Ntheta = 256</code> (until <code>init_binning_real_space</code> sets the real number of angular bins), <code>NL_Nchi = 512</code>, <code>FPT_internal_accuracy_boost = 0.5</code>, and others commented in place.</li>
+</ul>
+<p><strong>Design.</strong> Reset means "back to defaults", not "free everything": The functions free some arrays (<a class='term' href='../../glossary.html#term-like-ncl'><code>like.ell</code></a>, <a class='term' href='../../glossary.html#term-tomo-ggl-exclude'><code>tomo.ggl_exclude</code></a>, the $n(z)$ tables, the CMB arrays, <a class='term' href='../../glossary.html#term-cosmology-lnpl-cb'><code>cosmology.lnPL_cb</code></a>, and <a class='term' href='../../glossary.html#term-cosmology-chi-bucket'><code>cosmology.chi_bucket</code></a>) but only set others to NULL (suspected bug 1). A reset also sets the cache keys to 0, so that every table keyed on them is rebuilt at the next use.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>$C_1\rho_\mathrm{cr}$.</strong> The default 0.01389 differs from the $C_1\rho_\mathrm{cr}\simeq0.0134$ of Fang et al. (2020a, Eq. 4.9). The comment of <a href="../../files/cosmolike/IA.c.html#def-IA_A1_Z1Z2"><code>IA_A1_Z1Z2</code></a> attributes the product to "the SuperCOSMOS normalization (Bridle &amp; King 2007)". Is 0.01389 a different normalization ($\rho_\mathrm{cr}$ with another $h$, or another $C_1$), and which value applies? <strong>Our partial reading (Nov 6, 2026, from the papers and code):</strong> The code's 0.01389 is Bridle &amp; King's $C_1 = 5\times10^{-14}\ (h^2 M_\odot\mathrm{Mpc}^{-3})^{-1}$ times today's critical density, $2.775\times10^{11}\ h^2 M_\odot\mathrm{Mpc}^{-3}$ (Bridle &amp; King 2007, arXiv:0705.0166, Section 2), while Joachimi et al. (2011, Eq. 6), Krause et al. (2016, Eq. 7), and Fang et al. (2020a, Eq. 4.9) write 0.0134, 3.5% lower; none of them states how the value is obtained. The difference is degenerate with the sampled $A_1$, so it matters only when $A_1$ is compared with published values or priors. What remains: Which value applies.</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>Keys not reset</strong> (<code>reset_nuisance_struct</code>, <code>reset_Ntable_struct</code>). Run <code>initial_setup</code> twice in one process with different galaxy-bias and gas settings, and compare with a fresh process; the data vectors should agree to machine precision.</li>
+</ol></div>
+<h2 id='not-called'>Not called on the paths documented here</h2>
+<div class='notes'><ul>
+<li><a href="#def-reset_survey_struct"><code>reset_survey_struct</code></a>: no caller (the only place that sets <code>survey.area_conversion_factor</code> and <code>survey.n_gal_conversion_factor</code>); <a href="#def-reset_pdeltaparams_struct"><code>reset_pdeltaparams_struct</code></a>: no caller.</li>
+</ul></div>
+<h2 id='bugs'>Suspected bugs, by priority</h2>
+<p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
+<div class='notes'><ol>
+<li id='b1'><strong>(d)</strong> <strong>Suspected.</strong> <a href="#def-reset_cosmology_struct"><code>reset_cosmology_struct</code></a> sets <a class='term' href='../../glossary.html#term-cosmology-lnp'><code>cosmology.lnP</code></a>, <code>cosmology.lnPL</code>, <a class='term' href='../../glossary.html#term-cosmology-chi'><code>cosmology.chi</code></a>, and <a class='term' href='../../glossary.html#term-cosmology-g'><code>cosmology.G</code></a> to NULL without freeing them, while it frees <code>lnPL_cb</code> and <code>chi_bucket</code> just beside them. A second <code>initial_setup</code> in the same process (a notebook that re-initializes, or a test suite) leaks the four tables. <strong>A possible fix:</strong> <code>free()</code> each of the four before setting it to NULL, as for <code>lnPL_cb</code> (each is one <code>malloc2d</code> block, released by a single <code>free</code>, <a href="../../files/cosmolike/basics.h.html">cosmolike/basics.h</a>).</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-reset_like_struct'>reset_like_struct</a> <span class='muted'>function · RESET STRUCT</span></li>
+<li><a href='#def-reset_cosmology_struct'>reset_cosmology_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_tomo_struct'>reset_tomo_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_redshift_struct'>reset_redshift_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_survey_struct'>reset_survey_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_pdeltaparams_struct'>reset_pdeltaparams_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_nuisance_struct'>reset_nuisance_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_cmb_struct'>reset_cmb_struct</a> <span class='muted'>function</span></li>
+<li><a href='#def-reset_Ntable_struct'>reset_Ntable_struct</a> <span class='muted'>function</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-reset_like_struct'><h3><span class='kind'>function</span>reset_like_struct</h3>
+<p class='muted'>lines 59–91 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L59-L91'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>Sets <code>like</code> to "no data vector": zero bins, no probes (<code>like.probe[*] = 0</code>), <code>like.ell</code> freed, galaxy clustering non-Limber and galaxy–galaxy lensing Limber, and the four <a class='term' href='../../glossary.html#term-like-halo-model'><code>like.halo_model</code></a> choices to 0 (Tinker 2010 mass function and bias, Bhattacharya 2013 concentration, NFW profile, as its comment names them). <a class='term' href='../../glossary.html#term-like-ndata'><code>like.Ndata</code></a> is set to 0 here, which <code>init_data_Mx2pt_N</code> needs (<a href="../../files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a>: It adds the block sizes to <code>like.Ndata</code>).</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>RESET STRUCT</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>free</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L59"><span class="ln">59</span>void reset_like_struct(void)</span>
+<span class="line" id="L60"><span class="ln">60</span>{</span>
+<span class="line" id="L61"><span class="ln">61</span>  like.bias = 0;</span>
+<span class="line" id="L62"><span class="ln">62</span>  like.Ncl = 0;</span>
+<span class="line" id="L63"><span class="ln">63</span>  like.Ncos = 0;</span>
+<span class="line" id="L64"><span class="ln">64</span>  like.Ndata = 0;</span>
+<span class="line" id="L65"><span class="ln">65</span>  like.lrange[RANGE_MIN] = 0;</span>
+<span class="line" id="L66"><span class="ln">66</span>  like.lrange[RANGE_MAX] = 0;</span>
+<span class="line" id="L67"><span class="ln">67</span>  if((like.ell != NULL) == 1)</span>
+<span class="line" id="L68"><span class="ln">68</span>  {</span>
+<span class="line" id="L69"><span class="ln">69</span>    free(like.ell);</span>
+<span class="line" id="L70"><span class="ln">70</span>    like.ell = NULL;</span>
+<span class="line" id="L71"><span class="ln">71</span>  }</span>
+<span class="line" id="L72"><span class="ln">72</span>  like.cosmax = 0;</span>
+<span class="line" id="L73"><span class="ln">73</span>  like.Rmin_bias = 0;</span>
+<span class="line" id="L74"><span class="ln">74</span>  like.Rmin_shear = 0;</span>
+<span class="line" id="L75"><span class="ln">75</span>  like.lmax_shear = 0;</span>
+<span class="line" id="L76"><span class="ln">76</span>  </span>
+<span class="line" id="L77"><span class="ln">77</span>  like.bias = 0;</span>
+<span class="line" id="L78"><span class="ln">78</span>  for (int i=0; i&lt;NPROBES; i++) {</span>
+<span class="line" id="L79"><span class="ln">79</span>    like.probe[i] = 0;</span>
+<span class="line" id="L80"><span class="ln">80</span>  }</span>
+<span class="line" id="L81"><span class="ln">81</span>  like.adopt_limber[LIMBER_GG] = 0;</span>
+<span class="line" id="L82"><span class="ln">82</span>  like.adopt_limber[LIMBER_GS] = 1;</span>
+<span class="line" id="L83"><span class="ln">83</span>  // halo.c model choices (halo.h macros, all 0): HMF_TINKER_2010,</span>
+<span class="line" id="L84"><span class="ln">84</span>  // HALO_BIAS_TINKER_2010, CONCENTRATION_BHATTACHARYA_2013,</span>
+<span class="line" id="L85"><span class="ln">85</span>  // HALO_PROFILE_NFW - set explicitly so the</span>
+<span class="line" id="L86"><span class="ln">86</span>  // defaults are deliberate</span>
+<span class="line" id="L87"><span class="ln">87</span>  like.halo_model[0] = 0;</span>
+<span class="line" id="L88"><span class="ln">88</span>  like.halo_model[1] = 0;</span>
+<span class="line" id="L89"><span class="ln">89</span>  like.halo_model[2] = 0;</span>
+<span class="line" id="L90"><span class="ln">90</span>  like.halo_model[3] = 0;</span>
+<span class="line" id="L91"><span class="ln">91</span>}</span></pre></details>
+<details class='py' id='py-reset_like_struct'><summary>Python version (pycosmolike): reset_like_struct</summary><pre class='doc'>Set `like` to &quot;no data vector&quot;: zero bins, no probes, like.ell freed, the default Limber and halo-model choices.
+
+Translates: cosmolike/structs.c#reset_like_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">560</span>def reset_like_struct() -&gt; None:
+<span class="ln">561</span>    &quot;&quot;&quot;Set `like` to &quot;no data vector&quot;: zero bins, no probes, like.ell freed, the default Limber and halo-model choices.
+<span class="ln">562</span>
+<span class="ln">563</span>    Translates: cosmolike/structs.c#reset_like_struct (3ab49b0)
+<span class="ln">564</span>
+<span class="ln">565</span>    No parameters; returns nothing.
+<span class="ln">566</span>    &quot;&quot;&quot;
+<span class="ln">567</span>    # Bins and ranges; free like.ell (C lines 61-75).
+<span class="ln">568</span>    like.bias = 0
+<span class="ln">569</span>    like.Ncl = 0
+<span class="ln">570</span>    like.Ncos = 0
+<span class="ln">571</span>    like.Ndata = 0
+<span class="ln">572</span>    like.lrange[RANGE_MIN] = 0
+<span class="ln">573</span>    like.lrange[RANGE_MAX] = 0
+<span class="ln">574</span>    if (like.ell is not None) == 1:
+<span class="ln">575</span>        # free(like.ell): nothing in Python
+<span class="ln">576</span>        like.ell = None
+<span class="ln">577</span>    like.cosmax = 0
+<span class="ln">578</span>    like.Rmin_bias = 0
+<span class="ln">579</span>    like.Rmin_shear = 0
+<span class="ln">580</span>    like.lmax_shear = 0
+<span class="ln">581</span>
+<span class="ln">582</span>    # Probes off; Limber choices (C lines 77-82).
+<span class="ln">583</span>    like.bias = 0
+<span class="ln">584</span>    for i in range(NPROBES):
+<span class="ln">585</span>        like.probe[i] = 0
+<span class="ln">586</span>    like.adopt_limber[LIMBER_GG] = 0
+<span class="ln">587</span>    like.adopt_limber[LIMBER_GS] = 1
+<span class="ln">588</span>
+<span class="ln">589</span>    # halo.c model choices (halo.h macros, all 0): HMF_TINKER_2010, HALO_BIAS_TINKER_2010,
+<span class="ln">590</span>    # CONCENTRATION_BHATTACHARYA_2013, HALO_PROFILE_NFW - set explicitly so the defaults are deliberate (C lines 83-90).
+<span class="ln">591</span>    like.halo_model[0] = 0
+<span class="ln">592</span>    like.halo_model[1] = 0
+<span class="ln">593</span>    like.halo_model[2] = 0
+<span class="ln">594</span>    like.halo_model[3] = 0</pre></details>
+</section>
+<section class='def' id='def-reset_cosmology_struct'><h3><span class='kind'>function</span>reset_cosmology_struct</h3>
+<p class='muted'>lines 93–125 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L93-L125'>GitHub</a></p>
+<pre>void reset_cosmology_struct(void)</pre>
+<div class='notes'><p>Sets the constants <code>coverH0</code> and <code>rho_crit</code> (above), zeroes the parameters, and drops the tables (suspected bug 1). Every distance and density in the core depends on the two constants it sets.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>free</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L93"><span class="ln">93</span>void reset_cosmology_struct(void)</span>
+<span class="line" id="L94"><span class="ln">94</span>{</span>
+<span class="line" id="L95"><span class="ln">95</span>  cosmology.coverH0 = 2997.92458;</span>
+<span class="line" id="L96"><span class="ln">96</span>  cosmology.rho_crit = 7.4775e+21;</span>
+<span class="line" id="L97"><span class="ln">97</span>  cosmology.MGSigma = 0.0;</span>
+<span class="line" id="L98"><span class="ln">98</span>  cosmology.MGmu = 0.0;</span>
+<span class="line" id="L99"><span class="ln">99</span>  cosmology.Omega_b = 0.0;</span>
+<span class="line" id="L100"><span class="ln">100</span>  cosmology.Omega_m = 0.0;</span>
+<span class="line" id="L101"><span class="ln">101</span>  cosmology.Omega_v = 0.0;</span>
+<span class="line" id="L102"><span class="ln">102</span>  cosmology.h0 = 0.0;</span>
+<span class="line" id="L103"><span class="ln">103</span>  cosmology.Omega_nu = 0.0;</span>
+<span class="line" id="L104"><span class="ln">104</span>  cosmology.random = 0.0;</span>
+<span class="line" id="L105"><span class="ln">105</span>  cosmology.sigma_8 = 0.0;</span>
+<span class="line" id="L106"><span class="ln">106</span>  cosmology.lnP_nk = 0;</span>
+<span class="line" id="L107"><span class="ln">107</span>  cosmology.lnP_nz = 0;</span>
+<span class="line" id="L108"><span class="ln">108</span>  cosmology.lnP = NULL;</span>
+<span class="line" id="L109"><span class="ln">109</span>  cosmology.lnPL_nk = 0;</span>
+<span class="line" id="L110"><span class="ln">110</span>  cosmology.lnPL_nz = 0;</span>
+<span class="line" id="L111"><span class="ln">111</span>  cosmology.lnPL = NULL;</span>
+<span class="line" id="L112"><span class="ln">112</span>  // the P_cb table belongs to the lnPL table it was installed with</span>
+<span class="line" id="L113"><span class="ln">113</span>  // (structs.h), so it goes with it; free(NULL) is a no-op on the</span>
+<span class="line" id="L114"><span class="ln">114</span>  // first call (the global struct starts zeroed)</span>
+<span class="line" id="L115"><span class="ln">115</span>  free(cosmology.lnPL_cb);</span>
+<span class="line" id="L116"><span class="ln">116</span>  cosmology.lnPL_cb = NULL;</span>
+<span class="line" id="L117"><span class="ln">117</span>  cosmology.chi_nz = 0;</span>
+<span class="line" id="L118"><span class="ln">118</span>  cosmology.chi = NULL;</span>
+<span class="line" id="L119"><span class="ln">119</span>  // the bucket index belongs to the chi table (structs.h)</span>
+<span class="line" id="L120"><span class="ln">120</span>  free(cosmology.chi_bucket);</span>
+<span class="line" id="L121"><span class="ln">121</span>  cosmology.chi_bucket = NULL;</span>
+<span class="line" id="L122"><span class="ln">122</span>  cosmology.chi_nbucket = 0;</span>
+<span class="line" id="L123"><span class="ln">123</span>  cosmology.G_nz = 0;</span>
+<span class="line" id="L124"><span class="ln">124</span>  cosmology.G = NULL;</span>
+<span class="line" id="L125"><span class="ln">125</span>}</span></pre></details>
+<details class='py' id='py-reset_cosmology_struct'><summary>Python version (pycosmolike): reset_cosmology_struct</summary><pre class='doc'>Set the constants coverH0 and rho_crit, zero the cosmological parameters, and drop the tables.
+
+Translates: cosmolike/structs.c#reset_cosmology_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">597</span>def reset_cosmology_struct() -&gt; None:
+<span class="ln">598</span>    &quot;&quot;&quot;Set the constants coverH0 and rho_crit, zero the cosmological parameters, and drop the tables.
+<span class="ln">599</span>
+<span class="ln">600</span>    Translates: cosmolike/structs.c#reset_cosmology_struct (3ab49b0)
+<span class="ln">601</span>
+<span class="ln">602</span>    No parameters; returns nothing.
+<span class="ln">603</span>    &quot;&quot;&quot;
+<span class="ln">604</span>    # Constants and parameters (C lines 95-105).
+<span class="ln">605</span>    cosmology.coverH0 = 2997.92458
+<span class="ln">606</span>    cosmology.rho_crit = 7.4775e+21
+<span class="ln">607</span>    cosmology.MGSigma = 0.0
+<span class="ln">608</span>    cosmology.MGmu = 0.0
+<span class="ln">609</span>    cosmology.Omega_b = 0.0
+<span class="ln">610</span>    cosmology.Omega_m = 0.0
+<span class="ln">611</span>    cosmology.Omega_v = 0.0
+<span class="ln">612</span>    cosmology.h0 = 0.0
+<span class="ln">613</span>    cosmology.Omega_nu = 0.0
+<span class="ln">614</span>    cosmology.random = 0  # 0.0 in C, stored as uint64_t
+<span class="ln">615</span>    cosmology.sigma_8 = 0.0
+<span class="ln">616</span>
+<span class="ln">617</span>    # Tables (C lines 106-124).
+<span class="ln">618</span>    # `cosmolike/structs.c`, suspected bug 1: lnP, lnPL, chi, and G are set to NULL without being freed (a leak in C;
+<span class="ln">619</span>    # nothing in Python), while lnPL_cb and chi_bucket beside them are freed.
+<span class="ln">620</span>    cosmology.lnP_nk = 0
+<span class="ln">621</span>    cosmology.lnP_nz = 0
+<span class="ln">622</span>    cosmology.lnP = None
+<span class="ln">623</span>    cosmology.lnPL_nk = 0
+<span class="ln">624</span>    cosmology.lnPL_nz = 0
+<span class="ln">625</span>    cosmology.lnPL = None
+<span class="ln">626</span>    # the P_cb table belongs to the lnPL table it was installed with (structs.h), so it goes with it; free(NULL) is a
+<span class="ln">627</span>    # no-op on the first call (the global struct starts zeroed)
+<span class="ln">628</span>    # free(cosmology.lnPL_cb): nothing in Python
+<span class="ln">629</span>    cosmology.lnPL_cb = None
+<span class="ln">630</span>    cosmology.chi_nz = 0
+<span class="ln">631</span>    cosmology.chi = None
+<span class="ln">632</span>    # the bucket index belongs to the chi table (structs.h)
+<span class="ln">633</span>    # free(cosmology.chi_bucket): nothing in Python
+<span class="ln">634</span>    cosmology.chi_bucket = None
+<span class="ln">635</span>    cosmology.chi_nbucket = 0
+<span class="ln">636</span>    cosmology.G_nz = 0
+<span class="ln">637</span>    cosmology.G = None</pre></details>
+</section>
+<section class='def' id='def-reset_tomo_struct'><h3><span class='kind'>function</span>reset_tomo_struct</h3>
+<p class='muted'>lines 127–138 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L127-L138'>GitHub</a></p>
+<pre>void reset_tomo_struct(void)</pre>
+<div class='notes'><p>Zeroes the pair counts, frees <code>tomo.ggl_exclude</code>, and resets <a class='term' href='../../glossary.html#term-tomo-random-ggl'><code>tomo.random_ggl</code></a>.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>free</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L127"><span class="ln">127</span>void reset_tomo_struct(void)</span>
+<span class="line" id="L128"><span class="ln">128</span>{</span>
+<span class="line" id="L129"><span class="ln">129</span>  tomo.shear_Npowerspectra = 0;</span>
+<span class="line" id="L130"><span class="ln">130</span>  tomo.clustering_Npowerspectra = 0;</span>
+<span class="line" id="L131"><span class="ln">131</span>  tomo.ggl_Npowerspectra = 0;</span>
+<span class="line" id="L132"><span class="ln">132</span>  if (tomo.ggl_exclude != NULL) {</span>
+<span class="line" id="L133"><span class="ln">133</span>    free(tomo.ggl_exclude);</span>
+<span class="line" id="L134"><span class="ln">134</span>    tomo.ggl_exclude = NULL;</span>
+<span class="line" id="L135"><span class="ln">135</span>  }</span>
+<span class="line" id="L136"><span class="ln">136</span>  tomo.N_ggl_exclude = 0;</span>
+<span class="line" id="L137"><span class="ln">137</span>  tomo.random_ggl = 0;</span>
+<span class="line" id="L138"><span class="ln">138</span>}</span></pre></details>
+<details class='py' id='py-reset_tomo_struct'><summary>Python version (pycosmolike): reset_tomo_struct</summary><pre class='doc'>Zero the pair counts, free tomo.ggl_exclude, and reset tomo.random_ggl.
+
+Translates: cosmolike/structs.c#reset_tomo_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">640</span>def reset_tomo_struct() -&gt; None:
+<span class="ln">641</span>    &quot;&quot;&quot;Zero the pair counts, free tomo.ggl_exclude, and reset tomo.random_ggl.
+<span class="ln">642</span>
+<span class="ln">643</span>    Translates: cosmolike/structs.c#reset_tomo_struct (3ab49b0)
+<span class="ln">644</span>
+<span class="ln">645</span>    No parameters; returns nothing.
+<span class="ln">646</span>    &quot;&quot;&quot;
+<span class="ln">647</span>    # Pair counts and excluded pairs (C lines 129-137).
+<span class="ln">648</span>    tomo.shear_Npowerspectra = 0
+<span class="ln">649</span>    tomo.clustering_Npowerspectra = 0
+<span class="ln">650</span>    tomo.ggl_Npowerspectra = 0
+<span class="ln">651</span>    if tomo.ggl_exclude is not None:
+<span class="ln">652</span>        # free(tomo.ggl_exclude): nothing in Python
+<span class="ln">653</span>        tomo.ggl_exclude = None
+<span class="ln">654</span>    tomo.N_ggl_exclude = 0
+<span class="ln">655</span>    tomo.random_ggl = 0</pre></details>
+</section>
+<section class='def' id='def-reset_redshift_struct'><h3><span class='kind'>function</span>reset_redshift_struct</h3>
+<p class='muted'>lines 140–172 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L140-L172'>GitHub</a></p>
+<pre>void reset_redshift_struct(void)</pre>
+<div class='notes'><p>Frees the source and lens $n(z)$ tables and zeroes the bin counts, ranges, and keys.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>free</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L140"><span class="ln">140</span>void reset_redshift_struct(void)</span>
+<span class="line" id="L141"><span class="ln">141</span>{</span>
+<span class="line" id="L142"><span class="ln">142</span>  redshift.random_shear = 0.0;</span>
+<span class="line" id="L143"><span class="ln">143</span>  redshift.random_clustering = 0.0;</span>
+<span class="line" id="L144"><span class="ln">144</span></span>
+<span class="line" id="L145"><span class="ln">145</span>  redshift.shear_nbin = 0;</span>
+<span class="line" id="L146"><span class="ln">146</span>  redshift.shear_photoz = 0;</span>
+<span class="line" id="L147"><span class="ln">147</span>  if (redshift.shear_zdist_table != NULL) {</span>
+<span class="line" id="L148"><span class="ln">148</span>    free(redshift.shear_zdist_table);</span>
+<span class="line" id="L149"><span class="ln">149</span>    redshift.shear_zdist_table = NULL;</span>
+<span class="line" id="L150"><span class="ln">150</span>  }</span>
+<span class="line" id="L151"><span class="ln">151</span>  redshift.shear_nzbins = 0;</span>
+<span class="line" id="L152"><span class="ln">152</span>  redshift.shear_zdist_zall[RANGE_MIN] = 0.0;</span>
+<span class="line" id="L153"><span class="ln">153</span>  redshift.shear_zdist_zall[RANGE_MAX] = 0.0;</span>
+<span class="line" id="L154"><span class="ln">154</span></span>
+<span class="line" id="L155"><span class="ln">155</span>  redshift.clustering_nbin = 0;</span>
+<span class="line" id="L156"><span class="ln">156</span>  redshift.clustering_nzbins = 0;</span>
+<span class="line" id="L157"><span class="ln">157</span>  if (redshift.clustering_zdist_table != NULL) {</span>
+<span class="line" id="L158"><span class="ln">158</span>    free(redshift.clustering_zdist_table);</span>
+<span class="line" id="L159"><span class="ln">159</span>    redshift.clustering_zdist_table = NULL;</span>
+<span class="line" id="L160"><span class="ln">160</span>  }</span>
+<span class="line" id="L161"><span class="ln">161</span>  redshift.clustering_photoz = 0;</span>
+<span class="line" id="L162"><span class="ln">162</span>  redshift.clustering_zdist_zall[RANGE_MIN] = 0.0;</span>
+<span class="line" id="L163"><span class="ln">163</span>  redshift.clustering_zdist_zall[RANGE_MAX] = 0.0;</span>
+<span class="line" id="L164"><span class="ln">164</span></span>
+<span class="line" id="L165"><span class="ln">165</span>  for (int i=0; i&lt;MAX_SIZE_ARRAYS; i++) {</span>
+<span class="line" id="L166"><span class="ln">166</span>    redshift.shear_zdist_z[RANGE_MIN][i] = 0.0;</span>
+<span class="line" id="L167"><span class="ln">167</span>    redshift.shear_zdist_z[RANGE_MAX][i] = 0.0; </span>
+<span class="line" id="L168"><span class="ln">168</span>    redshift.clustering_zdist_z[RANGE_MIN][i] = 0.0;</span>
+<span class="line" id="L169"><span class="ln">169</span>    redshift.clustering_zdist_z[RANGE_MAX][i] = 0.0;</span>
+<span class="line" id="L170"><span class="ln">170</span>    redshift.clustering_zdist_z[ZDIST_MEAN][i] = 0.0;</span>
+<span class="line" id="L171"><span class="ln">171</span>  }</span>
+<span class="line" id="L172"><span class="ln">172</span>}</span></pre></details>
+<details class='py' id='py-reset_redshift_struct'><summary>Python version (pycosmolike): reset_redshift_struct</summary><pre class='doc'>Free the source and lens n(z) tables and zero the bin counts, ranges, and cache keys.
+
+Translates: cosmolike/structs.c#reset_redshift_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">658</span>def reset_redshift_struct() -&gt; None:
+<span class="ln">659</span>    &quot;&quot;&quot;Free the source and lens n(z) tables and zero the bin counts, ranges, and cache keys.
+<span class="ln">660</span>
+<span class="ln">661</span>    Translates: cosmolike/structs.c#reset_redshift_struct (3ab49b0)
+<span class="ln">662</span>
+<span class="ln">663</span>    No parameters; returns nothing.
+<span class="ln">664</span>    &quot;&quot;&quot;
+<span class="ln">665</span>    # Cache keys (C lines 142-143).
+<span class="ln">666</span>    redshift.random_shear = 0  # 0.0 in C, stored as uint64_t
+<span class="ln">667</span>    redshift.random_clustering = 0  # 0.0 in C, stored as uint64_t
+<span class="ln">668</span>
+<span class="ln">669</span>    # Sources (C lines 145-153).
+<span class="ln">670</span>    redshift.shear_nbin = 0
+<span class="ln">671</span>    redshift.shear_photoz = 0
+<span class="ln">672</span>    if redshift.shear_zdist_table is not None:
+<span class="ln">673</span>        # free(redshift.shear_zdist_table): nothing in Python
+<span class="ln">674</span>        redshift.shear_zdist_table = None
+<span class="ln">675</span>    redshift.shear_nzbins = 0
+<span class="ln">676</span>    redshift.shear_zdist_zall[RANGE_MIN] = 0.0
+<span class="ln">677</span>    redshift.shear_zdist_zall[RANGE_MAX] = 0.0
+<span class="ln">678</span>
+<span class="ln">679</span>    # Lenses (C lines 155-163).
+<span class="ln">680</span>    redshift.clustering_nbin = 0
+<span class="ln">681</span>    redshift.clustering_nzbins = 0
+<span class="ln">682</span>    if redshift.clustering_zdist_table is not None:
+<span class="ln">683</span>        # free(redshift.clustering_zdist_table): nothing in Python
+<span class="ln">684</span>        redshift.clustering_zdist_table = None
+<span class="ln">685</span>    redshift.clustering_photoz = 0
+<span class="ln">686</span>    redshift.clustering_zdist_zall[RANGE_MIN] = 0.0
+<span class="ln">687</span>    redshift.clustering_zdist_zall[RANGE_MAX] = 0.0
+<span class="ln">688</span>
+<span class="ln">689</span>    # Each bin&#x27;s support and mean (C lines 165-171).
+<span class="ln">690</span>    for i in range(MAX_SIZE_ARRAYS):
+<span class="ln">691</span>        redshift.shear_zdist_z[RANGE_MIN, i] = 0.0
+<span class="ln">692</span>        redshift.shear_zdist_z[RANGE_MAX, i] = 0.0
+<span class="ln">693</span>        redshift.clustering_zdist_z[RANGE_MIN, i] = 0.0
+<span class="ln">694</span>        redshift.clustering_zdist_z[RANGE_MAX, i] = 0.0
+<span class="ln">695</span>        redshift.clustering_zdist_z[ZDIST_MEAN, i] = 0.0</pre></details>
+</section>
+<section class='def' id='def-reset_survey_struct'><h3><span class='kind'>function</span>reset_survey_struct</h3>
+<p class='muted'>lines 174–186 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L174-L186'>GitHub</a></p>
+<pre>void reset_survey_struct(void)</pre>
+<div class='notes'><p>Would set the unit conversions from square degrees to steradians, <code>area_conversion_factor</code> $= 3600\times(2.909\times10^{-4})^2 = (\pi/180)^2$ (the number $2.90888\times10^{-4}$ is one arcminute in radians), and from per square arcminute to per steradian, <code>n_gal_conversion_factor</code> $= 1/(2.909\times10^{-4})^2$. Nothing calls it (not called on the paths documented here).</p></div>
+<details><summary>External calls (1)</summary><p><code>sprintf</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L174"><span class="ln">174</span>void reset_survey_struct(void)</span>
+<span class="line" id="L175"><span class="ln">175</span>{</span>
+<span class="line" id="L176"><span class="ln">176</span>  survey.area = 0.0;</span>
+<span class="line" id="L177"><span class="ln">177</span>  survey.n_gal = 0.0;</span>
+<span class="line" id="L178"><span class="ln">178</span>  survey.sigma_e = 0.0;</span>
+<span class="line" id="L179"><span class="ln">179</span>  survey.area_conversion_factor =</span>
+<span class="line" id="L180"><span class="ln">180</span>    60.0 * 60.0 * 2.90888208665721580e-4 * 2.90888208665721580e-4;</span>
+<span class="line" id="L181"><span class="ln">181</span>  survey.n_gal_conversion_factor =</span>
+<span class="line" id="L182"><span class="ln">182</span>    1.0 / 2.90888208665721580e-4 / 2.90888208665721580e-4;</span>
+<span class="line" id="L183"><span class="ln">183</span>  survey.n_lens = 0.0;</span>
+<span class="line" id="L184"><span class="ln">184</span>  survey.m_lim = 0.0;</span>
+<span class="line" id="L185"><span class="ln">185</span>  sprintf(survey.name, &quot;%s&quot;, &quot;&quot;);</span>
+<span class="line" id="L186"><span class="ln">186</span>}</span></pre></details>
+<details class='py' id='py-reset_survey_struct'><summary>Python version (pycosmolike): reset_survey_struct</summary><pre class='doc'>Zero the survey and set the unit conversions from deg^2 and from per arcmin^2 to radians (no caller).
+
+Translates: cosmolike/structs.c#reset_survey_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">698</span>def reset_survey_struct() -&gt; None:
+<span class="ln">699</span>    &quot;&quot;&quot;Zero the survey and set the unit conversions from deg^2 and from per arcmin^2 to radians (no caller).
+<span class="ln">700</span>
+<span class="ln">701</span>    Translates: cosmolike/structs.c#reset_survey_struct (3ab49b0)
+<span class="ln">702</span>
+<span class="ln">703</span>    No parameters; returns nothing.
+<span class="ln">704</span>    &quot;&quot;&quot;
+<span class="ln">705</span>    # Survey fields and unit conversions (C lines 176-185).
+<span class="ln">706</span>    survey.area = 0.0
+<span class="ln">707</span>    survey.n_gal = 0.0
+<span class="ln">708</span>    survey.sigma_e = 0.0
+<span class="ln">709</span>    survey.area_conversion_factor = \
+<span class="ln">710</span>        60.0 * 60.0 * 2.90888208665721580e-4 * 2.90888208665721580e-4
+<span class="ln">711</span>    survey.n_gal_conversion_factor = \
+<span class="ln">712</span>        1.0 / 2.90888208665721580e-4 / 2.90888208665721580e-4
+<span class="ln">713</span>    survey.n_lens = 0.0
+<span class="ln">714</span>    survey.m_lim = 0.0
+<span class="ln">715</span>    survey.name = &quot;%s&quot; % &quot;&quot;  # sprintf(survey.name, &quot;%s&quot;, &quot;&quot;)</pre></details>
+</section>
+<section class='def' id='def-reset_pdeltaparams_struct'><h3><span class='kind'>function</span>reset_pdeltaparams_struct</h3>
+<p class='muted'>lines 188–191 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L188-L191'>GitHub</a></p>
+<pre>void reset_pdeltaparams_struct(void)</pre>
+<div class='notes'><p>Sets the run mode to <code>"Halofit"</code>. Nothing calls it.</p></div>
+<details><summary>External calls (1)</summary><p><code>sprintf</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L188"><span class="ln">188</span>void reset_pdeltaparams_struct(void)</span>
+<span class="line" id="L189"><span class="ln">189</span>{</span>
+<span class="line" id="L190"><span class="ln">190</span>  sprintf(pdeltaparams.runmode, &quot;%s&quot;, &quot;Halofit&quot;);</span>
+<span class="line" id="L191"><span class="ln">191</span>}</span></pre></details>
+<details class='py' id='py-reset_pdeltaparams_struct'><summary>Python version (pycosmolike): reset_pdeltaparams_struct</summary><pre class='doc'>Set the power-spectrum run mode to &quot;Halofit&quot; (no caller).
+
+Translates: cosmolike/structs.c#reset_pdeltaparams_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">718</span>def reset_pdeltaparams_struct() -&gt; None:
+<span class="ln">719</span>    &quot;&quot;&quot;Set the power-spectrum run mode to &quot;Halofit&quot; (no caller).
+<span class="ln">720</span>
+<span class="ln">721</span>    Translates: cosmolike/structs.c#reset_pdeltaparams_struct (3ab49b0)
+<span class="ln">722</span>
+<span class="ln">723</span>    No parameters; returns nothing.
+<span class="ln">724</span>    &quot;&quot;&quot;
+<span class="ln">725</span>    # Run mode (C line 190).
+<span class="ln">726</span>    pdeltaparams.runmode = &quot;%s&quot; % &quot;Halofit&quot;  # sprintf(pdeltaparams.runmode, &quot;%s&quot;, &quot;Halofit&quot;)</pre></details>
+</section>
+<section class='def' id='def-reset_nuisance_struct'><h3><span class='kind'>function</span>reset_nuisance_struct</h3>
+<p class='muted'>lines 193–227 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L193-L227'>GitHub</a></p>
+<pre>void reset_nuisance_struct(void)</pre>
+<div class='notes'><p>Zeroes every nuisance array, sets the photo-z stretches to 1, <code>c1rhocrit_ia</code> to 0.01389, and the IA model to <code>NO_IA</code>, NLA, C FAST-PT. <code>oneplusz0_ia</code> is left at 0, so the IA amplitudes of <a href="../../files/cosmolike/IA.c.html">cosmolike/IA.c</a> divide by zero until <code>set_nuisance_IA</code> sets the pivot.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L193"><span class="ln">193</span>void reset_nuisance_struct(void)</span>
+<span class="line" id="L194"><span class="ln">194</span>{</span>
+<span class="line" id="L195"><span class="ln">195</span>  nuisance.random_ia = 0.0;</span>
+<span class="line" id="L196"><span class="ln">196</span>  nuisance.random_ia_halo = 0.0;</span>
+<span class="line" id="L197"><span class="ln">197</span>  nuisance.random_photoz_shear = 0.0;</span>
+<span class="line" id="L198"><span class="ln">198</span>  nuisance.random_photoz_clustering = 0.0;</span>
+<span class="line" id="L199"><span class="ln">199</span>  for (int i=0; i&lt;MAX_SIZE_ARRAYS; i++) {</span>
+<span class="line" id="L200"><span class="ln">200</span>    nuisance.shear_calibration_m[i] = 0.0;</span>
+<span class="line" id="L201"><span class="ln">201</span>    nuisance.gc[i] = 0.0;</span>
+<span class="line" id="L202"><span class="ln">202</span>    nuisance.gas[i] = 0.0;</span>
+<span class="line" id="L203"><span class="ln">203</span>    nuisance.ia_halo[i] = 0.0;</span>
+<span class="line" id="L204"><span class="ln">204</span>    nuisance.ia_red[i] = 0.0;</span>
+<span class="line" id="L205"><span class="ln">205</span>    nuisance.ia_hod[i] = 0.0;</span>
+<span class="line" id="L206"><span class="ln">206</span>    for (int j=0; j&lt;MAX_SIZE_ARRAYS; j++) {</span>
+<span class="line" id="L207"><span class="ln">207</span>      nuisance.ia[i][j] = 0.0;</span>
+<span class="line" id="L208"><span class="ln">208</span>      nuisance.ia[i][j] = 0.0;</span>
+<span class="line" id="L209"><span class="ln">209</span>      nuisance.ia[i][j] = 0.0;</span>
+<span class="line" id="L210"><span class="ln">210</span>      nuisance.gb[i][j] = 0.0;</span>
+<span class="line" id="L211"><span class="ln">211</span>      nuisance.hod[i][j] = 0.0;</span>
+<span class="line" id="L212"><span class="ln">212</span>      for (int k=0; k&lt;MAX_SIZE_ARRAYS; k++) {</span>
+<span class="line" id="L213"><span class="ln">213</span>        if (j==1) {</span>
+<span class="line" id="L214"><span class="ln">214</span>          nuisance.photoz[i][j][k] = 1.0;</span>
+<span class="line" id="L215"><span class="ln">215</span>        } // photo-z stretch params</span>
+<span class="line" id="L216"><span class="ln">216</span>        else {</span>
+<span class="line" id="L217"><span class="ln">217</span>          nuisance.photoz[i][j][k] = 0.0;</span>
+<span class="line" id="L218"><span class="ln">218</span>        }</span>
+<span class="line" id="L219"><span class="ln">219</span>      }</span>
+<span class="line" id="L220"><span class="ln">220</span>    }</span>
+<span class="line" id="L221"><span class="ln">221</span>  }</span>
+<span class="line" id="L222"><span class="ln">222</span>  nuisance.oneplusz0_ia = 0.0;</span>
+<span class="line" id="L223"><span class="ln">223</span>  nuisance.c1rhocrit_ia = 0.01389;</span>
+<span class="line" id="L224"><span class="ln">224</span>  nuisance.IA = 0;</span>
+<span class="line" id="L225"><span class="ln">225</span>  nuisance.IA_MODEL = 0;</span>
+<span class="line" id="L226"><span class="ln">226</span>  nuisance.IA_code = 0; // 0 = CFASTPT; 1 = PyFASTPT</span>
+<span class="line" id="L227"><span class="ln">227</span>}</span></pre></details>
+<details class='py' id='py-reset_nuisance_struct'><summary>Python version (pycosmolike): reset_nuisance_struct</summary><pre class='doc'>Zero every nuisance array, set the photo-z stretches to 1, c1rhocrit_ia to 0.01389, and the IA model to none.
+
+Translates: cosmolike/structs.c#reset_nuisance_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">729</span>def reset_nuisance_struct() -&gt; None:
+<span class="ln">730</span>    &quot;&quot;&quot;Zero every nuisance array, set the photo-z stretches to 1, c1rhocrit_ia to 0.01389, and the IA model to none.
+<span class="ln">731</span>
+<span class="ln">732</span>    Translates: cosmolike/structs.c#reset_nuisance_struct (3ab49b0)
+<span class="ln">733</span>
+<span class="ln">734</span>    No parameters; returns nothing.
+<span class="ln">735</span>    &quot;&quot;&quot;
+<span class="ln">736</span>    # Cache keys; random_galaxy_bias and random_gas are not reset (C lines 195-198).
+<span class="ln">737</span>    nuisance.random_ia = 0  # 0.0 in C, stored as uint64_t
+<span class="ln">738</span>    nuisance.random_ia_halo = 0
+<span class="ln">739</span>    nuisance.random_photoz_shear = 0
+<span class="ln">740</span>    nuisance.random_photoz_clustering = 0
+<span class="ln">741</span>
+<span class="ln">742</span>    # Arrays; photo-z stretches to 1 (C lines 199-221).
+<span class="ln">743</span>    for i in range(MAX_SIZE_ARRAYS):
+<span class="ln">744</span>        nuisance.shear_calibration_m[i] = 0.0
+<span class="ln">745</span>        nuisance.gc[i] = 0.0
+<span class="ln">746</span>        nuisance.gas[i] = 0.0
+<span class="ln">747</span>        nuisance.ia_halo[i] = 0.0
+<span class="ln">748</span>        nuisance.ia_red[i] = 0.0
+<span class="ln">749</span>        nuisance.ia_hod[i] = 0.0
+<span class="ln">750</span>        for j in range(MAX_SIZE_ARRAYS):
+<span class="ln">751</span>            nuisance.ia[i, j] = 0.0
+<span class="ln">752</span>            nuisance.ia[i, j] = 0.0
+<span class="ln">753</span>            nuisance.ia[i, j] = 0.0
+<span class="ln">754</span>            nuisance.gb[i, j] = 0.0
+<span class="ln">755</span>            nuisance.hod[i, j] = 0.0
+<span class="ln">756</span>            for k in range(MAX_SIZE_ARRAYS):
+<span class="ln">757</span>                if j == 1:
+<span class="ln">758</span>                    nuisance.photoz[i, j, k] = 1.0
+<span class="ln">759</span>                # photo-z stretch params
+<span class="ln">760</span>                else:
+<span class="ln">761</span>                    nuisance.photoz[i, j, k] = 0.0
+<span class="ln">762</span>
+<span class="ln">763</span>    # IA settings (C lines 222-226).
+<span class="ln">764</span>    # Question (see the page, question 1): 0.01389 differs from the C_1 rho_crit ~ 0.0134 of Fang et al. (2020a).
+<span class="ln">765</span>    nuisance.oneplusz0_ia = 0.0
+<span class="ln">766</span>    nuisance.c1rhocrit_ia = 0.01389
+<span class="ln">767</span>    nuisance.IA = 0
+<span class="ln">768</span>    nuisance.IA_MODEL = 0
+<span class="ln">769</span>    nuisance.IA_code = 0  # 0 = CFASTPT; 1 = PyFASTPT</pre></details>
+</section>
+<section class='def' id='def-reset_cmb_struct'><h3><span class='kind'>function</span>reset_cmb_struct</h3>
+<p class='muted'>lines 229–250 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L229-L250'>GitHub</a></p>
+<pre>void reset_cmb_struct(void)</pre>
+<div class='notes'><p>Frees the CMB-lensing arrays and zeroes the beam and band-power settings.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>free</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L229"><span class="ln">229</span>void reset_cmb_struct(void)</span>
+<span class="line" id="L230"><span class="ln">230</span>{</span>
+<span class="line" id="L231"><span class="ln">231</span>  cmb.random = 0.0;</span>
+<span class="line" id="L232"><span class="ln">232</span>  cmb.fwhm = 0.0;</span>
+<span class="line" id="L233"><span class="ln">233</span>  cmb.healpixwin_ncls = 0;</span>
+<span class="line" id="L234"><span class="ln">234</span>  if (cmb.healpixwin != NULL) {</span>
+<span class="line" id="L235"><span class="ln">235</span>    free(cmb.healpixwin);</span>
+<span class="line" id="L236"><span class="ln">236</span>    cmb.healpixwin = NULL;</span>
+<span class="line" id="L237"><span class="ln">237</span>  }</span>
+<span class="line" id="L238"><span class="ln">238</span>  cmb.alpha_Hartlap_cov_kkkk = 1.0;</span>
+<span class="line" id="L239"><span class="ln">239</span>  cmb.nbp_kk = 0;</span>
+<span class="line" id="L240"><span class="ln">240</span>  cmb.lbp_kk[RANGE_MIN] = 0;</span>
+<span class="line" id="L241"><span class="ln">241</span>  cmb.lbp_kk[RANGE_MAX] = 0;</span>
+<span class="line" id="L242"><span class="ln">242</span>  if (cmb.theory_offset_kk != NULL) {</span>
+<span class="line" id="L243"><span class="ln">243</span>    free(cmb.theory_offset_kk);</span>
+<span class="line" id="L244"><span class="ln">244</span>    cmb.theory_offset_kk = NULL;</span>
+<span class="line" id="L245"><span class="ln">245</span>  }</span>
+<span class="line" id="L246"><span class="ln">246</span>  if (cmb.binning_matrix_kk != NULL) {</span>
+<span class="line" id="L247"><span class="ln">247</span>    free(cmb.binning_matrix_kk);</span>
+<span class="line" id="L248"><span class="ln">248</span>    cmb.binning_matrix_kk = NULL;</span>
+<span class="line" id="L249"><span class="ln">249</span>  }</span>
+<span class="line" id="L250"><span class="ln">250</span>}</span></pre></details>
+<details class='py' id='py-reset_cmb_struct'><summary>Python version (pycosmolike): reset_cmb_struct</summary><pre class='doc'>Free the CMB-lensing arrays and zero the beam and band-power settings.
+
+Translates: cosmolike/structs.c#reset_cmb_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">772</span>def reset_cmb_struct() -&gt; None:
+<span class="ln">773</span>    &quot;&quot;&quot;Free the CMB-lensing arrays and zero the beam and band-power settings.
+<span class="ln">774</span>
+<span class="ln">775</span>    Translates: cosmolike/structs.c#reset_cmb_struct (3ab49b0)
+<span class="ln">776</span>
+<span class="ln">777</span>    No parameters; returns nothing.
+<span class="ln">778</span>    &quot;&quot;&quot;
+<span class="ln">779</span>    # Beam and HEALPix window (C lines 231-237).
+<span class="ln">780</span>    cmb.random = 0  # 0.0 in C, stored as uint64_t
+<span class="ln">781</span>    cmb.fwhm = 0.0
+<span class="ln">782</span>    cmb.healpixwin_ncls = 0
+<span class="ln">783</span>    if cmb.healpixwin is not None:
+<span class="ln">784</span>        # free(cmb.healpixwin): nothing in Python
+<span class="ln">785</span>        cmb.healpixwin = None
+<span class="ln">786</span>
+<span class="ln">787</span>    # Band powers (C lines 238-249).
+<span class="ln">788</span>    cmb.alpha_Hartlap_cov_kkkk = 1.0
+<span class="ln">789</span>    cmb.nbp_kk = 0
+<span class="ln">790</span>    cmb.lbp_kk[RANGE_MIN] = 0
+<span class="ln">791</span>    cmb.lbp_kk[RANGE_MAX] = 0
+<span class="ln">792</span>    if cmb.theory_offset_kk is not None:
+<span class="ln">793</span>        # free(cmb.theory_offset_kk): nothing in Python
+<span class="ln">794</span>        cmb.theory_offset_kk = None
+<span class="ln">795</span>    if cmb.binning_matrix_kk is not None:
+<span class="ln">796</span>        # free(cmb.binning_matrix_kk): nothing in Python
+<span class="ln">797</span>        cmb.binning_matrix_kk = None</pre></details>
+</section>
+<section class='def' id='def-reset_Ntable_struct'><h3><span class='kind'>function</span>reset_Ntable_struct</h3>
+<p class='muted'>lines 252–307 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L252-L307'>GitHub</a></p>
+<pre>void reset_Ntable_struct(void)</pre>
+<div class='notes'><p>Sets every grid size and accuracy setting to its baseline (above). <code>init_accuracy_boost</code> later scales these baselines; the comments in place record why some values were chosen (for example <code>FPT_internal_accuracy_boost = 0.5</code>: "an lsst_y1 scan measured $\delta^T C^{-1}\delta \le 10^{-9}$ vs the single-grid path").</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__initial_setup'>cosmolike_interface::initial_setup</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L252"><span class="ln">252</span>void reset_Ntable_struct(void)</span>
+<span class="line" id="L253"><span class="ln">253</span>{ // Multiples of 8 (cache line; OpenMP Core usually set to 4/8; AVX2)</span>
+<span class="line" id="L254"><span class="ln">254</span>  Ntable.LMAX     = 100000;</span>
+<span class="line" id="L255"><span class="ln">255</span>  Ntable.random   = 0.0;</span>
+<span class="line" id="L256"><span class="ln">256</span>  Ntable.N_a      = 256;   // N_a       </span>
+<span class="line" id="L257"><span class="ln">257</span>  Ntable.N_k_lin  = 512;   // N_k_lin</span>
+<span class="line" id="L258"><span class="ln">258</span>  Ntable.N_k_nlin = 512;   // N_k_nlin</span>
+<span class="line" id="L259"><span class="ln">259</span>  Ntable.N_ell[NODES_DENSE]    = 512;   // N_ell</span>
+<span class="line" id="L260"><span class="ln">260</span>  Ntable.N_ell[NODES_COARSE] = 192; // ss/gs table coarse grid; 0 = exact N_ell      </span>
+<span class="line" id="L261"><span class="ln">261</span>  // Ntheta: number of real-space angular bins (init_binning_real_space</span>
+<span class="line" id="L262"><span class="ln">262</span>  // sets it); cosmo2D.c&#x27;s real-space projections and set_bin_average in</span>
+<span class="line" id="L263"><span class="ln">263</span>  // basics.c read it, contrary to the trailing note on the next line</span>
+<span class="line" id="L264"><span class="ln">264</span>  Ntable.Ntheta   = 256;   // N_theta (not used by cosmo2d) </span>
+<span class="line" id="L265"><span class="ln">265</span>  Ntable.N_M[NODES_DENSE]      = 1024;  // N_M, M = mass (Halo Model)</span>
+<span class="line" id="L266"><span class="ln">266</span>  // N_M[NODES_COARSE]: no table reads this slot (structs.h); the FFTLog</span>
+<span class="line" id="L267"><span class="ln">267</span>  // variance of cosmo3D.c fills every N_M[NODES_DENSE] node itself, so</span>
+<span class="line" id="L268"><span class="ln">268</span>  // the trailing note on the next line does not apply</span>
+<span class="line" id="L269"><span class="ln">269</span>  Ntable.N_M[NODES_COARSE] = 192; // coarse sigma^2(M) nodes (upsampled to N_M)</span>
+<span class="line" id="L270"><span class="ln">270</span>  Ntable.halo_uks_n[UKS_N_LNC] = 40;       // u_KS coarse ln c nodes (u_KS not compiled)</span>
+<span class="line" id="L271"><span class="ln">271</span>  Ntable.halo_uks_n[UKS_N_LNZ] = 64;       // u_KS coarse ln z nodes (u_KS not compiled)</span>
+<span class="line" id="L272"><span class="ln">272</span>  Ntable.halo_nfw_n = 131072; // u_nfw_c exact dense ln t nodes (halo.c)</span>
+<span class="line" id="L273"><span class="ln">273</span>  Ntable.halo_spline_pad = 6; // halo.c coarse spline padding nodes</span>
+<span class="line" id="L274"><span class="ln">274</span>  Ntable.halo_uks_m[UKS_M_LNC2D] = 12;     // u_KS dense refinement: ln c (2D)</span>
+<span class="line" id="L275"><span class="ln">275</span>  Ntable.halo_uks_m[UKS_M_W] = 32;         // u_KS dense refinement: w</span>
+<span class="line" id="L276"><span class="ln">276</span>  Ntable.halo_uks_m[UKS_M_LNZ] = 16;       // u_KS dense refinement: ln z</span>
+<span class="line" id="L277"><span class="ln">277</span>  Ntable.halo_uks_m[UKS_M_LNY] = 115;      // u_KS dense refinement: ln y</span>
+<span class="line" id="L278"><span class="ln">278</span>  Ntable.halo_uks_m[UKS_M_LNC1D] = 70;     // u_KS dense refinement: ln c (1D)</span>
+<span class="line" id="L279"><span class="ln">279</span>  Ntable.halo_hmf_n[NODES_COARSE][HMF_TINKER_2010] = 128;  // tinker_alpha exact aa</span>
+<span class="line" id="L280"><span class="ln">280</span>  Ntable.halo_hmf_n[NODES_DENSE][HMF_TINKER_2010] = 4096; // tinker_alpha dense aa</span>
+<span class="line" id="L281"><span class="ln">281</span>  Ntable.halo_nm = 64;       // spectra mass nodes at hdi 0: chi2 ladder in</span>
+<span class="line" id="L282"><span class="ln">282</span>                             // the skill file (floor: 64)</span>
+<span class="line" id="L283"><span class="ln">283</span>  Ntable.halo_nk_step = 4;   // p_gm/p_gg coarse ln k step at hdi 0</span>
+<span class="line" id="L284"><span class="ln">284</span>  Ntable.halo_na_lens = 51;  // p_gm/p_gg a nodes per lens bin</span>
+<span class="line" id="L285"><span class="ln">285</span>  Ntable.halo_ia_lmax = 6;   // halo IA multipoles: F21&#x27;s l &lt;= 6</span>
+<span class="line" id="L286"><span class="ln">286</span>  Ntable.halo_ia_na = 51;    // halo IA a nodes over the source range</span>
+<span class="line" id="L287"><span class="ln">287</span>  Ntable.NL_Nchi  = 512;   // Cosmo2D - NL = NonLimber (NL_Nchi)</span>
+<span class="line" id="L288"><span class="ln">288</span>  Ntable.NL_Nchi_boost = 1.0; // init_nonlimber_accuracy_boost</span>
+<span class="line" id="L289"><span class="ln">289</span>  Ntable.high_def_integration = 0;</span>
+<span class="line" id="L290"><span class="ln">290</span>  Ntable.FPTboost=0;</span>
+<span class="line" id="L291"><span class="ln">291</span>  Ntable.dCX_dlnk_nlnk[NODES_DENSE] = 256;</span>
+<span class="line" id="L292"><span class="ln">292</span>  Ntable.dCX_dlnk_k[RANGE_MIN] = 1.e-5;</span>
+<span class="line" id="L293"><span class="ln">293</span>  Ntable.dCX_dlnk_k[RANGE_MAX] = 1.e2;</span>
+<span class="line" id="L294"><span class="ln">294</span>  Ntable.dCX_dlnk_nlnk[NODES_COARSE] = 128; // half the dCX grid: measured</span>
+<span class="line" id="L295"><span class="ln">295</span>  // response error &lt;= what the retired fixed quadrature imposed</span>
+<span class="line" id="L296"><span class="ln">296</span>  // (max |dRF| 5.9e-3, medians ~1e-6) at 2x the refill; 0 = exact </span>
+<span class="line" id="L297"><span class="ln">297</span>  Ntable.nz_fine_sampling_factor = 5; // nz fine-sampling (to ensure uniform points)</span>
+<span class="line" id="L298"><span class="ln">298</span>  Ntable.photoz_histogram_akima = 0; // preserve the original reconstruction by default</span>
+<span class="line" id="L299"><span class="ln">299</span>  // The preparation factor selects a model, independently of accuracy.</span>
+<span class="line" id="L300"><span class="ln">300</span>  Ntable.photoz_histogram_akima_factor = 3;</span>
+<span class="line" id="L301"><span class="ln">301</span>  Ntable.photoz_interpolation_type = 0; // 0: cspline, 1: linear, 2+: steffen</span>
+<span class="line" id="L302"><span class="ln">302</span>  Ntable.photoz_zmid_convention = 0;    // 0: z column = Z_LOW (left edges); 1: Z_MID (points)</span>
+<span class="line" id="L303"><span class="ln">303</span>  // C-FAST-PT convolution grid / output grid. 0.5 is converged: an</span>
+<span class="line" id="L304"><span class="ln">304</span>  // lsst_y1 scan measured delta^T C^-1 delta &lt;= 1e-9 vs the single-grid</span>
+<span class="line" id="L305"><span class="ln">305</span>  // path for values down to 0.27, and 1.0 recovers that path exactly</span>
+<span class="line" id="L306"><span class="ln">306</span>  Ntable.FPT_internal_accuracy_boost = 0.5;</span>
+<span class="line" id="L307"><span class="ln">307</span>}</span></pre></details>
+<details class='py' id='py-reset_Ntable_struct'><summary>Python version (pycosmolike): reset_Ntable_struct</summary><pre class='doc'>Set every grid size and accuracy setting of `Ntable` to its baseline.
+
+Translates: cosmolike/structs.c#reset_Ntable_struct (3ab49b0)
+
+No parameters; returns nothing.</pre><pre class='src'><span class="ln">800</span>def reset_Ntable_struct() -&gt; None:
+<span class="ln">801</span>    &quot;&quot;&quot;Set every grid size and accuracy setting of `Ntable` to its baseline.
+<span class="ln">802</span>
+<span class="ln">803</span>    Translates: cosmolike/structs.c#reset_Ntable_struct (3ab49b0)
+<span class="ln">804</span>
+<span class="ln">805</span>    No parameters; returns nothing.
+<span class="ln">806</span>    &quot;&quot;&quot;
+<span class="ln">807</span>    # Imported here, not at the top: every module imports structs, and halo imports it too.
+<span class="ln">808</span>    from pycosmolike.legacy.cosmolike import halo
+<span class="ln">809</span>
+<span class="ln">810</span>    # Table sizes; multiples of 8 (cache line; OpenMP Core usually set to 4/8; AVX2) (C lines 254-260).
+<span class="ln">811</span>    Ntable.LMAX = 100000
+<span class="ln">812</span>    Ntable.random = 0  # 0.0 in C, stored as uint64_t
+<span class="ln">813</span>    Ntable.N_a = 256  # N_a
+<span class="ln">814</span>    Ntable.N_k_lin = 512  # N_k_lin
+<span class="ln">815</span>    Ntable.N_k_nlin = 512  # N_k_nlin
+<span class="ln">816</span>    Ntable.N_ell[NODES_DENSE] = 512  # N_ell
+<span class="ln">817</span>    Ntable.N_ell[NODES_COARSE] = 192  # ss/gs table coarse grid; 0 = exact N_ell
+<span class="ln">818</span>
+<span class="ln">819</span>    # Ntheta and the sigma^2(M) nodes (C lines 261-269).
+<span class="ln">820</span>    # Ntheta: number of real-space angular bins (init_binning_real_space sets it); cosmo2D.c&#x27;s real-space projections
+<span class="ln">821</span>    # and set_bin_average in basics.c read it, contrary to the trailing note on the next line
+<span class="ln">822</span>    Ntable.Ntheta = 256  # N_theta (not used by cosmo2d)
+<span class="ln">823</span>    Ntable.N_M[NODES_DENSE] = 1024  # N_M, M = mass (Halo Model)
+<span class="ln">824</span>    # N_M[NODES_COARSE]: no table reads this slot (structs.h); the FFTLog variance of cosmo3D.c fills every
+<span class="ln">825</span>    # N_M[NODES_DENSE] node itself, so the trailing note on the next line does not apply
+<span class="ln">826</span>    Ntable.N_M[NODES_COARSE] = 192  # coarse sigma^2(M) nodes (upsampled to N_M)
+<span class="ln">827</span>
+<span class="ln">828</span>    # Halo model (C lines 270-286).
+<span class="ln">829</span>    Ntable.halo_uks_n[UKS_N_LNC] = 40  # u_KS coarse ln c nodes (u_KS not compiled)
+<span class="ln">830</span>    Ntable.halo_uks_n[UKS_N_LNZ] = 64  # u_KS coarse ln z nodes (u_KS not compiled)
+<span class="ln">831</span>    Ntable.halo_nfw_n = 131072  # u_nfw_c exact dense ln t nodes (halo.c)
+<span class="ln">832</span>    Ntable.halo_spline_pad = 6  # halo.c coarse spline padding nodes
+<span class="ln">833</span>    Ntable.halo_uks_m[UKS_M_LNC2D] = 12  # u_KS dense refinement: ln c (2D)
+<span class="ln">834</span>    Ntable.halo_uks_m[UKS_M_W] = 32  # u_KS dense refinement: w
+<span class="ln">835</span>    Ntable.halo_uks_m[UKS_M_LNZ] = 16  # u_KS dense refinement: ln z
+<span class="ln">836</span>    Ntable.halo_uks_m[UKS_M_LNY] = 115  # u_KS dense refinement: ln y
+<span class="ln">837</span>    Ntable.halo_uks_m[UKS_M_LNC1D] = 70  # u_KS dense refinement: ln c (1D)
+<span class="ln">838</span>    Ntable.halo_hmf_n[NODES_COARSE, halo.HMF_TINKER_2010] = 128  # tinker_alpha exact aa
+<span class="ln">839</span>    Ntable.halo_hmf_n[NODES_DENSE, halo.HMF_TINKER_2010] = 4096  # tinker_alpha dense aa
+<span class="ln">840</span>    Ntable.halo_nm = 64  # spectra mass nodes at hdi 0: chi2 ladder in the skill file (floor: 64)
+<span class="ln">841</span>    Ntable.halo_nk_step = 4  # p_gm/p_gg coarse ln k step at hdi 0
+<span class="ln">842</span>    Ntable.halo_na_lens = 51  # p_gm/p_gg a nodes per lens bin
+<span class="ln">843</span>    Ntable.halo_ia_lmax = 6  # halo IA multipoles: F21&#x27;s l &lt;= 6
+<span class="ln">844</span>    Ntable.halo_ia_na = 51  # halo IA a nodes over the source range
+<span class="ln">845</span>
+<span class="ln">846</span>    # Non-Limber, integration, FAST-PT, and dC_X/dlnk settings (C lines 287-296).
+<span class="ln">847</span>    Ntable.NL_Nchi = 512  # Cosmo2D - NL = NonLimber (NL_Nchi)
+<span class="ln">848</span>    Ntable.NL_Nchi_boost = 1.0  # init_nonlimber_accuracy_boost
+<span class="ln">849</span>    Ntable.high_def_integration = 0
+<span class="ln">850</span>    Ntable.FPTboost = 0
+<span class="ln">851</span>    Ntable.dCX_dlnk_nlnk[NODES_DENSE] = 256
+<span class="ln">852</span>    Ntable.dCX_dlnk_k[RANGE_MIN] = 1.e-5
+<span class="ln">853</span>    Ntable.dCX_dlnk_k[RANGE_MAX] = 1.e2
+<span class="ln">854</span>    Ntable.dCX_dlnk_nlnk[NODES_COARSE] = 128  # half the dCX grid: measured response error &lt;= what the retired fixed
+<span class="ln">855</span>    # quadrature imposed (max |dRF| 5.9e-3, medians ~1e-6) at 2x the refill; 0 = exact
+<span class="ln">856</span>
+<span class="ln">857</span>    # n(z) reconstruction and C-FAST-PT grid (C lines 297-306).
+<span class="ln">858</span>    Ntable.nz_fine_sampling_factor = 5  # nz fine-sampling (to ensure uniform points)
+<span class="ln">859</span>    Ntable.photoz_histogram_akima = 0  # preserve the original reconstruction by default
+<span class="ln">860</span>    # The preparation factor selects a model, independently of accuracy.
+<span class="ln">861</span>    Ntable.photoz_histogram_akima_factor = 3
+<span class="ln">862</span>    Ntable.photoz_interpolation_type = 0  # 0: cspline, 1: linear, 2+: steffen
+<span class="ln">863</span>    Ntable.photoz_zmid_convention = 0  # 0: z column = Z_LOW (left edges); 1: Z_MID (points)
+<span class="ln">864</span>    # C-FAST-PT convolution grid / output grid. 0.5 is converged: an lsst_y1 scan measured delta^T C^-1 delta &lt;= 1e-9
+<span class="ln">865</span>    # vs the single-grid path for values down to 0.27, and 1.0 recovers that path exactly
+<span class="ln">866</span>    Ntable.FPT_internal_accuracy_boost = 0.5</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-lim'><summary>Python version (pycosmolike): lim</summary><pre class='doc'>Fixed ranges: a_min, the k range, the non-Limber multipole limit, and the halo-model ranges.
+
+Translates: cosmolike/structs.h#lim (3ab49b0)</pre><pre class='src'><span class="ln">35</span>class lim:
+<span class="ln">36</span>    &quot;&quot;&quot;Fixed ranges: a_min, the k range, the non-Limber multipole limit, and the halo-model ranges.
+<span class="ln">37</span>
+<span class="ln">38</span>    Translates: cosmolike/structs.h#lim (3ab49b0)
+<span class="ln">39</span>    &quot;&quot;&quot;
+<span class="ln">40</span>
+<span class="ln">41</span>    def __init__(self) -&gt; None:
+<span class="ln">42</span>        # Fields (C lines 31-50).
+<span class="ln">43</span>        self.a_min: float = 0.0
+<span class="ln">44</span>        self.a_min_hm: float = 0.0
+<span class="ln">45</span>        self.k_cH0: np.ndarray = np.zeros(2)  # k range [RANGE_MIN, RANGE_MAX] in units of H0/c
+<span class="ln">46</span>
+<span class="ln">47</span>        self.LMIN_tab: int = 0
+<span class="ln">48</span>        self.LMAX_NOLIMBER: int = 0
+<span class="ln">49</span>        # HALO MODEL
+<span class="ln">50</span>        self.halo_m: np.ndarray = np.zeros(2)  # halo.c mass range [RANGE_MIN, RANGE_MAX] (M_sun/h)
+<span class="ln">51</span>        self.halo_sigma_min: float = 0.0  # sigma-table floor, including covariance tail
+<span class="ln">52</span>        self.halo_uks_c: np.ndarray = np.zeros(2)  # u_KS concentration range [RANGE_MIN, RANGE_MAX]; queries outside</pre></details>
+<details class='py' id='py-lim.__init__'><summary>Python version (pycosmolike): lim.__init__</summary><pre class='src'><span class="ln">41</span>    def __init__(self) -&gt; None:
+<span class="ln">42</span>        # Fields (C lines 31-50).
+<span class="ln">43</span>        self.a_min: float = 0.0
+<span class="ln">44</span>        self.a_min_hm: float = 0.0
+<span class="ln">45</span>        self.k_cH0: np.ndarray = np.zeros(2)  # k range [RANGE_MIN, RANGE_MAX] in units of H0/c
+<span class="ln">46</span>
+<span class="ln">47</span>        self.LMIN_tab: int = 0
+<span class="ln">48</span>        self.LMAX_NOLIMBER: int = 0
+<span class="ln">49</span>        # HALO MODEL
+<span class="ln">50</span>        self.halo_m: np.ndarray = np.zeros(2)  # halo.c mass range [RANGE_MIN, RANGE_MAX] (M_sun/h)
+<span class="ln">51</span>        self.halo_sigma_min: float = 0.0  # sigma-table floor, including covariance tail
+<span class="ln">52</span>        self.halo_uks_c: np.ndarray = np.zeros(2)  # u_KS concentration range [RANGE_MIN, RANGE_MAX]; queries outside</pre></details>
+<details class='py' id='py-Ntab'><summary>Python version (pycosmolike): Ntab</summary><pre class='doc'>The sizes of CosmoLike&#x27;s internal grids and its accuracy switches.
+
+Translates: cosmolike/structs.h#Ntab (3ab49b0)</pre><pre class='src'><span class="ln">72</span>class Ntab:
+<span class="ln">73</span>    &quot;&quot;&quot;The sizes of CosmoLike&#x27;s internal grids and its accuracy switches.
+<span class="ln">74</span>
+<span class="ln">75</span>    Translates: cosmolike/structs.h#Ntab (3ab49b0)
+<span class="ln">76</span>    &quot;&quot;&quot;
+<span class="ln">77</span>
+<span class="ln">78</span>    def __init__(self) -&gt; None:
+<span class="ln">79</span>        # CACHE VARIABLES (C lines 69-74).
+<span class="ln">80</span>        self.random: int = 0  # uint64_t
+<span class="ln">81</span>
+<span class="ln">82</span>        # CONTROL NUM POINTS ON COSMOLIKE TABLES (C lines 75-99).
+<span class="ln">83</span>        self.LMAX: int = 0  # Cosmo2d: lmax used to compute 2D correlation function
+<span class="ln">84</span>        self.N_a: int = 0
+<span class="ln">85</span>        self.N_k_lin: int = 0
+<span class="ln">86</span>        self.N_k_nlin: int = 0
+<span class="ln">87</span>        self.N_ell: np.ndarray = np.zeros(2, dtype=np.int32)  # [NODES_DENSE] ell nodes of the C_l tables;
+<span class="ln">88</span>        #   [NODES_COARSE] coarse exact-quadrature ell nodes of the C_ss, C_gs, C_gk and C_ks tables, cubic-spline
+<span class="ln">89</span>        #   upsampled to the dense ones; 0 = exact (C_gg always exact: BAO wiggles)
+<span class="ln">90</span>        self.Ntheta: int = 0
+<span class="ln">91</span>        self.N_M: np.ndarray = np.zeros(2, dtype=np.int32)  # [NODES_DENSE] ln M nodes of the sigma^2(M) halo-model
+<span class="ln">92</span>        #   table over limits.halo_m (sigma2_fields_build in cosmo3D.c adds lower-mass nodes at the same spacing); no
+<span class="ln">93</span>        #   table reads [NODES_COARSE], although structs.c, init_ntable_nm_internal and the accuracy boost still set it
+<span class="ln">94</span>        self.NL_Nell_block: int = 0  # Cosmo2D - NL = NonLimber
+<span class="ln">95</span>        self.NL_Nchi: int = 0  # Cosmo2D - NL = NonLimber
+<span class="ln">96</span>        self.NL_Nchi_boost: float = 0.0  # NL_Nchi multiplier on top of the accuracy boost
+<span class="ln">97</span>        #                                  (init_nonlimber_accuracy_boost; 1 = none)
+<span class="ln">98</span>
+<span class="ln">99</span>        # THETA RANGE ON REAL SPACE CORRELATION FUNCTIONS (C lines 100-105).
+<span class="ln">100</span>        self.vt: np.ndarray = np.zeros(2)  # theta range [RANGE_MIN, RANGE_MAX] (radians)
+<span class="ln">101</span>
+<span class="ln">102</span>        # CONTROL NUM POINTS EVALUATED ON COSMOLIKE INTEGRALS (C lines 106-111).
+<span class="ln">103</span>        self.high_def_integration: int = 0
+<span class="ln">104</span>
+<span class="ln">105</span>        # CONTROL NUM POINTS EVALUATED ON LIMBER DERIVATIVES (C lines 112-122).
+<span class="ln">106</span>        self.dCX_dlnk_nlnk: np.ndarray = np.zeros(2, dtype=np.int32)  # [NODES_DENSE] ln k nodes of the dC_X/dlnk
+<span class="ln">107</span>        #   scale-cut tables; [NODES_COARSE] their coarse exact ln k nodes (the ell axis pairs with
+<span class="ln">108</span>        #   N_ell[NODES_COARSE]; bicubic upsampled); 0 = exact (ln k carries the BAO wiggles)
+<span class="ln">109</span>        self.dCX_dlnk_k: np.ndarray = np.zeros(2)  # k range [RANGE_MIN, RANGE_MAX] of the dC_X/dlnk tables
+<span class="ln">110</span>
+<span class="ln">111</span>        # CONTROL NUM POINTS EVALUATED BY FASPT (C lines 123-128).
+<span class="ln">112</span>        self.FPTboost: int = 0
+<span class="ln">113</span>
+<span class="ln">114</span>        # HALO MODEL (C lines 129-154).
+<span class="ln">115</span>        self.halo_uks_n: np.ndarray = np.zeros(NUKS_N, dtype=np.int32)  # u_KS coarse nodes (not compiled; boosted);
+<span class="ln">116</span>        #                                                                  slots UKS_N_* (above Ntab)
+<span class="ln">117</span>        self.halo_nfw_n: int = 0  # u_nfw_c dense ln t nodes (halo.c; boosted)
+<span class="ln">118</span>        self.halo_spline_pad: int = 0  # exact coarse nodes beyond each end of every halo.c coarse -&gt; dense spline
+<span class="ln">119</span>        #                                (tinker_alpha, coarse ln k of p_gm/p_gg; the u_KS axes)
+<span class="ln">120</span>        self.halo_uks_m: np.ndarray = np.zeros(NUKS_M, dtype=np.int32)  # u_KS dense refinement factors; slots UKS_M_*
+<span class="ln">121</span>        # mass-function table sizes, one entry per like.halo_model[0] option (HMF_TINKER_2010: the tinker_alpha
+<span class="ln">122</span>        # normalization table)
+<span class="ln">123</span>        self.halo_hmf_n: np.ndarray = np.zeros((2, MAX_SIZE_ARRAYS), dtype=np.int32)  # [NODES_COARSE] exact aa nodes
+<span class="ln">124</span>        #   on [0.25, 1]; [NODES_DENSE] dense aa lookup nodes
+<span class="ln">125</span>        self.halo_nm: int = 0  # spectra GL mass nodes at high_def_integration 0 (x2 at 1, x4 at 2, then 1024, GSL&#x27;s
+<span class="ln">126</span>        #                        largest tabulated rule, from 3 on; not boosted)
+<span class="ln">127</span>        self.halo_nk_step: int = 0  # p_gm/p_gg coarse ln k step at high_def_integration 0 (halved per rung, down to
+<span class="ln">128</span>        #                             exact; not boosted)
+<span class="ln">129</span>        self.halo_na_lens: int = 0  # p_gm/p_gg a nodes per lens bin (boosted)
+<span class="ln">130</span>        self.halo_ia_lmax: int = 0  # halo-model IA: highest multipole (2, 4 or 6)
+<span class="ln">131</span>        self.halo_ia_na: int = 0  # halo-model IA tables: a nodes over the source range (boosted)
+<span class="ln">132</span>
+<span class="ln">133</span>        # n(z) fin-sampling (C lines 155-165).
+<span class="ln">134</span>        self.nz_fine_sampling_factor: int = 0
+<span class="ln">135</span>        self.photoz_histogram_akima: int = 0  # 0: midpoint, 1: histogram + Akima
+<span class="ln">136</span>        self.photoz_histogram_akima_factor: int = 0  # 3, 5 or 7, independent of accuracy
+<span class="ln">137</span>        self.photoz_interpolation_type: int = 0  # 0: cspline, 1: linear, 2+: steffen (see basics.c: malloc_gsl_interp)
+<span class="ln">138</span>        self.photoz_zmid_convention: int = 0  # 0: n(z) z column = Z_LOW (left bin edges); 1: Z_MID (sample points)
+<span class="ln">139</span>        self.FPT_internal_accuracy_boost: float = 0.0  # C-FAST-PT convolution grid / output grid (pt_cfastpt.c)</pre></details>
+<details class='py' id='py-Ntab.__init__'><summary>Python version (pycosmolike): Ntab.__init__</summary><pre class='src'><span class="ln">78</span>    def __init__(self) -&gt; None:
+<span class="ln">79</span>        # CACHE VARIABLES (C lines 69-74).
+<span class="ln">80</span>        self.random: int = 0  # uint64_t
+<span class="ln">81</span>
+<span class="ln">82</span>        # CONTROL NUM POINTS ON COSMOLIKE TABLES (C lines 75-99).
+<span class="ln">83</span>        self.LMAX: int = 0  # Cosmo2d: lmax used to compute 2D correlation function
+<span class="ln">84</span>        self.N_a: int = 0
+<span class="ln">85</span>        self.N_k_lin: int = 0
+<span class="ln">86</span>        self.N_k_nlin: int = 0
+<span class="ln">87</span>        self.N_ell: np.ndarray = np.zeros(2, dtype=np.int32)  # [NODES_DENSE] ell nodes of the C_l tables;
+<span class="ln">88</span>        #   [NODES_COARSE] coarse exact-quadrature ell nodes of the C_ss, C_gs, C_gk and C_ks tables, cubic-spline
+<span class="ln">89</span>        #   upsampled to the dense ones; 0 = exact (C_gg always exact: BAO wiggles)
+<span class="ln">90</span>        self.Ntheta: int = 0
+<span class="ln">91</span>        self.N_M: np.ndarray = np.zeros(2, dtype=np.int32)  # [NODES_DENSE] ln M nodes of the sigma^2(M) halo-model
+<span class="ln">92</span>        #   table over limits.halo_m (sigma2_fields_build in cosmo3D.c adds lower-mass nodes at the same spacing); no
+<span class="ln">93</span>        #   table reads [NODES_COARSE], although structs.c, init_ntable_nm_internal and the accuracy boost still set it
+<span class="ln">94</span>        self.NL_Nell_block: int = 0  # Cosmo2D - NL = NonLimber
+<span class="ln">95</span>        self.NL_Nchi: int = 0  # Cosmo2D - NL = NonLimber
+<span class="ln">96</span>        self.NL_Nchi_boost: float = 0.0  # NL_Nchi multiplier on top of the accuracy boost
+<span class="ln">97</span>        #                                  (init_nonlimber_accuracy_boost; 1 = none)
+<span class="ln">98</span>
+<span class="ln">99</span>        # THETA RANGE ON REAL SPACE CORRELATION FUNCTIONS (C lines 100-105).
+<span class="ln">100</span>        self.vt: np.ndarray = np.zeros(2)  # theta range [RANGE_MIN, RANGE_MAX] (radians)
+<span class="ln">101</span>
+<span class="ln">102</span>        # CONTROL NUM POINTS EVALUATED ON COSMOLIKE INTEGRALS (C lines 106-111).
+<span class="ln">103</span>        self.high_def_integration: int = 0
+<span class="ln">104</span>
+<span class="ln">105</span>        # CONTROL NUM POINTS EVALUATED ON LIMBER DERIVATIVES (C lines 112-122).
+<span class="ln">106</span>        self.dCX_dlnk_nlnk: np.ndarray = np.zeros(2, dtype=np.int32)  # [NODES_DENSE] ln k nodes of the dC_X/dlnk
+<span class="ln">107</span>        #   scale-cut tables; [NODES_COARSE] their coarse exact ln k nodes (the ell axis pairs with
+<span class="ln">108</span>        #   N_ell[NODES_COARSE]; bicubic upsampled); 0 = exact (ln k carries the BAO wiggles)
+<span class="ln">109</span>        self.dCX_dlnk_k: np.ndarray = np.zeros(2)  # k range [RANGE_MIN, RANGE_MAX] of the dC_X/dlnk tables
+<span class="ln">110</span>
+<span class="ln">111</span>        # CONTROL NUM POINTS EVALUATED BY FASPT (C lines 123-128).
+<span class="ln">112</span>        self.FPTboost: int = 0
+<span class="ln">113</span>
+<span class="ln">114</span>        # HALO MODEL (C lines 129-154).
+<span class="ln">115</span>        self.halo_uks_n: np.ndarray = np.zeros(NUKS_N, dtype=np.int32)  # u_KS coarse nodes (not compiled; boosted);
+<span class="ln">116</span>        #                                                                  slots UKS_N_* (above Ntab)
+<span class="ln">117</span>        self.halo_nfw_n: int = 0  # u_nfw_c dense ln t nodes (halo.c; boosted)
+<span class="ln">118</span>        self.halo_spline_pad: int = 0  # exact coarse nodes beyond each end of every halo.c coarse -&gt; dense spline
+<span class="ln">119</span>        #                                (tinker_alpha, coarse ln k of p_gm/p_gg; the u_KS axes)
+<span class="ln">120</span>        self.halo_uks_m: np.ndarray = np.zeros(NUKS_M, dtype=np.int32)  # u_KS dense refinement factors; slots UKS_M_*
+<span class="ln">121</span>        # mass-function table sizes, one entry per like.halo_model[0] option (HMF_TINKER_2010: the tinker_alpha
+<span class="ln">122</span>        # normalization table)
+<span class="ln">123</span>        self.halo_hmf_n: np.ndarray = np.zeros((2, MAX_SIZE_ARRAYS), dtype=np.int32)  # [NODES_COARSE] exact aa nodes
+<span class="ln">124</span>        #   on [0.25, 1]; [NODES_DENSE] dense aa lookup nodes
+<span class="ln">125</span>        self.halo_nm: int = 0  # spectra GL mass nodes at high_def_integration 0 (x2 at 1, x4 at 2, then 1024, GSL&#x27;s
+<span class="ln">126</span>        #                        largest tabulated rule, from 3 on; not boosted)
+<span class="ln">127</span>        self.halo_nk_step: int = 0  # p_gm/p_gg coarse ln k step at high_def_integration 0 (halved per rung, down to
+<span class="ln">128</span>        #                             exact; not boosted)
+<span class="ln">129</span>        self.halo_na_lens: int = 0  # p_gm/p_gg a nodes per lens bin (boosted)
+<span class="ln">130</span>        self.halo_ia_lmax: int = 0  # halo-model IA: highest multipole (2, 4 or 6)
+<span class="ln">131</span>        self.halo_ia_na: int = 0  # halo-model IA tables: a nodes over the source range (boosted)
+<span class="ln">132</span>
+<span class="ln">133</span>        # n(z) fin-sampling (C lines 155-165).
+<span class="ln">134</span>        self.nz_fine_sampling_factor: int = 0
+<span class="ln">135</span>        self.photoz_histogram_akima: int = 0  # 0: midpoint, 1: histogram + Akima
+<span class="ln">136</span>        self.photoz_histogram_akima_factor: int = 0  # 3, 5 or 7, independent of accuracy
+<span class="ln">137</span>        self.photoz_interpolation_type: int = 0  # 0: cspline, 1: linear, 2+: steffen (see basics.c: malloc_gsl_interp)
+<span class="ln">138</span>        self.photoz_zmid_convention: int = 0  # 0: n(z) z column = Z_LOW (left bin edges); 1: Z_MID (sample points)
+<span class="ln">139</span>        self.FPT_internal_accuracy_boost: float = 0.0  # C-FAST-PT convolution grid / output grid (pt_cfastpt.c)</pre></details>
+<details class='py' id='py-cosmopara'><summary>Python version (pycosmolike): cosmopara</summary><pre class='doc'>The cosmology: parameters, and the tables handed over by the theory code (P_lin, P_NL, chi(z), G(z)).
+
+Translates: cosmolike/structs.h#cosmopara (3ab49b0)</pre><pre class='src'><span class="ln">142</span>class cosmopara:
+<span class="ln">143</span>    &quot;&quot;&quot;The cosmology: parameters, and the tables handed over by the theory code (P_lin, P_NL, chi(z), G(z)).
+<span class="ln">144</span>
+<span class="ln">145</span>    Translates: cosmolike/structs.h#cosmopara (3ab49b0)
+<span class="ln">146</span>    &quot;&quot;&quot;
+<span class="ln">147</span>
+<span class="ln">148</span>    def __init__(self) -&gt; None:
+<span class="ln">149</span>        # CACHE VARIABLES (C lines 170-175).
+<span class="ln">150</span>        self.random: int = 0  # uint64_t
+<span class="ln">151</span>
+<span class="ln">152</span>        # COSMO PARAMETERS (C lines 176-191).
+<span class="ln">153</span>        self.Omega_b: float = 0.0  # baryon density paramter
+<span class="ln">154</span>        self.Omega_m: float = 0.0  # matter density parameter
+<span class="ln">155</span>        self.Omega_v: float = 0.0  # cosmogical constant parameter
+<span class="ln">156</span>        self.h0: float = 0.0  # Hubble constant
+<span class="ln">157</span>        self.Omega_nu: float = 0.0  # massive neutrinos today, omega_nu h^2/h^2; part of
+<span class="ln">158</span>        #                             Omega_m = Omega_cdm + Omega_b + Omega_nu
+<span class="ln">159</span>        self.coverH0: float = 0.0  # units for comoving distances - speeds up code
+<span class="ln">160</span>        self.rho_crit: float = 0.0  # = 3 H_0^2/(8 pi G), critical comoving density
+<span class="ln">161</span>        self.MGSigma: float = 0.0
+<span class="ln">162</span>        self.MGmu: float = 0.0
+<span class="ln">163</span>        self.sigma_8: float = 0.0
+<span class="ln">164</span>
+<span class="ln">165</span>        # NONLINEAR MATTER POWER SPECTRUM (C lines 192-213).
+<span class="ln">166</span>        # size = (lnP_nk+1,lnP_nz+1)
+<span class="ln">167</span>        # z = lnP[lnP_nk,j&lt;lnP_nz]
+<span class="ln">168</span>        # log10 k (k in h/Mpc) = lnP[i&lt;lnP_nk,lnP_nz]
+<span class="ln">169</span>        # ln P (P in (Mpc/h)^3) = lnP[i&lt;lnP_nk,j&lt;lnP_nz]
+<span class="ln">170</span>        self.lnP_nk: int = 0
+<span class="ln">171</span>        self.lnP_nz: int = 0
+<span class="ln">172</span>        self.lnP: np.ndarray | None = None  # double**
+<span class="ln">173</span>        # Direct-index lookup metadata
+<span class="ln">174</span>        # log10k axis is required to be a single uniform segment.
+<span class="ln">175</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">176</span>        self.lnP_log10k_min: float = 0.0
+<span class="ln">177</span>        self.lnP_log10k_inv_dx: float = 0.0
+<span class="ln">178</span>        self.lnP_z_nseg: int = 0
+<span class="ln">179</span>        self.lnP_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">180</span>        self.lnP_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">181</span>        self.lnP_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">182</span>        self.lnP_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">183</span>
+<span class="ln">184</span>        # LINEAR MATTER POWER SPECTRUM (C lines 214-235).
+<span class="ln">185</span>        # size = (lnPL_nk+1,lnPL_nz+1)
+<span class="ln">186</span>        # z = lnPL[lnPL_nk,j&lt;lnPL_nz]
+<span class="ln">187</span>        # log10 k (k in h/Mpc) = lnPL[i&lt;lnPL_nk,lnPL_nz]
+<span class="ln">188</span>        # ln P (P in (Mpc/h)^3) = lnPL[i&lt;lnPL_nk,j&lt;lnPL_nz]
+<span class="ln">189</span>        self.lnPL_nk: int = 0
+<span class="ln">190</span>        self.lnPL_nz: int = 0
+<span class="ln">191</span>        self.lnPL: np.ndarray | None = None  # double**
+<span class="ln">192</span>        # Direct-index lookup metadata.
+<span class="ln">193</span>        # log10k axis is required to be a single uniform segment.
+<span class="ln">194</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">195</span>        self.lnPL_log10k_min: float = 0.0
+<span class="ln">196</span>        self.lnPL_log10k_inv_dx: float = 0.0
+<span class="ln">197</span>        self.lnPL_z_nseg: int = 0
+<span class="ln">198</span>        self.lnPL_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">199</span>        self.lnPL_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">200</span>        self.lnPL_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">201</span>        self.lnPL_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">202</span>
+<span class="ln">203</span>        # LINEAR CDM + BARYON POWER SPECTRUM P_cb (the matter without the massive neutrinos; required by all halo
+<span class="ln">204</span>        # statistics) (C lines 236-248).
+<span class="ln">205</span>        # size = (lnPL_nk, lnPL_nz), values only:
+<span class="ln">206</span>        # lnPL_cb[i][j] = ln P_cb at (log10k_i, z_j) of lnPL, whose axes and direct-index metadata p_lin_cb reads.
+<span class="ln">207</span>        # NULL = not installed. A new lnPL table drops it (set_linear_power_spectrum): the two are installed as a pair.
+<span class="ln">208</span>        self.lnPL_cb: np.ndarray | None = None  # double**
+<span class="ln">209</span>
+<span class="ln">210</span>        # DISTANCE chi(a) (C lines 249-272).
+<span class="ln">211</span>        # z   = chi[0,j&lt;chi_nz]
+<span class="ln">212</span>        # chi = chi[1,j&lt;chi_nz]
+<span class="ln">213</span>        self.chi_nz: int = 0
+<span class="ln">214</span>        self.chi: np.ndarray | None = None  # double**
+<span class="ln">215</span>        # Bucket index of the chi column for a_chi (built by set_chi_bucket_index, which set_distances calls): the
+<span class="ln">216</span>        # range [chi[1][0], chi[1][chi_nz-1]] cut into chi_nbucket equal buckets; chi_bucket[b] is the bracket of
+<span class="ln">217</span>        # bucket b&#x27;s lower edge.
+<span class="ln">218</span>        self.chi_nbucket: int = 0
+<span class="ln">219</span>        self.chi_bucket: np.ndarray | None = None  # int*
+<span class="ln">220</span>        self.chi_bucket_min: float = 0.0
+<span class="ln">221</span>        self.chi_bucket_inv_dx: float = 0.0
+<span class="ln">222</span>        # Direct-index lookup metadata for the z axis (chi[0]).
+<span class="ln">223</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">224</span>        self.chi_z_nseg: int = 0
+<span class="ln">225</span>        self.chi_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">226</span>        self.chi_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">227</span>        self.chi_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">228</span>        self.chi_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">229</span>
+<span class="ln">230</span>        # GROWTH FACTOR (C lines 273-291).
+<span class="ln">231</span>        # z = G[0,j&lt;G_nz]
+<span class="ln">232</span>        # G = G[1,j&lt;G_nz], with D = G*a (set_growth)
+<span class="ln">233</span>        # f = G[2,j&lt;G_nz], the growth rate dlnD/dlna at the node (set_growth computes it with a five-point stencil
+<span class="ln">234</span>        #     of G)
+<span class="ln">235</span>        self.G_nz: int = 0
+<span class="ln">236</span>        self.G: np.ndarray | None = None  # double**
+<span class="ln">237</span>        # Direct-index lookup metadata for the z axis (G[0]).
+<span class="ln">238</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">239</span>        # Used by f_growth, growfac, norm_growfac, norm_growfac_all.
+<span class="ln">240</span>        self.G_z_nseg: int = 0
+<span class="ln">241</span>        self.G_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">242</span>        self.G_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">243</span>        self.G_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">244</span>        self.G_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)</pre></details>
+<details class='py' id='py-cosmopara.__init__'><summary>Python version (pycosmolike): cosmopara.__init__</summary><pre class='src'><span class="ln">148</span>    def __init__(self) -&gt; None:
+<span class="ln">149</span>        # CACHE VARIABLES (C lines 170-175).
+<span class="ln">150</span>        self.random: int = 0  # uint64_t
+<span class="ln">151</span>
+<span class="ln">152</span>        # COSMO PARAMETERS (C lines 176-191).
+<span class="ln">153</span>        self.Omega_b: float = 0.0  # baryon density paramter
+<span class="ln">154</span>        self.Omega_m: float = 0.0  # matter density parameter
+<span class="ln">155</span>        self.Omega_v: float = 0.0  # cosmogical constant parameter
+<span class="ln">156</span>        self.h0: float = 0.0  # Hubble constant
+<span class="ln">157</span>        self.Omega_nu: float = 0.0  # massive neutrinos today, omega_nu h^2/h^2; part of
+<span class="ln">158</span>        #                             Omega_m = Omega_cdm + Omega_b + Omega_nu
+<span class="ln">159</span>        self.coverH0: float = 0.0  # units for comoving distances - speeds up code
+<span class="ln">160</span>        self.rho_crit: float = 0.0  # = 3 H_0^2/(8 pi G), critical comoving density
+<span class="ln">161</span>        self.MGSigma: float = 0.0
+<span class="ln">162</span>        self.MGmu: float = 0.0
+<span class="ln">163</span>        self.sigma_8: float = 0.0
+<span class="ln">164</span>
+<span class="ln">165</span>        # NONLINEAR MATTER POWER SPECTRUM (C lines 192-213).
+<span class="ln">166</span>        # size = (lnP_nk+1,lnP_nz+1)
+<span class="ln">167</span>        # z = lnP[lnP_nk,j&lt;lnP_nz]
+<span class="ln">168</span>        # log10 k (k in h/Mpc) = lnP[i&lt;lnP_nk,lnP_nz]
+<span class="ln">169</span>        # ln P (P in (Mpc/h)^3) = lnP[i&lt;lnP_nk,j&lt;lnP_nz]
+<span class="ln">170</span>        self.lnP_nk: int = 0
+<span class="ln">171</span>        self.lnP_nz: int = 0
+<span class="ln">172</span>        self.lnP: np.ndarray | None = None  # double**
+<span class="ln">173</span>        # Direct-index lookup metadata
+<span class="ln">174</span>        # log10k axis is required to be a single uniform segment.
+<span class="ln">175</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">176</span>        self.lnP_log10k_min: float = 0.0
+<span class="ln">177</span>        self.lnP_log10k_inv_dx: float = 0.0
+<span class="ln">178</span>        self.lnP_z_nseg: int = 0
+<span class="ln">179</span>        self.lnP_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">180</span>        self.lnP_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">181</span>        self.lnP_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">182</span>        self.lnP_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">183</span>
+<span class="ln">184</span>        # LINEAR MATTER POWER SPECTRUM (C lines 214-235).
+<span class="ln">185</span>        # size = (lnPL_nk+1,lnPL_nz+1)
+<span class="ln">186</span>        # z = lnPL[lnPL_nk,j&lt;lnPL_nz]
+<span class="ln">187</span>        # log10 k (k in h/Mpc) = lnPL[i&lt;lnPL_nk,lnPL_nz]
+<span class="ln">188</span>        # ln P (P in (Mpc/h)^3) = lnPL[i&lt;lnPL_nk,j&lt;lnPL_nz]
+<span class="ln">189</span>        self.lnPL_nk: int = 0
+<span class="ln">190</span>        self.lnPL_nz: int = 0
+<span class="ln">191</span>        self.lnPL: np.ndarray | None = None  # double**
+<span class="ln">192</span>        # Direct-index lookup metadata.
+<span class="ln">193</span>        # log10k axis is required to be a single uniform segment.
+<span class="ln">194</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">195</span>        self.lnPL_log10k_min: float = 0.0
+<span class="ln">196</span>        self.lnPL_log10k_inv_dx: float = 0.0
+<span class="ln">197</span>        self.lnPL_z_nseg: int = 0
+<span class="ln">198</span>        self.lnPL_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">199</span>        self.lnPL_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">200</span>        self.lnPL_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">201</span>        self.lnPL_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">202</span>
+<span class="ln">203</span>        # LINEAR CDM + BARYON POWER SPECTRUM P_cb (the matter without the massive neutrinos; required by all halo
+<span class="ln">204</span>        # statistics) (C lines 236-248).
+<span class="ln">205</span>        # size = (lnPL_nk, lnPL_nz), values only:
+<span class="ln">206</span>        # lnPL_cb[i][j] = ln P_cb at (log10k_i, z_j) of lnPL, whose axes and direct-index metadata p_lin_cb reads.
+<span class="ln">207</span>        # NULL = not installed. A new lnPL table drops it (set_linear_power_spectrum): the two are installed as a pair.
+<span class="ln">208</span>        self.lnPL_cb: np.ndarray | None = None  # double**
+<span class="ln">209</span>
+<span class="ln">210</span>        # DISTANCE chi(a) (C lines 249-272).
+<span class="ln">211</span>        # z   = chi[0,j&lt;chi_nz]
+<span class="ln">212</span>        # chi = chi[1,j&lt;chi_nz]
+<span class="ln">213</span>        self.chi_nz: int = 0
+<span class="ln">214</span>        self.chi: np.ndarray | None = None  # double**
+<span class="ln">215</span>        # Bucket index of the chi column for a_chi (built by set_chi_bucket_index, which set_distances calls): the
+<span class="ln">216</span>        # range [chi[1][0], chi[1][chi_nz-1]] cut into chi_nbucket equal buckets; chi_bucket[b] is the bracket of
+<span class="ln">217</span>        # bucket b&#x27;s lower edge.
+<span class="ln">218</span>        self.chi_nbucket: int = 0
+<span class="ln">219</span>        self.chi_bucket: np.ndarray | None = None  # int*
+<span class="ln">220</span>        self.chi_bucket_min: float = 0.0
+<span class="ln">221</span>        self.chi_bucket_inv_dx: float = 0.0
+<span class="ln">222</span>        # Direct-index lookup metadata for the z axis (chi[0]).
+<span class="ln">223</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">224</span>        self.chi_z_nseg: int = 0
+<span class="ln">225</span>        self.chi_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">226</span>        self.chi_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">227</span>        self.chi_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">228</span>        self.chi_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">229</span>
+<span class="ln">230</span>        # GROWTH FACTOR (C lines 273-291).
+<span class="ln">231</span>        # z = G[0,j&lt;G_nz]
+<span class="ln">232</span>        # G = G[1,j&lt;G_nz], with D = G*a (set_growth)
+<span class="ln">233</span>        # f = G[2,j&lt;G_nz], the growth rate dlnD/dlna at the node (set_growth computes it with a five-point stencil
+<span class="ln">234</span>        #     of G)
+<span class="ln">235</span>        self.G_nz: int = 0
+<span class="ln">236</span>        self.G: np.ndarray | None = None  # double**
+<span class="ln">237</span>        # Direct-index lookup metadata for the z axis (G[0]).
+<span class="ln">238</span>        # z axis may be piecewise-uniform with up to MAX_GRID_SEGMENTS segments.
+<span class="ln">239</span>        # Used by f_growth, growfac, norm_growfac, norm_growfac_all.
+<span class="ln">240</span>        self.G_z_nseg: int = 0
+<span class="ln">241</span>        self.G_z_seg_start: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">242</span>        self.G_z_seg_len: np.ndarray = np.zeros(MAX_GRID_SEGMENTS, dtype=np.int32)
+<span class="ln">243</span>        self.G_z_seg_xmin: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)
+<span class="ln">244</span>        self.G_z_seg_inv_dx: np.ndarray = np.zeros(MAX_GRID_SEGMENTS)</pre></details>
+<details class='py' id='py-FPT'><summary>Python version (pycosmolike): FPT</summary><pre class='doc'>The FAST-PT tables (parameters for power spectrum passed to FASTPT): output grid, internal grid, and tables.
+
+Translates: cosmolike/structs.h#FPT (3ab49b0)</pre><pre class='src'><span class="ln">247</span>class FPT:
+<span class="ln">248</span>    &quot;&quot;&quot;The FAST-PT tables (parameters for power spectrum passed to FASTPT): output grid, internal grid, and tables.
+<span class="ln">249</span>
+<span class="ln">250</span>    Translates: cosmolike/structs.h#FPT (3ab49b0)
+<span class="ln">251</span>    &quot;&quot;&quot;
+<span class="ln">252</span>
+<span class="ln">253</span>    def __init__(self) -&gt; None:
+<span class="ln">254</span>        # Fields (C lines 294-303).
+<span class="ln">255</span>        self.N: int = 0  # output grid points (what the likelihood interpolates)
+<span class="ln">256</span>        self.N_int: int = 0  # internal (convolution) grid points; == N: single grid
+<span class="ln">257</span>        self.krange: np.ndarray = np.zeros(2)  # k range [RANGE_MIN, RANGE_MAX] (units of H0/c)
+<span class="ln">258</span>        self.k_cutoff: float = 0.0
+<span class="ln">259</span>        self.sigma4: float = 0.0
+<span class="ln">260</span>        self.tab: np.ndarray | None = None  # double**: output tables
+<span class="ln">261</span>        self.tab_int: np.ndarray | None = None  # double**: internal work tables; aliases tab when N_int == N</pre></details>
+<details class='py' id='py-FPT.__init__'><summary>Python version (pycosmolike): FPT.__init__</summary><pre class='src'><span class="ln">253</span>    def __init__(self) -&gt; None:
+<span class="ln">254</span>        # Fields (C lines 294-303).
+<span class="ln">255</span>        self.N: int = 0  # output grid points (what the likelihood interpolates)
+<span class="ln">256</span>        self.N_int: int = 0  # internal (convolution) grid points; == N: single grid
+<span class="ln">257</span>        self.krange: np.ndarray = np.zeros(2)  # k range [RANGE_MIN, RANGE_MAX] (units of H0/c)
+<span class="ln">258</span>        self.k_cutoff: float = 0.0
+<span class="ln">259</span>        self.sigma4: float = 0.0
+<span class="ln">260</span>        self.tab: np.ndarray | None = None  # double**: output tables
+<span class="ln">261</span>        self.tab_int: np.ndarray | None = None  # double**: internal work tables; aliases tab when N_int == N</pre></details>
+<details class='py' id='py-nuisanceparams'><summary>Python version (pycosmolike): nuisanceparams</summary><pre class='doc'>The nuisance parameters: photo-z, shear calibration, galaxy bias, IA, HOD, and gas.
+
+Translates: cosmolike/structs.h#nuisanceparams (3ab49b0)</pre><pre class='src'><span class="ln">264</span>class nuisanceparams:
+<span class="ln">265</span>    &quot;&quot;&quot;The nuisance parameters: photo-z, shear calibration, galaxy bias, IA, HOD, and gas.
+<span class="ln">266</span>
+<span class="ln">267</span>    Translates: cosmolike/structs.h#nuisanceparams (3ab49b0)
+<span class="ln">268</span>    &quot;&quot;&quot;
+<span class="ln">269</span>
+<span class="ln">270</span>    def __init__(self) -&gt; None:
+<span class="ln">271</span>        # CACHE VARIABLES (C lines 307-317).
+<span class="ln">272</span>        self.random_photoz_shear: int = 0  # uint64_t
+<span class="ln">273</span>        self.random_photoz_clustering: int = 0
+<span class="ln">274</span>        self.random_ia: int = 0
+<span class="ln">275</span>        self.random_galaxy_bias: int = 0
+<span class="ln">276</span>        self.random_gas: int = 0  # gas parameters (u_KS, not compiled)
+<span class="ln">277</span>        self.random_ia_halo: int = 0  # halo-model IA parameters (below)
+<span class="ln">278</span>
+<span class="ln">279</span>        # INTRINSIC ALIGMENT (C lines 318-343).
+<span class="ln">280</span>        # ia[0][0] = A_ia          if(IA_NLA_LF || IA_REDSHIFT_EVOLUTION)
+<span class="ln">281</span>        # ia[0][1] = eta_ia        if(IA_NLA_LF || IA_REDSHIFT_EVOLUTION)
+<span class="ln">282</span>        # ia[0][2] = eta_ia_highz  if(IA_NLA_LF, Joachimi2012)
+<span class="ln">283</span>        # ia[0][3] = beta_ia       if(IA_NLA_LF, Joachimi2012)
+<span class="ln">284</span>        # ia[0][4] = LF_alpha      if(IA_NLA_LF, Joachimi2012)
+<span class="ln">285</span>        # ia[0][5] = LF_P          if(IA_NLA_LF, Joachimi2012)
+<span class="ln">286</span>        # ia[0][6] = LF_Q          if(IA_NLA_LF, Joachimi2012)
+<span class="ln">287</span>        # ia[0][7] = LF_red_alpha  if(IA_NLA_LF, Joachimi2012)
+<span class="ln">288</span>        # ia[0][8] = LF_red_P      if(IA_NLA_LF, Joachimi2012)
+<span class="ln">289</span>        # ia[0][9] = LF_red_Q      if(IA_NLA_LF, Joachimi2012)
+<span class="ln">290</span>        # ------------------
+<span class="ln">291</span>        # ia[1][0] = A2_ia        if IA_REDSHIFT_EVOLUTION
+<span class="ln">292</span>        # ia[1][1] = eta_ia_tt    if IA_REDSHIFT_EVOLUTION
+<span class="ln">293</span>        # ------------------
+<span class="ln">294</span>        # ia[2][MAX_SIZE_ARRAYS] = b_ta_z[MAX_SIZE_ARRAYS]
+<span class="ln">295</span>        # Question (see the page, structs.h question 2): under IA_REDSHIFT_BINNING the row ia[0][n] holds one A_1 per
+<span class="ln">296</span>        # source bin, which this comment does not list.
+<span class="ln">297</span>        self.IA: int = 0
+<span class="ln">298</span>        self.IA_MODEL: int = 0
+<span class="ln">299</span>        self.IA_code: int = 0  # 0 = CFASTPT; 1 = PyFASTPT;
+<span class="ln">300</span>        self.ia: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))
+<span class="ln">301</span>        self.oneplusz0_ia: float = 0.0
+<span class="ln">302</span>        self.c1rhocrit_ia: float = 0.0
+<span class="ln">303</span>
+<span class="ln">304</span>        # PHOTOZ (C lines 344-351).
+<span class="ln">305</span>        # 1st index: photoz[0][:][:] = SHEAR; photoz[1][:][:] = CLUSTERING
+<span class="ln">306</span>        # 2nd index: photoz[:][0][:] = bias; photoz[:][1][:] = stretch
+<span class="ln">307</span>        self.photoz: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))
+<span class="ln">308</span>
+<span class="ln">309</span>        # SHEAR CALIBRATION (C lines 352-357).
+<span class="ln">310</span>        self.shear_calibration_m: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)
+<span class="ln">311</span>
+<span class="ln">312</span>        # GALAXY BIAS (C lines 358-375).
+<span class="ln">313</span>        # 1st index: b[0][i]: linear galaxy bias in clustering bin i
+<span class="ln">314</span>        #            b[1][i]: nonlinear b2 galaxy bias in clustering bin i
+<span class="ln">315</span>        #            b[2][i]: leading order tidal bs2 galaxy bias in clustering bin i
+<span class="ln">316</span>        #            b[3][i]: nonlinear b3 galaxy bias in clustering bin i
+<span class="ln">317</span>        #            b[4][i]: amplitude of magnification bias in clustering bin i
+<span class="ln">318</span>        #            b[5][i]: nonlocal bK galaxy bias in clustering bin i
+<span class="ln">319</span>        self.gb: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))  # galaxy bias
+<span class="ln">320</span>        # hod[i][0..5]: HOD of the galaxies in clustering bin i, the five parameters of Zehavi et al. 2011 (log10 M_min,
+<span class="ln">321</span>        # sigma_lgM, log10 M_1, log10 M_0, alpha; masses in M_sun/h) and the central fraction f_c (0 = unset, read as
+<span class="ln">322</span>        # 1). The concentration modification is gc[i].
+<span class="ln">323</span>        self.hod: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))
+<span class="ln">324</span>        self.gc: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)  # galaxy concentration parameter
+<span class="ln">325</span>
+<span class="ln">326</span>        # GAS (C lines 376-393).
+<span class="ln">327</span>        # gas[0] = gas_Gamma_KS; // Gamma in K-S profile
+<span class="ln">328</span>        # gas[1] = gas_beta;     // beta: mass scaling index in bound gas fraction
+<span class="ln">329</span>        # gas[2] = gas_lgM0;     // critical halo mass, below which gas ejection is significant
+<span class="ln">330</span>        # gas[3] = gas_eps1;
+<span class="ln">331</span>        # gas[4] = gas_eps2;
+<span class="ln">332</span>        # gas[5] = gas_alpha;
+<span class="ln">333</span>        # gas[6] = gas_A_star;
+<span class="ln">334</span>        # gas[7] = gas_lgM_star;
+<span class="ln">335</span>        # gas[8] = gas_sigma_star;
+<span class="ln">336</span>        # gas[9] = gas_lgT_w;
+<span class="ln">337</span>        # gas[10] = gas_f_H;
+<span class="ln">338</span>        self.gas: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)  # Compton-Y related variables (read only by
+<span class="ln">339</span>        #                                                   future_port_unfinished/halo_tsz.c, not compiled)
+<span class="ln">340</span>
+<span class="ln">341</span>        # HALO-MODEL INTRINSIC ALIGNMENT (Fortuna et al. 2021; halo.c) (C lines 394-406).
+<span class="ln">342</span>        # ia_halo[0] = a_1h (satellite radial alignment amplitude)
+<span class="ln">343</span>        # ia_halo[1] = eta_1h (a_1h (1+z)^eta_1h / (1+z_pivot)^eta_1h)
+<span class="ln">344</span>        # ia_halo[2] = z_pivot
+<span class="ln">345</span>        self.ia_halo: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)
+<span class="ln">346</span>        # red fractions of centrals and satellites (sigmoids in log10 M):
+<span class="ln">347</span>        # [0] lg M_c,cen [1] width_cen [2] lg M_c,sat [3] width_sat
+<span class="ln">348</span>        self.ia_red: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)
+<span class="ln">349</span>        # HOD of the IA (source) population, {lg M_min, sigma_lgM, lg M_1, lg M_0, alpha, f_c} (the Zheng07 form of
+<span class="ln">350</span>        # HOD_nc, HOD_ns)
+<span class="ln">351</span>        self.ia_hod: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)</pre></details>
+<details class='py' id='py-nuisanceparams.__init__'><summary>Python version (pycosmolike): nuisanceparams.__init__</summary><pre class='src'><span class="ln">270</span>    def __init__(self) -&gt; None:
+<span class="ln">271</span>        # CACHE VARIABLES (C lines 307-317).
+<span class="ln">272</span>        self.random_photoz_shear: int = 0  # uint64_t
+<span class="ln">273</span>        self.random_photoz_clustering: int = 0
+<span class="ln">274</span>        self.random_ia: int = 0
+<span class="ln">275</span>        self.random_galaxy_bias: int = 0
+<span class="ln">276</span>        self.random_gas: int = 0  # gas parameters (u_KS, not compiled)
+<span class="ln">277</span>        self.random_ia_halo: int = 0  # halo-model IA parameters (below)
+<span class="ln">278</span>
+<span class="ln">279</span>        # INTRINSIC ALIGMENT (C lines 318-343).
+<span class="ln">280</span>        # ia[0][0] = A_ia          if(IA_NLA_LF || IA_REDSHIFT_EVOLUTION)
+<span class="ln">281</span>        # ia[0][1] = eta_ia        if(IA_NLA_LF || IA_REDSHIFT_EVOLUTION)
+<span class="ln">282</span>        # ia[0][2] = eta_ia_highz  if(IA_NLA_LF, Joachimi2012)
+<span class="ln">283</span>        # ia[0][3] = beta_ia       if(IA_NLA_LF, Joachimi2012)
+<span class="ln">284</span>        # ia[0][4] = LF_alpha      if(IA_NLA_LF, Joachimi2012)
+<span class="ln">285</span>        # ia[0][5] = LF_P          if(IA_NLA_LF, Joachimi2012)
+<span class="ln">286</span>        # ia[0][6] = LF_Q          if(IA_NLA_LF, Joachimi2012)
+<span class="ln">287</span>        # ia[0][7] = LF_red_alpha  if(IA_NLA_LF, Joachimi2012)
+<span class="ln">288</span>        # ia[0][8] = LF_red_P      if(IA_NLA_LF, Joachimi2012)
+<span class="ln">289</span>        # ia[0][9] = LF_red_Q      if(IA_NLA_LF, Joachimi2012)
+<span class="ln">290</span>        # ------------------
+<span class="ln">291</span>        # ia[1][0] = A2_ia        if IA_REDSHIFT_EVOLUTION
+<span class="ln">292</span>        # ia[1][1] = eta_ia_tt    if IA_REDSHIFT_EVOLUTION
+<span class="ln">293</span>        # ------------------
+<span class="ln">294</span>        # ia[2][MAX_SIZE_ARRAYS] = b_ta_z[MAX_SIZE_ARRAYS]
+<span class="ln">295</span>        # Question (see the page, structs.h question 2): under IA_REDSHIFT_BINNING the row ia[0][n] holds one A_1 per
+<span class="ln">296</span>        # source bin, which this comment does not list.
+<span class="ln">297</span>        self.IA: int = 0
+<span class="ln">298</span>        self.IA_MODEL: int = 0
+<span class="ln">299</span>        self.IA_code: int = 0  # 0 = CFASTPT; 1 = PyFASTPT;
+<span class="ln">300</span>        self.ia: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))
+<span class="ln">301</span>        self.oneplusz0_ia: float = 0.0
+<span class="ln">302</span>        self.c1rhocrit_ia: float = 0.0
+<span class="ln">303</span>
+<span class="ln">304</span>        # PHOTOZ (C lines 344-351).
+<span class="ln">305</span>        # 1st index: photoz[0][:][:] = SHEAR; photoz[1][:][:] = CLUSTERING
+<span class="ln">306</span>        # 2nd index: photoz[:][0][:] = bias; photoz[:][1][:] = stretch
+<span class="ln">307</span>        self.photoz: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))
+<span class="ln">308</span>
+<span class="ln">309</span>        # SHEAR CALIBRATION (C lines 352-357).
+<span class="ln">310</span>        self.shear_calibration_m: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)
+<span class="ln">311</span>
+<span class="ln">312</span>        # GALAXY BIAS (C lines 358-375).
+<span class="ln">313</span>        # 1st index: b[0][i]: linear galaxy bias in clustering bin i
+<span class="ln">314</span>        #            b[1][i]: nonlinear b2 galaxy bias in clustering bin i
+<span class="ln">315</span>        #            b[2][i]: leading order tidal bs2 galaxy bias in clustering bin i
+<span class="ln">316</span>        #            b[3][i]: nonlinear b3 galaxy bias in clustering bin i
+<span class="ln">317</span>        #            b[4][i]: amplitude of magnification bias in clustering bin i
+<span class="ln">318</span>        #            b[5][i]: nonlocal bK galaxy bias in clustering bin i
+<span class="ln">319</span>        self.gb: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))  # galaxy bias
+<span class="ln">320</span>        # hod[i][0..5]: HOD of the galaxies in clustering bin i, the five parameters of Zehavi et al. 2011 (log10 M_min,
+<span class="ln">321</span>        # sigma_lgM, log10 M_1, log10 M_0, alpha; masses in M_sun/h) and the central fraction f_c (0 = unset, read as
+<span class="ln">322</span>        # 1). The concentration modification is gc[i].
+<span class="ln">323</span>        self.hod: np.ndarray = np.zeros((MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS))
+<span class="ln">324</span>        self.gc: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)  # galaxy concentration parameter
+<span class="ln">325</span>
+<span class="ln">326</span>        # GAS (C lines 376-393).
+<span class="ln">327</span>        # gas[0] = gas_Gamma_KS; // Gamma in K-S profile
+<span class="ln">328</span>        # gas[1] = gas_beta;     // beta: mass scaling index in bound gas fraction
+<span class="ln">329</span>        # gas[2] = gas_lgM0;     // critical halo mass, below which gas ejection is significant
+<span class="ln">330</span>        # gas[3] = gas_eps1;
+<span class="ln">331</span>        # gas[4] = gas_eps2;
+<span class="ln">332</span>        # gas[5] = gas_alpha;
+<span class="ln">333</span>        # gas[6] = gas_A_star;
+<span class="ln">334</span>        # gas[7] = gas_lgM_star;
+<span class="ln">335</span>        # gas[8] = gas_sigma_star;
+<span class="ln">336</span>        # gas[9] = gas_lgT_w;
+<span class="ln">337</span>        # gas[10] = gas_f_H;
+<span class="ln">338</span>        self.gas: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)  # Compton-Y related variables (read only by
+<span class="ln">339</span>        #                                                   future_port_unfinished/halo_tsz.c, not compiled)
+<span class="ln">340</span>
+<span class="ln">341</span>        # HALO-MODEL INTRINSIC ALIGNMENT (Fortuna et al. 2021; halo.c) (C lines 394-406).
+<span class="ln">342</span>        # ia_halo[0] = a_1h (satellite radial alignment amplitude)
+<span class="ln">343</span>        # ia_halo[1] = eta_1h (a_1h (1+z)^eta_1h / (1+z_pivot)^eta_1h)
+<span class="ln">344</span>        # ia_halo[2] = z_pivot
+<span class="ln">345</span>        self.ia_halo: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)
+<span class="ln">346</span>        # red fractions of centrals and satellites (sigmoids in log10 M):
+<span class="ln">347</span>        # [0] lg M_c,cen [1] width_cen [2] lg M_c,sat [3] width_sat
+<span class="ln">348</span>        self.ia_red: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)
+<span class="ln">349</span>        # HOD of the IA (source) population, {lg M_min, sigma_lgM, lg M_1, lg M_0, alpha, f_c} (the Zheng07 form of
+<span class="ln">350</span>        # HOD_nc, HOD_ns)
+<span class="ln">351</span>        self.ia_hod: np.ndarray = np.zeros(MAX_SIZE_ARRAYS)</pre></details>
+<details class='py' id='py-likepara'><summary>Python version (pycosmolike): likepara</summary><pre class='doc'>The data vector&#x27;s configuration: probes, Fourier binning, Limber choices, and model choices.
+
+Translates: cosmolike/structs.h#likepara (3ab49b0)</pre><pre class='src'><span class="ln">375</span>class likepara:
+<span class="ln">376</span>    &quot;&quot;&quot;The data vector&#x27;s configuration: probes, Fourier binning, Limber choices, and model choices.
+<span class="ln">377</span>
+<span class="ln">378</span>    Translates: cosmolike/structs.h#likepara (3ab49b0)
+<span class="ln">379</span>    &quot;&quot;&quot;
+<span class="ln">380</span>
+<span class="ln">381</span>    def __init__(self) -&gt; None:
+<span class="ln">382</span>        # Fields (C lines 430-447).
+<span class="ln">383</span>        self.Ncl: int = 0
+<span class="ln">384</span>        self.Ncos: int = 0
+<span class="ln">385</span>        self.Ndata: int = 0
+<span class="ln">386</span>        self.lrange: np.ndarray = np.zeros(2, dtype=np.int32)  # multipole range [RANGE_MIN, RANGE_MAX] of the Fourier
+<span class="ln">387</span>        #                                                        bands (like.ell: Ncl log-spaced centers)
+<span class="ln">388</span>        self.ell: np.ndarray | None = None  # double*
+<span class="ln">389</span>        self.cosmax: float = 0.0
+<span class="ln">390</span>        self.Rmin_bias: float = 0.0
+<span class="ln">391</span>        self.Rmin_shear: float = 0.0
+<span class="ln">392</span>        self.lmax_shear: int = 0
+<span class="ln">393</span>        self.bias: int = 0
+<span class="ln">394</span>        self.probe: np.ndarray = np.zeros(NPROBES, dtype=np.int32)  # 1 = the probe is in the data vector; slots
+<span class="ln">395</span>        #                                                             PROBE_* (above likepara)
+<span class="ln">396</span>        self.adopt_limber: np.ndarray = np.zeros(NLIMBER, dtype=np.int32)  # 1 = Limber at every multipole, 0 = the
+<span class="ln">397</span>        #                                                                    non-Limber low-l path; slots LIMBER_*
+<span class="ln">398</span>        self.use_ggl_efficiency_zoverlap: int = 0
+<span class="ln">399</span>
+<span class="ln">400</span>        # HALO MODEL CHOICES (C lines 448-461).
+<span class="ln">401</span>        # Question (see the page, structs.h question 1): the comment lists five slots, while bias.c reads slot 5 (bK).
+<span class="ln">402</span>        self.galaxy_bias_model: np.ndarray = np.zeros(MAX_SIZE_ARRAYS, dtype=np.int32)  # [0] = b1, [1] = b2,
+<span class="ln">403</span>        #                                                                     [2] = bs2, [3] = b3, [4] = bmag
+<span class="ln">404</span>        self.halo_model: np.ndarray = np.zeros(MAX_SIZE_ARRAYS, dtype=np.int32)  # [0] = HMF, [1] = BIAS,</pre></details>
+<details class='py' id='py-likepara.__init__'><summary>Python version (pycosmolike): likepara.__init__</summary><pre class='src'><span class="ln">381</span>    def __init__(self) -&gt; None:
+<span class="ln">382</span>        # Fields (C lines 430-447).
+<span class="ln">383</span>        self.Ncl: int = 0
+<span class="ln">384</span>        self.Ncos: int = 0
+<span class="ln">385</span>        self.Ndata: int = 0
+<span class="ln">386</span>        self.lrange: np.ndarray = np.zeros(2, dtype=np.int32)  # multipole range [RANGE_MIN, RANGE_MAX] of the Fourier
+<span class="ln">387</span>        #                                                        bands (like.ell: Ncl log-spaced centers)
+<span class="ln">388</span>        self.ell: np.ndarray | None = None  # double*
+<span class="ln">389</span>        self.cosmax: float = 0.0
+<span class="ln">390</span>        self.Rmin_bias: float = 0.0
+<span class="ln">391</span>        self.Rmin_shear: float = 0.0
+<span class="ln">392</span>        self.lmax_shear: int = 0
+<span class="ln">393</span>        self.bias: int = 0
+<span class="ln">394</span>        self.probe: np.ndarray = np.zeros(NPROBES, dtype=np.int32)  # 1 = the probe is in the data vector; slots
+<span class="ln">395</span>        #                                                             PROBE_* (above likepara)
+<span class="ln">396</span>        self.adopt_limber: np.ndarray = np.zeros(NLIMBER, dtype=np.int32)  # 1 = Limber at every multipole, 0 = the
+<span class="ln">397</span>        #                                                                    non-Limber low-l path; slots LIMBER_*
+<span class="ln">398</span>        self.use_ggl_efficiency_zoverlap: int = 0
+<span class="ln">399</span>
+<span class="ln">400</span>        # HALO MODEL CHOICES (C lines 448-461).
+<span class="ln">401</span>        # Question (see the page, structs.h question 1): the comment lists five slots, while bias.c reads slot 5 (bK).
+<span class="ln">402</span>        self.galaxy_bias_model: np.ndarray = np.zeros(MAX_SIZE_ARRAYS, dtype=np.int32)  # [0] = b1, [1] = b2,
+<span class="ln">403</span>        #                                                                     [2] = bs2, [3] = b3, [4] = bmag
+<span class="ln">404</span>        self.halo_model: np.ndarray = np.zeros(MAX_SIZE_ARRAYS, dtype=np.int32)  # [0] = HMF, [1] = BIAS,</pre></details>
+<details class='py' id='py-sur'><summary>Python version (pycosmolike): sur</summary><pre class='doc'>The survey: area, galaxy densities, shape noise, unit conversions, and name.
+
+Translates: cosmolike/structs.h#sur (3ab49b0)</pre><pre class='src'><span class="ln">408</span>class sur:
+<span class="ln">409</span>    &quot;&quot;&quot;The survey: area, galaxy densities, shape noise, unit conversions, and name.
+<span class="ln">410</span>
+<span class="ln">411</span>    Translates: cosmolike/structs.h#sur (3ab49b0)
+<span class="ln">412</span>    &quot;&quot;&quot;
+<span class="ln">413</span>
+<span class="ln">414</span>    def __init__(self) -&gt; None:
+<span class="ln">415</span>        # Fields (C lines 464-474).
+<span class="ln">416</span>        self.area: float = 0.0  # survey_area in deg^2.
+<span class="ln">417</span>        self.n_gal: float = 0.0  # galaxy density per arcmin^2
+<span class="ln">418</span>        self.sigma_e: float = 0.0  # rms inrinsic ellipticity noise
+<span class="ln">419</span>        self.area_conversion_factor: float = 0.0  # factor from deg^2 to radian^2:
+<span class="ln">420</span>        self.n_gal_conversion_factor: float = 0.0  # factor from n_gal/arcmin^2 to n_gal/radian^2:
+<span class="ln">421</span>        self.n_lens: float = 0.0  # lens galaxy density per arcmin^2
+<span class="ln">422</span>        self.m_lim: float = 0.0
+<span class="ln">423</span>        self.name: str = &quot;&quot;  # char[CHAR_MAX_SIZE]</pre></details>
+<details class='py' id='py-sur.__init__'><summary>Python version (pycosmolike): sur.__init__</summary><pre class='src'><span class="ln">414</span>    def __init__(self) -&gt; None:
+<span class="ln">415</span>        # Fields (C lines 464-474).
+<span class="ln">416</span>        self.area: float = 0.0  # survey_area in deg^2.
+<span class="ln">417</span>        self.n_gal: float = 0.0  # galaxy density per arcmin^2
+<span class="ln">418</span>        self.sigma_e: float = 0.0  # rms inrinsic ellipticity noise
+<span class="ln">419</span>        self.area_conversion_factor: float = 0.0  # factor from deg^2 to radian^2:
+<span class="ln">420</span>        self.n_gal_conversion_factor: float = 0.0  # factor from n_gal/arcmin^2 to n_gal/radian^2:
+<span class="ln">421</span>        self.n_lens: float = 0.0  # lens galaxy density per arcmin^2
+<span class="ln">422</span>        self.m_lim: float = 0.0
+<span class="ln">423</span>        self.name: str = &quot;&quot;  # char[CHAR_MAX_SIZE]</pre></details>
+<details class='py' id='py-pdeltapara'><summary>Python version (pycosmolike): pdeltapara</summary><pre class='doc'>The power-spectrum run mode.
+
+Translates: cosmolike/structs.h#pdeltapara (3ab49b0)</pre><pre class='src'><span class="ln">426</span>class pdeltapara:
+<span class="ln">427</span>    &quot;&quot;&quot;The power-spectrum run mode.
+<span class="ln">428</span>
+<span class="ln">429</span>    Translates: cosmolike/structs.h#pdeltapara (3ab49b0)
+<span class="ln">430</span>    &quot;&quot;&quot;
+<span class="ln">431</span>
+<span class="ln">432</span>    def __init__(self) -&gt; None:
+<span class="ln">433</span>        # Fields (C lines 476-479).
+<span class="ln">434</span>        self.runmode: str = &quot;&quot;  # char[CHAR_MAX_SIZE]</pre></details>
+<details class='py' id='py-pdeltapara.__init__'><summary>Python version (pycosmolike): pdeltapara.__init__</summary><pre class='src'><span class="ln">432</span>    def __init__(self) -&gt; None:
+<span class="ln">433</span>        # Fields (C lines 476-479).
+<span class="ln">434</span>        self.runmode: str = &quot;&quot;  # char[CHAR_MAX_SIZE]</pre></details>
+<details class='py' id='py-CMBparams'><summary>Python version (pycosmolike): CMBparams</summary><pre class='doc'>The CMB-lensing settings: beam, HEALPix window, multipole ranges, and the kk band powers.
+
+Translates: cosmolike/structs.h#CMBparams (3ab49b0)</pre><pre class='src'><span class="ln">437</span>class CMBparams:
+<span class="ln">438</span>    &quot;&quot;&quot;The CMB-lensing settings: beam, HEALPix window, multipole ranges, and the kk band powers.
+<span class="ln">439</span>
+<span class="ln">440</span>    Translates: cosmolike/structs.h#CMBparams (3ab49b0)
+<span class="ln">441</span>    &quot;&quot;&quot;
+<span class="ln">442</span>
+<span class="ln">443</span>    def __init__(self) -&gt; None:
+<span class="ln">444</span>        # CACHE VARIABLES (C lines 483-488).
+<span class="ln">445</span>        self.random: int = 0  # uint64_t
+<span class="ln">446</span>
+<span class="ln">447</span>        # To be applied on w_xk (real space cross-corr w/ cmb lensing) (C lines 489-500).
+<span class="ln">448</span>        # Why? cross-correlations are measured by projecting the CMB lensing potential into healpix map, then smoothed
+<span class="ln">449</span>        # by a Gaussian beam then cross-correlating with galaxy catalog using TreeCorr.
+<span class="ln">450</span>        self.fwhm: float = 0.0  # beam fwhm in rad (smoothed by a Gaussian beam)
+<span class="ln">451</span>        self.healpixwin_ncls: int = 0  # Precomputed HealPix window function
+<span class="ln">452</span>        self.healpixwin: np.ndarray | None = None  # double*
+<span class="ln">453</span>        self.lk_wxk: np.ndarray = np.zeros(2, dtype=np.int32)  # multipole range [RANGE_MIN, RANGE_MAX] of the w_xk sums
+<span class="ln">454</span>
+<span class="ln">455</span>        # auto-correlation kk bandpower (C lines 501-510).
+<span class="ln">456</span>        self.nbp_kk: int = 0
+<span class="ln">457</span>        self.lbp_kk: np.ndarray = np.zeros(2, dtype=np.int32)  # multipole range [RANGE_MIN, RANGE_MAX] of the kk bands
+<span class="ln">458</span>        self.alpha_Hartlap_cov_kkkk: float = 0.0
+<span class="ln">459</span>        self.theory_offset_kk: np.ndarray | None = None  # double*
+<span class="ln">460</span>        self.binning_matrix_kk: np.ndarray | None = None  # double**</pre></details>
+<details class='py' id='py-CMBparams.__init__'><summary>Python version (pycosmolike): CMBparams.__init__</summary><pre class='src'><span class="ln">443</span>    def __init__(self) -&gt; None:
+<span class="ln">444</span>        # CACHE VARIABLES (C lines 483-488).
+<span class="ln">445</span>        self.random: int = 0  # uint64_t
+<span class="ln">446</span>
+<span class="ln">447</span>        # To be applied on w_xk (real space cross-corr w/ cmb lensing) (C lines 489-500).
+<span class="ln">448</span>        # Why? cross-correlations are measured by projecting the CMB lensing potential into healpix map, then smoothed
+<span class="ln">449</span>        # by a Gaussian beam then cross-correlating with galaxy catalog using TreeCorr.
+<span class="ln">450</span>        self.fwhm: float = 0.0  # beam fwhm in rad (smoothed by a Gaussian beam)
+<span class="ln">451</span>        self.healpixwin_ncls: int = 0  # Precomputed HealPix window function
+<span class="ln">452</span>        self.healpixwin: np.ndarray | None = None  # double*
+<span class="ln">453</span>        self.lk_wxk: np.ndarray = np.zeros(2, dtype=np.int32)  # multipole range [RANGE_MIN, RANGE_MAX] of the w_xk sums
+<span class="ln">454</span>
+<span class="ln">455</span>        # auto-correlation kk bandpower (C lines 501-510).
+<span class="ln">456</span>        self.nbp_kk: int = 0
+<span class="ln">457</span>        self.lbp_kk: np.ndarray = np.zeros(2, dtype=np.int32)  # multipole range [RANGE_MIN, RANGE_MAX] of the kk bands
+<span class="ln">458</span>        self.alpha_Hartlap_cov_kkkk: float = 0.0
+<span class="ln">459</span>        self.theory_offset_kk: np.ndarray | None = None  # double*
+<span class="ln">460</span>        self.binning_matrix_kk: np.ndarray | None = None  # double**</pre></details>
+<details class='py' id='py-tomopara'><summary>Python version (pycosmolike): tomopara</summary><pre class='doc'>The tomographic bin pairs of each probe, and the excluded lens-source pairs.
+
+Translates: cosmolike/structs.h#tomopara (3ab49b0)</pre><pre class='src'><span class="ln">463</span>class tomopara:
+<span class="ln">464</span>    &quot;&quot;&quot;The tomographic bin pairs of each probe, and the excluded lens-source pairs.
+<span class="ln">465</span>
+<span class="ln">466</span>    Translates: cosmolike/structs.h#tomopara (3ab49b0)
+<span class="ln">467</span>    &quot;&quot;&quot;
+<span class="ln">468</span>
+<span class="ln">469</span>    def __init__(self) -&gt; None:
+<span class="ln">470</span>        # Fields (C lines 513-523).
+<span class="ln">471</span>        self.shear_Npowerspectra: int = 0  # num shear-shear tomo power combinations
+<span class="ln">472</span>        self.ggl_Npowerspectra: int = 0  # num galaxy-galaxy lensing tomo combinations
+<span class="ln">473</span>        self.clustering_Npowerspectra: int = 0  # num galaxy-galaxy clustering tomo combinations
+<span class="ln">474</span>        self.ggl_exclude: np.ndarray | None = None  # int*: l-s pairs that are excluded in ggl
+<span class="ln">475</span>        self.N_ggl_exclude: int = 0  # number of l-s ggl pairs excluded
+<span class="ln">476</span>        self.random_ggl: int = 0  # uint64_t: new value whenever the ggl pair list can change (bins, ggl_exclude): the</pre></details>
+<details class='py' id='py-tomopara.__init__'><summary>Python version (pycosmolike): tomopara.__init__</summary><pre class='src'><span class="ln">469</span>    def __init__(self) -&gt; None:
+<span class="ln">470</span>        # Fields (C lines 513-523).
+<span class="ln">471</span>        self.shear_Npowerspectra: int = 0  # num shear-shear tomo power combinations
+<span class="ln">472</span>        self.ggl_Npowerspectra: int = 0  # num galaxy-galaxy lensing tomo combinations
+<span class="ln">473</span>        self.clustering_Npowerspectra: int = 0  # num galaxy-galaxy clustering tomo combinations
+<span class="ln">474</span>        self.ggl_exclude: np.ndarray | None = None  # int*: l-s pairs that are excluded in ggl
+<span class="ln">475</span>        self.N_ggl_exclude: int = 0  # number of l-s ggl pairs excluded
+<span class="ln">476</span>        self.random_ggl: int = 0  # uint64_t: new value whenever the ggl pair list can change (bins, ggl_exclude): the</pre></details>
+<details class='py' id='py-redshiftparams'><summary>Python version (pycosmolike): redshiftparams</summary><pre class='doc'>The source and lens redshift distributions.
+
+Translates: cosmolike/structs.h#redshiftparams (3ab49b0)</pre><pre class='src'><span class="ln">480</span>class redshiftparams:
+<span class="ln">481</span>    &quot;&quot;&quot;The source and lens redshift distributions.
+<span class="ln">482</span>
+<span class="ln">483</span>    Translates: cosmolike/structs.h#redshiftparams (3ab49b0)
+<span class="ln">484</span>    &quot;&quot;&quot;
+<span class="ln">485</span>
+<span class="ln">486</span>    def __init__(self) -&gt; None:
+<span class="ln">487</span>        # CACHE VARIABLES (C lines 527-533).
+<span class="ln">488</span>        self.random_shear: int = 0  # uint64_t
+<span class="ln">489</span>        self.random_clustering: int = 0  # uint64_t
+<span class="ln">490</span>
+<span class="ln">491</span>        # SOURCE n(Z) (C lines 534-545).
+<span class="ln">492</span>        self.shear_nbin: int = 0  # number of source tomography bins
+<span class="ln">493</span>        self.shear_photoz: int = 0
+<span class="ln">494</span>        self.shear_nzbins: int = 0
+<span class="ln">495</span>        self.shear_zdist_table: np.ndarray | None = None  # double**
+<span class="ln">496</span>        self.shear_zdist_zall: np.ndarray = np.zeros(2)  # [RANGE_MIN, RANGE_MAX] of the whole table
+<span class="ln">497</span>        self.shear_zdist_z: np.ndarray = np.zeros((2, MAX_SIZE_ARRAYS))  # [RANGE_MIN|RANGE_MAX][bin]: each bin&#x27;s n(z)
+<span class="ln">498</span>        #                                                                  support
+<span class="ln">499</span>
+<span class="ln">500</span>        # CLUSTERING n(z) (C lines 546-559).
+<span class="ln">501</span>        self.clustering_nbin: int = 0  # number of lens galaxy bins
+<span class="ln">502</span>        self.clustering_photoz: int = 0
+<span class="ln">503</span>        self.clustering_nzbins: int = 0
+<span class="ln">504</span>        self.clustering_zdist_table: np.ndarray | None = None  # double**
+<span class="ln">505</span>        self.clustering_zdist_zall: np.ndarray = np.zeros(2)  # [RANGE_MIN, RANGE_MAX] of the table
+<span class="ln">506</span>        self.clustering_zdist_z: np.ndarray = np.zeros((3, MAX_SIZE_ARRAYS))  # [RANGE_MIN|RANGE_MAX][bin]: each bin&#x27;s</pre></details>
+<details class='py' id='py-redshiftparams.__init__'><summary>Python version (pycosmolike): redshiftparams.__init__</summary><pre class='src'><span class="ln">486</span>    def __init__(self) -&gt; None:
+<span class="ln">487</span>        # CACHE VARIABLES (C lines 527-533).
+<span class="ln">488</span>        self.random_shear: int = 0  # uint64_t
+<span class="ln">489</span>        self.random_clustering: int = 0  # uint64_t
+<span class="ln">490</span>
+<span class="ln">491</span>        # SOURCE n(Z) (C lines 534-545).
+<span class="ln">492</span>        self.shear_nbin: int = 0  # number of source tomography bins
+<span class="ln">493</span>        self.shear_photoz: int = 0
+<span class="ln">494</span>        self.shear_nzbins: int = 0
+<span class="ln">495</span>        self.shear_zdist_table: np.ndarray | None = None  # double**
+<span class="ln">496</span>        self.shear_zdist_zall: np.ndarray = np.zeros(2)  # [RANGE_MIN, RANGE_MAX] of the whole table
+<span class="ln">497</span>        self.shear_zdist_z: np.ndarray = np.zeros((2, MAX_SIZE_ARRAYS))  # [RANGE_MIN|RANGE_MAX][bin]: each bin&#x27;s n(z)
+<span class="ln">498</span>        #                                                                  support
+<span class="ln">499</span>
+<span class="ln">500</span>        # CLUSTERING n(z) (C lines 546-559).
+<span class="ln">501</span>        self.clustering_nbin: int = 0  # number of lens galaxy bins
+<span class="ln">502</span>        self.clustering_photoz: int = 0
+<span class="ln">503</span>        self.clustering_nzbins: int = 0
+<span class="ln">504</span>        self.clustering_zdist_table: np.ndarray | None = None  # double**
+<span class="ln">505</span>        self.clustering_zdist_zall: np.ndarray = np.zeros(2)  # [RANGE_MIN, RANGE_MAX] of the table
+<span class="ln">506</span>        self.clustering_zdist_z: np.ndarray = np.zeros((3, MAX_SIZE_ARRAYS))  # [RANGE_MIN|RANGE_MAX][bin]: each bin&#x27;s</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><ol>
+<li><strong>Corrected (quotation).</strong> The comment of <code>reset_Ntable_struct</code> is quoted as "multiples of 8 (cache line; OpenMP; AVX2)"; it reads "Multiples of 8 (cache line; OpenMP Core usually set to 4/8; AVX2)" (<a href="#L253">line 253</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L253' title='these lines on GitHub'>↗</a>). Fix: Quote it exactly.</li>
+<li><strong>Added.</strong> Question 1 asks where 0.01389 comes from; the comment of <code>IA_A1_Z1Z2</code> (<code>IA.c</code>) names "the SuperCOSMOS normalization (Bridle &amp; King 2007)". Fix: Add it; <code>IA.c</code> question 1 links here instead of repeating the question.</li>
+<li>Suspected bug 1 <strong>(d)</strong> (the four tables dropped without <code>free</code>): holds. The setters free a non-NULL table before allocating (<code>generic_interface.cpp</code> lines 2589, 2687, 2900, 3169), so after the reset they allocate anew and the old blocks leak. Kept as (d).</li>
+</ol>
+<p>Revised: findings 1–2 applied.</p></div></details>
+</main><script src='../../terms.js' defer></script></body></html>

@@ -1,0 +1,532 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cfastpt/utils_cfastpt.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cfastpt/utils_cfastpt.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cfastpt/utils_cfastpt.c</h1>
+<p class='muted'>300 lines · 4 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cfastpt/utils_cfastpt.py</code>, 191 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file expands the angular structure of FAST-PT's tensor integrals: <a href="#def-J_table"><code>J_table</code></a> turns each input term $\{\alpha, \beta, \ell_1, \ell_2, \ell\}$ with coefficient $A$ into the list of terms $\{\alpha, \beta, J_1, J_2, J_k\}$ with coefficients $A\,B$, where $B$ is a combination of Wigner 3-$j$ and 6-$j$ symbols. Each output term is then one power-law-times-Bessel integral that the FFTLog machinery of <a href="../../files/cfastpt/cfastpt.c.html">cfastpt/cfastpt.c</a> evaluates. The file also holds the Wigner symbols themselves.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> integer tables of terms and their coefficients, hard-coded for each one-loop TATT spectrum in <a href="../../files/cosmolike/pt_cfastpt.c.html">cosmolike/pt_cfastpt.c</a>.</li>
+<li><strong>Who calls it:</strong> only <a href="../../files/cosmolike/pt_cfastpt.c.html#def-get_FPT_IA"><code>get_FPT_IA</code></a>, which expands eight groups of terms (TT E and B, TA $dE_1$, $0E0E$, $0B0B$, mixed $A$, $DEE$, $DBB$) and concatenates the results into a single call of the FFTLog kernel. It sizes the output arrays with <a href="../../files/cosmolike/pt_cfastpt.c.html#def-Nmax_from_terms"><code>Nmax_from_terms</code></a>, an upper bound from the triangle ranges.</li>
+<li><strong>What it calls:</strong> only the C math library (<code>lgamma</code>, <code>exp</code>, <code>tgamma</code>).</li>
+<li><strong>Output:</strong> the caller's arrays <code>out</code> and <code>coeff_out</code>; the return value is the number of rows written.</li>
+</ul>
+<p><strong>The method.</strong> For one input term $(\ell_1, \ell_2, \ell)$ with coefficient $A$, <code>J_table</code> loops over every $(J_1, J_2, J_k)$ allowed by the triangle rules and writes</p>
+<p>$$B = \frac{(-1)^{\ell + (J_1+J_2+J_k)/2}\,(2J_1+1)(2J_2+1)(2J_k+1)}{\pi^3}
+\begin{pmatrix} J_1 &amp; \ell_2 &amp; \ell\\ 0&amp;0&amp;0\end{pmatrix}
+\begin{pmatrix} \ell_1 &amp; J_2 &amp; \ell\\ 0&amp;0&amp;0\end{pmatrix}
+\begin{pmatrix} \ell_1 &amp; \ell_2 &amp; J_k\\ 0&amp;0&amp;0\end{pmatrix}
+\begin{pmatrix} J_1 &amp; J_2 &amp; J_k\\ 0&amp;0&amp;0\end{pmatrix}
+\begin{Bmatrix} J_1 &amp; J_2 &amp; J_k\\ \ell_1&amp;\ell_2&amp;\ell\end{Bmatrix},$$</p>
+<p>keeping only nonzero terms; $\alpha$ and $\beta$ are copied unchanged. The code's comments call this coefficient <code>coeff_B</code> and do not cite a paper (question 1). The 3-$j$ symbols with all $m = 0$ vanish unless the sum of the three $j$ is even, so the loops step by 2 from the parity-correct start, and the range of $J_k$ is the intersection of its two triangle ranges.</p>
+<p><a href="#def-wigner_3j_jjj_000"><code>wigner_3j_jjj_000</code></a> uses the closed form, with $J = j_1+j_2+j_3$ even and $\Delta(a,b,c) = \sqrt{(a+b-c)!\,(a-b+c)!\,(-a+b+c)!/(a+b+c+1)!}$:</p>
+<p>$$\begin{pmatrix} j_1 &amp; j_2 &amp; j_3\\ 0&amp;0&amp;0\end{pmatrix} = (-1)^{J/2}\,\Delta(j_1,j_2,j_3)\,\frac{(J/2)!}{(J/2-j_1)!\,(J/2-j_2)!\,(J/2-j_3)!}.$$</p>
+<p><a href="#def-wigner_6j"><code>wigner_6j</code></a> uses Racah's sum over $t$ of $(-1)^t (t+1)!$ divided by seven factorials, times the four triangle coefficients of the triads $(j_1 j_2 j_3)$, $(j_1 j_5 j_6)$, $(j_4 j_2 j_6)$, $(j_4 j_5 j_3)$. With the code's remapping of the variables ($a = j_1$, $b = j_2$, $c = j_5$, $d = j_4$, $e = j_3$, $f = j_6$), its four triads and its summation limits are those of this form. Both functions work with logarithms of factorials (<code>lgamma</code>) and exponentiate once per term, so they do not overflow for large $j$.</p>
+<p><strong>Design.</strong> The three helpers are <code>static inline</code>, private to this file; <a href="../../files/cfastpt/utils_cfastpt.h.html">cfastpt/utils_cfastpt.h</a> declares only <code>J_table</code>. <code>J_table</code> stops the program if the expansion is empty; it does not check that the output fits the caller's arrays.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>The source of <code>coeff_B</code>.</strong> Which paper gives this coupling coefficient (presumably the tensor extension of FAST-PT used for the TATT spectra), and in which equation? The page should cite it. <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> FAST-PT II gives it: $B^{J_1J_2J_k}_{\ell_1\ell_2\ell}$ of Eq. 2.16 is exactly the code's <code>coeff_B</code>, sign and $\pi^3$ included (Fang et al. 2017, arXiv:1609.05978, Section 2, Eq. 2.16).</li>
+</ol></div>
+<h2 id='not-called'>Not called on the paths documented here</h2>
+<div class='notes'><ul>
+<li><a href="#def-factorial">factorial</a>: no caller (the Wigner functions use <code>lgamma</code>).</li>
+</ul></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-factorial'>factorial</a> <span class='muted'>function</span></li>
+<li><a href='#def-wigner_3j_jjj_000'>wigner_3j_jjj_000</a> <span class='muted'>function · wigner_3j_jjj_000: Special case of the Wigner 3-j symbol with all m = 0:</span></li>
+<li><a href='#def-wigner_6j'>wigner_6j</a> <span class='muted'>function · wigner_6j: Compute the Wigner 6-j symbol:</span></li>
+<li><a href='#def-J_table'>J_table</a> <span class='muted'>function · J_table: Expand input terms {alpha, beta, l1, l2, l} into output terms</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-factorial'><h3><span class='kind'>function</span>factorial</h3>
+<p class='muted'>lines 7–18 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c#L7-L18'>GitHub</a></p>
+<pre>#include &lt;stdlib.h&gt; #include &lt;stdio.h&gt; #include &lt;math.h&gt; #include &lt;gsl/gsl_math.h&gt; #include &quot;utils_cfastpt.h&quot; static inline double factorial(int n)</pre>
+<details><summary>External calls (3)</summary><p><code>exit</code>, <code>printf</code>, <code>tgamma</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L7"><span class="ln">7</span>static inline double factorial(int n) {	</span>
+<span class="line" id="L8"><span class="ln">8</span>	static long FACTORIAL_LIST[] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880,\</span>
+<span class="line" id="L9"><span class="ln">9</span>									 								3628800, 39916800, 479001600, 6227020800, 87178291200};</span>
+<span class="line" id="L10"><span class="ln">10</span>  if (n&lt;0) {</span>
+<span class="line" id="L11"><span class="ln">11</span>  	printf(&quot;factorial(n): n=%d \n&quot;,n);</span>
+<span class="line" id="L12"><span class="ln">12</span>  	exit(1);</span>
+<span class="line" id="L13"><span class="ln">13</span>  }</span>
+<span class="line" id="L14"><span class="ln">14</span>	if (n &gt; 14) {</span>
+<span class="line" id="L15"><span class="ln">15</span>		return tgamma(n + 1.0);</span>
+<span class="line" id="L16"><span class="ln">16</span>	}</span>
+<span class="line" id="L17"><span class="ln">17</span>	return FACTORIAL_LIST[n];</span>
+<span class="line" id="L18"><span class="ln">18</span>}</span></pre></details>
+<details class='py' id='py-factorial'><summary>Python version (pycosmolike): factorial</summary><pre class='doc'>n!, from a table up to 14 and from the gamma function above (no caller: the Wigner functions use lgamma).
+
+Translates: cfastpt/utils_cfastpt.c#factorial (3ab49b0)
+
+Parameters: n, a nonnegative integer (a negative one stops the program).
+Returns: n! as a double.</pre><pre class='src'><span class="ln">19</span>def factorial(n: int) -&gt; float:
+<span class="ln">20</span>    &quot;&quot;&quot;n!, from a table up to 14 and from the gamma function above (no caller: the Wigner functions use lgamma).
+<span class="ln">21</span>
+<span class="ln">22</span>    Translates: cfastpt/utils_cfastpt.c#factorial (3ab49b0)
+<span class="ln">23</span>
+<span class="ln">24</span>    Parameters: n, a nonnegative integer (a negative one stops the program).
+<span class="ln">25</span>    Returns: n! as a double.
+<span class="ln">26</span>    &quot;&quot;&quot;
+<span class="ln">27</span>    # A negative argument stops the program (C lines 10-13).
+<span class="ln">28</span>    if n &lt; 0:
+<span class="ln">29</span>        print(&quot;factorial(n): n=%d \n&quot; % n, end=&quot;&quot;)
+<span class="ln">30</span>        raise SystemExit(1)
+<span class="ln">31</span>
+<span class="ln">32</span>    # Above the table, the gamma function (C lines 14-16); C&#x27;s tgamma is math.gamma.
+<span class="ln">33</span>    if n &gt; 14:
+<span class="ln">34</span>        return math.gamma(n + 1.0)
+<span class="ln">35</span>    return float(_factorial_FACTORIAL_LIST[n])</pre></details>
+</section>
+<section class='def' id='def-wigner_3j_jjj_000'><h3><span class='kind'>function</span>wigner_3j_jjj_000</h3>
+<p class='muted'>lines 47–80 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c#L47-L80'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>wigner_3j_jjj_000: Special case of the Wigner 3-j symbol with all m = 0:
+( j1  j2  j3 )
+(  0   0   0 )
+Selection rules (return 0 if violated):
+1. J = j1 + j2 + j3 must be even (parity conservation)
+2. Triangle inequality: each pair sum must be &gt;= the third
+i.e., |j1-j2| &lt;= j3 &lt;= j1+j2 (and cyclic permutations)
+When the selection rules are satisfied, the closed-form expression is:
+(-1)^(J/2) * Delta(j1,j2,j3) * (J/2)! / ((J/2-j1)! * (J/2-j2)! * (J/2-j3)!)
+where Delta(a,b,c) = sqrt((a+b-c)! * (a+c-b)! * (b+c-a)! / (a+b+c+1)!)
+is the triangle coefficient.
+OPTIMIZATION: The Delta coefficient is inlined (not a separate function
+call) and the entire computation is done in log-space using lgamma to
+avoid factorial overflow. A single exp() at the end converts back.
+This allows arbitrarily large angular momenta without a lookup table.
+Parameters:
+j1, j2, j3:  integer angular momentum quantum numbers (&gt;= 0)
+Returns:
+The Wigner 3-j symbol value, or 0.0 if selection rules are violated</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-J_table'>J_table</a> ×4</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exp</code>, <code>lgamma</code> ×8</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L47"><span class="ln">47</span>static inline double wigner_3j_jjj_000(int j1, int j2, int j3) {</span>
+<span class="line" id="L48"><span class="ln">48</span>  // Selection rule 1: J = j1 + j2 + j3 must be even</span>
+<span class="line" id="L49"><span class="ln">49</span>  int J = j1 + j2 + j3;</span>
+<span class="line" id="L50"><span class="ln">50</span>  if (J % 2 != 0) return 0.0;</span>
+<span class="line" id="L51"><span class="ln">51</span></span>
+<span class="line" id="L52"><span class="ln">52</span>  // Selection rule 2: triangle inequality</span>
+<span class="line" id="L53"><span class="ln">53</span>  // ab_c, ac_b, bc_a must all be &gt;= 0 for a valid angular momentum coupling</span>
+<span class="line" id="L54"><span class="ln">54</span>  int ab_c = j1 + j2 - j3; // = J - 2*j3</span>
+<span class="line" id="L55"><span class="ln">55</span>  int ac_b = j1 + j3 - j2; // = J - 2*j2</span>
+<span class="line" id="L56"><span class="ln">56</span>  int bc_a = j2 + j3 - j1; // = J - 2*j1</span>
+<span class="line" id="L57"><span class="ln">57</span>  if (ab_c &lt; 0 || ac_b &lt; 0 || bc_a &lt; 0) return 0.0;</span>
+<span class="line" id="L58"><span class="ln">58</span></span>
+<span class="line" id="L59"><span class="ln">59</span>  int halfJ = J / 2;</span>
+<span class="line" id="L60"><span class="ln">60</span></span>
+<span class="line" id="L61"><span class="ln">61</span>  int sign = (halfJ % 2 ? -1 : 1);  // Overall sign: (-1)^(J/2)</span>
+<span class="line" id="L62"><span class="ln">62</span></span>
+<span class="line" id="L63"><span class="ln">63</span>  // Log-space computation to avoid factorial overflow:</span>
+<span class="line" id="L64"><span class="ln">64</span>  // log(result) = log(Delta) + log((J/2)!) - log((J/2-j1)!) </span>
+<span class="line" id="L65"><span class="ln">65</span>  //               - log((J/2-j2)!) - log((J/2-j3)!)</span>
+<span class="line" id="L66"><span class="ln">66</span>  // where log(Delta) = 0.5 * [lgamma(ab_c+1) + lgamma(ac_b+1) + lgamma(bc_a+1) - lgamma(J+2)]</span>
+<span class="line" id="L67"><span class="ln">67</span>  // using lgamma(n+1) = log(n!)</span>
+<span class="line" id="L68"><span class="ln">68</span>   double log_delta = 0.5 * (lgamma(ab_c + 1) + </span>
+<span class="line" id="L69"><span class="ln">69</span>                             lgamma(ac_b + 1) + </span>
+<span class="line" id="L70"><span class="ln">70</span>                             lgamma(bc_a + 1) - </span>
+<span class="line" id="L71"><span class="ln">71</span>                             lgamma(J + 2));</span>
+<span class="line" id="L72"><span class="ln">72</span></span>
+<span class="line" id="L73"><span class="ln">73</span>  double log_result = log_delta + </span>
+<span class="line" id="L74"><span class="ln">74</span>                      lgamma(halfJ + 1) - </span>
+<span class="line" id="L75"><span class="ln">75</span>                      lgamma(halfJ - j1 + 1) - </span>
+<span class="line" id="L76"><span class="ln">76</span>                      lgamma(halfJ - j2 + 1) - </span>
+<span class="line" id="L77"><span class="ln">77</span>                      lgamma(halfJ - j3 + 1);</span>
+<span class="line" id="L78"><span class="ln">78</span></span>
+<span class="line" id="L79"><span class="ln">79</span>  return sign * exp(log_result);</span>
+<span class="line" id="L80"><span class="ln">80</span>}</span></pre></details>
+<details class='py' id='py-wigner_3j_jjj_000'><summary>Python version (pycosmolike): wigner_3j_jjj_000</summary><pre class='doc'>The Wigner 3-j symbol (j1 j2 j3; 0 0 0), in closed form, computed with logarithms of factorials.
+
+Translates: cfastpt/utils_cfastpt.c#wigner_3j_jjj_000 (3ab49b0)
+
+Parameters: j1, j2, j3, integer angular momenta (&gt;= 0).
+Returns: the symbol, or 0.0 if a selection rule is violated.</pre><pre class='src'><span class="ln">38</span>def wigner_3j_jjj_000(j1: int, j2: int, j3: int) -&gt; float:
+<span class="ln">39</span>    &quot;&quot;&quot;The Wigner 3-j symbol (j1 j2 j3; 0 0 0), in closed form, computed with logarithms of factorials.
+<span class="ln">40</span>
+<span class="ln">41</span>    Translates: cfastpt/utils_cfastpt.c#wigner_3j_jjj_000 (3ab49b0)
+<span class="ln">42</span>
+<span class="ln">43</span>    Parameters: j1, j2, j3, integer angular momenta (&gt;= 0).
+<span class="ln">44</span>    Returns: the symbol, or 0.0 if a selection rule is violated.
+<span class="ln">45</span>    &quot;&quot;&quot;
+<span class="ln">46</span>    # Selection rule 1: J = j1 + j2 + j3 must be even (C lines 48-50).
+<span class="ln">47</span>    J = j1 + j2 + j3
+<span class="ln">48</span>    if J % 2 != 0: return 0.0
+<span class="ln">49</span>
+<span class="ln">50</span>    # Selection rule 2: the triangle inequality (C lines 52-57).
+<span class="ln">51</span>    ab_c = j1 + j2 - j3  # = J - 2*j3
+<span class="ln">52</span>    ac_b = j1 + j3 - j2  # = J - 2*j2
+<span class="ln">53</span>    bc_a = j2 + j3 - j1  # = J - 2*j1
+<span class="ln">54</span>    if ab_c &lt; 0 or ac_b &lt; 0 or bc_a &lt; 0: return 0.0
+<span class="ln">55</span>
+<span class="ln">56</span>    # The overall sign (-1)^(J/2) (C lines 59-61); J is even, so J // 2 is C&#x27;s J / 2.
+<span class="ln">57</span>    halfJ = J // 2
+<span class="ln">58</span>
+<span class="ln">59</span>    sign = (-1 if halfJ % 2 else 1)
+<span class="ln">60</span>
+<span class="ln">61</span>    # The logarithm of Delta and of the factorial ratio, then one exponential (C lines 63-79).
+<span class="ln">62</span>    log_delta = 0.5 * (math.lgamma(ab_c + 1) +
+<span class="ln">63</span>                       math.lgamma(ac_b + 1) +
+<span class="ln">64</span>                       math.lgamma(bc_a + 1) -
+<span class="ln">65</span>                       math.lgamma(J + 2))
+<span class="ln">66</span>
+<span class="ln">67</span>    log_result = (log_delta +
+<span class="ln">68</span>                  math.lgamma(halfJ + 1) -
+<span class="ln">69</span>                  math.lgamma(halfJ - j1 + 1) -
+<span class="ln">70</span>                  math.lgamma(halfJ - j2 + 1) -
+<span class="ln">71</span>                  math.lgamma(halfJ - j3 + 1))
+<span class="ln">72</span>
+<span class="ln">73</span>    return sign * math.exp(log_result)</pre></details>
+</section>
+<section class='def' id='def-wigner_6j'><h3><span class='kind'>function</span>wigner_6j</h3>
+<p class='muted'>lines 122–175 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c#L122-L175'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>wigner_6j: Compute the Wigner 6-j symbol:
+{ j1  j2  j3 }
+{ j4  j5  j6 }
+The 6-j symbol arises in the recoupling of three angular momenta and
+appears in the coeff_B function when decomposing the FAST-PT tensor
+integrals into products of Wigner 3-j symbols.
+Internally this computes the Racah W-coefficient via:
+{j1 j2 j3}
+{j4 j5 j6} = (-1)^(j1+j2+j4+j5) * W(j1, j2, j5, j4; j3, j6)
+but the two sign factors (from wigner_6j and Racah) cancel:
+(-1)^(j1+j2+j4+j5) * (-1)^(a+b+c+d) = (-1)^(2*(j1+j2+j4+j5)) = 1
+so the result is simply the Racah sum without any overall sign.
+The Racah formula uses remapped variables for compactness:
+a=j1, b=j2, c=j5, d=j4, e=j3, f=j6
+SELECTION RULES (return 0 if any violated):
+Four triangle inequalities must be satisfied:
+triangle(a, b, e)  i.e. triangle(j1, j2, j3)
+triangle(c, d, e)  i.e. triangle(j5, j4, j3)
+triangle(a, c, f)  i.e. triangle(j1, j5, j6)
+triangle(b, d, f)  i.e. triangle(j2, j4, j6)
+COMPUTATION:
+The prefactor is the product of four Delta (triangle) coefficients,
+computed in log-space to avoid overflow. The Racah sum runs over
+integer i from imin to imax, where each term is a ratio of factorials
+computed in log-space and combined with the log-prefactor before
+exponentiating. This avoids overflow for large angular momenta.
+Parameters:
+j1..j6:  integer angular momentum quantum numbers (&gt;= 0)
+Returns:
+The Wigner 6-j symbol value, or 0.0 if selection rules are violated</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-J_table'>J_table</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exp</code>, <code>lgamma</code> ×24</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L122"><span class="ln">122</span>static inline double wigner_6j(int j1, int j2, int j3, int j4, int j5, int j6) {</span>
+<span class="line" id="L123"><span class="ln">123</span>  // Remap to Racah variables: W(a, b, c, d; e, f) = W(j1, j2, j5, j4; j3, j6)</span>
+<span class="line" id="L124"><span class="ln">124</span>  int a = j1, b = j2, c = j5, d = j4, e = j3, f = j6;</span>
+<span class="line" id="L125"><span class="ln">125</span></span>
+<span class="line" id="L126"><span class="ln">126</span>  // Triangle inequality checks for the four triads (a,b,e), (c,d,e), (a,c,f), (b,d,f)</span>
+<span class="line" id="L127"><span class="ln">127</span>  if (a+b-e &lt; 0 || a+e-b &lt; 0 || b+e-a &lt; 0) return 0.0;</span>
+<span class="line" id="L128"><span class="ln">128</span>  if (c+d-e &lt; 0 || c+e-d &lt; 0 || d+e-c &lt; 0) return 0.0;</span>
+<span class="line" id="L129"><span class="ln">129</span>  if (a+c-f &lt; 0 || a+f-c &lt; 0 || c+f-a &lt; 0) return 0.0;</span>
+<span class="line" id="L130"><span class="ln">130</span>  if (b+d-f &lt; 0 || b+f-d &lt; 0 || d+f-b &lt; 0) return 0.0;</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>  // Log of the product of four Delta (triangle) coefficients:</span>
+<span class="line" id="L133"><span class="ln">133</span>  //   log_pf = log(Delta(a,b,e) * Delta(c,d,e) * Delta(a,c,f) * Delta(b,d,f))</span>
+<span class="line" id="L134"><span class="ln">134</span>  // where Delta(x,y,z) = sqrt((x+y-z)! * (x+z-y)! * (y+z-x)! / (x+y+z+1)!)</span>
+<span class="line" id="L135"><span class="ln">135</span>  // The 0.5 handles the square roots; lgamma(n+1) = log(n!).</span>
+<span class="line" id="L136"><span class="ln">136</span>  double log_pf =</span>
+<span class="line" id="L137"><span class="ln">137</span>    0.5 * (lgamma(a+b-e+1) + lgamma(a+e-b+1) + lgamma(b+e-a+1) - lgamma(a+b+e+2)</span>
+<span class="line" id="L138"><span class="ln">138</span>         + lgamma(c+d-e+1) + lgamma(c+e-d+1) + lgamma(d+e-c+1) - lgamma(c+d+e+2)</span>
+<span class="line" id="L139"><span class="ln">139</span>         + lgamma(a+c-f+1) + lgamma(a+f-c+1) + lgamma(c+f-a+1) - lgamma(a+c+f+2)</span>
+<span class="line" id="L140"><span class="ln">140</span>         + lgamma(b+d-f+1) + lgamma(b+f-d+1) + lgamma(d+f-b+1) - lgamma(b+d+f+2));</span>
+<span class="line" id="L141"><span class="ln">141</span></span>
+<span class="line" id="L142"><span class="ln">142</span>  // Racah sum bounds:</span>
+<span class="line" id="L143"><span class="ln">143</span>  //   imin = max(a+b+e, c+d+e, a+c+f, b+d+f)</span>
+<span class="line" id="L144"><span class="ln">144</span>  //   imax = min(a+b+c+d, a+d+e+f, b+c+e+f)</span>
+<span class="line" id="L145"><span class="ln">145</span>  int imin = (a+b+e &gt; c+d+e) ? a+b+e : c+d+e;</span>
+<span class="line" id="L146"><span class="ln">146</span>  if (a+c+f &gt; imin) imin = a+c+f;</span>
+<span class="line" id="L147"><span class="ln">147</span>  if (b+d+f &gt; imin) imin = b+d+f;</span>
+<span class="line" id="L148"><span class="ln">148</span></span>
+<span class="line" id="L149"><span class="ln">149</span>  int imax = (a+b+c+d &lt; a+d+e+f) ? a+b+c+d : a+d+e+f;</span>
+<span class="line" id="L150"><span class="ln">150</span>  if (b+c+e+f &lt; imax) imax = b+c+e+f;</span>
+<span class="line" id="L151"><span class="ln">151</span></span>
+<span class="line" id="L152"><span class="ln">152</span>  // Racah sum: each term is (-1)^i * (i+1)! / (product of 7 factorials),</span>
+<span class="line" id="L153"><span class="ln">153</span>  // computed in log-space and combined with log_pf before exponentiating.</span>
+<span class="line" id="L154"><span class="ln">154</span>  // Folding log_pf into each term avoids separate overflow/underflow of</span>
+<span class="line" id="L155"><span class="ln">155</span>  // exp(log_pf) when the prefactor alone is very large or very small.</span>
+<span class="line" id="L156"><span class="ln">156</span>  double sum = 0.0;</span>
+<span class="line" id="L157"><span class="ln">157</span>  for (int i = imin; i &lt;= imax; i++) {</span>
+<span class="line" id="L158"><span class="ln">158</span>    // log of the Racah sum term (without sign or prefactor):</span>
+<span class="line" id="L159"><span class="ln">159</span>    //   log((i+1)!) - log((i-a-b-e)!) - log((i-c-d-e)!) - log((i-a-c-f)!)</span>
+<span class="line" id="L160"><span class="ln">160</span>    //              - log((i-b-d-f)!) - log((a+b+c+d-i)!) - log((a+d+e+f-i)!)</span>
+<span class="line" id="L161"><span class="ln">161</span>    //              - log((b+c+e+f-i)!)</span>
+<span class="line" id="L162"><span class="ln">162</span>    double log_term = lgamma(i+2)</span>
+<span class="line" id="L163"><span class="ln">163</span>      - lgamma(i-a-b-e+1) - lgamma(i-c-d-e+1)</span>
+<span class="line" id="L164"><span class="ln">164</span>      - lgamma(i-a-c-f+1) - lgamma(i-b-d-f+1)</span>
+<span class="line" id="L165"><span class="ln">165</span>      - lgamma(a+b+c+d-i+1) - lgamma(a+d+e+f-i+1)</span>
+<span class="line" id="L166"><span class="ln">166</span>      - lgamma(b+c+e+f-i+1);</span>
+<span class="line" id="L167"><span class="ln">167</span>    int sign = (i % 2 ? -1 : 1);</span>
+<span class="line" id="L168"><span class="ln">168</span>    sum += sign * exp(log_pf + log_term);</span>
+<span class="line" id="L169"><span class="ln">169</span>  }</span>
+<span class="line" id="L170"><span class="ln">170</span>  // log of the Racah sum term (without sign or prefactor):</span>
+<span class="line" id="L171"><span class="ln">171</span>  //   log((i+1)!) - log((i-a-b-e)!) - log((i-c-d-e)!) - log((i-a-c-f)!)</span>
+<span class="line" id="L172"><span class="ln">172</span>  //              - log((i-b-d-f)!) - log((a+b+c+d-i)!) - log((a+d+e+f-i)!)</span>
+<span class="line" id="L173"><span class="ln">173</span>  //              - log((b+c+e+f-i)!)</span>
+<span class="line" id="L174"><span class="ln">174</span>  return sum;</span>
+<span class="line" id="L175"><span class="ln">175</span>}</span></pre></details>
+<details class='py' id='py-wigner_6j'><summary>Python version (pycosmolike): wigner_6j</summary><pre class='doc'>The Wigner 6-j symbol {j1 j2 j3; j4 j5 j6}, by Racah&#x27;s sum, computed with logarithms of factorials.
+
+Translates: cfastpt/utils_cfastpt.c#wigner_6j (3ab49b0)
+
+Parameters: j1 to j6, integer angular momenta (&gt;= 0).
+Returns: the symbol, or 0.0 if a triangle condition is violated.</pre><pre class='src'><span class="ln">76</span>def wigner_6j(j1: int, j2: int, j3: int, j4: int, j5: int, j6: int) -&gt; float:
+<span class="ln">77</span>    &quot;&quot;&quot;The Wigner 6-j symbol {j1 j2 j3; j4 j5 j6}, by Racah&#x27;s sum, computed with logarithms of factorials.
+<span class="ln">78</span>
+<span class="ln">79</span>    Translates: cfastpt/utils_cfastpt.c#wigner_6j (3ab49b0)
+<span class="ln">80</span>
+<span class="ln">81</span>    Parameters: j1 to j6, integer angular momenta (&gt;= 0).
+<span class="ln">82</span>    Returns: the symbol, or 0.0 if a triangle condition is violated.
+<span class="ln">83</span>    &quot;&quot;&quot;
+<span class="ln">84</span>    # Racah&#x27;s variables: W(a, b, c, d; e, f) = W(j1, j2, j5, j4; j3, j6) (C lines 123-124).
+<span class="ln">85</span>    a = j1; b = j2; c = j5; d = j4; e = j3; f = j6
+<span class="ln">86</span>
+<span class="ln">87</span>    # The triangle conditions of the four triads (a,b,e), (c,d,e), (a,c,f), (b,d,f) (C lines 126-130).
+<span class="ln">88</span>    if a+b-e &lt; 0 or a+e-b &lt; 0 or b+e-a &lt; 0: return 0.0
+<span class="ln">89</span>    if c+d-e &lt; 0 or c+e-d &lt; 0 or d+e-c &lt; 0: return 0.0
+<span class="ln">90</span>    if a+c-f &lt; 0 or a+f-c &lt; 0 or c+f-a &lt; 0: return 0.0
+<span class="ln">91</span>    if b+d-f &lt; 0 or b+f-d &lt; 0 or d+f-b &lt; 0: return 0.0
+<span class="ln">92</span>
+<span class="ln">93</span>    # The logarithm of the product of the four triangle coefficients (C lines 132-140).
+<span class="ln">94</span>    log_pf = 0.5 * (math.lgamma(a+b-e+1) + math.lgamma(a+e-b+1) + math.lgamma(b+e-a+1) - math.lgamma(a+b+e+2)
+<span class="ln">95</span>                    + math.lgamma(c+d-e+1) + math.lgamma(c+e-d+1) + math.lgamma(d+e-c+1) - math.lgamma(c+d+e+2)
+<span class="ln">96</span>                    + math.lgamma(a+c-f+1) + math.lgamma(a+f-c+1) + math.lgamma(c+f-a+1) - math.lgamma(a+c+f+2)
+<span class="ln">97</span>                    + math.lgamma(b+d-f+1) + math.lgamma(b+f-d+1) + math.lgamma(d+f-b+1) - math.lgamma(b+d+f+2))
+<span class="ln">98</span>
+<span class="ln">99</span>    # The bounds of Racah&#x27;s sum (C lines 142-150).
+<span class="ln">100</span>    imin = a+b+e if (a+b+e &gt; c+d+e) else c+d+e
+<span class="ln">101</span>    if a+c+f &gt; imin: imin = a+c+f
+<span class="ln">102</span>    if b+d+f &gt; imin: imin = b+d+f
+<span class="ln">103</span>
+<span class="ln">104</span>    imax = a+b+c+d if (a+b+c+d &lt; a+d+e+f) else a+d+e+f
+<span class="ln">105</span>    if b+c+e+f &lt; imax: imax = b+c+e+f
+<span class="ln">106</span>
+<span class="ln">107</span>    # Racah&#x27;s sum, each term (-1)^i (i+1)! over seven factorials, times the prefactor (C lines 152-174).
+<span class="ln">108</span>    sum = 0.0
+<span class="ln">109</span>    for i in range(imin, imax + 1):
+<span class="ln">110</span>        log_term = (math.lgamma(i+2)
+<span class="ln">111</span>                    - math.lgamma(i-a-b-e+1) - math.lgamma(i-c-d-e+1)
+<span class="ln">112</span>                    - math.lgamma(i-a-c-f+1) - math.lgamma(i-b-d-f+1)
+<span class="ln">113</span>                    - math.lgamma(a+b+c+d-i+1) - math.lgamma(a+d+e+f-i+1)
+<span class="ln">114</span>                    - math.lgamma(b+c+e+f-i+1))
+<span class="ln">115</span>        sign = (-1 if i % 2 else 1)
+<span class="ln">116</span>        sum += sign * math.exp(log_pf + log_term)
+<span class="ln">117</span>    return sum</pre></details>
+</section>
+<section class='def' id='def-J_table'><h3><span class='kind'>function</span>J_table</h3>
+<p class='muted'>lines 226–300 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c#L226-L300'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>J_table: Expand input terms {alpha, beta, l1, l2, l} into output terms
+{alpha, beta, J1, J2, Jk} by computing the coeff_B coupling coefficients.
+For each input term i with angular momenta (l1, l2, l) and coefficient
+coeff_A[i], this function loops over all valid (J1, J2, Jk) combinations
+and computes the coupling coefficient:
+coeff_B = (-1)^(l + (J1+J2+Jk)/2) * (2*J1+1)*(2*J2+1)*(2*Jk+1) / pi^3
+* w3j(J1,l2,l) * w3j(l1,J2,l) * w3j(l1,l2,Jk)
+* w3j(J1,J2,Jk) * w6j(J1,J2,Jk,l1,l2,l)
+where w3j are Wigner 3-j symbols (all m=0) and w6j is the Wigner 6-j
+symbol. Only terms with nonzero coeff_B are stored in the output.
+The combined coefficient for each output row is: coeff_A[i] * coeff_B.
+LOOP OPTIMIZATIONS:
+- J1, J2, Jk loops step by 2 (not 1), exploiting the parity selection
+rules from coeff_B. The four parity conditions are:
+(1) (J1+l2+l) even → J1 loop starts at |l-l2|, steps by 2
+(2) (l1+J2+l) even → J2 loop starts at |l1-l|, steps by 2
+(3) (l1+l2+Jk) even → Jk loop starts at |l1-l2|, steps by 2
+(4) (J1+J2+Jk) even → automatically satisfied when (1)-(3) hold
+This cuts the iteration count by ~8x vs stepping by 1.
+- Jk bounds are tightened using the triangle inequality from
+w3j(J1,J2,Jk): Jk must be in [|J1-J2|, J1+J2] as well as
+[|l1-l2|, l1+l2]. The intersection gives fewer iterations.
+- Wigner symbols are evaluated in order of increasing cost, with
+early exits when any symbol is zero. w1 (depends only on J1) is
+hoisted to the J1 loop, w2 (depends on J1, J2) to the J2 loop.
+INPUT LAYOUT: terms[i] = {alpha, beta, l1, l2, l} (Ncols columns)
+OUTPUT LAYOUT: out[row] = {alpha, beta, J1, J2, Jk} (same Ncols columns)
+Columns 0-1 (alpha, beta) are copied through unchanged.
+Columns 2-4 are overwritten: l1 → J1, l2 → J2, l → Jk.
+Parameters:
+Ncols:     number of columns per row (always NCOLS = 5)
+Nterms:    number of input terms (rows in the terms array)
+terms:     input array of shape [Nterms][Ncols]
+coeff_A:   input coefficients, length Nterms
+out:       output array of shape [Nmax][Ncols] (caller-allocated)
+coeff_out: output coefficients, length Nmax (caller-allocated)
+Returns:
+Number of output rows written (always &gt; 0, exits on error if 0)</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-wigner_3j_jjj_000'>wigner_3j_jjj_000</a> ×4</li>
+<li><a href='#def-wigner_6j'>wigner_6j</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/pt_cfastpt.c.html#def-get_FPT_IA'>get_FPT_IA</a> <span class='muted'>(cosmolike/pt_cfastpt.c)</span> ×8</li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>abs</code> ×5, <code>exit</code>, <code>printf</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L226"><span class="ln">226</span>int J_table(int Ncols, int Nterms, int (*terms)[Ncols], double *coeff_A,</span>
+<span class="line" id="L227"><span class="ln">227</span>                int (*out)[Ncols], double *coeff_out) {</span>
+<span class="line" id="L228"><span class="ln">228</span>  int row = 0;</span>
+<span class="line" id="L229"><span class="ln">229</span>  for (int i = 0; i &lt; Nterms; i++) {</span>
+<span class="line" id="L230"><span class="ln">230</span>    const int alpha = terms[i][0];</span>
+<span class="line" id="L231"><span class="ln">231</span>    const int beta  = terms[i][1];</span>
+<span class="line" id="L232"><span class="ln">232</span>    const int l1    = terms[i][2];</span>
+<span class="line" id="L233"><span class="ln">233</span>    const int l2    = terms[i][3];</span>
+<span class="line" id="L234"><span class="ln">234</span>    const int l     = terms[i][4];</span>
+<span class="line" id="L235"><span class="ln">235</span>    const double cA = coeff_A[i];</span>
+<span class="line" id="L236"><span class="ln">236</span>  </span>
+<span class="line" id="L237"><span class="ln">237</span>    // J1 loop: couples (l, l2). Starts at |l-l2|, steps by 2 to satisfy</span>
+<span class="line" id="L238"><span class="ln">238</span>    // parity condition (1): (J1+l2+l) must be even.</span>
+<span class="line" id="L239"><span class="ln">239</span>    // w1 = w3j(J1, l2, l) is evaluated here and reused in inner loops.</span>
+<span class="line" id="L240"><span class="ln">240</span>    for (int J1 = abs(l-l2); J1 &lt;= l+l2; J1 += 2) {</span>
+<span class="line" id="L241"><span class="ln">241</span>      double w1 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(J1, l2, l);</span>
+<span class="line" id="L242"><span class="ln">242</span>      if (w1 == 0.0) continue;</span>
+<span class="line" id="L243"><span class="ln">243</span> </span>
+<span class="line" id="L244"><span class="ln">244</span>      // J2 loop: couples (l1, l). Starts at |l1-l|, steps by 2 to satisfy</span>
+<span class="line" id="L245"><span class="ln">245</span>      // parity condition (2): (l1+J2+l) must be even.</span>
+<span class="line" id="L246"><span class="ln">246</span>      // w2 = w3j(l1, J2, l) is evaluated here and reused in the Jk loop.</span>
+<span class="line" id="L247"><span class="ln">247</span>      for (int J2 = abs(l1-l); J2 &lt;= l1+l; J2 += 2) </span>
+<span class="line" id="L248"><span class="ln">248</span>      {     // satisfies (2)</span>
+<span class="line" id="L249"><span class="ln">249</span>        double w2 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(l1, J2, l);</span>
+<span class="line" id="L250"><span class="ln">250</span>        if (w2 == 0.0) continue;</span>
+<span class="line" id="L251"><span class="ln">251</span> </span>
+<span class="line" id="L252"><span class="ln">252</span>        // Jk loop: couples (l1, l2). Bounds tightened by intersecting</span>
+<span class="line" id="L253"><span class="ln">253</span>        // the triangle inequality from w3j(l1, l2, Jk) with that from</span>
+<span class="line" id="L254"><span class="ln">254</span>        // w3j(J1, J2, Jk): Jk must satisfy both |l1-l2| &lt;= Jk &lt;= l1+l2</span>
+<span class="line" id="L255"><span class="ln">255</span>        // and |J1-J2| &lt;= Jk &lt;= J1+J2.</span>
+<span class="line" id="L256"><span class="ln">256</span>        int Jk_min = abs(l1-l2);</span>
+<span class="line" id="L257"><span class="ln">257</span>        if (abs(J1-J2) &gt; Jk_min) Jk_min = abs(J1-J2);</span>
+<span class="line" id="L258"><span class="ln">258</span>        // Fix parity if the tightened lower bound broke condition (3): (l1+l2+Jk) must be even.</span>
+<span class="line" id="L259"><span class="ln">259</span>        if ((Jk_min + l1 + l2) % 2 != 0) Jk_min++;</span>
+<span class="line" id="L260"><span class="ln">260</span>        int Jk_max = l1+l2;</span>
+<span class="line" id="L261"><span class="ln">261</span>        if (J1+J2 &lt; Jk_max) Jk_max = J1+J2;</span>
+<span class="line" id="L262"><span class="ln">262</span> </span>
+<span class="line" id="L263"><span class="ln">263</span>        for (int Jk = Jk_min; Jk &lt;= Jk_max; Jk += 2) {</span>
+<span class="line" id="L264"><span class="ln">264</span>          // Evaluate remaining Wigner symbols with early exit on zero</span>
+<span class="line" id="L265"><span class="ln">265</span>          double w3 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(l1, l2, Jk);</span>
+<span class="line" id="L266"><span class="ln">266</span>          if (w3 == 0.0) continue;</span>
+<span class="line" id="L267"><span class="ln">267</span>          double w4 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(J1, J2, Jk);</span>
+<span class="line" id="L268"><span class="ln">268</span>          if (w4 == 0.0) continue;</span>
+<span class="line" id="L269"><span class="ln">269</span>          double w6 = <a href="#def-wigner_6j" title="wigner_6j in cfastpt/utils_cfastpt.c">wigner_6j</a>(J1, J2, Jk, l1, l2, l);</span>
+<span class="line" id="L270"><span class="ln">270</span>          if (w6 == 0.0) continue;</span>
+<span class="line" id="L271"><span class="ln">271</span> </span>
+<span class="line" id="L272"><span class="ln">272</span>          // Sign factor: (-1)^(l + (J1+J2+Jk)/2)</span>
+<span class="line" id="L273"><span class="ln">273</span>          // Note: (J1+J2+Jk) is guaranteed even by conditions (1)-(3)</span>
+<span class="line" id="L274"><span class="ln">274</span>          int sign = ((l + (J1+J2+Jk) / 2) % 2 ? -1 : 1);</span>
+<span class="line" id="L275"><span class="ln">275</span>          </span>
+<span class="line" id="L276"><span class="ln">276</span>          // Prefactor: sign * (2*J1+1)*(2*J2+1)*(2*Jk+1) / pi^3</span>
+<span class="line" id="L277"><span class="ln">277</span>          double pf = sign * (2*J1+1) * (2*J2+1) * (2*Jk+1) / (M_PI * M_PI * M_PI);</span>
+<span class="line" id="L278"><span class="ln">278</span> </span>
+<span class="line" id="L279"><span class="ln">279</span>          // Copy input columns (alpha, beta preserved), then overwrite</span>
+<span class="line" id="L280"><span class="ln">280</span>          // columns 2-4 with the expanded (J1, J2, Jk) values</span>
+<span class="line" id="L281"><span class="ln">281</span>          for (int c = 0; c &lt; Ncols; c++) {</span>
+<span class="line" id="L282"><span class="ln">282</span>            out[row][c] = terms[i][c];</span>
+<span class="line" id="L283"><span class="ln">283</span>          }</span>
+<span class="line" id="L284"><span class="ln">284</span>          out[row][2] = J1;</span>
+<span class="line" id="L285"><span class="ln">285</span>          out[row][3] = J2;</span>
+<span class="line" id="L286"><span class="ln">286</span>          out[row][4] = Jk;</span>
+<span class="line" id="L287"><span class="ln">287</span></span>
+<span class="line" id="L288"><span class="ln">288</span>          // Combined coefficient: input coeff_A * coupling coeff_B</span>
+<span class="line" id="L289"><span class="ln">289</span>          coeff_out[row] = cA * pf * w1 * w2 * w3 * w4 * w6;</span>
+<span class="line" id="L290"><span class="ln">290</span>          row++;</span>
+<span class="line" id="L291"><span class="ln">291</span>        }</span>
+<span class="line" id="L292"><span class="ln">292</span>      }</span>
+<span class="line" id="L293"><span class="ln">293</span>    }</span>
+<span class="line" id="L294"><span class="ln">294</span>  }</span>
+<span class="line" id="L295"><span class="ln">295</span>  if (row == 0) {</span>
+<span class="line" id="L296"><span class="ln">296</span>    printf(&quot;J_table empty! Check input coefficients!\n&quot;);</span>
+<span class="line" id="L297"><span class="ln">297</span>    exit(1);</span>
+<span class="line" id="L298"><span class="ln">298</span>  }</span>
+<span class="line" id="L299"><span class="ln">299</span>  return row;</span>
+<span class="line" id="L300"><span class="ln">300</span>}</span></pre></details>
+<details class='py' id='py-J_table'><summary>Python version (pycosmolike): J_table</summary><pre class='doc'>Expand the terms {alpha, beta, l1, l2, l} into the terms {alpha, beta, J1, J2, Jk} with coefficients A*B.
+
+Translates: cfastpt/utils_cfastpt.c#J_table (3ab49b0)
+
+Parameters:
+    Ncols: the number of columns per row (always 5).
+    Nterms: the number of input terms.
+    terms: int array [Nterms][Ncols], the input terms.
+    coeff_A: double array [Nterms], their coefficients.
+    out: int array [Nmax][Ncols], written: the output terms (the caller sizes it; not checked).
+    coeff_out: double array [Nmax], written: their coefficients.
+Returns: the number of output rows written (the program stops if it is 0).</pre><pre class='src'><span class="ln">120</span>def J_table(Ncols: int, Nterms: int, terms: np.ndarray, coeff_A: np.ndarray,
+<span class="ln">121</span>            out: np.ndarray, coeff_out: np.ndarray) -&gt; int:
+<span class="ln">122</span>    &quot;&quot;&quot;Expand the terms {alpha, beta, l1, l2, l} into the terms {alpha, beta, J1, J2, Jk} with coefficients A*B.
+<span class="ln">123</span>
+<span class="ln">124</span>    Translates: cfastpt/utils_cfastpt.c#J_table (3ab49b0)
+<span class="ln">125</span>
+<span class="ln">126</span>    Parameters:
+<span class="ln">127</span>        Ncols: the number of columns per row (always 5).
+<span class="ln">128</span>        Nterms: the number of input terms.
+<span class="ln">129</span>        terms: int array [Nterms][Ncols], the input terms.
+<span class="ln">130</span>        coeff_A: double array [Nterms], their coefficients.
+<span class="ln">131</span>        out: int array [Nmax][Ncols], written: the output terms (the caller sizes it; not checked).
+<span class="ln">132</span>        coeff_out: double array [Nmax], written: their coefficients.
+<span class="ln">133</span>    Returns: the number of output rows written (the program stops if it is 0).
+<span class="ln">134</span>    &quot;&quot;&quot;
+<span class="ln">135</span>    row = 0
+<span class="ln">136</span>    for i in range(Nterms):
+<span class="ln">137</span>        # One input term (C lines 230-235).
+<span class="ln">138</span>        alpha = terms[i, 0]  # noqa: F841
+<span class="ln">139</span>        beta = terms[i, 1]  # noqa: F841
+<span class="ln">140</span>        l1 = int(terms[i, 2])
+<span class="ln">141</span>        l2 = int(terms[i, 3])
+<span class="ln">142</span>        l = int(terms[i, 4])
+<span class="ln">143</span>        cA = coeff_A[i]
+<span class="ln">144</span>
+<span class="ln">145</span>        # The J1 loop, coupling (l, l2), from |l-l2| in steps of 2 (C lines 237-242).
+<span class="ln">146</span>        for J1 in range(abs(l-l2), l+l2 + 1, 2):
+<span class="ln">147</span>            w1 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(J1, l2, l)
+<span class="ln">148</span>            if w1 == 0.0: continue
+<span class="ln">149</span>
+<span class="ln">150</span>            # The J2 loop, coupling (l1, l), from |l1-l| in steps of 2 (C lines 244-250).
+<span class="ln">151</span>            for J2 in range(abs(l1-l), l1+l + 1, 2):
+<span class="ln">152</span>                w2 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(l1, J2, l)
+<span class="ln">153</span>                if w2 == 0.0: continue
+<span class="ln">154</span>
+<span class="ln">155</span>                # The Jk bounds: the intersection of the two triangle ranges, with the parity fixed (C lines 252-261).
+<span class="ln">156</span>                Jk_min = abs(l1-l2)
+<span class="ln">157</span>                if abs(J1-J2) &gt; Jk_min: Jk_min = abs(J1-J2)
+<span class="ln">158</span>                if (Jk_min + l1 + l2) % 2 != 0: Jk_min += 1
+<span class="ln">159</span>                Jk_max = l1+l2
+<span class="ln">160</span>                if J1+J2 &lt; Jk_max: Jk_max = J1+J2
+<span class="ln">161</span>
+<span class="ln">162</span>                for Jk in range(Jk_min, Jk_max + 1, 2):
+<span class="ln">163</span>                    # The remaining Wigner symbols, with an early exit on zero (C lines 264-270).
+<span class="ln">164</span>                    w3 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(l1, l2, Jk)
+<span class="ln">165</span>                    if w3 == 0.0: continue
+<span class="ln">166</span>                    w4 = <a href="#def-wigner_3j_jjj_000" title="wigner_3j_jjj_000 in cfastpt/utils_cfastpt.c">wigner_3j_jjj_000</a>(J1, J2, Jk)
+<span class="ln">167</span>                    if w4 == 0.0: continue
+<span class="ln">168</span>                    w6 = <a href="#def-wigner_6j" title="wigner_6j in cfastpt/utils_cfastpt.c">wigner_6j</a>(J1, J2, Jk, l1, l2, l)
+<span class="ln">169</span>                    if w6 == 0.0: continue
+<span class="ln">170</span>
+<span class="ln">171</span>                    # The sign (-1)^(l + (J1+J2+Jk)/2) and the prefactor (C lines 272-277); J1+J2+Jk is even.
+<span class="ln">172</span>                    sign = (-1 if (l + (J1+J2+Jk) // 2) % 2 else 1)
+<span class="ln">173</span>
+<span class="ln">174</span>                    pf = sign * (2*J1+1) * (2*J2+1) * (2*Jk+1) / (math.pi * math.pi * math.pi)
+<span class="ln">175</span>
+<span class="ln">176</span>                    # The output row: the input columns, then J1, J2, Jk in columns 2-4 (C lines 279-286).
+<span class="ln">177</span>                    for c in range(Ncols):
+<span class="ln">178</span>                        out[row, c] = terms[i, c]
+<span class="ln">179</span>                    out[row, 2] = J1
+<span class="ln">180</span>                    out[row, 3] = J2
+<span class="ln">181</span>                    out[row, 4] = Jk
+<span class="ln">182</span>
+<span class="ln">183</span>                    # The combined coefficient coeff_A * coeff_B (C lines 288-290).
+<span class="ln">184</span>                    coeff_out[row] = cA * pf * w1 * w2 * w3 * w4 * w6
+<span class="ln">185</span>                    row += 1
+<span class="ln">186</span>
+<span class="ln">187</span>    # An empty expansion stops the program (C lines 295-299).
+<span class="ln">188</span>    if row == 0:
+<span class="ln">189</span>        print(&quot;J_table empty! Check input coefficients!\n&quot;, end=&quot;&quot;)
+<span class="ln">190</span>        raise SystemExit(1)
+<span class="ln">191</span>    return row</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings. Checked: <code>coeff_B</code> (<a href="#L236-L290">lines 236–290</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c#L236-L290' title='these lines on GitHub'>↗</a>), the closed form of the 3-$j$ symbol, the 6-$j$ triads, and sum limits against Racah's formula, the repeated comment (<a href="#L170-L173">lines 170–173</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/utils_cfastpt.c#L170-L173' title='these lines on GitHub'>↗</a>), the only caller <code>get_FPT_IA</code>.</p>
+<p>No change.</p></div></details>
+</main></body></html>

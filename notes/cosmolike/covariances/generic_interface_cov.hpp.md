@@ -1,0 +1,3 @@
+## Explanation
+
+Declares, in the namespace `cosmolike_interface`, the two registration functions of the galaxy and shear covariance bindings: [[cosmolike/covariances/generic_interface_cov.cpp#cosmolike_interface::bind_covariance|`bind_covariance`]], defined in [[cosmolike/covariances/generic_interface_cov.cpp]], and `bind_covariance_components`, defined in [[cosmolike/covariances/python_components_cov.cpp]]. A project's pybind11 module includes this header and calls `bind_covariance` once, unless it is built with `COSMOLIKE_NO_COVARIANCE`: In the Roman project, [[roman_real/interface/interface.cpp]] does so, and its `MakefileCosmolike` sets that define (and drops every `_cov` source) when `IGNORE_COSMOLIKE_ROMAN_REAL_COVARIANCE` is defined.

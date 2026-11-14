@@ -1,0 +1,32 @@
+## Explanation
+
+**Purpose.** This file holds the C++ functions that give Python whole arrays of the cluster statistics of [[cosmolike/cosmo2D_cluster.c]], for notebooks: the cluster counterpart of [[cosmolike/cosmo2D_wrapper.cpp]]. It holds no physics. Each function checks the state, warms the lazily built cluster tables on the calling thread, loops serially over a C engine (whose first call fills its whole cached block) and scatters the values into numpy arrays indexed by the bins.
+
+**How it fits, across files.**
+- **Who calls it:** Python, through a project's pybind11 module: The header [[cosmolike/cosmo2D_wrapper_cluster.hpp]] traces `ci.w_gammat_cluster_tomo()` → `m.def("w_gammat_cluster_tomo")` in the project's `interface.cpp` → `w_gammat_cluster_tomo_cpp` → `w_gammat_cluster_tomo`. The Python names are the C names without `_cpp`. No module on this site binds these functions (the Roman module, [[roman_real/interface/interface.cpp]], has no clusters); the DES cluster project's is outside the map ([[cosmolike/generic_interface_cluster.hpp]], Not called on the paths documented here).
+- **What it calls:** the engines of [[cosmolike/cosmo2D_cluster.c]]; the pair maps of [[cosmolike/redshift_spline_cluster.c]]; [[cosmolike/halo_cluster.c#cluster_warmup|`cluster_warmup`]]; from [[cosmolike/generic_interface_cluster.cpp]] the Y-transform matrix [[cosmolike/generic_interface_cluster.cpp#cosmolike_interface::compute_cluster_ytransform_matrix|`compute_cluster_ytransform_matrix`]] and the selection factor [[cosmolike/generic_interface_cluster.cpp#cosmolike_interface::compute_cluster_selection_factor|`compute_cluster_selection_factor`]]; [[cosmolike/cosmo2D_wrapper.hpp#cosmolike_interface::to_np4d|`to_np4d`]] for the 4D arrays.
+- **Global state read:** `cluster` (`zdist_nbin`, `zdist_table`, `richness_nbin`, `cs_npowerspectra`, `cg_npowerspectra`, `cc_npowerspectra`, `ytransform`), `redshift` (`shear_nbin`, `clustering_nbin`), `Ntable.Ntheta`, `nuisance.shear_calibration_m`. It sets nothing itself; the pair-map builders it triggers write the `*_npowerspectra` counts.
+
+**The functions,** with the Python names the header's convention gives them. Arrays are Fortran-ordered; only the enumerated pairs are filled, the rest stays 0; cc is filled in both orders of a richness pair.
+
+| Python name | C++ function | Core function | What it returns |
+| --- | --- | --- | --- |
+| `cs_bins` | [[#cosmolike_interface::cs_bins\|cs_bins]] | `ZC_cs`, `ZS_cs` | (cs pairs, 2): cluster bin, source bin |
+| `cg_bins` | [[#cosmolike_interface::cg_bins\|cg_bins]] | `ZC_cg`, `ZG_cg` | (cg pairs, 2): cluster bin, lens bin |
+| `cc_richness_bins` | [[#cosmolike_interface::cc_richness_bins\|cc_richness_bins]] | `NL1_cc`, `NL2_cc` | ($N_\lambda(N_\lambda+1)/2$, 2): richness pairs $\alpha\le\beta$ |
+| `w_gammat_cluster_tomo` | [[#cosmolike_interface::w_gammat_cluster_tomo_cpp\|w_gammat_cluster_tomo_cpp]] | [[cosmolike/cosmo2D_cluster.c#w_gammat_cluster_tomo\|w_gammat_cluster_tomo]] | $\gamma_t$ (Ntheta, richness, cluster bin, source bin), before the Y transform, selection bias, and $(1+m)$ |
+| `w_sigma_cluster_tomo` | [[#cosmolike_interface::w_sigma_cluster_tomo_cpp\|w_sigma_cluster_tomo_cpp]] | `w_gammat_cluster_tomo` and the interface's matrices | the cs block of the data vector, unmasked |
+| `w_cc_tomo` | [[#cosmolike_interface::w_cc_tomo_cpp\|w_cc_tomo_cpp]] | [[cosmolike/cosmo2D_cluster.c#w_cc_tomo\|w_cc_tomo]] | $w_{cc}$ (Ntheta, richness, richness, cluster bin), before the selection bias; argument `limber` |
+| `w_cg_tomo` | [[#cosmolike_interface::w_cg_tomo_cpp\|w_cg_tomo_cpp]] | [[cosmolike/cosmo2D_cluster.c#w_cg_tomo\|w_cg_tomo]] | $w_{cg}$ (Ntheta, richness, cluster bin, lens bin), before the selection bias; argument `limber` |
+| `N_cluster_tomo` | [[#cosmolike_interface::N_cluster_tomo_cpp\|N_cluster_tomo_cpp]] | [[cosmolike/cosmo2D_cluster.c#N_cluster_tomo\|N_cluster_tomo]] | counts (richness, cluster bin); the data vector stores the transpose |
+| `C_cs_tomo_limber` (scalar; array) | [[#cosmolike_interface::C_cs_tomo_limber_cpp\|C_cs_tomo_limber_cpp]], [[#cosmolike_interface::C_cs_tomo_limber_cpp (2)\|C_cs_tomo_limber_cpp (2)]] | [[cosmolike/cosmo2D_cluster.c#C_cs_tomo_limber_nointerp_ells\|C_cs_tomo_limber_nointerp_ells]] | exact Limber $C_{cs}$: one value; or (nell, richness, cluster bin, source bin) |
+| `C_cc_tomo_limber` (scalar; array) | [[#cosmolike_interface::C_cc_tomo_limber_cpp\|C_cc_tomo_limber_cpp]], [[#cosmolike_interface::C_cc_tomo_limber_cpp (2)\|C_cc_tomo_limber_cpp (2)]] | [[cosmolike/cosmo2D_cluster.c#C_cc_tomo_limber_nointerp_ells\|C_cc_tomo_limber_nointerp_ells]] | exact Limber $C_{cc}$: one value; or (nell, richness, richness, cluster bin) |
+| `C_cg_tomo_limber` (scalar; array) | [[#cosmolike_interface::C_cg_tomo_limber_cpp\|C_cg_tomo_limber_cpp]], [[#cosmolike_interface::C_cg_tomo_limber_cpp (2)\|C_cg_tomo_limber_cpp (2)]] | [[cosmolike/cosmo2D_cluster.c#C_cg_tomo_limber_nointerp_ells\|C_cg_tomo_limber_nointerp_ells]] | exact Limber $C_{cg}$: one value; or (nell, richness, cluster bin, lens bin) |
+
+The $C_\ell$ functions use the exact quadrature at each multipole (non-integer $\ell$ allowed), not the cached tables; the scalar overloads run the whole batch at one $\ell$ and read one entry, so a loop over them pays the full cost at every call (the comments say so).
+
+**Design.** The private checks stop the program with `spdlog::critical` and `exit(1)`. The serial loops are deliberate: A refill of the cluster tables is not thread-safe, so the state is warmed on the calling thread first, and the engines' own OpenMP loops only read.
+
+## Questions for the experts
+
+1. **The comments on the non-Limber path.** The comments of [[#cosmolike_interface::check_limber_flag|`check_limber_flag`]], `w_cc_tomo_cpp`, and `w_cg_tomo_cpp` say that `limber = 0` "aborts there until the non-Limber w_cc / w_cg exist", but [[cosmolike/cosmo2D_cluster.c#w_cc_tomo|`w_cc_tomo`]] and [[cosmolike/cosmo2D_cluster.c#w_cg_tomo|`w_cg_tomo`]] implement it (FFTLog with the FKEM split below `LMAX_NOLIMBER`). Should the comments be updated? The interface's header has the same wording ([[cosmolike/generic_interface_cluster.cpp]], question 1). **Our reading (Nov 6, 2026, from the papers and code):** Yes: The comments differ from the code; [[cosmolike/cosmo2D_cluster.c#w_cc_tomo|`w_cc_tomo`]] (line 3272) and `w_cg_tomo` run the non-Limber path of the section at line 2359 of `cosmo2D_cluster.c`.

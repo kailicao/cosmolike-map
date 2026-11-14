@@ -1,0 +1,1143 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/fftlog_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/fftlog_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/fftlog_cov.c</h1>
+<p class='muted'>562 lines · 4 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/fftlog_cov.py</code>, 643 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file computes the single-Bessel FFTLog transforms of the non-Limber Gaussian spectra: for each radial function $f(\chi)$ (a galaxy, lensing, or redshift-space window times $\chi$) and each integer multipole $\ell$, the function $F_\ell(k)$ on a logarithmic $k$ grid (definition in <a href="../../../files/cosmolike/covariances/fftlog_cov.h.html">cosmolike/covariances/fftlog_cov.h</a>). It follows the single-Bessel construction of Fang et al. (2020a), and keeps the lensing denominator $1/(k\chi)^2$ inside the kernel, as N5K (Leonard et al., arXiv:2212.04291, Eq. 24, cited by the comment) does, so that the input is never divided by a vanishing $\chi^2$ near the observer (the covariance README, "Spherical-Bessel transforms").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> radial samples <code>radial[field][nchi]</code> $= \chi W$ on a uniform $\ln\chi$ grid, one kernel choice per field (<code>inverse_power</code>: 0, 2, or <code>FFTLOG_RSD_COV</code>), and the grid sizes; all from the caller.</li>
+<li><strong>Who calls it:</strong> only <a href="../../../files/cosmolike/covariances/nonlimber_cov.c.html#def-nonlimber_pairs_cov"><code>nonlimber_pairs_cov</code></a>, which creates one workspace, executes it in blocks of up to 16 multipoles, contracts the transfers into the spectra of every field pair, and frees it.</li>
+<li><strong>What it calls:</strong> the allocators of <a href="../../../files/cosmolike/basics.c.html">cosmolike/basics.c</a> (<a href="../../../files/cosmolike/basics.c.html#def-malloc2d"><code>malloc2d</code></a>, <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_fftwc"><code>malloc2d_fftwc</code></a>, <a href="../../../files/cosmolike/basics.c.html#def-malloc1d_int"><code>malloc1d_int</code></a>), FFTW (one real-to-complex and one complex-to-real plan), GSL's complex log-gamma, and SIMDe for the final normalization.</li>
+<li><strong>Output:</strong> <code>wave[nell][nk]</code> and <code>transfer[nell][field][nk]</code>, $n_k = n_\chi + 2\,n_\mathrm{extra}$ (<code>extra</code> samples beyond each end), owned by the caller; the workspace keeps nothing the outputs point to.</li>
+</ul>
+<p><strong>The method.</strong> With $N = n_\mathrm{fft}$, the array period $L = N\Delta\ln\chi$, $\eta_j = 2\pi j/L$, and $s_j = 1+i\eta_j$ (the bias $\nu = 1$):</p>
+<ol>
+<li>
+<p><em>Expansion</em> (<a href="#def-fftlog_create_cov"><code>fftlog_create_cov</code></a>). The array holds $f(\chi_m)/\chi_m$ at $\chi_m = \chi_\mathrm{origin}e^{m\Delta\ln\chi}$, $\chi_\mathrm{origin} = \chi_\mathrm{min}e^{-\mathrm{padding}\,\Delta\ln\chi}$, zero outside the physical interval; its forward FFT $X_j$ is saved once per field, so that
+$$f(\chi) = \frac1N\sum_j X_j\,\chi_\mathrm{origin}^{-i\eta_j}\,\chi^{s_j}.$$
+The top quarter of the stored frequencies is tapered by $W(x) = x - \sin(2\pi x)/2\pi$, $x$ falling from 1 to 0 at the Nyquist frequency (the window of McEwen et al., arXiv:1603.04826, as the comment cites), which also removes the Nyquist coefficient.</p>
+</li>
+<li>
+<p><em>Bessel integral of each power</em> (<a href="#def-fftlog_execute_cov"><code>fftlog_execute_cov</code></a>). With $t = k\chi$, $\int d\ln\chi\,\chi^s j_\ell(k\chi)/(k\chi)^p = k^{-s}M_\ell(s-p)$, where
+$$M_\ell(s) = \int_0^\infty dt\,t^{s-1}j_\ell(t) = \sqrt\pi\,2^{s-2}\,\frac{\Gamma\!\left(\frac{\ell+s}{2}\right)}{\Gamma\!\left(\frac{\ell+3-s}{2}\right)}.$$
+The lensing kernel is $M_\ell(s-2) = M_\ell(s)/[(\ell+s-2)(\ell+3-s)]$; the redshift-space kernel, from two integrations by parts, is $(s-1)(s-2)\,M_\ell(s-2)$. $M_\ell$ is seeded for the first even and the first odd $\ell$ of the block from GSL's complex $\ln\Gamma$ (a ratio of Gammas that would overflow or underflow separately) and advanced by $M_{\ell+2}(s) = \frac{\ell+s}{\ell+3-s}M_\ell(s)$, at most seven steps in a block of 16. The strip $\mathrm{Re}\,s = 1$ lies inside the convergence range of all three kernels for $\ell\ge2$.</p>
+</li>
+<li>
+<p><em>Sum over powers.</em> $F_\ell(k) = \frac{1}{Nk}\sum_j X_j\,M_\ell(s_j-p)\,(\chi_\mathrm{origin}k)^{-i\eta_j}$, evaluated by one inverse FFT per field and multipole on the output grid $k_n = k_\mathrm{origin}e^{n\Delta\ln\chi}$, $k_\mathrm{origin} = k_0e^{-\mathrm{padding}\,\Delta\ln\chi}$, $k_0 = (\ell+1)/\chi_\mathrm{max}$. The phase $(\chi_\mathrm{origin}k_\mathrm{origin})^{-i\eta_j}$ (<code>origin*k0</code> in the code) is advanced by a constant rotation and recomputed every 64 frequencies to bound the round-off; the coefficients are conjugated because FFTW's inverse uses $e^{+2\pi i jn/N}$ while the sum has $e^{-2\pi ijn/N}$.</p>
+</li>
+<li><em>Normalization.</em> $F_\ell(k_q)$ is the inverse sum divided by $N k_q$, two output nodes per SIMD step, bitwise equal to the scalar division the comment gives.</li>
+</ol>
+<p>Output node $n_\mathrm{extra}$ holds $k_0$, below which even the farthest shell has $k\chi&lt;\ell+1$; node $n_k-1-n_\mathrm{extra}$ holds $(\ell+1)/\chi_\mathrm{min}$.</p>
+<p><strong>Design.</strong> FFTW plans are made serially with <code>FFTW_ESTIMATE</code> (the planner is not thread safe), then executed on new arrays by every worker: the forward plan once per field in parallel, then destroyed; the inverse plan kept for every block. Each worker writes only its own rows (<code>real</code>, <code>scratch</code>), indexed by <code>omp_get_thread_num()</code>, so the results do not depend on the number of threads. The redshift-space kernel is used only by the cluster forecast (<a href="../../../files/cosmolike/covariances/nonlimber_cluster_cov.c.html">cosmolike/covariances/nonlimber_cluster_cov.c</a>, through <code>nonlimber_pairs_cov</code>); the galaxy spectra reject RSD. The developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_nonlimber_ia_plan.md"><code>references/covariance_nonlimber_ia_plan.md</code></a> ("FFTLog transform component"), record the component tests: analytic Gaussian–Bessel integrals at nine multipoles from $\ell$ = 2 to 111 for "both kernel choices" (probably density and lensing: The notes do not name the redshift-space kernel), an observer-endpoint lensing integral, reuse across blocks, and bitwise agreement on one and eight threads, with peak-scaled errors below $10^{-8}$ and a floor of about $3\times10^{-9}$ that doubling the radial resolution did not remove.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>The taper and the radial support.</strong> For the Roman windows, vary the taper width ($N/8$) and the padding one at a time by a factor of two; the Gaussian matrices should change by less than $10^{-6}$ relative.</li>
+<li><strong>The $3\times10^{-9}$ floor.</strong> In the high-$\ell$ test, vary the taper, the log-gamma seed's accuracy, and the phase recurrence (against direct evaluation) one at a time; the one that moves the floor is its source.</li>
+<li><strong>The $j_\ell&#x27;&#x27;$ kernel</strong> (<code>FFTLOG_RSD_COV</code>). Compare it with a direct integral of a smooth window for several $\ell$; agreement to $10^{-6}$ relative validates it.</li>
+</ol></div>
+<h2>Header comments</h2>
+<pre class='doc'>&lt;complex.h&gt; precedes &lt;fftw3.h&gt; on purpose: FFTW then defines</pre>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-fftlog_workspace_cov'>fftlog_workspace_cov</a> <span class='muted'>struct · A recipe is an FFTW plan: FFTW&#x27;s precomputed sequence of steps for one</span></li>
+<li><a href='#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>function · Prepare the ell-independent part of a spherical-Bessel projection.</span></li>
+<li><a href='#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>function · Integrate each radial Fourier mode against a spherical Bessel function.</span></li>
+<li><a href='#def-fftlog_free_cov'>fftlog_free_cov</a> <span class='muted'>function · Release serially after all executions finish. No output borrows storage</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-fftlog_workspace_cov'><h3><span class='kind'>struct</span>fftlog_workspace_cov</h3>
+<p class='muted'>lines 33–48 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L33-L48'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>A recipe is an FFTW plan: FFTW&#x27;s precomputed sequence of steps for one
+transform length and memory layout. Executing an existing plan on new
+arrays is thread safe; creating or destroying one is not.
+The caller owns one recipe and one set of radial Fourier coefficients.
+Workers borrow that recipe, but only write their own scratch rows,
+indexed by OpenMP thread number. A real input of length nfft has
+nfreq = nfft/2+1 independent Fourier coefficients, frequencies
+0..nfft/2; the negative frequencies are their complex conjugates.</pre></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L33"><span class="ln">33</span>struct fftlog_workspace_cov {</span>
+<span class="line" id="L34"><span class="ln">34</span>  int nchi;                    // number of physical distance samples</span>
+<span class="line" id="L35"><span class="ln">35</span>  int padding;                 // zero guard before the physical interval</span>
+<span class="line" id="L36"><span class="ln">36</span>  int nfft;                    // full, padded transform length</span>
+<span class="line" id="L37"><span class="ln">37</span>  int extra;                   // extra reciprocal-grid samples per end</span>
+<span class="line" id="L38"><span class="ln">38</span>  int nfield;                  // number of radial functions</span>
+<span class="line" id="L39"><span class="ln">39</span>  int nthreads;                // allocated worker count</span>
+<span class="line" id="L40"><span class="ln">40</span>  int* inverse_power;          // [field], density 0, lensing 2 or RSD</span>
+<span class="line" id="L41"><span class="ln">41</span>  double chi_min;              // first physical distance</span>
+<span class="line" id="L42"><span class="ln">42</span>  double dlnchi;               // uniform logarithmic spacing</span>
+<span class="line" id="L43"><span class="ln">43</span>  double** real;               // [thread][nfft], input or inverse output</span>
+<span class="line" id="L44"><span class="ln">44</span>  fftw_complex** scratch;      // [thread][nfft/2+1], inverse coefficients</span>
+<span class="line" id="L45"><span class="ln">45</span>  fftw_complex** forward;      // [field][nfft/2+1], reusable forward FFT</span>
+<span class="line" id="L46"><span class="ln">46</span>  fftw_complex** kernel;       // [ell in block][frequency], density Mellin</span>
+<span class="line" id="L47"><span class="ln">47</span>  fftw_plan inverse;           // single shared complex-to-real recipe</span>
+<span class="line" id="L48"><span class="ln">48</span>};</span></pre></details>
+<details class='py' id='py-fftlog_workspace_cov'><summary>Python version (pycosmolike): fftlog_workspace_cov</summary><pre class='doc'>The opaque workspace (header lines 8-11): the FFTW plans, the saved forward transform of every radial input,
+and one scratch row per OpenMP worker.
+
+Translates: cosmolike/covariances/fftlog_cov.c#fftlog_workspace_cov (3ab49b0), C lines 25-48.</pre><pre class='src'><span class="ln">46</span>class fftlog_workspace_cov:
+<span class="ln">47</span>    &quot;&quot;&quot;The opaque workspace (header lines 8-11): the FFTW plans, the saved forward transform of every radial input,
+<span class="ln">48</span>    and one scratch row per OpenMP worker.
+<span class="ln">49</span>
+<span class="ln">50</span>    Translates: cosmolike/covariances/fftlog_cov.c#fftlog_workspace_cov (3ab49b0), C lines 25-48.
+<span class="ln">51</span>    &quot;&quot;&quot;
+<span class="ln">52</span>
+<span class="ln">53</span>    def __init__(self) -&gt; None:
+<span class="ln">54</span>        self.nchi: int = 0                # number of physical distance samples
+<span class="ln">55</span>        self.padding: int = 0             # zero guard before the physical interval
+<span class="ln">56</span>        self.nfft: int = 0                # full, padded transform length
+<span class="ln">57</span>        self.extra: int = 0               # extra reciprocal-grid samples per end
+<span class="ln">58</span>        self.nfield: int = 0              # number of radial functions
+<span class="ln">59</span>        self.nthreads: int = 0            # allocated worker count
+<span class="ln">60</span>        self.inverse_power = None         # int [field], density 0, lensing 2 or RSD
+<span class="ln">61</span>        self.chi_min: float = 0.0         # first physical distance
+<span class="ln">62</span>        self.dlnchi: float = 0.0          # uniform logarithmic spacing
+<span class="ln">63</span>        self.real = None                  # [thread][nfft], input or inverse output
+<span class="ln">64</span>        self.scratch = None               # complex [thread][nfft/2+1], inverse coefficients
+<span class="ln">65</span>        self.forward = None               # complex [field][nfft/2+1], reusable forward FFT
+<span class="ln">66</span>        self.kernel = None                # complex [ell in block][frequency], density Mellin
+<span class="ln">67</span>        self.inverse = None               # single shared complex-to-real recipe</pre></details>
+</section>
+<section class='def' id='def-fftlog_create_cov'><h3><span class='kind'>function</span>fftlog_create_cov</h3>
+<p class='muted'>lines 96–257 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L96-L257'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Prepare the ell-independent part of a spherical-Bessel projection.
+A projected field contains integral dlnchi f(chi) j_l(k chi). FFTLog
+represents f as complex powers of chi, whose Bessel integrals are
+known analytically. The powers come from an ordinary discrete Fourier
+transform in ln(chi): on a uniform ln(chi) grid the Fourier mode
+exp(i eta ln chi) is the power chi^(i eta).
+We use bias nu=1: Fourier transform f(chi)/chi, so each mode of f is
+chi^(1+i eta), then restore the removed power through the Mellin kernel
+and 1/k (fftlog_execute_cov). The Mellin integrals converge for
+-l &lt; Re(s) &lt; 2 (density), 2-l &lt; Re(s) &lt; 4 (lensing, j_l(t)/t^2) and
+2-l &lt; Re(s) &lt; 2 (redshift space, j_l&#x27;&#x27;(t));
+Re(s) = nu = 1 lies inside all three for every l &gt;= 2.
+This is the single-Bessel construction of Fang et al. (1911.11947).
+Array layout: real[m] = f(chi_m)/chi_m, with
+chi_m = chi_min*exp((m-padding)*dlnchi),  m = 0..nfft-1.
+The physical interval occupies indices padding..padding+nchi-1.
+Everything else is zero: those empty samples separate periodic copies
+of the input, rather than extrapolating the survey to other distances.
+A frequency taper suppresses the highest quarter of Fourier modes to
+reduce ringing at interval edges. Radial support and taper accuracy
+must still be tested against direct integrals for each survey.
+Only two plans are made, serially, because FFTW&#x27;s planner is not thread
+safe. FFTW_ESTIMATE picks each recipe by heuristics, without trial
+transforms, so planning neither overwrites the arrays nor depends on
+timing measurements. Every field uses the same forward recipe with new
+arrays; it is destroyed after the coefficients are saved. The inverse
+recipe survives for every later multipole block.
+Dimensions and alignment are identical for the worker scratch rows:
+new-array execution needs the planned length, the same out-of-place
+layout and the same alignment, and the grouped allocations give every
+row the 64-byte alignment of row 0, on which the plans were made.
+Parameters (see fftlog_cov.h for the grid contract):
+nchi, chi_min, dlnchi - physical samples chi_min*exp(i*dlnchi)
+padding, nfft         - zero guard below chi_min; padded FFT length
+extra                 - reciprocal samples read beyond each end
+nfield, inverse_power - number of inputs; kernel power 0 or 2 each,
+or FFTLOG_RSD_COV for j_l&#x27;&#x27;
+radial                - [field][nchi] values f = chi*W, copied
+Returns a heap-owned workspace; release it with fftlog_free_cov.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc1d_int'>malloc1d_int</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d'>malloc2d</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d_fftwc'>malloc2d_fftwc</a> <span class='muted'>(cosmolike/basics.c)</span> ×3</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/nonlimber_cov.c.html#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>(cosmolike/covariances/nonlimber_cov.c)</span></li>
+</ul>
+<details><summary>External calls (12)</summary><p><code>exit</code> ×6, <code>exp</code>, <code>fftw_destroy_plan</code>, <code>fftw_execute_dft_r2c</code>, <code>fftw_plan_dft_c2r_1d</code>, <code>fftw_plan_dft_r2c_1d</code>, <code>isfinite</code> ×3, <code>log_fatal</code> ×6, <code>malloc</code>, <code>omp_get_max_threads</code>, <code>omp_get_thread_num</code>, <code>sin</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L96"><span class="ln">96</span>struct fftlog_workspace_cov* fftlog_create_cov(</span>
+<span class="line" id="L97"><span class="ln">97</span>    const int nchi,                  // radial samples before padding</span>
+<span class="line" id="L98"><span class="ln">98</span>    const int padding,               // lower zero guard</span>
+<span class="line" id="L99"><span class="ln">99</span>    const int nfft,                  // padded transform length</span>
+<span class="line" id="L100"><span class="ln">100</span>    const int extra,                 // output extension in log k</span>
+<span class="line" id="L101"><span class="ln">101</span>    const double chi_min,            // positive minimum distance</span>
+<span class="line" id="L102"><span class="ln">102</span>    const double dlnchi,             // positive log-distance interval</span>
+<span class="line" id="L103"><span class="ln">103</span>    const int nfield,                // independent radial inputs</span>
+<span class="line" id="L104"><span class="ln">104</span>    const int* inverse_power,        // kernel choice for each input</span>
+<span class="line" id="L105"><span class="ln">105</span>    const double* const* radial      // [field][nchi] signed radial values</span>
+<span class="line" id="L106"><span class="ln">106</span>  )</span>
+<span class="line" id="L107"><span class="ln">107</span>{</span>
+<span class="line" id="L108"><span class="ln">108</span>  if (nchi &lt; 3</span>
+<span class="line" id="L109"><span class="ln">109</span>      || padding &lt; 1</span>
+<span class="line" id="L110"><span class="ln">110</span>      || nfft &lt; 8</span>
+<span class="line" id="L111"><span class="ln">111</span>      || nfft &lt; nchi+2*padding</span>
+<span class="line" id="L112"><span class="ln">112</span>      || nfft%2 != 0</span>
+<span class="line" id="L113"><span class="ln">113</span>      || extra &lt; 0</span>
+<span class="line" id="L114"><span class="ln">114</span>      || extra &gt; padding</span>
+<span class="line" id="L115"><span class="ln">115</span>      || nfield &lt; 1</span>
+<span class="line" id="L116"><span class="ln">116</span>      || !isfinite(chi_min)</span>
+<span class="line" id="L117"><span class="ln">117</span>      || chi_min &lt;= 0.0</span>
+<span class="line" id="L118"><span class="ln">118</span>      || !isfinite(dlnchi)</span>
+<span class="line" id="L119"><span class="ln">119</span>      || dlnchi &lt;= 0.0) {</span>
+<span class="line" id="L120"><span class="ln">120</span>    log_fatal(&quot;fftlog_create_cov: invalid radial grid or FFT shape&quot;);</span>
+<span class="line" id="L121"><span class="ln">121</span>    exit(1);</span>
+<span class="line" id="L122"><span class="ln">122</span>  }</span>
+<span class="line" id="L123"><span class="ln">123</span></span>
+<span class="line" id="L124"><span class="ln">124</span>  // FFTW splits these lengths into short transforms of 2, 3, 5 or 7</span>
+<span class="line" id="L125"><span class="ln">125</span>  // samples. A length with a large prime factor needs a different, more</span>
+<span class="line" id="L126"><span class="ln">126</span>  // expensive decomposition. The caller rounds its base size once and</span>
+<span class="line" id="L127"><span class="ln">127</span>  // doubles it with refinement so the Fourier period remains fixed.</span>
+<span class="line" id="L128"><span class="ln">128</span>  // The factor of a short transform is called its radix: a length</span>
+<span class="line" id="L129"><span class="ln">129</span>  // N = 2^a 3^b 5^c 7^d is a chain of radix-2, 3, 5 and 7 steps, each</span>
+<span class="line" id="L130"><span class="ln">130</span>  // done by a small, hard-coded FFTW kernel. The loop below divides out</span>
+<span class="line" id="L131"><span class="ln">131</span>  // each allowed factor as often as it divides; any remainder above 1 is</span>
+<span class="line" id="L132"><span class="ln">132</span>  // a larger prime factor, which is rejected.</span>
+<span class="line" id="L133"><span class="ln">133</span>  int remaining = nfft;</span>
+<span class="line" id="L134"><span class="ln">134</span>  const int factors[4] = {2, 3, 5, 7};</span>
+<span class="line" id="L135"><span class="ln">135</span>  for (int factor=0; factor&lt;4; factor++) {</span>
+<span class="line" id="L136"><span class="ln">136</span>    while (remaining%factors[factor] == 0) {</span>
+<span class="line" id="L137"><span class="ln">137</span>      remaining /= factors[factor];</span>
+<span class="line" id="L138"><span class="ln">138</span>    }</span>
+<span class="line" id="L139"><span class="ln">139</span>  }</span>
+<span class="line" id="L140"><span class="ln">140</span>  if (remaining != 1) {</span>
+<span class="line" id="L141"><span class="ln">141</span>    log_fatal(&quot;fftlog_create_cov: FFT length needs only 2/3/5/7 factors&quot;);</span>
+<span class="line" id="L142"><span class="ln">142</span>    exit(1);</span>
+<span class="line" id="L143"><span class="ln">143</span>  }</span>
+<span class="line" id="L144"><span class="ln">144</span></span>
+<span class="line" id="L145"><span class="ln">145</span>  struct fftlog_workspace_cov* work = malloc(sizeof(*work));</span>
+<span class="line" id="L146"><span class="ln">146</span>  if (work == NULL) {</span>
+<span class="line" id="L147"><span class="ln">147</span>    log_fatal(&quot;fftlog_create_cov: workspace allocation failed&quot;);</span>
+<span class="line" id="L148"><span class="ln">148</span>    exit(1);</span>
+<span class="line" id="L149"><span class="ln">149</span>  }</span>
+<span class="line" id="L150"><span class="ln">150</span>  work-&gt;nchi = nchi;</span>
+<span class="line" id="L151"><span class="ln">151</span>  work-&gt;padding = padding;</span>
+<span class="line" id="L152"><span class="ln">152</span>  work-&gt;nfft = nfft;</span>
+<span class="line" id="L153"><span class="ln">153</span>  work-&gt;extra = extra;</span>
+<span class="line" id="L154"><span class="ln">154</span>  work-&gt;nfield = nfield;</span>
+<span class="line" id="L155"><span class="ln">155</span>  work-&gt;chi_min = chi_min;</span>
+<span class="line" id="L156"><span class="ln">156</span>  work-&gt;dlnchi = dlnchi;</span>
+<span class="line" id="L157"><span class="ln">157</span></span>
+<span class="line" id="L158"><span class="ln">158</span>  // Worker rows are indexed by omp_get_thread_num(), so allocate one for</span>
+<span class="line" id="L159"><span class="ln">159</span>  // every thread of the largest team a later parallel region can start.</span>
+<span class="line" id="L160"><span class="ln">160</span>  work-&gt;nthreads = 1;</span>
+<span class="line" id="L161"><span class="ln">161</span>#ifdef _OPENMP</span>
+<span class="line" id="L162"><span class="ln">162</span>  work-&gt;nthreads = omp_get_max_threads();</span>
+<span class="line" id="L163"><span class="ln">163</span>#endif</span>
+<span class="line" id="L164"><span class="ln">164</span></span>
+<span class="line" id="L165"><span class="ln">165</span>  // Group arrays by role: a real row and a complex scratch row for each</span>
+<span class="line" id="L166"><span class="ln">166</span>  // worker, the nfreq saved forward coefficients of every field, and the</span>
+<span class="line" id="L167"><span class="ln">167</span>  // Mellin kernels of at most 16 multipoles, one block of the caller.</span>
+<span class="line" id="L168"><span class="ln">168</span>  const int nfreq = nfft/2+1;</span>
+<span class="line" id="L169"><span class="ln">169</span>  work-&gt;inverse_power = (int*) <a href="../../../files/cosmolike/basics.c.html#def-malloc1d_int" title="malloc1d_int in cosmolike/basics.c">malloc1d_int</a>(nfield);</span>
+<span class="line" id="L170"><span class="ln">170</span>  work-&gt;real = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(work-&gt;nthreads, nfft);</span>
+<span class="line" id="L171"><span class="ln">171</span>  work-&gt;scratch = (fftw_complex**)</span>
+<span class="line" id="L172"><span class="ln">172</span>      <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_fftwc" title="malloc2d_fftwc in cosmolike/basics.c">malloc2d_fftwc</a>(work-&gt;nthreads, nfreq);</span>
+<span class="line" id="L173"><span class="ln">173</span>  work-&gt;forward = (fftw_complex**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_fftwc" title="malloc2d_fftwc in cosmolike/basics.c">malloc2d_fftwc</a>(nfield, nfreq);</span>
+<span class="line" id="L174"><span class="ln">174</span>  work-&gt;kernel = (fftw_complex**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_fftwc" title="malloc2d_fftwc in cosmolike/basics.c">malloc2d_fftwc</a>(16, nfreq);</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>  // Plan serially on worker row 0. The real-to-complex (r2c) recipe maps</span>
+<span class="line" id="L177"><span class="ln">177</span>  // nfft doubles to nfreq coefficients; the complex-to-real (c2r) recipe</span>
+<span class="line" id="L178"><span class="ln">178</span>  // maps them back. FFTW lets a c2r transform overwrite its complex input,</span>
+<span class="line" id="L179"><span class="ln">179</span>  // so the inverse only ever reads a worker&#x27;s scratch copy, never the</span>
+<span class="line" id="L180"><span class="ln">180</span>  // saved forward coefficients (fftlog_execute_cov).</span>
+<span class="line" id="L181"><span class="ln">181</span>  fftw_plan forward = fftw_plan_dft_r2c_1d(nfft, work-&gt;real[0],</span>
+<span class="line" id="L182"><span class="ln">182</span>      work-&gt;scratch[0], FFTW_ESTIMATE);</span>
+<span class="line" id="L183"><span class="ln">183</span>  work-&gt;inverse = fftw_plan_dft_c2r_1d(nfft, work-&gt;scratch[0],</span>
+<span class="line" id="L184"><span class="ln">184</span>      work-&gt;real[0], FFTW_ESTIMATE);</span>
+<span class="line" id="L185"><span class="ln">185</span>  if (forward == NULL</span>
+<span class="line" id="L186"><span class="ln">186</span>      || work-&gt;inverse == NULL) {</span>
+<span class="line" id="L187"><span class="ln">187</span>    log_fatal(&quot;fftlog_create_cov: FFTW plan creation failed&quot;);</span>
+<span class="line" id="L188"><span class="ln">188</span>    exit(1);</span>
+<span class="line" id="L189"><span class="ln">189</span>  }</span>
+<span class="line" id="L190"><span class="ln">190</span></span>
+<span class="line" id="L191"><span class="ln">191</span>  // Each field has its own radial selection. Save its forward transform</span>
+<span class="line" id="L192"><span class="ln">192</span>  // once: changing ell later changes only the Bessel integration kernel.</span>
+<span class="line" id="L193"><span class="ln">193</span>  // One iteration prepares one field on one worker: it lays out f/chi on</span>
+<span class="line" id="L194"><span class="ln">194</span>  // the padded ln(chi) array, expands it in Fourier modes (the powers of</span>
+<span class="line" id="L195"><span class="ln">195</span>  // chi of the header) and tapers the highest frequencies. Fields are</span>
+<span class="line" id="L196"><span class="ln">196</span>  // independent, and each writes only its own coefficient row.</span>
+<span class="line" id="L197"><span class="ln">197</span>  // A worker fully clears its row before inserting the physical samples,</span>
+<span class="line" id="L198"><span class="ln">198</span>  // including the unused tail left by rounding the FFT size upward.</span>
+<span class="line" id="L199"><span class="ln">199</span>  #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L200"><span class="ln">200</span>  for (int field=0; field&lt;nfield; field++) {</span>
+<span class="line" id="L201"><span class="ln">201</span>    int id = 0;</span>
+<span class="line" id="L202"><span class="ln">202</span>#ifdef _OPENMP</span>
+<span class="line" id="L203"><span class="ln">203</span>    id = omp_get_thread_num();</span>
+<span class="line" id="L204"><span class="ln">204</span>#endif</span>
+<span class="line" id="L205"><span class="ln">205</span>    if (inverse_power[field] != 0</span>
+<span class="line" id="L206"><span class="ln">206</span>        &amp;&amp; inverse_power[field] != 2</span>
+<span class="line" id="L207"><span class="ln">207</span>        &amp;&amp; inverse_power[field] != FFTLOG_RSD_COV) {</span>
+<span class="line" id="L208"><span class="ln">208</span>      log_fatal(&quot;fftlog_create_cov: kernel must be power 0, 2 or FFTLOG_RSD_COV&quot;);</span>
+<span class="line" id="L209"><span class="ln">209</span>      exit(1);</span>
+<span class="line" id="L210"><span class="ln">210</span>    }</span>
+<span class="line" id="L211"><span class="ln">211</span>    work-&gt;inverse_power[field] = inverse_power[field];</span>
+<span class="line" id="L212"><span class="ln">212</span>    for (int node=0; node&lt;nfft; node++) {</span>
+<span class="line" id="L213"><span class="ln">213</span>      work-&gt;real[id][node] = 0.0;</span>
+<span class="line" id="L214"><span class="ln">214</span>    }</span>
+<span class="line" id="L215"><span class="ln">215</span></span>
+<span class="line" id="L216"><span class="ln">216</span>    // Physical sample node sits at chi = chi_min*exp(node*dlnchi), array</span>
+<span class="line" id="L217"><span class="ln">217</span>    // index padding+node. Dividing f by chi applies the bias nu = 1.</span>
+<span class="line" id="L218"><span class="ln">218</span>    for (int node=0; node&lt;nchi; node++) {</span>
+<span class="line" id="L219"><span class="ln">219</span>      if (!isfinite(radial[field][node])) {</span>
+<span class="line" id="L220"><span class="ln">220</span>        log_fatal(&quot;fftlog_create_cov: radial input must be finite&quot;);</span>
+<span class="line" id="L221"><span class="ln">221</span>        exit(1);</span>
+<span class="line" id="L222"><span class="ln">222</span>      }</span>
+<span class="line" id="L223"><span class="ln">223</span>      const double chi = chi_min*exp(node*dlnchi);</span>
+<span class="line" id="L224"><span class="ln">224</span>      work-&gt;real[id][padding+node] = radial[field][node]/chi;</span>
+<span class="line" id="L225"><span class="ln">225</span>    }</span>
+<span class="line" id="L226"><span class="ln">226</span></span>
+<span class="line" id="L227"><span class="ln">227</span>    // New-array execution shares the recipe, not its original buffers.</span>
+<span class="line" id="L228"><span class="ln">228</span>    // Each field writes separate coefficients; a later inverse cannot</span>
+<span class="line" id="L229"><span class="ln">229</span>    // overwrite them because it uses the worker&#x27;s scratch allocation.</span>
+<span class="line" id="L230"><span class="ln">230</span>    // FFTW&#x27;s forward sign: X_j = sum_m real[m]*exp(-2 pi i j m/nfft),</span>
+<span class="line" id="L231"><span class="ln">231</span>    // stored for j = 0..nfft/2.</span>
+<span class="line" id="L232"><span class="ln">232</span>    fftw_execute_dft_r2c(forward, work-&gt;real[id], work-&gt;forward[field]);</span>
+<span class="line" id="L233"><span class="ln">233</span></span>
+<span class="line" id="L234"><span class="ln">234</span>    // Taper the top quarter of the stored frequencies: width = nfft/8 of</span>
+<span class="line" id="L235"><span class="ln">235</span>    // the nfft/2 frequency steps (the FAST-PT window of McEwen et al.,</span>
+<span class="line" id="L236"><span class="ln">236</span>    // arXiv:1603.04826, appendix on edge effects). x = position falls</span>
+<span class="line" id="L237"><span class="ln">237</span>    // from 1 at the first tapered node to 0 at the Nyquist frequency</span>
+<span class="line" id="L238"><span class="ln">238</span>    // nfft/2, and the taper is</span>
+<span class="line" id="L239"><span class="ln">239</span>    //   W(x) = x - sin(2 pi x)/(2 pi),  W&#x27; = 1 - cos(2 pi x).</span>
+<span class="line" id="L240"><span class="ln">240</span>    // W, W&#x27; and W&#x27;&#x27; join the untouched modes (W = 1) continuously and all</span>
+<span class="line" id="L241"><span class="ln">241</span>    // vanish at the Nyquist end. W = 0 there also removes the Nyquist</span>
+<span class="line" id="L242"><span class="ln">242</span>    // coefficient, whose frequency +nfft/2 is the same discrete mode as</span>
+<span class="line" id="L243"><span class="ln">243</span>    // -nfft/2; once multiplied by a complex kernel, its imaginary part</span>
+<span class="line" id="L244"><span class="ln">244</span>    // would be discarded by FFTW&#x27;s c2r inverse.</span>
+<span class="line" id="L245"><span class="ln">245</span>    const int width = nfft/8;</span>
+<span class="line" id="L246"><span class="ln">246</span>    for (int node=nfreq-1-width; node&lt;nfreq; node++) {</span>
+<span class="line" id="L247"><span class="ln">247</span>      const double position = (double) (nfreq-1-node)/width;</span>
+<span class="line" id="L248"><span class="ln">248</span>      const double taper = position-sin(2.0*M_PI*position)/(2.0*M_PI);</span>
+<span class="line" id="L249"><span class="ln">249</span>      work-&gt;forward[field][node] *= taper;</span>
+<span class="line" id="L250"><span class="ln">250</span>    }</span>
+<span class="line" id="L251"><span class="ln">251</span>  }</span>
+<span class="line" id="L252"><span class="ln">252</span></span>
+<span class="line" id="L253"><span class="ln">253</span>  // Every field&#x27;s coefficients are saved; the forward recipe is no longer</span>
+<span class="line" id="L254"><span class="ln">254</span>  // needed. The inverse recipe stays in the workspace.</span>
+<span class="line" id="L255"><span class="ln">255</span>  fftw_destroy_plan(forward);</span>
+<span class="line" id="L256"><span class="ln">256</span>  return work;</span>
+<span class="line" id="L257"><span class="ln">257</span>}</span></pre></details>
+<details class='py' id='py-fftlog_create_cov'><summary>Python version (pycosmolike): fftlog_create_cov</summary><pre class='doc'>Prepare F_l(k) = integral dlnchi f(chi) j_l(k chi)/(k chi)^p: lay out f/chi on the padded ln(chi) array of
+each field, save its forward FFT, and taper the top quarter of its frequencies.
+
+Translates: cosmolike/covariances/fftlog_cov.c#fftlog_create_cov (3ab49b0)
+
+Header (lines 17-36): chi[i] = chi_min*exp(i*dlnchi); p is 0 (density) or 2 (lensing); f already includes the
+dchi -&gt; dlnchi Jacobian, f = chi*W for a radial weight W per unit distance (growth included), so
+F = integral dchi W j_l(k chi)/(k chi)^p; p = FFTLOG_RSD_COV selects F = integral dchi W j_l&#x27;&#x27;(k chi), the Kaiser
+term of a density field in redshift space. No spin factor is supplied; the caller multiplies F by its angular
+factor. Grid contract: nchi &gt;= 3; padding &gt;= 1 zero samples below chi_min; nfft &gt;= 8 and nfft &gt;= nchi+2*padding,
+even, with no prime factor above 7; 0 &lt;= extra &lt;= padding. The workspace holds one scratch row per thread of
+omp_get_max_threads() at creation. Input arrays are copied, never retained or modified.
+
+Parameters:
+    nchi, chi_min, dlnchi: the physical samples chi_min*exp(i*dlnchi).
+    padding, nfft: the zero guard below chi_min; the padded FFT length.
+    extra: the reciprocal samples read beyond each end.
+    nfield, inverse_power: the number of inputs; int [field], the kernel power 0 or 2 each, or FFTLOG_RSD_COV.
+    radial: [field][nchi], the values f = chi*W, copied.
+Returns: the workspace; release it with fftlog_free_cov.</pre><pre class='src'><span class="ln">107</span>def fftlog_create_cov(nchi: int, padding: int, nfft: int, extra: int, chi_min: float, dlnchi: float, nfield: int,
+<span class="ln">108</span>                      inverse_power: np.ndarray, radial: np.ndarray) -&gt; fftlog_workspace_cov:
+<span class="ln">109</span>    &quot;&quot;&quot;Prepare F_l(k) = integral dlnchi f(chi) j_l(k chi)/(k chi)^p: lay out f/chi on the padded ln(chi) array of
+<span class="ln">110</span>    each field, save its forward FFT, and taper the top quarter of its frequencies.
+<span class="ln">111</span>
+<span class="ln">112</span>    Translates: cosmolike/covariances/fftlog_cov.c#fftlog_create_cov (3ab49b0)
+<span class="ln">113</span>
+<span class="ln">114</span>    Header (lines 17-36): chi[i] = chi_min*exp(i*dlnchi); p is 0 (density) or 2 (lensing); f already includes the
+<span class="ln">115</span>    dchi -&gt; dlnchi Jacobian, f = chi*W for a radial weight W per unit distance (growth included), so
+<span class="ln">116</span>    F = integral dchi W j_l(k chi)/(k chi)^p; p = FFTLOG_RSD_COV selects F = integral dchi W j_l&#x27;&#x27;(k chi), the Kaiser
+<span class="ln">117</span>    term of a density field in redshift space. No spin factor is supplied; the caller multiplies F by its angular
+<span class="ln">118</span>    factor. Grid contract: nchi &gt;= 3; padding &gt;= 1 zero samples below chi_min; nfft &gt;= 8 and nfft &gt;= nchi+2*padding,
+<span class="ln">119</span>    even, with no prime factor above 7; 0 &lt;= extra &lt;= padding. The workspace holds one scratch row per thread of
+<span class="ln">120</span>    omp_get_max_threads() at creation. Input arrays are copied, never retained or modified.
+<span class="ln">121</span>
+<span class="ln">122</span>    Parameters:
+<span class="ln">123</span>        nchi, chi_min, dlnchi: the physical samples chi_min*exp(i*dlnchi).
+<span class="ln">124</span>        padding, nfft: the zero guard below chi_min; the padded FFT length.
+<span class="ln">125</span>        extra: the reciprocal samples read beyond each end.
+<span class="ln">126</span>        nfield, inverse_power: the number of inputs; int [field], the kernel power 0 or 2 each, or FFTLOG_RSD_COV.
+<span class="ln">127</span>        radial: [field][nchi], the values f = chi*W, copied.
+<span class="ln">128</span>    Returns: the workspace; release it with fftlog_free_cov.
+<span class="ln">129</span>    &quot;&quot;&quot;
+<span class="ln">130</span>    # Invalid grids stop the program (C lines 108-122).
+<span class="ln">131</span>    if (nchi &lt; 3
+<span class="ln">132</span>            or padding &lt; 1
+<span class="ln">133</span>            or nfft &lt; 8
+<span class="ln">134</span>            or nfft &lt; nchi+2*padding
+<span class="ln">135</span>            or nfft % 2 != 0
+<span class="ln">136</span>            or extra &lt; 0
+<span class="ln">137</span>            or extra &gt; padding
+<span class="ln">138</span>            or nfield &lt; 1
+<span class="ln">139</span>            or not math.isfinite(chi_min)
+<span class="ln">140</span>            or chi_min &lt;= 0.0
+<span class="ln">141</span>            or not math.isfinite(dlnchi)
+<span class="ln">142</span>            or dlnchi &lt;= 0.0):
+<span class="ln">143</span>        log.log_fatal(&quot;fftlog_create_cov: invalid radial grid or FFT shape&quot;)
+<span class="ln">144</span>        raise SystemExit(1)
+<span class="ln">145</span>
+<span class="ln">146</span>    # FFTW splits these lengths into short transforms of 2, 3, 5 or 7
+<span class="ln">147</span>    # samples. A length with a large prime factor needs a different, more
+<span class="ln">148</span>    # expensive decomposition. The caller rounds its base size once and
+<span class="ln">149</span>    # doubles it with refinement so the Fourier period remains fixed.
+<span class="ln">150</span>    # The factor of a short transform is called its radix: a length
+<span class="ln">151</span>    # N = 2^a 3^b 5^c 7^d is a chain of radix-2, 3, 5 and 7 steps, each
+<span class="ln">152</span>    # done by a small, hard-coded FFTW kernel. The loop below divides out
+<span class="ln">153</span>    # each allowed factor as often as it divides; any remainder above 1 is
+<span class="ln">154</span>    # a larger prime factor, which is rejected.
+<span class="ln">155</span>    # The radix check (C lines 124-143); both operands are positive, so // is C&#x27;s division.
+<span class="ln">156</span>    remaining = nfft
+<span class="ln">157</span>    factors = (2, 3, 5, 7)
+<span class="ln">158</span>    for factor in range(4):
+<span class="ln">159</span>        while remaining % factors[factor] == 0:
+<span class="ln">160</span>            remaining //= factors[factor]
+<span class="ln">161</span>    if remaining != 1:
+<span class="ln">162</span>        log.log_fatal(&quot;fftlog_create_cov: FFT length needs only 2/3/5/7 factors&quot;)
+<span class="ln">163</span>        raise SystemExit(1)
+<span class="ln">164</span>
+<span class="ln">165</span>    # The workspace and its scalars (C lines 145-156).
+<span class="ln">166</span>    work = <a href="#def-fftlog_workspace_cov" title="fftlog_workspace_cov in cosmolike/covariances/fftlog_cov.c">fftlog_workspace_cov</a>()  # malloc(sizeof(*work))
+<span class="ln">167</span>    if work is None:
+<span class="ln">168</span>        log.log_fatal(&quot;fftlog_create_cov: workspace allocation failed&quot;)
+<span class="ln">169</span>        raise SystemExit(1)
+<span class="ln">170</span>    work.nchi = nchi
+<span class="ln">171</span>    work.padding = padding
+<span class="ln">172</span>    work.nfft = nfft
+<span class="ln">173</span>    work.extra = extra
+<span class="ln">174</span>    work.nfield = nfield
+<span class="ln">175</span>    work.chi_min = chi_min
+<span class="ln">176</span>    work.dlnchi = dlnchi
+<span class="ln">177</span>
+<span class="ln">178</span>    # Worker rows are indexed by omp_get_thread_num(), so allocate one for
+<span class="ln">179</span>    # every thread of the largest team a later parallel region can start.
+<span class="ln">180</span>    # The worker count (C lines 158-163); #ifdef _OPENMP is taken.
+<span class="ln">181</span>    work.nthreads = 1
+<span class="ln">182</span>    work.nthreads = omp.omp_get_max_threads()
+<span class="ln">183</span>
+<span class="ln">184</span>    # Group arrays by role: a real row and a complex scratch row for each
+<span class="ln">185</span>    # worker, the nfreq saved forward coefficients of every field, and the
+<span class="ln">186</span>    # Mellin kernels of at most 16 multipoles, one block of the caller.
+<span class="ln">187</span>    # The grouped allocations (C lines 165-174).
+<span class="ln">188</span>    nfreq = nfft//2+1
+<span class="ln">189</span>    work.inverse_power = basics.malloc1d_int(nfield)
+<span class="ln">190</span>    work.real = basics.malloc2d(work.nthreads, nfft)
+<span class="ln">191</span>    work.scratch = basics.malloc2d_fftwc(work.nthreads, nfreq).view(np.complex128)[:, :, 0]
+<span class="ln">192</span>    work.forward = basics.malloc2d_fftwc(nfield, nfreq).view(np.complex128)[:, :, 0]
+<span class="ln">193</span>    work.kernel = basics.malloc2d_fftwc(16, nfreq).view(np.complex128)[:, :, 0]
+<span class="ln">194</span>
+<span class="ln">195</span>    # Plan serially on worker row 0. The real-to-complex (r2c) recipe maps
+<span class="ln">196</span>    # nfft doubles to nfreq coefficients; the complex-to-real (c2r) recipe
+<span class="ln">197</span>    # maps them back. FFTW lets a c2r transform overwrite its complex input,
+<span class="ln">198</span>    # so the inverse only ever reads a worker&#x27;s scratch copy, never the
+<span class="ln">199</span>    # saved forward coefficients (fftlog_execute_cov).
+<span class="ln">200</span>    # The two plans (C lines 176-189).
+<span class="ln">201</span>    forward = fftw.fftw_plan_dft_r2c_1d(nfft, work.real[0],
+<span class="ln">202</span>                                        work.scratch[0], fftw.FFTW_ESTIMATE)
+<span class="ln">203</span>    work.inverse = fftw.fftw_plan_dft_c2r_1d(nfft, work.scratch[0],
+<span class="ln">204</span>                                             work.real[0], fftw.FFTW_ESTIMATE)
+<span class="ln">205</span>    if (forward is None
+<span class="ln">206</span>            or work.inverse is None):
+<span class="ln">207</span>        log.log_fatal(&quot;fftlog_create_cov: FFTW plan creation failed&quot;)
+<span class="ln">208</span>        raise SystemExit(1)
+<span class="ln">209</span>
+<span class="ln">210</span>    # Each field has its own radial selection. Save its forward transform
+<span class="ln">211</span>    # once: changing ell later changes only the Bessel integration kernel.
+<span class="ln">212</span>    # One iteration prepares one field on one worker: it lays out f/chi on
+<span class="ln">213</span>    # the padded ln(chi) array, expands it in Fourier modes (the powers of
+<span class="ln">214</span>    # chi of the header) and tapers the highest frequencies. Fields are
+<span class="ln">215</span>    # independent, and each writes only its own coefficient row.
+<span class="ln">216</span>    # A worker fully clears its row before inserting the physical samples,
+<span class="ln">217</span>    # including the unused tail left by rounding the FFT size upward.
+<span class="ln">218</span>    # One field per iteration (C lines 191-214).
+<span class="ln">219</span>    # OpenMP: parallel for over field, schedule(static) (C line 199)
+<span class="ln">220</span>    for field in range(nfield):
+<span class="ln">221</span>        id = 0
+<span class="ln">222</span>        id = omp.omp_get_thread_num()  # #ifdef _OPENMP
+<span class="ln">223</span>        if (inverse_power[field] != 0
+<span class="ln">224</span>                and inverse_power[field] != 2
+<span class="ln">225</span>                and inverse_power[field] != FFTLOG_RSD_COV):
+<span class="ln">226</span>            log.log_fatal(&quot;fftlog_create_cov: kernel must be power 0, 2 or FFTLOG_RSD_COV&quot;)
+<span class="ln">227</span>            raise SystemExit(1)
+<span class="ln">228</span>        work.inverse_power[field] = inverse_power[field]
+<span class="ln">229</span>        for node in range(nfft):
+<span class="ln">230</span>            work.real[id][node] = 0.0
+<span class="ln">231</span>
+<span class="ln">232</span>        # Physical sample node sits at chi = chi_min*exp(node*dlnchi), array
+<span class="ln">233</span>        # index padding+node. Dividing f by chi applies the bias nu = 1.
+<span class="ln">234</span>        # The physical samples (C lines 216-225).
+<span class="ln">235</span>        for node in range(nchi):
+<span class="ln">236</span>            if not math.isfinite(radial[field][node]):
+<span class="ln">237</span>                log.log_fatal(&quot;fftlog_create_cov: radial input must be finite&quot;)
+<span class="ln">238</span>                raise SystemExit(1)
+<span class="ln">239</span>            chi = chi_min*math.exp(node*dlnchi)
+<span class="ln">240</span>            work.real[id][padding+node] = radial[field][node]/chi
+<span class="ln">241</span>
+<span class="ln">242</span>        # New-array execution shares the recipe, not its original buffers.
+<span class="ln">243</span>        # Each field writes separate coefficients; a later inverse cannot
+<span class="ln">244</span>        # overwrite them because it uses the worker&#x27;s scratch allocation.
+<span class="ln">245</span>        # FFTW&#x27;s forward sign: X_j = sum_m real[m]*exp(-2 pi i j m/nfft),
+<span class="ln">246</span>        # stored for j = 0..nfft/2.
+<span class="ln">247</span>        # The forward transform (C lines 227-232).
+<span class="ln">248</span>        fftw.fftw_execute_dft_r2c(forward, work.real[id], work.forward[field])
+<span class="ln">249</span>
+<span class="ln">250</span>        # Taper the top quarter of the stored frequencies: width = nfft/8 of
+<span class="ln">251</span>        # the nfft/2 frequency steps (the FAST-PT window of McEwen et al.,
+<span class="ln">252</span>        # arXiv:1603.04826, appendix on edge effects). x = position falls
+<span class="ln">253</span>        # from 1 at the first tapered node to 0 at the Nyquist frequency
+<span class="ln">254</span>        # nfft/2, and the taper is
+<span class="ln">255</span>        #   W(x) = x - sin(2 pi x)/(2 pi),  W&#x27; = 1 - cos(2 pi x).
+<span class="ln">256</span>        # W, W&#x27; and W&#x27;&#x27; join the untouched modes (W = 1) continuously and all
+<span class="ln">257</span>        # vanish at the Nyquist end. W = 0 there also removes the Nyquist
+<span class="ln">258</span>        # coefficient, whose frequency +nfft/2 is the same discrete mode as
+<span class="ln">259</span>        # -nfft/2; once multiplied by a complex kernel, its imaginary part
+<span class="ln">260</span>        # would be discarded by FFTW&#x27;s c2r inverse.
+<span class="ln">261</span>        # The taper (C lines 234-250).
+<span class="ln">262</span>        width = nfft//8
+<span class="ln">263</span>        for node in range(nfreq-1-width, nfreq):
+<span class="ln">264</span>            position = float(nfreq-1-node)/width
+<span class="ln">265</span>            taper = position-math.sin(2.0*math.pi*position)/(2.0*math.pi)
+<span class="ln">266</span>            work.forward[field][node] *= taper
+<span class="ln">267</span>
+<span class="ln">268</span>    # Every field&#x27;s coefficients are saved; the forward recipe is no longer
+<span class="ln">269</span>    # needed. The inverse recipe stays in the workspace.
+<span class="ln">270</span>    # (C lines 253-256.)
+<span class="ln">271</span>    fftw.fftw_destroy_plan(forward)
+<span class="ln">272</span>    return work</pre></details>
+</section>
+<section class='def' id='def-fftlog_execute_cov'><h3><span class='kind'>function</span>fftlog_execute_cov</h3>
+<p class='muted'>lines 330–546 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L330-L546'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Integrate each radial Fourier mode against a spherical Bessel function.
+One FFTLog transform has three steps: expand the radial input in
+powers of distance (the forward FFT saved by fftlog_create_cov),
+integrate each power against the Bessel kernel analytically (multiply
+its coefficient by a Mellin kernel), and add the integrated powers at
+every output k (one inverse FFT per field and multipole).
+A Fourier mode of f/chi becomes chi^s in f, where s=1+i eta.
+Substitution t=k chi gives k^-s times the Mellin integral
+M_l(s) = integral_0^infinity dt t^(s-1) j_l(t)
+= sqrt(pi) 2^(s-2) Gamma((l+s)/2)/Gamma((l+3-s)/2).
+Multiplying the Fourier coefficients by M_l performs this integral
+for all modes; the inverse FFT adds their contributions at each k.
+Compute gamma ratios for the first even and odd ell only. The identity
+Gamma(z+1)=z Gamma(z) advances each sequence by two multipoles:
+M_(l+2)(s) = (l+s)/(l+3-s) M_l(s).
+For lensing, the radial input stays f = chi*W, as for density: the
+1/(k chi)^2 stays inside the Bessel kernel, j_l(t)/t^2, instead of an
+external k^-2 with the input divided by chi^2. Its Mellin kernel is
+M_l(s-2) = M_l(s)/[(l+s-2)(l+3-s)], again from Gamma(z+1)=z Gamma(z).
+This avoids amplifying the observer endpoint by chi^-2 (N5K,
+arXiv:2212.04291, Eq. 24).
+For redshift space the kernel is j_l&#x27;&#x27;(t). Integrating by parts twice
+(both boundary terms vanish inside the convergence strip),
+integral dt t^(s-1) j_l&#x27;&#x27;(t) = (s-1)(s-2) integral dt t^(s-3) j_l(t)
+= (s-1)(s-2) M_l(s-2),
+the lensing kernel times (s-1)(s-2). The radial input is again f = chi*W.
+The two padded origins set the Fourier phase. FFT index padding is
+anchored at k0=(ell+1)/chi_max; reading extra earlier/later indices
+extends the integration range without changing that phase anchor.
+PHYSICAL DERIVATION &amp; LOGIC FLOW
+Notation: N = nfft, L = N*dlnchi (the ln(chi) period of the array),
+eta_j = 2 pi j/L, s_j = 1 + i eta_j, p = inverse_power (0 or 2).
+1. Expansion (fftlog_create_cov). Array index m holds
+chi_m = chi_origin*exp(m*dlnchi),
+chi_origin = chi_min*exp(-padding*dlnchi),
+and X_j = sum_m [f/chi](chi_m) exp(-2 pi i j m/N). Inverting,
+f(chi) = (1/N) sum_j X_j chi_origin^(-i eta_j) chi^(s_j),
+where a negative j carries the complex conjugate of X_|j|.
+2. Bessel integral of one power, with t = k chi:
+integral dlnchi chi^s j_l(k chi)/(k chi)^p = k^(-s) M_l(s-p).
+3. Sum over powers:
+F_l(k) = (1/(N k)) sum_j X_j M_l(s_j-p) (chi_origin k)^(-i eta_j).
+4. Output grid. Inverse index n holds k_n = k_origin*exp(n*dlnchi),
+k_origin = k0*exp(-padding*dlnchi),
+so index padding holds k0 = (l+1)/chi_max. Then
+(chi_origin k_n)^(-i eta_j) = phase_j exp(-2 pi i j n/N),
+phase_j = (chi_origin k_origin)^(-i eta_j),
+and chi_origin*k_origin = origin*k0 in the code: the product of the
+two padded origins.
+5. Sign. FFTW&#x27;s c2r inverse sums exp(+2 pi i j n/N). The sum of step 4
+is real, so it equals the FFTW inverse of conjugated coefficients:
+scratch_j = conj(X_j * kernel_j * phase_j),
+kernel_j = M_l(s_j) for p = 0, M_l(s_j-2) for p = 2 and
+(s_j-1)(s_j-2) M_l(s_j-2) for FFTLOG_RSD_COV.
+6. Normalization: transfer = inverse/(N k). FFTW does not divide by
+N, and 1/k = k^(-Re s) is the non-oscillating factor of k^(-s); its
+oscillating factor k^(-i eta) went into the phase of step 4.
+Parameters (see fftlog_cov.h): work, the prepared workspace, of which
+only the worker rows and the kernel table are written; the block
+first, ..., first+nell-1; outputs wave[nell][nk] and
+transfer[nell][field][nk], nk = nchi+2*extra.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/nonlimber_cov.c.html#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>(cosmolike/covariances/nonlimber_cov.c)</span></li>
+</ul>
+<details><summary>External calls (16)</summary><p><code>cexp</code> ×3, <code>conj</code>, <code>exit</code> ×2, <code>exp</code> ×3, <code>fftw_execute_dft_c2r</code>, <code>gsl_sf_lngamma_complex_e</code> ×2, <code>log</code> ×2, <code>log_fatal</code> ×2, <code>omp_get_max_threads</code>, <code>omp_get_thread_num</code>, <code>simde_mm_div_pd</code>, <code>simde_mm_loadu_pd</code> ×2, <code>simde_mm_mul_pd</code>, <code>simde_mm_set1_pd</code>, <code>simde_mm_storeu_pd</code>, <code>sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L330"><span class="ln">330</span>void fftlog_execute_cov(</span>
+<span class="line" id="L331"><span class="ln">331</span>    struct fftlog_workspace_cov* work, // owned transform preparation</span>
+<span class="line" id="L332"><span class="ln">332</span>    const int first,                  // first ell in this block</span>
+<span class="line" id="L333"><span class="ln">333</span>    const int nell,                   // block count, at most 16</span>
+<span class="line" id="L334"><span class="ln">334</span>    double* const* wave,              // [nell][nchi+2*extra]</span>
+<span class="line" id="L335"><span class="ln">335</span>    double** const* transfer          // [nell][field][nchi+2*extra]</span>
+<span class="line" id="L336"><span class="ln">336</span>  )</span>
+<span class="line" id="L337"><span class="ln">337</span>{</span>
+<span class="line" id="L338"><span class="ln">338</span>  // The kernel table holds 16 multipoles. l &gt;= 2: the lensing integral</span>
+<span class="line" id="L339"><span class="ln">339</span>  // of j_l(t)/t^2 converges at Re(s) = 1 only for l &gt;= 2, and spin-2</span>
+<span class="line" id="L340"><span class="ln">340</span>  // fields have no l &lt; 2 modes.</span>
+<span class="line" id="L341"><span class="ln">341</span>  if (first &lt; 2</span>
+<span class="line" id="L342"><span class="ln">342</span>      || nell &lt; 1</span>
+<span class="line" id="L343"><span class="ln">343</span>      || nell &gt; 16) {</span>
+<span class="line" id="L344"><span class="ln">344</span>    log_fatal(&quot;fftlog_execute_cov needs ell &gt;= 2 and 1..16 multipoles&quot;);</span>
+<span class="line" id="L345"><span class="ln">345</span>    exit(1);</span>
+<span class="line" id="L346"><span class="ln">346</span>  }</span>
+<span class="line" id="L347"><span class="ln">347</span></span>
+<span class="line" id="L348"><span class="ln">348</span>  // Worker rows are indexed by thread number: a team larger than the one</span>
+<span class="line" id="L349"><span class="ln">349</span>  // counted at creation would index past the allocated rows.</span>
+<span class="line" id="L350"><span class="ln">350</span>#ifdef _OPENMP</span>
+<span class="line" id="L351"><span class="ln">351</span>  if (omp_get_max_threads() &gt; work-&gt;nthreads) {</span>
+<span class="line" id="L352"><span class="ln">352</span>    log_fatal(&quot;fftlog_execute_cov: recreate workspace for a larger team&quot;);</span>
+<span class="line" id="L353"><span class="ln">353</span>    exit(1);</span>
+<span class="line" id="L354"><span class="ln">354</span>  }</span>
+<span class="line" id="L355"><span class="ln">355</span>#endif</span>
+<span class="line" id="L356"><span class="ln">356</span></span>
+<span class="line" id="L357"><span class="ln">357</span>  // nfreq stored frequencies and nk output samples per transform. The</span>
+<span class="line" id="L358"><span class="ln">358</span>  // array period L = nfft*dlnchi in ln(chi) sets eta_j = 2 pi j/L.</span>
+<span class="line" id="L359"><span class="ln">359</span>  // chi_max is the last physical sample. origin*k0 = chi_origin*k_origin</span>
+<span class="line" id="L360"><span class="ln">360</span>  // is the product of the two padded origins of the derivation (step 4),</span>
+<span class="line" id="L361"><span class="ln">361</span>  // each padding samples below its first physical value.</span>
+<span class="line" id="L362"><span class="ln">362</span>  const int nfreq = work-&gt;nfft/2+1;</span>
+<span class="line" id="L363"><span class="ln">363</span>  const int nk = work-&gt;nchi+2*work-&gt;extra;</span>
+<span class="line" id="L364"><span class="ln">364</span>  const double period = work-&gt;nfft*work-&gt;dlnchi;</span>
+<span class="line" id="L365"><span class="ln">365</span>  const double chi_max = work-&gt;chi_min</span>
+<span class="line" id="L366"><span class="ln">366</span>                         *exp((work-&gt;nchi-1)*work-&gt;dlnchi);</span>
+<span class="line" id="L367"><span class="ln">367</span>  const double origin = work-&gt;chi_min</span>
+<span class="line" id="L368"><span class="ln">368</span>                        *exp(-2*work-&gt;padding*work-&gt;dlnchi);</span>
+<span class="line" id="L369"><span class="ln">369</span></span>
+<span class="line" id="L370"><span class="ln">370</span>  // Tabulate the density kernels M_l(s_j) of the whole block; every field</span>
+<span class="line" id="L371"><span class="ln">371</span>  // shares them. At one frequency the even and the odd multipoles form two</span>
+<span class="line" id="L372"><span class="ln">372</span>  // independent recurrences, so one task is a (parity, frequency) pair: it</span>
+<span class="line" id="L373"><span class="ln">373</span>  // evaluates M_l exactly for the first multipole of its parity and steps</span>
+<span class="line" id="L374"><span class="ln">374</span>  // up by two. Distribute frequencies as well as parity so the table</span>
+<span class="line" id="L375"><span class="ln">375</span>  // uses the whole team: 2*nfreq tasks, whatever the field count.</span>
+<span class="line" id="L376"><span class="ln">376</span>  // Workers store disjoint kernels; no Fourier sum is split among them.</span>
+<span class="line" id="L377"><span class="ln">377</span>  #pragma omp parallel for collapse(2) schedule(static)</span>
+<span class="line" id="L378"><span class="ln">378</span>  for (int parity=0; parity&lt;2; parity++) {</span>
+<span class="line" id="L379"><span class="ln">379</span>    for (int node=0; node&lt;nfreq; node++) {</span>
+<span class="line" id="L380"><span class="ln">380</span>      const double eta = 2.0*M_PI*node/period;</span>
+<span class="line" id="L381"><span class="ln">381</span>      const double complex s = 1.0+I*eta;</span>
+<span class="line" id="L382"><span class="ln">382</span></span>
+<span class="line" id="L383"><span class="ln">383</span>      // Seed l = first+parity from log-gamma: Gamma((l+1)/2) alone</span>
+<span class="line" id="L384"><span class="ln">384</span>      // overflows a double above l ~ 342, and |Gamma| underflows at large</span>
+<span class="line" id="L385"><span class="ln">385</span>      // eta (it decays like exp(-pi |eta|/4)), while the ratio of the two</span>
+<span class="line" id="L386"><span class="ln">386</span>      // Gammas stays moderate. GSL returns ln Gamma(z) = ln|Gamma(z)| +</span>
+<span class="line" id="L387"><span class="ln">387</span>      // i arg Gamma(z) as two results, for z = (l+s)/2 = (l+1)/2 + i eta/2</span>
+<span class="line" id="L388"><span class="ln">388</span>      // and z = (l+3-s)/2 = (l+2)/2 - i eta/2.</span>
+<span class="line" id="L389"><span class="ln">389</span>      gsl_sf_result numerator;       // logarithmic gamma amplitude</span>
+<span class="line" id="L390"><span class="ln">390</span>      gsl_sf_result numerator_phase; // gamma phase in radians</span>
+<span class="line" id="L391"><span class="ln">391</span>      gsl_sf_result denominator;     // logarithmic gamma amplitude</span>
+<span class="line" id="L392"><span class="ln">392</span>      gsl_sf_result denominator_phase; // gamma phase in radians</span>
+<span class="line" id="L393"><span class="ln">393</span>      gsl_sf_lngamma_complex_e((first+parity+1.0)/2.0, eta/2.0,</span>
+<span class="line" id="L394"><span class="ln">394</span>          &amp;numerator, &amp;numerator_phase);</span>
+<span class="line" id="L395"><span class="ln">395</span>      gsl_sf_lngamma_complex_e((first+parity+2.0)/2.0, -eta/2.0,</span>
+<span class="line" id="L396"><span class="ln">396</span>          &amp;denominator, &amp;denominator_phase);</span>
+<span class="line" id="L397"><span class="ln">397</span></span>
+<span class="line" id="L398"><span class="ln">398</span>      // M_l(s) = sqrt(pi) 2^(s-2) Gamma((l+s)/2)/Gamma((l+3-s)/2), with</span>
+<span class="line" id="L399"><span class="ln">399</span>      // 2^(s-2) = (1/2) exp(i eta ln 2): sqrt(pi)/2 is the real prefactor,</span>
+<span class="line" id="L400"><span class="ln">400</span>      // eta ln 2 joins the gamma phases, and the amplitudes subtract.</span>
+<span class="line" id="L401"><span class="ln">401</span>      double complex mellin = sqrt(M_PI)/2.0</span>
+<span class="line" id="L402"><span class="ln">402</span>          *cexp(numerator.val-denominator.val</span>
+<span class="line" id="L403"><span class="ln">403</span>                +I*(eta*log(2.0)+numerator_phase.val</span>
+<span class="line" id="L404"><span class="ln">404</span>                    -denominator_phase.val));</span>
+<span class="line" id="L405"><span class="ln">405</span></span>
+<span class="line" id="L406"><span class="ln">406</span>      // Store M_l for each multipole of this parity in the block, then</span>
+<span class="line" id="L407"><span class="ln">407</span>      // advance to l+2 with M_(l+2)(s) = (l+s)/(l+3-s) M_l(s). A block of</span>
+<span class="line" id="L408"><span class="ln">408</span>      // 16 takes at most seven steps from the exact seed.</span>
+<span class="line" id="L409"><span class="ln">409</span>      for (int index=parity; index&lt;nell; index+=2) {</span>
+<span class="line" id="L410"><span class="ln">410</span>        const double ell = first+index;</span>
+<span class="line" id="L411"><span class="ln">411</span>        work-&gt;kernel[index][node] = mellin;</span>
+<span class="line" id="L412"><span class="ln">412</span>        mellin *= (ell+s)/(ell+3.0-s);</span>
+<span class="line" id="L413"><span class="ln">413</span>      }</span>
+<span class="line" id="L414"><span class="ln">414</span>    }</span>
+<span class="line" id="L415"><span class="ln">415</span>  }</span>
+<span class="line" id="L416"><span class="ln">416</span></span>
+<span class="line" id="L417"><span class="ln">417</span>  // The reciprocal grid of each multipole. FFTLog&#x27;s output has the same</span>
+<span class="line" id="L418"><span class="ln">418</span>  // logarithmic step as its input: k_q = k0*exp((q-extra)*dlnchi). Node</span>
+<span class="line" id="L419"><span class="ln">419</span>  // extra holds k0 = (l+1)/chi_max. Below k0 even the farthest shell has</span>
+<span class="line" id="L420"><span class="ln">420</span>  // k chi &lt; l+1, before the first peak of j_l, which falls toward zero</span>
+<span class="line" id="L421"><span class="ln">421</span>  // like (k chi)^l there; node nk-1-extra holds (l+1)/chi_min. The extra</span>
+<span class="line" id="L422"><span class="ln">422</span>  // nodes at each end extend the k range beyond these two anchors.</span>
+<span class="line" id="L423"><span class="ln">423</span>  for (int index=0; index&lt;nell; index++) {</span>
+<span class="line" id="L424"><span class="ln">424</span>    const double k0 = (first+index+1.0)/chi_max;</span>
+<span class="line" id="L425"><span class="ln">425</span>    for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L426"><span class="ln">426</span>      wave[index][node] = k0*exp((node-work-&gt;extra)*work-&gt;dlnchi);</span>
+<span class="line" id="L427"><span class="ln">427</span>    }</span>
+<span class="line" id="L428"><span class="ln">428</span>  }</span>
+<span class="line" id="L429"><span class="ln">429</span></span>
+<span class="line" id="L430"><span class="ln">430</span>  // A transform belongs to one field and one ell: it applies steps 3-6</span>
+<span class="line" id="L431"><span class="ln">431</span>  // of the derivation to that field&#x27;s saved coefficients. Collapse both</span>
+<span class="line" id="L432"><span class="ln">432</span>  // axes so the number of parallel tasks is not limited by the catalog</span>
+<span class="line" id="L433"><span class="ln">433</span>  // count. Each task writes its entire transfer row and borrows one</span>
+<span class="line" id="L434"><span class="ln">434</span>  // worker&#x27;s scratch. The saved forward coefficients and plan remain</span>
+<span class="line" id="L435"><span class="ln">435</span>  // read-only.</span>
+<span class="line" id="L436"><span class="ln">436</span>  #pragma omp parallel for collapse(2) schedule(static)</span>
+<span class="line" id="L437"><span class="ln">437</span>  for (int index=0; index&lt;nell; index++) {</span>
+<span class="line" id="L438"><span class="ln">438</span>    for (int field=0; field&lt;work-&gt;nfield; field++) {</span>
+<span class="line" id="L439"><span class="ln">439</span>      int id = 0;</span>
+<span class="line" id="L440"><span class="ln">440</span>#ifdef _OPENMP</span>
+<span class="line" id="L441"><span class="ln">441</span>      id = omp_get_thread_num();</span>
+<span class="line" id="L442"><span class="ln">442</span>#endif</span>
+<span class="line" id="L443"><span class="ln">443</span>      // phase_j = (origin*k0)^(-i eta_j) = exp(i j phase_step), with</span>
+<span class="line" id="L444"><span class="ln">444</span>      // phase_step = -2 pi ln(origin*k0)/L (step 4 of the derivation).</span>
+<span class="line" id="L445"><span class="ln">445</span>      // rotation = exp(i phase_step) turns phase_j into phase_(j+1).</span>
+<span class="line" id="L446"><span class="ln">446</span>      const double ell = first+index;</span>
+<span class="line" id="L447"><span class="ln">447</span>      const double k0 = (ell+1.0)/chi_max;</span>
+<span class="line" id="L448"><span class="ln">448</span>      const double phase_step = -2.0*M_PI*log(origin*k0)/period;</span>
+<span class="line" id="L449"><span class="ln">449</span>      const double complex rotation = cexp(I*phase_step);</span>
+<span class="line" id="L450"><span class="ln">450</span>      double complex phase = 1.0;</span>
+<span class="line" id="L451"><span class="ln">451</span></span>
+<span class="line" id="L452"><span class="ln">452</span>      // Successive Fourier frequencies differ by a constant. Rotate the</span>
+<span class="line" id="L453"><span class="ln">453</span>      // phase rather than recomputing trigonometry for every coefficient;</span>
+<span class="line" id="L454"><span class="ln">454</span>      // reset it every 64 nodes to bound roundoff in that recurrence.</span>
+<span class="line" id="L455"><span class="ln">455</span>      // One iteration prepares the inverse coefficient of frequency node.</span>
+<span class="line" id="L456"><span class="ln">456</span>      for (int node=0; node&lt;nfreq; node++) {</span>
+<span class="line" id="L457"><span class="ln">457</span>        if (node%64 == 0) {</span>
+<span class="line" id="L458"><span class="ln">458</span>          phase = cexp(I*(node*phase_step));</span>
+<span class="line" id="L459"><span class="ln">459</span>        }</span>
+<span class="line" id="L460"><span class="ln">460</span></span>
+<span class="line" id="L461"><span class="ln">461</span>        // Density (p = 0) uses M_l(s) from the shared table. Lensing</span>
+<span class="line" id="L462"><span class="ln">462</span>        // (p = 2) divides by (l+s-2)(l+3-s), which turns it into</span>
+<span class="line" id="L463"><span class="ln">463</span>        // M_l(s-2), the Mellin integral of j_l(t)/t^2. Redshift space</span>
+<span class="line" id="L464"><span class="ln">464</span>        // multiplies that by (s-1)(s-2), the Mellin integral of j_l&#x27;&#x27;(t).</span>
+<span class="line" id="L465"><span class="ln">465</span>        double complex kernel = work-&gt;kernel[index][node];</span>
+<span class="line" id="L466"><span class="ln">466</span>        if (work-&gt;inverse_power[field] != 0) {</span>
+<span class="line" id="L467"><span class="ln">467</span>          const double complex s = 1.0+I*(2.0*M_PI*node/period);</span>
+<span class="line" id="L468"><span class="ln">468</span>          kernel /= (ell+s-2.0)*(ell+3.0-s);</span>
+<span class="line" id="L469"><span class="ln">469</span>          if (work-&gt;inverse_power[field] == FFTLOG_RSD_COV) {</span>
+<span class="line" id="L470"><span class="ln">470</span>            kernel *= (s-1.0)*(s-2.0);</span>
+<span class="line" id="L471"><span class="ln">471</span>          }</span>
+<span class="line" id="L472"><span class="ln">472</span>        }</span>
+<span class="line" id="L473"><span class="ln">473</span></span>
+<span class="line" id="L474"><span class="ln">474</span>        // Step 5: the conjugate lets FFTW&#x27;s exp(+i...) inverse evaluate</span>
+<span class="line" id="L475"><span class="ln">475</span>        // the exp(-i...) sum of step 4. The product goes to this worker&#x27;s</span>
+<span class="line" id="L476"><span class="ln">476</span>        // scratch row; the saved coefficients are only read.</span>
+<span class="line" id="L477"><span class="ln">477</span>        work-&gt;scratch[id][node] =</span>
+<span class="line" id="L478"><span class="ln">478</span>            conj(work-&gt;forward[field][node]*kernel*phase);</span>
+<span class="line" id="L479"><span class="ln">479</span>        phase *= rotation;</span>
+<span class="line" id="L480"><span class="ln">480</span>      }</span>
+<span class="line" id="L481"><span class="ln">481</span></span>
+<span class="line" id="L482"><span class="ln">482</span>      // New-array execution of the shared inverse recipe: it reads this</span>
+<span class="line" id="L483"><span class="ln">483</span>      // worker&#x27;s scratch row, which a c2r transform may overwrite, and</span>
+<span class="line" id="L484"><span class="ln">484</span>      // writes the worker&#x27;s real row: real[n] = sum over frequencies.</span>
+<span class="line" id="L485"><span class="ln">485</span>      fftw_execute_dft_c2r(work-&gt;inverse, work-&gt;scratch[id], work-&gt;real[id]);</span>
+<span class="line" id="L486"><span class="ln">486</span></span>
+<span class="line" id="L487"><span class="ln">487</span>      // Step 6: normalize and store F_l(k).</span>
+<span class="line" id="L488"><span class="ln">488</span>      //</span>
+<span class="line" id="L489"><span class="ln">489</span>      // The transfer at output node q is the inverse sum at index</span>
+<span class="line" id="L490"><span class="ln">490</span>      // padding-extra+q divided by N*k_q. N supplies the 1/N that FFTW&#x27;s</span>
+<span class="line" id="L491"><span class="ln">491</span>      // unnormalized inverse omits; 1/k is the k^(-1) left by the bias</span>
+<span class="line" id="L492"><span class="ln">492</span>      // nu=1. Output node extra is inverse index padding, the anchor k0.</span>
+<span class="line" id="L493"><span class="ln">493</span>      // The two lanes hold two adjacent output nodes, q and q+1, of the</span>
+<span class="line" id="L494"><span class="ln">494</span>      // same field and multipole. Nothing is summed across lanes, and each</span>
+<span class="line" id="L495"><span class="ln">495</span>      // lane performs the scalar operations below (one multiply and one</span>
+<span class="line" id="L496"><span class="ln">496</span>      // divide, each rounded once), so SIMD and scalar results are bitwise</span>
+<span class="line" id="L497"><span class="ln">497</span>      // equal.</span>
+<span class="line" id="L498"><span class="ln">498</span>      //</span>
+<span class="line" id="L499"><span class="ln">499</span>      // scalar:</span>
+<span class="line" id="L500"><span class="ln">500</span>      //   for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L501"><span class="ln">501</span>      //     output[node] = input[node]/(work-&gt;nfft*wave[index][node]);</span>
+<span class="line" id="L502"><span class="ln">502</span>      //   }</span>
+<span class="line" id="L503"><span class="ln">503</span>      const double* input = work-&gt;real[id]+work-&gt;padding-work-&gt;extra;</span>
+<span class="line" id="L504"><span class="ln">504</span>      double* output = transfer[index][field];</span>
+<span class="line" id="L505"><span class="ln">505</span></span>
+<span class="line" id="L506"><span class="ln">506</span>      // set1 duplicates N = nfft, converted to double, into both lanes so</span>
+<span class="line" id="L507"><span class="ln">507</span>      // both samples use the same normalization.</span>
+<span class="line" id="L508"><span class="ln">508</span>      const v2d vlength = simde_mm_set1_pd(work-&gt;nfft);</span>
+<span class="line" id="L509"><span class="ln">509</span></span>
+<span class="line" id="L510"><span class="ln">510</span>      // Two output nodes per step while node and node+1 are both valid;</span>
+<span class="line" id="L511"><span class="ln">511</span>      // an odd nk leaves the last node to the scalar statement below.</span>
+<span class="line" id="L512"><span class="ln">512</span>      int node = 0;</span>
+<span class="line" id="L513"><span class="ln">513</span>      for (; node+1&lt;nk; node+=2) {</span>
+<span class="line" id="L514"><span class="ln">514</span>        // loadu reads input[node], input[node+1], the unnormalized</span>
+<span class="line" id="L515"><span class="ln">515</span>        // inverse sums at k[node] and k[node+1], into lanes 0 and 1; it</span>
+<span class="line" id="L516"><span class="ln">516</span>        // does not require the shifted physical interval to start at a</span>
+<span class="line" id="L517"><span class="ln">517</span>        // 16-byte aligned address.</span>
+<span class="line" id="L518"><span class="ln">518</span>        const v2d vinput = simde_mm_loadu_pd(input+node);</span>
+<span class="line" id="L519"><span class="ln">519</span></span>
+<span class="line" id="L520"><span class="ln">520</span>        // loadu reads wave[index][node], wave[index][node+1], the two</span>
+<span class="line" id="L521"><span class="ln">521</span>        // wavenumbers, into lanes 0 and 1, matching vinput lane by lane.</span>
+<span class="line" id="L522"><span class="ln">522</span>        const v2d vwave = simde_mm_loadu_pd(wave[index]+node);</span>
+<span class="line" id="L523"><span class="ln">523</span></span>
+<span class="line" id="L524"><span class="ln">524</span>        // mul forms N*k separately for the two wavenumbers:</span>
+<span class="line" id="L525"><span class="ln">525</span>        // scalar nfft*wave[index][q], rounded once.</span>
+<span class="line" id="L526"><span class="ln">526</span>        const v2d vscale = simde_mm_mul_pd(vlength, vwave);</span>
+<span class="line" id="L527"><span class="ln">527</span></span>
+<span class="line" id="L528"><span class="ln">528</span>        // div applies the normalization independently in both lanes:</span>
+<span class="line" id="L529"><span class="ln">529</span>        // input[q]/(N*k_q), rounded once, the transfer F_l(k_q).</span>
+<span class="line" id="L530"><span class="ln">530</span>        const v2d vvalue = simde_mm_div_pd(vinput, vscale);</span>
+<span class="line" id="L531"><span class="ln">531</span></span>
+<span class="line" id="L532"><span class="ln">532</span>        // storeu writes both results to ordinary adjacent output doubles,</span>
+<span class="line" id="L533"><span class="ln">533</span>        // output[node] and output[node+1], i.e. transfer[index][field]</span>
+<span class="line" id="L534"><span class="ln">534</span>        // [node..node+1]; both exist since node+1 &lt; nk, and no alignment</span>
+<span class="line" id="L535"><span class="ln">535</span>        // is required.</span>
+<span class="line" id="L536"><span class="ln">536</span>        simde_mm_storeu_pd(output+node, vvalue);</span>
+<span class="line" id="L537"><span class="ln">537</span>      }</span>
+<span class="line" id="L538"><span class="ln">538</span></span>
+<span class="line" id="L539"><span class="ln">539</span>      // Scalar remainder: the last node when nk is odd (always so for the</span>
+<span class="line" id="L540"><span class="ln">540</span>      // nonlimber_cov.c grid, nk = nchi+2*extra with nchi odd).</span>
+<span class="line" id="L541"><span class="ln">541</span>      if (node &lt; nk) {</span>
+<span class="line" id="L542"><span class="ln">542</span>        output[node] = input[node]/(work-&gt;nfft*wave[index][node]);</span>
+<span class="line" id="L543"><span class="ln">543</span>      }</span>
+<span class="line" id="L544"><span class="ln">544</span>    }</span>
+<span class="line" id="L545"><span class="ln">545</span>  }</span>
+<span class="line" id="L546"><span class="ln">546</span>}</span></pre></details>
+<details class='py' id='py-fftlog_execute_cov'><summary>Python version (pycosmolike): fftlog_execute_cov</summary><pre class='doc'>F_l(k) of every field for the consecutive multipoles l = first, ..., first+nell-1: the density Mellin
+kernels of the block, the shared output k grid of each multipole, then one inverse FFT per field and multipole,
+normalized by N k.
+
+Translates: cosmolike/covariances/fftlog_cov.c#fftlog_execute_cov (3ab49b0)
+
+Header (lines 49-57): first &gt;= 2; nell &lt;= 16 bounds the temporary Mellin kernels. The output k grid has
+nk = nchi+2*extra nodes and is shared by every field at a given ell: wave[index][q] = k0*exp((q-extra)*dlnchi),
+k0 = (l+1)/chi_max, with chi_max the last radial sample; its logarithmic step equals dlnchi, so a later k
+integral uses dlnk = dlnchi. transfer[index][field][q] is that field&#x27;s F_l at wave[index][q]. All output entries
+are overwritten; arrays must not overlap.
+
+Parameters:
+    work: the prepared workspace, of which only the worker rows and the kernel table are written.
+    first: the first integer ell, &gt;= 2.
+    nell: the block length, 1..16.
+    wave: [nell][nk], written: increasing positive k.
+    transfer: [nell][field][nk], written: F_l(k).
+Returns: nothing; the results are written into wave and transfer.</pre><pre class='src'><span class="ln">340</span>def fftlog_execute_cov(work: fftlog_workspace_cov, first: int, nell: int, wave: np.ndarray,
+<span class="ln">341</span>                       transfer: np.ndarray) -&gt; None:
+<span class="ln">342</span>    &quot;&quot;&quot;F_l(k) of every field for the consecutive multipoles l = first, ..., first+nell-1: the density Mellin
+<span class="ln">343</span>    kernels of the block, the shared output k grid of each multipole, then one inverse FFT per field and multipole,
+<span class="ln">344</span>    normalized by N k.
+<span class="ln">345</span>
+<span class="ln">346</span>    Translates: cosmolike/covariances/fftlog_cov.c#fftlog_execute_cov (3ab49b0)
+<span class="ln">347</span>
+<span class="ln">348</span>    Header (lines 49-57): first &gt;= 2; nell &lt;= 16 bounds the temporary Mellin kernels. The output k grid has
+<span class="ln">349</span>    nk = nchi+2*extra nodes and is shared by every field at a given ell: wave[index][q] = k0*exp((q-extra)*dlnchi),
+<span class="ln">350</span>    k0 = (l+1)/chi_max, with chi_max the last radial sample; its logarithmic step equals dlnchi, so a later k
+<span class="ln">351</span>    integral uses dlnk = dlnchi. transfer[index][field][q] is that field&#x27;s F_l at wave[index][q]. All output entries
+<span class="ln">352</span>    are overwritten; arrays must not overlap.
+<span class="ln">353</span>
+<span class="ln">354</span>    Parameters:
+<span class="ln">355</span>        work: the prepared workspace, of which only the worker rows and the kernel table are written.
+<span class="ln">356</span>        first: the first integer ell, &gt;= 2.
+<span class="ln">357</span>        nell: the block length, 1..16.
+<span class="ln">358</span>        wave: [nell][nk], written: increasing positive k.
+<span class="ln">359</span>        transfer: [nell][field][nk], written: F_l(k).
+<span class="ln">360</span>    Returns: nothing; the results are written into wave and transfer.
+<span class="ln">361</span>    &quot;&quot;&quot;
+<span class="ln">362</span>    # The kernel table holds 16 multipoles. l &gt;= 2: the lensing integral
+<span class="ln">363</span>    # of j_l(t)/t^2 converges at Re(s) = 1 only for l &gt;= 2, and spin-2
+<span class="ln">364</span>    # fields have no l &lt; 2 modes.
+<span class="ln">365</span>    # Invalid blocks stop the program (C lines 338-346).
+<span class="ln">366</span>    if (first &lt; 2
+<span class="ln">367</span>            or nell &lt; 1
+<span class="ln">368</span>            or nell &gt; 16):
+<span class="ln">369</span>        log.log_fatal(&quot;fftlog_execute_cov needs ell &gt;= 2 and 1..16 multipoles&quot;)
+<span class="ln">370</span>        raise SystemExit(1)
+<span class="ln">371</span>
+<span class="ln">372</span>    # Worker rows are indexed by thread number: a team larger than the one
+<span class="ln">373</span>    # counted at creation would index past the allocated rows.
+<span class="ln">374</span>    # The team check (C lines 348-355); #ifdef _OPENMP is taken.
+<span class="ln">375</span>    if omp.omp_get_max_threads() &gt; work.nthreads:
+<span class="ln">376</span>        log.log_fatal(&quot;fftlog_execute_cov: recreate workspace for a larger team&quot;)
+<span class="ln">377</span>        raise SystemExit(1)
+<span class="ln">378</span>
+<span class="ln">379</span>    # nfreq stored frequencies and nk output samples per transform. The
+<span class="ln">380</span>    # array period L = nfft*dlnchi in ln(chi) sets eta_j = 2 pi j/L.
+<span class="ln">381</span>    # chi_max is the last physical sample. origin*k0 = chi_origin*k_origin
+<span class="ln">382</span>    # is the product of the two padded origins of the derivation (step 4),
+<span class="ln">383</span>    # each padding samples below its first physical value.
+<span class="ln">384</span>    # The sizes and the two origins (C lines 357-368).
+<span class="ln">385</span>    nfreq = work.nfft//2+1
+<span class="ln">386</span>    nk = work.nchi+2*work.extra
+<span class="ln">387</span>    period = work.nfft*work.dlnchi
+<span class="ln">388</span>    chi_max = (work.chi_min
+<span class="ln">389</span>               * math.exp((work.nchi-1)*work.dlnchi))
+<span class="ln">390</span>    origin = (work.chi_min
+<span class="ln">391</span>              * math.exp(-2*work.padding*work.dlnchi))
+<span class="ln">392</span>
+<span class="ln">393</span>    # Tabulate the density kernels M_l(s_j) of the whole block; every field
+<span class="ln">394</span>    # shares them. At one frequency the even and the odd multipoles form two
+<span class="ln">395</span>    # independent recurrences, so one task is a (parity, frequency) pair: it
+<span class="ln">396</span>    # evaluates M_l exactly for the first multipole of its parity and steps
+<span class="ln">397</span>    # up by two. Distribute frequencies as well as parity so the table
+<span class="ln">398</span>    # uses the whole team: 2*nfreq tasks, whatever the field count.
+<span class="ln">399</span>    # Workers store disjoint kernels; no Fourier sum is split among them.
+<span class="ln">400</span>    # The kernel table (C lines 370-415).
+<span class="ln">401</span>    # OpenMP: parallel for collapse(2) over (parity, node), schedule(static) (C line 377)
+<span class="ln">402</span>    for parity in range(2):
+<span class="ln">403</span>        for node in range(nfreq):
+<span class="ln">404</span>            eta = 2.0*math.pi*node/period
+<span class="ln">405</span>            s = 1.0+1j*eta
+<span class="ln">406</span>
+<span class="ln">407</span>            # Seed l = first+parity from log-gamma: Gamma((l+1)/2) alone
+<span class="ln">408</span>            # overflows a double above l ~ 342, and |Gamma| underflows at large
+<span class="ln">409</span>            # eta (it decays like exp(-pi |eta|/4)), while the ratio of the two
+<span class="ln">410</span>            # Gammas stays moderate. GSL returns ln Gamma(z) = ln|Gamma(z)| +
+<span class="ln">411</span>            # i arg Gamma(z) as two results, for z = (l+s)/2 = (l+1)/2 + i eta/2
+<span class="ln">412</span>            # and z = (l+3-s)/2 = (l+2)/2 - i eta/2.
+<span class="ln">413</span>            # The two log-gammas (C lines 383-396).
+<span class="ln">414</span>            numerator = gsl.gsl_sf_result()          # logarithmic gamma amplitude
+<span class="ln">415</span>            numerator_phase = gsl.gsl_sf_result()    # gamma phase in radians
+<span class="ln">416</span>            denominator = gsl.gsl_sf_result()        # logarithmic gamma amplitude
+<span class="ln">417</span>            denominator_phase = gsl.gsl_sf_result()  # gamma phase in radians
+<span class="ln">418</span>            _, numerator, numerator_phase = gsl.gsl_sf_lngamma_complex_e(
+<span class="ln">419</span>                (first+parity+1.0)/2.0, eta/2.0, numerator, numerator_phase)
+<span class="ln">420</span>            _, denominator, denominator_phase = gsl.gsl_sf_lngamma_complex_e(
+<span class="ln">421</span>                (first+parity+2.0)/2.0, -eta/2.0, denominator, denominator_phase)
+<span class="ln">422</span>
+<span class="ln">423</span>            # M_l(s) = sqrt(pi) 2^(s-2) Gamma((l+s)/2)/Gamma((l+3-s)/2), with
+<span class="ln">424</span>            # 2^(s-2) = (1/2) exp(i eta ln 2): sqrt(pi)/2 is the real prefactor,
+<span class="ln">425</span>            # eta ln 2 joins the gamma phases, and the amplitudes subtract.
+<span class="ln">426</span>            # The seed (C lines 398-404).
+<span class="ln">427</span>            mellin = (math.sqrt(math.pi)/2.0
+<span class="ln">428</span>                      * cmath.exp(numerator.val-denominator.val
+<span class="ln">429</span>                                  + 1j*(eta*math.log(2.0)+numerator_phase.val
+<span class="ln">430</span>                                        - denominator_phase.val)))
+<span class="ln">431</span>
+<span class="ln">432</span>            # Store M_l for each multipole of this parity in the block, then
+<span class="ln">433</span>            # advance to l+2 with M_(l+2)(s) = (l+s)/(l+3-s) M_l(s). A block of
+<span class="ln">434</span>            # 16 takes at most seven steps from the exact seed.
+<span class="ln">435</span>            # The recurrence (C lines 406-413); Python&#x27;s complex division may round differently from C&#x27;s (GCC&#x27;s
+<span class="ln">436</span>            # __divdc3, with scaling) in the last bits.
+<span class="ln">437</span>            for index in range(parity, nell, 2):
+<span class="ln">438</span>                ell = float(first+index)
+<span class="ln">439</span>                work.kernel[index][node] = mellin
+<span class="ln">440</span>                mellin *= (ell+s)/(ell+3.0-s)
+<span class="ln">441</span>
+<span class="ln">442</span>    # The reciprocal grid of each multipole. FFTLog&#x27;s output has the same
+<span class="ln">443</span>    # logarithmic step as its input: k_q = k0*exp((q-extra)*dlnchi). Node
+<span class="ln">444</span>    # extra holds k0 = (l+1)/chi_max. Below k0 even the farthest shell has
+<span class="ln">445</span>    # k chi &lt; l+1, before the first peak of j_l, which falls toward zero
+<span class="ln">446</span>    # like (k chi)^l there; node nk-1-extra holds (l+1)/chi_min. The extra
+<span class="ln">447</span>    # nodes at each end extend the k range beyond these two anchors.
+<span class="ln">448</span>    # The k grids (C lines 417-428).
+<span class="ln">449</span>    for index in range(nell):
+<span class="ln">450</span>        k0 = (first+index+1.0)/chi_max
+<span class="ln">451</span>        for node in range(nk):
+<span class="ln">452</span>            wave[index][node] = k0*math.exp((node-work.extra)*work.dlnchi)
+<span class="ln">453</span>
+<span class="ln">454</span>    # A transform belongs to one field and one ell: it applies steps 3-6
+<span class="ln">455</span>    # of the derivation to that field&#x27;s saved coefficients. Collapse both
+<span class="ln">456</span>    # axes so the number of parallel tasks is not limited by the catalog
+<span class="ln">457</span>    # count. Each task writes its entire transfer row and borrows one
+<span class="ln">458</span>    # worker&#x27;s scratch. The saved forward coefficients and plan remain
+<span class="ln">459</span>    # read-only.
+<span class="ln">460</span>    # One transform per (index, field) (C lines 430-545).
+<span class="ln">461</span>    # OpenMP: parallel for collapse(2) over (index, field), schedule(static) (C line 436)
+<span class="ln">462</span>    for index in range(nell):
+<span class="ln">463</span>        for field in range(work.nfield):
+<span class="ln">464</span>            id = 0
+<span class="ln">465</span>            id = omp.omp_get_thread_num()  # #ifdef _OPENMP
+<span class="ln">466</span>            # phase_j = (origin*k0)^(-i eta_j) = exp(i j phase_step), with
+<span class="ln">467</span>            # phase_step = -2 pi ln(origin*k0)/L (step 4 of the derivation).
+<span class="ln">468</span>            # rotation = exp(i phase_step) turns phase_j into phase_(j+1).
+<span class="ln">469</span>            # The phase recurrence&#x27;s constants (C lines 443-450).
+<span class="ln">470</span>            ell = float(first+index)
+<span class="ln">471</span>            k0 = (ell+1.0)/chi_max
+<span class="ln">472</span>            phase_step = -2.0*math.pi*math.log(origin*k0)/period
+<span class="ln">473</span>            rotation = cmath.exp(1j*phase_step)
+<span class="ln">474</span>            phase = complex(1.0)
+<span class="ln">475</span>
+<span class="ln">476</span>            # Successive Fourier frequencies differ by a constant. Rotate the
+<span class="ln">477</span>            # phase rather than recomputing trigonometry for every coefficient;
+<span class="ln">478</span>            # reset it every 64 nodes to bound roundoff in that recurrence.
+<span class="ln">479</span>            # One iteration prepares the inverse coefficient of frequency node.
+<span class="ln">480</span>            # The inverse coefficients (C lines 452-480).
+<span class="ln">481</span>            if accel.USE_NUMBA:  # the Numba kernel of the loop below (accel.py)
+<span class="ln">482</span>                _fftlog_execute_cov_coeffs_nb(work.kernel[index], work.forward[field], work.scratch[id], nfreq,
+<span class="ln">483</span>                                              ell, period, phase_step, int(work.inverse_power[field]),
+<span class="ln">484</span>                                              FFTLOG_RSD_COV)
+<span class="ln">485</span>            else:
+<span class="ln">486</span>                for node in range(nfreq):
+<span class="ln">487</span>                    if node % 64 == 0:
+<span class="ln">488</span>                        phase = cmath.exp(1j*(node*phase_step))
+<span class="ln">489</span>
+<span class="ln">490</span>                    # Density (p = 0) uses M_l(s) from the shared table. Lensing
+<span class="ln">491</span>                    # (p = 2) divides by (l+s-2)(l+3-s), which turns it into
+<span class="ln">492</span>                    # M_l(s-2), the Mellin integral of j_l(t)/t^2. Redshift space
+<span class="ln">493</span>                    # multiplies that by (s-1)(s-2), the Mellin integral of j_l&#x27;&#x27;(t).
+<span class="ln">494</span>                    kernel = complex(work.kernel[index][node])
+<span class="ln">495</span>                    if work.inverse_power[field] != 0:
+<span class="ln">496</span>                        s = 1.0+1j*(2.0*math.pi*node/period)
+<span class="ln">497</span>                        kernel /= (ell+s-2.0)*(ell+3.0-s)
+<span class="ln">498</span>                        if work.inverse_power[field] == FFTLOG_RSD_COV:
+<span class="ln">499</span>                            kernel *= (s-1.0)*(s-2.0)
+<span class="ln">500</span>
+<span class="ln">501</span>                    # Step 5: the conjugate lets FFTW&#x27;s exp(+i...) inverse evaluate
+<span class="ln">502</span>                    # the exp(-i...) sum of step 4. The product goes to this worker&#x27;s
+<span class="ln">503</span>                    # scratch row; the saved coefficients are only read.
+<span class="ln">504</span>                    work.scratch[id][node] = \
+<span class="ln">505</span>                        (complex(work.forward[field][node])*kernel*phase).conjugate()
+<span class="ln">506</span>                    phase *= rotation
+<span class="ln">507</span>
+<span class="ln">508</span>            # New-array execution of the shared inverse recipe: it reads this
+<span class="ln">509</span>            # worker&#x27;s scratch row, which a c2r transform may overwrite, and
+<span class="ln">510</span>            # writes the worker&#x27;s real row: real[n] = sum over frequencies.
+<span class="ln">511</span>            # The inverse transform (C lines 482-485).
+<span class="ln">512</span>            fftw.fftw_execute_dft_c2r(work.inverse, work.scratch[id], work.real[id])
+<span class="ln">513</span>
+<span class="ln">514</span>            # Step 6: normalize and store F_l(k).
+<span class="ln">515</span>            #
+<span class="ln">516</span>            # The transfer at output node q is the inverse sum at index
+<span class="ln">517</span>            # padding-extra+q divided by N*k_q. N supplies the 1/N that FFTW&#x27;s
+<span class="ln">518</span>            # unnormalized inverse omits; 1/k is the k^(-1) left by the bias
+<span class="ln">519</span>            # nu=1. Output node extra is inverse index padding, the anchor k0.
+<span class="ln">520</span>            # The two lanes hold two adjacent output nodes, q and q+1, of the
+<span class="ln">521</span>            # same field and multipole. Nothing is summed across lanes, and each
+<span class="ln">522</span>            # lane performs the scalar operations below (one multiply and one
+<span class="ln">523</span>            # divide, each rounded once), so SIMD and scalar results are bitwise
+<span class="ln">524</span>            # equal.
+<span class="ln">525</span>            #
+<span class="ln">526</span>            # scalar:
+<span class="ln">527</span>            #   for (int node=0; node&lt;nk; node++) {
+<span class="ln">528</span>            #     output[node] = input[node]/(work-&gt;nfft*wave[index][node]);
+<span class="ln">529</span>            #   }
+<span class="ln">530</span>            # The shifted input and the output row (C lines 487-504).
+<span class="ln">531</span>            input = work.real[id][work.padding-work.extra:]
+<span class="ln">532</span>            output = transfer[index][field]
+<span class="ln">533</span>
+<span class="ln">534</span>            if accel.USE_NUMBA:  # the Numba kernel of the normalization below (accel.py)
+<span class="ln">535</span>                _fftlog_execute_cov_scale_nb(input, wave[index], output, nk, float(work.nfft))
+<span class="ln">536</span>                continue
+<span class="ln">537</span>
+<span class="ln">538</span>            # set1 duplicates N = nfft, converted to double, into both lanes so
+<span class="ln">539</span>            # both samples use the same normalization.
+<span class="ln">540</span>            # (C lines 506-508.)
+<span class="ln">541</span>            vlength = simde.simde_mm_set1_pd(float(work.nfft))
+<span class="ln">542</span>
+<span class="ln">543</span>            # Two output nodes per step while node and node+1 are both valid;
+<span class="ln">544</span>            # an odd nk leaves the last node to the scalar statement below.
+<span class="ln">545</span>            # The loop&#x27;s index carries on past it, so it is a while loop (C lines 510-537).
+<span class="ln">546</span>            node = 0
+<span class="ln">547</span>            while node+1 &lt; nk:
+<span class="ln">548</span>                # loadu reads input[node], input[node+1], the unnormalized
+<span class="ln">549</span>                # inverse sums at k[node] and k[node+1], into lanes 0 and 1; it
+<span class="ln">550</span>                # does not require the shifted physical interval to start at a
+<span class="ln">551</span>                # 16-byte aligned address.
+<span class="ln">552</span>                vinput = simde.simde_mm_loadu_pd(input[node:])
+<span class="ln">553</span>
+<span class="ln">554</span>                # loadu reads wave[index][node], wave[index][node+1], the two
+<span class="ln">555</span>                # wavenumbers, into lanes 0 and 1, matching vinput lane by lane.
+<span class="ln">556</span>                vwave = simde.simde_mm_loadu_pd(wave[index][node:])
+<span class="ln">557</span>
+<span class="ln">558</span>                # mul forms N*k separately for the two wavenumbers:
+<span class="ln">559</span>                # scalar nfft*wave[index][q], rounded once.
+<span class="ln">560</span>                vscale = simde.simde_mm_mul_pd(vlength, vwave)
+<span class="ln">561</span>
+<span class="ln">562</span>                # div applies the normalization independently in both lanes:
+<span class="ln">563</span>                # input[q]/(N*k_q), rounded once, the transfer F_l(k_q).
+<span class="ln">564</span>                vvalue = simde.simde_mm_div_pd(vinput, vscale)
+<span class="ln">565</span>
+<span class="ln">566</span>                # storeu writes both results to ordinary adjacent output doubles,
+<span class="ln">567</span>                # output[node] and output[node+1], i.e. transfer[index][field]
+<span class="ln">568</span>                # [node..node+1]; both exist since node+1 &lt; nk, and no alignment
+<span class="ln">569</span>                # is required.
+<span class="ln">570</span>                simde.simde_mm_storeu_pd(output[node:], vvalue)
+<span class="ln">571</span>                node += 2
+<span class="ln">572</span>
+<span class="ln">573</span>            # Scalar remainder: the last node when nk is odd (always so for the
+<span class="ln">574</span>            # nonlimber_cov.c grid, nk = nchi+2*extra with nchi odd).
+<span class="ln">575</span>            # (C lines 539-543.)
+<span class="ln">576</span>            if node &lt; nk:
+<span class="ln">577</span>                output[node] = input[node]/(work.nfft*wave[index][node])</pre></details>
+</section>
+<section class='def' id='def-fftlog_free_cov'><h3><span class='kind'>function</span>fftlog_free_cov</h3>
+<p class='muted'>lines 553–562 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L553-L562'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Release serially after all executions finish. No output borrows storage
+from the workspace, so returned transfer arrays remain valid afterwards.
+Each grouped array is one allocation, so one free releases it; the plan
+is released through FFTW.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/nonlimber_cov.c.html#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>(cosmolike/covariances/nonlimber_cov.c)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>fftw_destroy_plan</code>, <code>free</code> ×6</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L553"><span class="ln">553</span>void fftlog_free_cov(struct fftlog_workspace_cov* work)</span>
+<span class="line" id="L554"><span class="ln">554</span>{</span>
+<span class="line" id="L555"><span class="ln">555</span>  fftw_destroy_plan(work-&gt;inverse);</span>
+<span class="line" id="L556"><span class="ln">556</span>  free(work-&gt;inverse_power);</span>
+<span class="line" id="L557"><span class="ln">557</span>  free(work-&gt;real);</span>
+<span class="line" id="L558"><span class="ln">558</span>  free(work-&gt;scratch);</span>
+<span class="line" id="L559"><span class="ln">559</span>  free(work-&gt;forward);</span>
+<span class="line" id="L560"><span class="ln">560</span>  free(work-&gt;kernel);</span>
+<span class="line" id="L561"><span class="ln">561</span>  free(work);</span>
+<span class="line" id="L562"><span class="ln">562</span>}</span></pre></details>
+<details class='py' id='py-fftlog_free_cov'><summary>Python version (pycosmolike): fftlog_free_cov</summary><pre class='doc'>Destroy the inverse plan and release every workspace array; call once, serially, after the last execution.
+
+Translates: cosmolike/covariances/fftlog_cov.c#fftlog_free_cov (3ab49b0)
+
+Parameters: work, the workspace (its arrays dropped).
+Returns: nothing.</pre><pre class='src'><span class="ln">584</span>def fftlog_free_cov(work: fftlog_workspace_cov) -&gt; None:
+<span class="ln">585</span>    &quot;&quot;&quot;Destroy the inverse plan and release every workspace array; call once, serially, after the last execution.
+<span class="ln">586</span>
+<span class="ln">587</span>    Translates: cosmolike/covariances/fftlog_cov.c#fftlog_free_cov (3ab49b0)
+<span class="ln">588</span>
+<span class="ln">589</span>    Parameters: work, the workspace (its arrays dropped).
+<span class="ln">590</span>    Returns: nothing.
+<span class="ln">591</span>    &quot;&quot;&quot;
+<span class="ln">592</span>    # The plan through FFTW, then the grouped arrays (C lines 555-561).
+<span class="ln">593</span>    fftw.fftw_destroy_plan(work.inverse)
+<span class="ln">594</span>    # free(work-&gt;inverse_power): nothing in Python
+<span class="ln">595</span>    work.inverse_power = None
+<span class="ln">596</span>    # free(work-&gt;real): nothing in Python
+<span class="ln">597</span>    work.real = None
+<span class="ln">598</span>    # free(work-&gt;scratch): nothing in Python
+<span class="ln">599</span>    work.scratch = None
+<span class="ln">600</span>    # free(work-&gt;forward): nothing in Python
+<span class="ln">601</span>    work.forward = None
+<span class="ln">602</span>    # free(work-&gt;kernel): nothing in Python
+<span class="ln">603</span>    work.kernel = None
+<span class="ln">604</span>    # free(work): nothing in Python
+<span class="ln">605</span>    work = None  # noqa: F841</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_fftlog_execute_cov_coeffs_nb'><summary>Python version (pycosmolike): _fftlog_execute_cov_coeffs_nb</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole: the Mellin kernel (with
+the lensing or RSD factor), times the field&#x27;s forward transform and the output-grid phase, conjugated for the
+complex-to-real inverse, the phase advanced by rotation and reset exactly every 64 nodes, in the plain loop&#x27;s
+operations and order.
+
+Parameters: kernel [nfreq] (complex); forward [nfreq] (complex); scratch [nfreq] (complex), written; nfreq;
+    ell; period; phase_step; inverse_power, the field&#x27;s (0 density, else lensing or RSD); rsd, the RSD value.
+Returns: nothing.</pre><pre class='src'><span class="ln">609</span>def _fftlog_execute_cov_coeffs_nb(kernel, forward, scratch, nfreq, ell, period, phase_step, inverse_power, rsd):
+<span class="ln">610</span>    &quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole: the Mellin kernel (with
+<span class="ln">611</span>    the lensing or RSD factor), times the field&#x27;s forward transform and the output-grid phase, conjugated for the
+<span class="ln">612</span>    complex-to-real inverse, the phase advanced by rotation and reset exactly every 64 nodes, in the plain loop&#x27;s
+<span class="ln">613</span>    operations and order.
+<span class="ln">614</span>
+<span class="ln">615</span>    Parameters: kernel [nfreq] (complex); forward [nfreq] (complex); scratch [nfreq] (complex), written; nfreq;
+<span class="ln">616</span>        ell; period; phase_step; inverse_power, the field&#x27;s (0 density, else lensing or RSD); rsd, the RSD value.
+<span class="ln">617</span>    Returns: nothing.
+<span class="ln">618</span>    &quot;&quot;&quot;
+<span class="ln">619</span>    rotation = cmath.exp(1j*phase_step)
+<span class="ln">620</span>    phase = complex(1.0)
+<span class="ln">621</span>    for node in range(nfreq):
+<span class="ln">622</span>        if node % 64 == 0:
+<span class="ln">623</span>            phase = cmath.exp(1j*(node*phase_step))
+<span class="ln">624</span>        value = kernel[node]
+<span class="ln">625</span>        if inverse_power != 0:
+<span class="ln">626</span>            s = 1.0+1j*(2.0*math.pi*node/period)
+<span class="ln">627</span>            value /= (ell+s-2.0)*(ell+3.0-s)
+<span class="ln">628</span>            if inverse_power == rsd:
+<span class="ln">629</span>                value *= (s-1.0)*(s-2.0)
+<span class="ln">630</span>        scratch[node] = (forward[node]*value*phase).conjugate()
+<span class="ln">631</span>        phase *= rotation</pre></details>
+<details class='py' id='py-_fftlog_execute_cov_scale_nb'><summary>Python version (pycosmolike): _fftlog_execute_cov_scale_nb</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), each lane of the
+two-lane loop and the odd tail rounded as the plain loop rounds them.
+
+Parameters: input [nk]; wave [nk]; output [nk], written; nk; nfft (as a double).
+Returns: nothing.</pre><pre class='src'><span class="ln">635</span>def _fftlog_execute_cov_scale_nb(input, wave, output, nk, nfft):
+<span class="ln">636</span>    &quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), each lane of the
+<span class="ln">637</span>    two-lane loop and the odd tail rounded as the plain loop rounds them.
+<span class="ln">638</span>
+<span class="ln">639</span>    Parameters: input [nk]; wave [nk]; output [nk], written; nk; nfft (as a double).
+<span class="ln">640</span>    Returns: nothing.
+<span class="ln">641</span>    &quot;&quot;&quot;
+<span class="ln">642</span>    for node in range(nk):
+<span class="ln">643</span>        output[node] = input[node]/(nfft*wave[node])</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked the mathematics independently: $M_\ell(s) = \sqrt\pi\,2^{s-2}\Gamma(\frac{\ell+s}2)/\Gamma(\frac{\ell+3-s}2)$ follows from the Mellin transform of $J_{\ell+1/2}$; the lensing ratio $M_\ell(s)/M_\ell(s-2) = (\ell+s-2)(\ell+3-s)$, the recurrence $M_{\ell+2}/M_\ell = (\ell+s)/(\ell+3-s)$, and the redshift-space factor $(s-1)(s-2)$ all hold, as do the expansion and the phase $(\chi_\mathrm{origin}k_\mathrm{origin})^{-i\eta_j}$ = <code>origin*k0</code> (<a href="#L296-L330">lines 296–330</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L296-L330' title='these lines on GitHub'>↗</a>, <a href="#L440-L475">440–475</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L440-L475' title='these lines on GitHub'>↗</a>); the taper width <code>nfft/8</code> (<a href="#L245">line 245</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L245' title='these lines on GitHub'>↗</a>) and the reset every 64 frequencies (<a href="#L457">line 457</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/fftlog_cov.c#L457' title='these lines on GitHub'>↗</a>).</p>
+<ol>
+<li><strong>Unclear:</strong> The developers' tests are described as "at $\ell$ = 2 to 111 for both kernels"; the notes list nine multipoles (2, 3, 17, 32, 33, 47, 96, 97, 111) and "both kernel choices", which does not say whether the redshift-space kernel is among them. <strong>Fix:</strong> Say "nine multipoles", and ask whether the $j_\ell&#x27;&#x27;$ kernel is tested.</li>
+</ol>
+<p>Revised: the sentence reworded; question 3 added.</p></div></details>
+</main></body></html>

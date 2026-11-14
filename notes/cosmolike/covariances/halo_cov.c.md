@@ -1,0 +1,34 @@
+## Explanation
+
+**Purpose.** This file integrates the halo model over mass for the non-Gaussian covariance: the one-profile biased moment $I_1^1(k)$, needed by the two-halo terms and the super-sample response, and five pair moments with two to four profiles of one halo, needed by the halo trispectrum. They are moments of the cb field (cold dark matter plus baryons), normalized by $M/\bar\rho_\mathrm{cb}$, following the definition of Takada & Hu (2013, arXiv:1302.6994, Eq. 25), as the comment cites. The file computes on its own mass panels and node counts and reuses the core's halo readers without changing any core setting (the comment, line 186: "The core Ntable settings are never modified"; `cosmolike/covariances/README.md`, lines 514–536, "Halo mass integrals").
+
+**How it fits.**
+- **Inputs:** the caller's scale factors, wavenumbers, mass-panel edges, and rule size; the core's halo model: $\sigma^2_\mathrm{cb}(M,a)$ from [[cosmolike/cosmo3D.c#sigma2|`sigma2`]], the multiplicity [[cosmolike/halo.c#fnu|`fnu`]], [[cosmolike/halo.c#dlognudlogm|`dlognudlogm`]], the bias [[cosmolike/halo.c#hb1nu|`hb1nu`]], the concentration [[cosmolike/halo.c#conc|`conc`]], the NFW transform [[cosmolike/halo.c#u_nfw_c|`u_nfw_c`]], and the cb fraction [[cosmolike/cosmo3D.c#omega_halo_field|`omega_halo_field`]] times `cosmology.rho_crit`. It reads `like.halo_model[3]` (must be `HALO_PROFILE_NFW`), `limits.a_min`, `limits.halo_sigma_min`, and `limits.halo_m`.
+- **Who calls it:** the production binding [[cosmolike/covariances/components_interface_cov.cpp#cosmolike_interface::covariance_halo_moments|`covariance_halo_moments`]] and the notebook wrapper [[cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_halo_moments_cpp|`covariance_halo_moments_cpp`]] (Python name `covariance_halo_moments`; with `pair_moments=False` it returns `(i11, None)`). The Python survey assembly passes the results to the trispectrum and response of [[cosmolike/covariances/non_gaussian_cov.c]].
+- **What it calls:** the readers above, the Gauss–Legendre tables of [[cosmolike/basics.c#malloc_gslint_glfixed|`malloc_gslint_glfixed`]], and [[#halo_wynn_cov|`halo_wynn_cov`]].
+- **Output:** caller-owned `i11[na][nk]` and, unless `NULL`, `moments[5][na][npair]` (roles in [[cosmolike/covariances/halo_cov.h]]).
+
+**The method.**
+1. *Mass rule.* One Gauss–Legendre rule of `nquad` nodes (64, 96, 128, …, 8192) per panel, shared by every $a$ and $k$. When the first twelve edges are $\ln(10^{-40+4e})$, $e = 0,\dots,11$ (within $10^{-12}$ in $\ln M$), the eleven tail panels below $10^4\,M_\odot/h$ get a smaller rule (32 nodes for `nquad` $\le96$, `nquad`/2 above).
+2. *Halo statistics,* once per $(a, M)$: the peak height $\nu = 1.686/\sigma_\mathrm{cb}(M,a)$, the abundance, and the five weights
+$$dn = \frac{\bar\rho_\mathrm{cb}}{M}\,f(\nu)\,\nu\,\frac{d\ln\nu}{d\ln M}\,d\ln M,\qquad dn\,bV,\ dn\,V^2,\ dn\,bV^2,\ dn\,bV^3,\ dn\,V^4,\quad V = M/\bar\rho_\mathrm{cb}.$$
+The core normalizes $f$ by $\int b\,f\,d\nu = 1$, so $I_1^1(0)$ should be 1.
+3. *Completion of $I_1^1$.* A finite lower mass $M_\mathrm{min}$ misses part of $\int dn\,bV$; the missing weight $A = 1 - E(0)$ is given to halos of mass $M_\mathrm{min}$ (Mead et al. 2020, arXiv:2005.00009, Appendix A, as the comment cites):
+$$I_1^1(k) = E(k) + \big[1-E(0)\big]\,u(k|M_\mathrm{min}),$$
+so that $I_1^1(0) = 1$ at every $a$. With the default tail, $E(k)$ is the Wynn limit of the eleven partial integrals down to $1, 10^{-4},\dots,10^{-40}\,M_\odot/h$ (for each $k$, and at $k = 0$ for the completion); otherwise $E$ is the finite integral. The higher moments get neither extrapolation nor completion: Their extra powers of $M$ suppress small halos (the README's table gives changes below $3\times10^{-7}$ from a $10^4$ to a $10^{-20}$ cutoff).
+4. *Profiles* $u(k|M)$, once per $(a, k, M)$ plus the $M_\mathrm{min}$ slot; $u = 1$ at $k = 0$.
+5. *Sums.* $I_1^1$ two wavenumbers per SIMD register, adding the nodes above $10^4$ first and then the tail panels downward (the order of the zero-$k$ sums, so the two agree exactly at $k = 0$); the five pair moments two pairs per register, in increasing mass:
+$$I_2^0 = \sum dn\,V^2u_Ku_Q,\ \ I_2^1 = \sum dn\,bV^2u_Ku_Q,\ \ I_3^1(K,Q,Q) = \sum dn\,bV^3u_Ku_Q^2,\ \ I_3^1(K,K,Q) = \sum dn\,bV^3u_K^2u_Q,\ \ I_4^0 = \sum dn\,V^4u_K^2u_Q^2.$$
+
+**Design.** The function is entered by one thread; each lazy core table is built by one serial call to its reader before the parallel loops, which then only read. Every output is summed by one worker in a fixed order, so the results are the same on any number of threads. Small requests split each profile row into mass chunks so that all workers have work. The comment and the README stress the scope: These are cb moments with the core's $M_{200\mathrm m}$ NFW profile (radius from $200\bar\rho_\mathrm m$), not a complete total-matter trispectrum with massive neutrinos; and the tail down to $10^{-40}\,M_\odot/h$ is a numerical continuation of the fitted model, not a calibrated population. The developers' working notes record the mass-rule convergence (the maximum relative change of the pair moments falls from $3.2\times10^{-2}$ for 64 → 128 nodes per panel to $9.5\times10^{-8}$ for 512 → 1024) and bitwise agreement on 1, 4, and 8 threads.
+
+## Questions for the experts
+
+None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).
+
+## Tests to run
+
+1. **$a = 1$ excluded.** Find the largest $a$ the radial rules of the Roman shells request; if it stays below 1, the check never acts.
+2. **The total mass integral.** Compute $\int f\thinspace d\nu$ on the default tail; if it exceeds 1, compare $I_2^0$ and $I_4^0$ with the tail cut so that it equals 1, a change above 0.1% showing that it matters.
+3. **$\delta_c = 1.686$ hard-coded.** Replace it by its cosmology-dependent value and compare the halo moments; a change above 0.1% shows that it matters.
+4. **The NFW radius with massive neutrinos** (the halo terms). At $\sum m_\nu = 0.06$ and $0.3$ eV, compute the halo terms of the covariance with $r_{200}$ from $\bar\rho_\mathrm{cb}$ and from $\bar\rho_\mathrm m$, and compare the diagonal over the scales kept; a change below 1% means the choice does not matter. Castorina et al. define the mass with $\bar\rho_\mathrm{cdm}$ but no spherical-overdensity radius (Castorina et al. 2014, arXiv:1311.1212, Eq. 2.16).

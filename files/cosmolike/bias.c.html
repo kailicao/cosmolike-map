@@ -1,0 +1,534 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/bias.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/bias.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/bias.c</h1>
+<p class='muted'>210 lines · 6 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/bias.py</code>, 193 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (4)</summary><p><a href='../../glossary.html#term-like-galaxy-bias-model' data-def='per bias parameter ($b_1$, $b_2$, $b_{s^2}$, $b_3$, $b_\mathrm{mag}$), the redshift-evolution model read by &lt;code&gt;bias.c&lt;/code&gt;; set by &lt;code&gt;init_bias&lt;/code&gt; (structs.h:453)'>like.galaxy_bias_model</a>, <a href='../../glossary.html#term-nuisance-gb' data-def='&lt;code&gt;[param][lens bin]&lt;/code&gt;: 0 linear bias $b_\mathrm{g}^i$ (Krause &amp;amp; Eifler 2017, Eq. 9), 1 $b_2$, 2 $b_{s^2}$, 3 $b_3$, 4 magnification bias $b_\mathrm{mag}^i$ (Fang et al. 2020a, Eq. 2.6), 5 $b_K$; set by &lt;code&gt;set_nuisance_bias_fastpt&lt;/code&gt; (structs.h:363–369)'>nuisance.gb</a>, <a href='../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:539, 551)'>redshift.clustering_nbin</a>, <a href='../../glossary.html#term-redshift-shear-zdist-z' data-def='&lt;code&gt;[RANGE_MIN|RANGE_MAX][bin]&lt;/code&gt; each bin&#x27;s support (where $n^i &amp;gt; 0.999\times10^{-8}\max n^i$); lens row &lt;code&gt;ZDIST_MEAN&lt;/code&gt; the fiducial mean $\bar z^i$ (structs.h:544, 556)'>redshift.clustering_zdist_z</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file gives the galaxy-bias coefficients of lens bin <code>ni</code> at redshift $z$: the linear bias $b_1$ (<a href="#def-gb1"><code>gb1</code></a>), the quadratic $b_2$ (<a href="#def-gb2"><code>gb2</code></a>), the tidal $b_{s^2}$ (<a href="#def-gbs2"><code>gbs2</code></a>), the third-order $b_3$ (<a href="#def-gb3"><code>gb3</code></a>), the magnification bias $b_\mathrm{mag}$ (<a href="#def-gbmag"><code>gbmag</code></a>), and the higher-derivative coefficient $b_K$ (<a href="#def-gbK"><code>gbK</code></a>). Each one dispatches on a model code and evaluates a short formula of the per-bin amplitudes; there is no cache.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> the amplitudes <code>nuisance.gb[i][ni]</code>, one row per coefficient in the order $b_1, b_2, b_{s^2}, b_3, b_\mathrm{mag}, b_K$ (set by the interface's <code>set_nuisance_*_bias</code> functions), and the model codes <code>like.galaxy_bias_model[i]</code>, in the same slot order, set by <code>init_bias</code> in <a href="../../files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a> from the Python side. The codes are the macros of <a href="../../files/cosmolike/bias.h.html">cosmolike/bias.h</a>. Two models also read the bin's redshift range <code>redshift.clustering_zdist_z[RANGE_MIN][ni]</code>, <code>[RANGE_MAX][ni]</code> and its mean (through <a href="../../files/cosmolike/redshift_spline.c.html#def-zmean"><code>zmean</code></a>), and the growth factor <a href="../../files/cosmolike/cosmo3D.c.html#def-growfac"><code>growfac</code></a>.</li>
+<li><strong>Who calls it:</strong> the galaxy kernels of the Limber and non-Limber spectra in <a href="../../files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a> ($W_\mathrm{gal}\,b_1$, $W_\mathrm{mag}\,b_\mathrm{mag}$, and the one-loop bias terms with $b_2$, $b_{s^2}$, $b_3$, $b_K$), <a href="../../files/cosmolike/cosmo2D_cluster.c.html">cosmolike/cosmo2D_cluster.c</a>, <a href="../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>, and the covariance's radial windows in <a href="../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a>. Several callers make a throw-away call (<code>(void) gb1(0.1, 0)</code>) before a parallel region, so that a bad model code stops the program outside it.</li>
+<li><strong>Output:</strong> a number per call.</li>
+</ul>
+<p><strong>The models of $b_1$</strong> (<code>like.galaxy_bias_model[0]</code>), with $b_i$ = <code>nuisance.gb[0][i]</code> and $D$ the growth factor:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>$b_1(z)$ for bin $i$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>B1_PER_BIN</code> (0)</td>
+<td>$b_i$, constant in $z$ (Krause &amp; Eifler 2017, Eq. 9: $b_\mathrm{g}^i$)</td>
+</tr>
+<tr>
+<td><code>B1_PER_BIN_EVOLV</code> (1)</td>
+<td>$b_i\,(1+z)/(1+\bar z^i)$, with $\bar z^i$ the bin's mean redshift (<code>zmean</code>)</td>
+</tr>
+<tr>
+<td><code>B1_PER_BIN_PASS_EVOLV</code> (2)</td>
+<td>$1 + (b_i-1)\,D(z_\mathrm{mid}^i)/D(z)$, with $z_\mathrm{mid}^i$ the midpoint of the bin's range: the bias of a passively evolving population, $b_i$ at the bin's center</td>
+</tr>
+<tr>
+<td><code>B1_GROWTH_SCALING</code> (3)</td>
+<td>$b_0/D(z)$: one amplitude, <code>nuisance.gb[0][0]</code>, for every bin</td>
+</tr>
+<tr>
+<td><code>B1_POWER_LAW</code> (4)</td>
+<td>$b_0\,(1+z)^{\alpha}$, with $b_0$ = <code>nuisance.gb[0][0]</code> and $\alpha$ = <code>nuisance.gb[0][1]</code> for every bin</td>
+</tr>
+</tbody>
+</table>
+<p>In the last two models the row <code>nuisance.gb[0]</code> no longer holds one value per bin: Its first one or two slots are global parameters.</p>
+<p><strong>The higher-order coefficients</strong>, each per bin (<code>*_PER_BIN</code>, 0) or derived from $b_1$ (<code>*_FROM_B1</code>, 1):</p>
+<p>$$b_2 = 0.412 - 2.143\,b_1 + 0.929\,b_1^2 + 0.008\,b_1^3,\qquad b_{s^2} = -\frac{4}{7}\,(b_1-1),\qquad b_3 = b_1-1.$$</p>
+<p>The code's comments attribute the first to Lazeyras et al. (2016, Eq. 5.2; arXiv:1511.01096) and the second to arXiv:1405.1447 (the coevolution, or local Lagrangian, relation); $b_3$ has no reference. $b_\mathrm{mag}$ and $b_K$ have only the per-bin model.</p>
+<p><strong>Design.</strong> Six functions of the same shape: a check of <code>ni</code>, a <code>switch</code> on the model code, <code>log_fatal</code> and <code>exit(1)</code> on an unknown code. The argument <code>z</code> is unused by <code>gbmag</code>, <code>gbK</code>, and the per-bin models.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>$b_3 = b_1 - 1$.</strong> <code>B3_FROM_B1</code> sets $b_3 = b_1 - 1$. The coevolution value usually quoted for the third-order nonlocal bias is $b_\mathrm{3nl} = \frac{32}{315}(b_1-1)$ (arXiv:1405.1447). Which definition of $b_3$ does the one-loop term in <code>cosmo2D.c</code> (the <code>d1p3</code> correlator) expect, and is the factor $32/315$ missing? <strong>Our partial reading (Nov 6, 2026, from the papers and code):</strong> In Saito et al. the third-order term is $b_\mathrm{3nl}\thinspace\sigma_3^2(k)P(k)$, with the coevolution value $b_\mathrm{3nl} = \frac{32}{315}(b_1-1)$ (Saito et al. 2014, arXiv:1405.1447, Eqs. 12 and 42), so the code's $\frac12 b_3\thinspace P_\mathrm{d1p3}$ with $b_3 = b_1-1$ agrees with the paper only if <code>tab_d1d3</code> already holds $\frac{64}{315}\sigma_3^2(k)P_\mathrm{lin}(k)$. What remains: The table's normalization, which has no stated source (Tests to run, 3).</li>
+<li><strong>The pivot redshifts.</strong> <code>B1_PER_BIN_EVOLV</code> pivots at the bin's mean redshift, <code>B1_PER_BIN_PASS_EVOLV</code> at the midpoint of its range. Do the two models call for different pivots?</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>The bin check admits $-1$</strong> (suspected bug 1). Search the callers for <code>ni = -1</code> and add an assertion <code>ni &gt;= 0</code> to every function; a Roman run should never fire it.</li>
+<li><strong>The fixed exponent 1.0</strong> (<code>B1_PER_BIN_EVOLV</code>). Free the exponent in a simulated analysis; if the cosmological constraints shift by less than $0.1\thinspace\sigma$, the fixed value suffices.</li>
+<li><strong>The normalization of <code>tab_d1d3</code></strong> (<code>B3_FROM_B1</code>). Compute $\sigma_3^2(k)P_\mathrm{lin}(k)$ with FAST-PT's <code>sig3nl</code> for the cosmology the table was made with, and take the ratio of <code>tab_d1d3</code> to it at $k &lt; 0.3\ h/\mathrm{Mpc}$; a constant ratio of $64/315 \approx 0.203$ means $b_3 = b_1 - 1$ is right, while a ratio of 2 means the factor $32/315$ is missing.</li>
+</ol></div>
+<h2 id='bugs'>Suspected bugs, by priority</h2>
+<p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
+<div class='notes'><ol>
+<li id='b1'><strong>(d)</strong> <strong>Suspected.</strong> <strong>An out-of-bounds read at <code>ni = -1</code>.</strong> The range check of all six functions lets <code>ni = -1</code> through, and the function then reads <code>nuisance.gb[k][-1]</code> (memory before the row; for $k=0$, before the array) and, in <code>B1_PER_BIN_EVOLV</code>, calls <code>zmean(-1)</code>, which stops the program. No caller in the code passes $-1$ today; one that did would read unrelated memory without an error. <strong>A possible fix:</strong> Test <code>ni &lt; 0 || ni &gt; redshift.clustering_nbin - 1</code>.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-gb1'>gb1</a> <span class='muted'>function</span></li>
+<li><a href='#def-gb2'>gb2</a> <span class='muted'>function</span></li>
+<li><a href='#def-gbs2'>gbs2</a> <span class='muted'>function</span></li>
+<li><a href='#def-gb3'>gb3</a> <span class='muted'>function</span></li>
+<li><a href='#def-gbmag'>gbmag</a> <span class='muted'>function</span></li>
+<li><a href='#def-gbK'>gbK</a> <span class='muted'>function</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-gb1'><h3><span class='kind'>function</span>gb1</h3>
+<p class='muted'>lines 17–66 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L17-L66'>GitHub</a></p>
+<pre>#include &lt;assert.h&gt; #include &lt;gsl/gsl_errno.h&gt; #include &lt;gsl/gsl_sf.h&gt; #include &lt;math.h&gt; #include &lt;stdio.h&gt; #include &lt;stdlib.h&gt; #include &lt;string.h&gt; #include &quot;basics.h&quot; #include &quot;bias.h&quot; #include &quot;cosmo3D.h&quot; #include &quot;redshift_spline.h&quot; #include &quot;structs.h&quot; #include &quot;log.c/src/log.h&quot; double gb1(const</pre>
+<div class='notes'><p>The linear galaxy bias $b_1(z)$ of lens bin <code>ni</code>, under the model <code>like.galaxy_bias_model[0]</code> (table above). <code>B1_PER_BIN_PASS_EVOLV</code> evaluates <code>growfac</code> twice per call, at $z$ and at the bin's midpoint.</p></div>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo3D.c.html#def-growfac'>growfac</a> <span class='muted'>(cosmolike/cosmo3D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-zmean'>zmean</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gb2'>gb2</a></li>
+<li><a href='#def-gb3'>gb3</a></li>
+<li><a href='#def-gbs2'>gbs2</a></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_cl_tomo_core'>C_cl_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cg_tomo_limber_work'>C_cg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cluster_nonlimber_core'>C_cluster_nonlimber_core</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/covariances/spectra_cov.c.html#def-fill_radial_cov'>fill_radial_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2, <code>pow</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L17"><span class="ln">17</span>double gb1(const double z, const int ni)</span>
+<span class="line" id="L18"><span class="ln">18</span>{ // g = galaxy, b1 = linear galaxy bias</span>
+<span class="line" id="L19"><span class="ln">19</span>  if (ni &lt; -1 || ni &gt; redshift.clustering_nbin - 1)</span>
+<span class="line" id="L20"><span class="ln">20</span>  {</span>
+<span class="line" id="L21"><span class="ln">21</span>    log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni);</span>
+<span class="line" id="L22"><span class="ln">22</span>    exit(1);</span>
+<span class="line" id="L23"><span class="ln">23</span>  }</span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span>  double ans;</span>
+<span class="line" id="L26"><span class="ln">26</span></span>
+<span class="line" id="L27"><span class="ln">27</span>  switch(like.galaxy_bias_model[0])</span>
+<span class="line" id="L28"><span class="ln">28</span>  {</span>
+<span class="line" id="L29"><span class="ln">29</span>    case B1_PER_BIN:</span>
+<span class="line" id="L30"><span class="ln">30</span>    {</span>
+<span class="line" id="L31"><span class="ln">31</span>      ans = nuisance.gb[0][ni];</span>
+<span class="line" id="L32"><span class="ln">32</span>      break;</span>
+<span class="line" id="L33"><span class="ln">33</span>    }</span>
+<span class="line" id="L34"><span class="ln">34</span>    case B1_PER_BIN_EVOLV:</span>
+<span class="line" id="L35"><span class="ln">35</span>    {</span>
+<span class="line" id="L36"><span class="ln">36</span>      ans = nuisance.gb[0][ni] * pow((1.0 + z) / (1. + <a href="../../files/cosmolike/redshift_spline.c.html#def-zmean" title="zmean in cosmolike/redshift_spline.c">zmean</a>(ni)), 1.0);</span>
+<span class="line" id="L37"><span class="ln">37</span>      break;</span>
+<span class="line" id="L38"><span class="ln">38</span>    }</span>
+<span class="line" id="L39"><span class="ln">39</span>    case B1_PER_BIN_PASS_EVOLV:</span>
+<span class="line" id="L40"><span class="ln">40</span>    {</span>
+<span class="line" id="L41"><span class="ln">41</span>      const double z_evolv_passiv = <a href="../../files/cosmolike/cosmo3D.c.html#def-growfac" title="growfac in cosmolike/cosmo3D.c">growfac</a>(1. / (z + 1.)) /</span>
+<span class="line" id="L42"><span class="ln">42</span>                <a href="../../files/cosmolike/cosmo3D.c.html#def-growfac" title="growfac in cosmolike/cosmo3D.c">growfac</a>(1. / (1. + 0.5 * (redshift.clustering_zdist_z[RANGE_MIN][ni] +</span>
+<span class="line" id="L43"><span class="ln">43</span>                                          redshift.clustering_zdist_z[RANGE_MAX][ni])));</span>
+<span class="line" id="L44"><span class="ln">44</span>      </span>
+<span class="line" id="L45"><span class="ln">45</span>      ans = (nuisance.gb[0][ni] - 1.) / z_evolv_passiv + 1.;</span>
+<span class="line" id="L46"><span class="ln">46</span>      break;</span>
+<span class="line" id="L47"><span class="ln">47</span>    }</span>
+<span class="line" id="L48"><span class="ln">48</span>    case B1_GROWTH_SCALING:</span>
+<span class="line" id="L49"><span class="ln">49</span>    {</span>
+<span class="line" id="L50"><span class="ln">50</span>      ans = nuisance.gb[0][0] / <a href="../../files/cosmolike/cosmo3D.c.html#def-growfac" title="growfac in cosmolike/cosmo3D.c">growfac</a>(1. / (z + 1.));</span>
+<span class="line" id="L51"><span class="ln">51</span>      break;</span>
+<span class="line" id="L52"><span class="ln">52</span>    }</span>
+<span class="line" id="L53"><span class="ln">53</span>    case B1_POWER_LAW:</span>
+<span class="line" id="L54"><span class="ln">54</span>    {</span>
+<span class="line" id="L55"><span class="ln">55</span>      ans = nuisance.gb[0][0] * pow(1 + z, nuisance.gb[0][1]);</span>
+<span class="line" id="L56"><span class="ln">56</span>      break;</span>
+<span class="line" id="L57"><span class="ln">57</span>    }</span>
+<span class="line" id="L58"><span class="ln">58</span>    default:</span>
+<span class="line" id="L59"><span class="ln">59</span>    {</span>
+<span class="line" id="L60"><span class="ln">60</span>      log_fatal(&quot;like.galaxy_bias_model[0] = %d not supported&quot;, </span>
+<span class="line" id="L61"><span class="ln">61</span>        like.galaxy_bias_model[0]);</span>
+<span class="line" id="L62"><span class="ln">62</span>      exit(1);  </span>
+<span class="line" id="L63"><span class="ln">63</span>    }</span>
+<span class="line" id="L64"><span class="ln">64</span>  }</span>
+<span class="line" id="L65"><span class="ln">65</span>  return ans;</span>
+<span class="line" id="L66"><span class="ln">66</span>}</span></pre></details>
+<details class='py' id='py-gb1'><summary>Python version (pycosmolike): gb1</summary><pre class='doc'>The linear galaxy bias b1(z) of lens bin ni, under the model like.galaxy_bias_model[0].
+
+Translates: cosmolike/bias.c#gb1 (3ab49b0)
+
+z: redshift; ni: lens bin. Returns b1.</pre><pre class='src'><span class="ln">38</span>def gb1(z: float, ni: int) -&gt; float:
+<span class="ln">39</span>    &quot;&quot;&quot;The linear galaxy bias b1(z) of lens bin ni, under the model like.galaxy_bias_model[0].
+<span class="ln">40</span>
+<span class="ln">41</span>    Translates: cosmolike/bias.c#gb1 (3ab49b0)
+<span class="ln">42</span>
+<span class="ln">43</span>    z: redshift; ni: lens bin. Returns b1.
+<span class="ln">44</span>    &quot;&quot;&quot;
+<span class="ln">45</span>    # Bin check; g = galaxy, b1 = linear galaxy bias (C lines 18-23).
+<span class="ln">46</span>    # `cosmolike/bias.c`, suspected bug 1: ni = -1 passes the check.
+<span class="ln">47</span>    if ni &lt; -1 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">48</span>        log.log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni)
+<span class="ln">49</span>        raise SystemExit(1)
+<span class="ln">50</span>
+<span class="ln">51</span>    # The model (C lines 25-65).
+<span class="ln">52</span>    if structs.like.galaxy_bias_model[0] == B1_PER_BIN:
+<span class="ln">53</span>        ans = structs.nuisance.gb[0, ni]
+<span class="ln">54</span>    elif structs.like.galaxy_bias_model[0] == B1_PER_BIN_EVOLV:
+<span class="ln">55</span>        # Question (see the page, question 2): the pivot is the bin&#x27;s mean here, the midpoint of its range below.
+<span class="ln">56</span>        ans = structs.nuisance.gb[0, ni] * math.pow((1.0 + z) / (1. + redshift_spline.zmean(ni)), 1.0)
+<span class="ln">57</span>    elif structs.like.galaxy_bias_model[0] == B1_PER_BIN_PASS_EVOLV:
+<span class="ln">58</span>        z_evolv_passiv = cosmo3D.growfac(1. / (z + 1.)) / \
+<span class="ln">59</span>            cosmo3D.growfac(1. / (1. + 0.5 * (structs.redshift.clustering_zdist_z[structs.RANGE_MIN, ni] +
+<span class="ln">60</span>                                      structs.redshift.clustering_zdist_z[structs.RANGE_MAX, ni])))
+<span class="ln">61</span>
+<span class="ln">62</span>        ans = (structs.nuisance.gb[0, ni] - 1.) / z_evolv_passiv + 1.
+<span class="ln">63</span>    elif structs.like.galaxy_bias_model[0] == B1_GROWTH_SCALING:
+<span class="ln">64</span>        ans = structs.nuisance.gb[0, 0] / cosmo3D.growfac(1. / (z + 1.))
+<span class="ln">65</span>    elif structs.like.galaxy_bias_model[0] == B1_POWER_LAW:
+<span class="ln">66</span>        ans = structs.nuisance.gb[0, 0] * math.pow(1 + z, structs.nuisance.gb[0, 1])
+<span class="ln">67</span>    else:
+<span class="ln">68</span>        log.log_fatal(&quot;like.galaxy_bias_model[0] = %d not supported&quot;,
+<span class="ln">69</span>                  structs.like.galaxy_bias_model[0])
+<span class="ln">70</span>        raise SystemExit(1)
+<span class="ln">71</span>    return ans</pre></details>
+</section>
+<section class='def' id='def-gb2'><h3><span class='kind'>function</span>gb2</h3>
+<p class='muted'>lines 68–100 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L68-L100'>GitHub</a></p>
+<pre>double gb2(const double z, const int ni)</pre>
+<div class='notes'><p>The quadratic bias $b_2$: per bin, or the cubic fit in $b_1$ above (Lazeyras et al. 2016, after the code's comment).</p></div>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gb1'>gb1</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L68"><span class="ln">68</span>double gb2(const double z, const int ni)</span>
+<span class="line" id="L69"><span class="ln">69</span>{ // g = galaxy, b2 = non-linear galaxy bias</span>
+<span class="line" id="L70"><span class="ln">70</span>  if (ni &lt; -1 || ni &gt; redshift.clustering_nbin - 1)</span>
+<span class="line" id="L71"><span class="ln">71</span>  {</span>
+<span class="line" id="L72"><span class="ln">72</span>    log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni);</span>
+<span class="line" id="L73"><span class="ln">73</span>    exit(1);</span>
+<span class="line" id="L74"><span class="ln">74</span>  }</span>
+<span class="line" id="L75"><span class="ln">75</span></span>
+<span class="line" id="L76"><span class="ln">76</span>  double ans;</span>
+<span class="line" id="L77"><span class="ln">77</span></span>
+<span class="line" id="L78"><span class="ln">78</span>  switch(like.galaxy_bias_model[1])</span>
+<span class="line" id="L79"><span class="ln">79</span>  {</span>
+<span class="line" id="L80"><span class="ln">80</span>    case B2_PER_BIN:</span>
+<span class="line" id="L81"><span class="ln">81</span>    {</span>
+<span class="line" id="L82"><span class="ln">82</span>      ans = nuisance.gb[1][ni];</span>
+<span class="line" id="L83"><span class="ln">83</span>      break;</span>
+<span class="line" id="L84"><span class="ln">84</span>    }</span>
+<span class="line" id="L85"><span class="ln">85</span>    case B2_FROM_B1:</span>
+<span class="line" id="L86"><span class="ln">86</span>    {</span>
+<span class="line" id="L87"><span class="ln">87</span>      // fitting formula from Lazeyras et al. 2016 (Eq. 5.2) - 1511.01096</span>
+<span class="line" id="L88"><span class="ln">88</span>      const double b1 = <a href="#def-gb1" title="gb1 in cosmolike/bias.c">gb1</a>(z, ni);</span>
+<span class="line" id="L89"><span class="ln">89</span>      ans = 0.412 - 2.143 * b1 + 0.929 * b1 * b1 + 0.008 * b1 * b1 * b1;</span>
+<span class="line" id="L90"><span class="ln">90</span>      break;</span>
+<span class="line" id="L91"><span class="ln">91</span>    }</span>
+<span class="line" id="L92"><span class="ln">92</span>    default:</span>
+<span class="line" id="L93"><span class="ln">93</span>    {</span>
+<span class="line" id="L94"><span class="ln">94</span>      log_fatal(&quot;like.galaxy_bias_model[1] = %d not supported&quot;, </span>
+<span class="line" id="L95"><span class="ln">95</span>        like.galaxy_bias_model[1]);</span>
+<span class="line" id="L96"><span class="ln">96</span>      exit(1);  </span>
+<span class="line" id="L97"><span class="ln">97</span>    }</span>
+<span class="line" id="L98"><span class="ln">98</span>  }</span>
+<span class="line" id="L99"><span class="ln">99</span>  return ans;</span>
+<span class="line" id="L100"><span class="ln">100</span>}</span></pre></details>
+<details class='py' id='py-gb2'><summary>Python version (pycosmolike): gb2</summary><pre class='doc'>The quadratic galaxy bias b2 of lens bin ni: per bin, or Lazeyras et al.&#x27;s fit in b1.
+
+Translates: cosmolike/bias.c#gb2 (3ab49b0)
+
+z: redshift; ni: lens bin. Returns b2.</pre><pre class='src'><span class="ln">74</span>def gb2(z: float, ni: int) -&gt; float:
+<span class="ln">75</span>    &quot;&quot;&quot;The quadratic galaxy bias b2 of lens bin ni: per bin, or Lazeyras et al.&#x27;s fit in b1.
+<span class="ln">76</span>
+<span class="ln">77</span>    Translates: cosmolike/bias.c#gb2 (3ab49b0)
+<span class="ln">78</span>
+<span class="ln">79</span>    z: redshift; ni: lens bin. Returns b2.
+<span class="ln">80</span>    &quot;&quot;&quot;
+<span class="ln">81</span>    # Bin check; g = galaxy, b2 = non-linear galaxy bias (C lines 69-74).
+<span class="ln">82</span>    # `cosmolike/bias.c`, suspected bug 1: ni = -1 passes the check.
+<span class="ln">83</span>    if ni &lt; -1 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">84</span>        log.log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni)
+<span class="ln">85</span>        raise SystemExit(1)
+<span class="ln">86</span>
+<span class="ln">87</span>    # The model (C lines 76-99).
+<span class="ln">88</span>    if structs.like.galaxy_bias_model[1] == B2_PER_BIN:
+<span class="ln">89</span>        ans = structs.nuisance.gb[1, ni]
+<span class="ln">90</span>    elif structs.like.galaxy_bias_model[1] == B2_FROM_B1:
+<span class="ln">91</span>        # fitting formula from Lazeyras et al. 2016 (Eq. 5.2) - 1511.01096
+<span class="ln">92</span>        b1 = <a href="#def-gb1" title="gb1 in cosmolike/bias.c">gb1</a>(z, ni)
+<span class="ln">93</span>        ans = 0.412 - 2.143 * b1 + 0.929 * b1 * b1 + 0.008 * b1 * b1 * b1
+<span class="ln">94</span>    else:
+<span class="ln">95</span>        log.log_fatal(&quot;like.galaxy_bias_model[1] = %d not supported&quot;,
+<span class="ln">96</span>                  structs.like.galaxy_bias_model[1])
+<span class="ln">97</span>        raise SystemExit(1)
+<span class="ln">98</span>    return ans</pre></details>
+</section>
+<section class='def' id='def-gbs2'><h3><span class='kind'>function</span>gbs2</h3>
+<p class='muted'>lines 102–132 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L102-L132'>GitHub</a></p>
+<pre>double gbs2(const double z, const int ni)</pre>
+<div class='notes'><p>The tidal bias $b_{s^2}$: per bin, or $-\frac{4}{7}(b_1-1)$.</p></div>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gb1'>gb1</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L102"><span class="ln">102</span>double gbs2(const double z, const int ni)</span>
+<span class="line" id="L103"><span class="ln">103</span>{</span>
+<span class="line" id="L104"><span class="ln">104</span>  if (ni &lt; -1 || ni &gt; redshift.clustering_nbin - 1)</span>
+<span class="line" id="L105"><span class="ln">105</span>  {</span>
+<span class="line" id="L106"><span class="ln">106</span>    log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni);</span>
+<span class="line" id="L107"><span class="ln">107</span>    exit(1);</span>
+<span class="line" id="L108"><span class="ln">108</span>  }</span>
+<span class="line" id="L109"><span class="ln">109</span></span>
+<span class="line" id="L110"><span class="ln">110</span>  double ans;</span>
+<span class="line" id="L111"><span class="ln">111</span></span>
+<span class="line" id="L112"><span class="ln">112</span>  switch(like.galaxy_bias_model[2])</span>
+<span class="line" id="L113"><span class="ln">113</span>  {</span>
+<span class="line" id="L114"><span class="ln">114</span>    case BS2_PER_BIN:</span>
+<span class="line" id="L115"><span class="ln">115</span>    {</span>
+<span class="line" id="L116"><span class="ln">116</span>      ans = nuisance.gb[2][ni];</span>
+<span class="line" id="L117"><span class="ln">117</span>      break;</span>
+<span class="line" id="L118"><span class="ln">118</span>    }</span>
+<span class="line" id="L119"><span class="ln">119</span>    case BS2_FROM_B1:</span>
+<span class="line" id="L120"><span class="ln">120</span>    {</span>
+<span class="line" id="L121"><span class="ln">121</span>      ans = -4. / 7. * (<a href="#def-gb1" title="gb1 in cosmolike/bias.c">gb1</a>(z, ni) - 1.0); // 1405.1447v4.pdf</span>
+<span class="line" id="L122"><span class="ln">122</span>      break;</span>
+<span class="line" id="L123"><span class="ln">123</span>    }</span>
+<span class="line" id="L124"><span class="ln">124</span>    default:</span>
+<span class="line" id="L125"><span class="ln">125</span>    {</span>
+<span class="line" id="L126"><span class="ln">126</span>      log_fatal(&quot;like.galaxy_bias_model[2] = %d not supported&quot;, </span>
+<span class="line" id="L127"><span class="ln">127</span>        like.galaxy_bias_model[2]);</span>
+<span class="line" id="L128"><span class="ln">128</span>      exit(1);  </span>
+<span class="line" id="L129"><span class="ln">129</span>    }</span>
+<span class="line" id="L130"><span class="ln">130</span>  }</span>
+<span class="line" id="L131"><span class="ln">131</span>  return ans;</span>
+<span class="line" id="L132"><span class="ln">132</span>}</span></pre></details>
+<details class='py' id='py-gbs2'><summary>Python version (pycosmolike): gbs2</summary><pre class='doc'>The tidal galaxy bias bs2 of lens bin ni: per bin, or -4/7 (b1 - 1).
+
+Translates: cosmolike/bias.c#gbs2 (3ab49b0)
+
+z: redshift; ni: lens bin. Returns bs2.</pre><pre class='src'><span class="ln">101</span>def gbs2(z: float, ni: int) -&gt; float:
+<span class="ln">102</span>    &quot;&quot;&quot;The tidal galaxy bias bs2 of lens bin ni: per bin, or -4/7 (b1 - 1).
+<span class="ln">103</span>
+<span class="ln">104</span>    Translates: cosmolike/bias.c#gbs2 (3ab49b0)
+<span class="ln">105</span>
+<span class="ln">106</span>    z: redshift; ni: lens bin. Returns bs2.
+<span class="ln">107</span>    &quot;&quot;&quot;
+<span class="ln">108</span>    # Bin check (C lines 103-108).
+<span class="ln">109</span>    # `cosmolike/bias.c`, suspected bug 1: ni = -1 passes the check.
+<span class="ln">110</span>    if ni &lt; -1 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">111</span>        log.log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni)
+<span class="ln">112</span>        raise SystemExit(1)
+<span class="ln">113</span>
+<span class="ln">114</span>    # The model (C lines 110-131).
+<span class="ln">115</span>    if structs.like.galaxy_bias_model[2] == BS2_PER_BIN:
+<span class="ln">116</span>        ans = structs.nuisance.gb[2, ni]
+<span class="ln">117</span>    elif structs.like.galaxy_bias_model[2] == BS2_FROM_B1:
+<span class="ln">118</span>        ans = -4. / 7. * (<a href="#def-gb1" title="gb1 in cosmolike/bias.c">gb1</a>(z, ni) - 1.0)  # 1405.1447v4.pdf
+<span class="ln">119</span>    else:
+<span class="ln">120</span>        log.log_fatal(&quot;like.galaxy_bias_model[2] = %d not supported&quot;,
+<span class="ln">121</span>                  structs.like.galaxy_bias_model[2])
+<span class="ln">122</span>        raise SystemExit(1)
+<span class="ln">123</span>    return ans</pre></details>
+</section>
+<section class='def' id='def-gb3'><h3><span class='kind'>function</span>gb3</h3>
+<p class='muted'>lines 134–164 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L134-L164'>GitHub</a></p>
+<pre>double gb3(const double z, const int ni)</pre>
+<div class='notes'><p>The third-order bias: per bin, or $b_1-1$ (question 1).</p></div>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gb1'>gb1</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L134"><span class="ln">134</span>double gb3(const double z, const int ni)</span>
+<span class="line" id="L135"><span class="ln">135</span>{</span>
+<span class="line" id="L136"><span class="ln">136</span>  if (ni &lt; -1 || ni &gt; redshift.clustering_nbin - 1)</span>
+<span class="line" id="L137"><span class="ln">137</span>  {</span>
+<span class="line" id="L138"><span class="ln">138</span>    log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni);</span>
+<span class="line" id="L139"><span class="ln">139</span>    exit(1);</span>
+<span class="line" id="L140"><span class="ln">140</span>  }</span>
+<span class="line" id="L141"><span class="ln">141</span></span>
+<span class="line" id="L142"><span class="ln">142</span>  double ans;</span>
+<span class="line" id="L143"><span class="ln">143</span></span>
+<span class="line" id="L144"><span class="ln">144</span>  switch(like.galaxy_bias_model[3])</span>
+<span class="line" id="L145"><span class="ln">145</span>  {</span>
+<span class="line" id="L146"><span class="ln">146</span>    case B3_PER_BIN:</span>
+<span class="line" id="L147"><span class="ln">147</span>    {</span>
+<span class="line" id="L148"><span class="ln">148</span>      ans = nuisance.gb[3][ni];</span>
+<span class="line" id="L149"><span class="ln">149</span>      break;</span>
+<span class="line" id="L150"><span class="ln">150</span>    }</span>
+<span class="line" id="L151"><span class="ln">151</span>    case B3_FROM_B1:</span>
+<span class="line" id="L152"><span class="ln">152</span>    {</span>
+<span class="line" id="L153"><span class="ln">153</span>      ans = (<a href="#def-gb1" title="gb1 in cosmolike/bias.c">gb1</a>(z, ni) - 1.0);</span>
+<span class="line" id="L154"><span class="ln">154</span>      break;</span>
+<span class="line" id="L155"><span class="ln">155</span>    }</span>
+<span class="line" id="L156"><span class="ln">156</span>    default:</span>
+<span class="line" id="L157"><span class="ln">157</span>    {</span>
+<span class="line" id="L158"><span class="ln">158</span>      log_fatal(&quot;like.galaxy_bias_model[3] = %d not supported&quot;, </span>
+<span class="line" id="L159"><span class="ln">159</span>        like.galaxy_bias_model[3]);</span>
+<span class="line" id="L160"><span class="ln">160</span>      exit(1);  </span>
+<span class="line" id="L161"><span class="ln">161</span>    }</span>
+<span class="line" id="L162"><span class="ln">162</span>  }</span>
+<span class="line" id="L163"><span class="ln">163</span>  return ans;</span>
+<span class="line" id="L164"><span class="ln">164</span>}</span></pre></details>
+<details class='py' id='py-gb3'><summary>Python version (pycosmolike): gb3</summary><pre class='doc'>The third-order galaxy bias b3 of lens bin ni: per bin, or b1 - 1.
+
+Translates: cosmolike/bias.c#gb3 (3ab49b0)
+
+z: redshift; ni: lens bin. Returns b3.</pre><pre class='src'><span class="ln">126</span>def gb3(z: float, ni: int) -&gt; float:
+<span class="ln">127</span>    &quot;&quot;&quot;The third-order galaxy bias b3 of lens bin ni: per bin, or b1 - 1.
+<span class="ln">128</span>
+<span class="ln">129</span>    Translates: cosmolike/bias.c#gb3 (3ab49b0)
+<span class="ln">130</span>
+<span class="ln">131</span>    z: redshift; ni: lens bin. Returns b3.
+<span class="ln">132</span>    &quot;&quot;&quot;
+<span class="ln">133</span>    # Bin check (C lines 135-140).
+<span class="ln">134</span>    # `cosmolike/bias.c`, suspected bug 1: ni = -1 passes the check.
+<span class="ln">135</span>    if ni &lt; -1 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">136</span>        log.log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni)
+<span class="ln">137</span>        raise SystemExit(1)
+<span class="ln">138</span>
+<span class="ln">139</span>    # The model (C lines 142-163).
+<span class="ln">140</span>    if structs.like.galaxy_bias_model[3] == B3_PER_BIN:
+<span class="ln">141</span>        ans = structs.nuisance.gb[3, ni]
+<span class="ln">142</span>    elif structs.like.galaxy_bias_model[3] == B3_FROM_B1:
+<span class="ln">143</span>        # Question (see the page, question 1): b3 = b1 - 1, without the coevolution factor 32/315?
+<span class="ln">144</span>        ans = (<a href="#def-gb1" title="gb1 in cosmolike/bias.c">gb1</a>(z, ni) - 1.0)
+<span class="ln">145</span>    else:
+<span class="ln">146</span>        log.log_fatal(&quot;like.galaxy_bias_model[3] = %d not supported&quot;,
+<span class="ln">147</span>                  structs.like.galaxy_bias_model[3])
+<span class="ln">148</span>        raise SystemExit(1)
+<span class="ln">149</span>    return ans</pre></details>
+</section>
+<section class='def' id='def-gbmag'><h3><span class='kind'>function</span>gbmag</h3>
+<p class='muted'>lines 166–187 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L166-L187'>GitHub</a></p>
+<pre>double gbmag(const double z, const int ni)</pre>
+<div class='notes'><p>The magnification bias $b_\mathrm{mag}^i$ = <code>nuisance.gb[4][ni]</code> (Fang et al. 2020a, Eq. 2.6), which the callers multiply into the magnification kernel <a href="../../files/cosmolike/radial_weights.c.html#def-W_mag"><code>W_mag</code></a>. Only the per-bin model exists.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_cl_tomo_core'>C_cl_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes_lens'>create_cosmo_nodes_lens</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cg_tomo_limber_work'>C_cg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cluster_nonlimber_core'>C_cluster_nonlimber_core</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/covariances/spectra_cov.c.html#def-fill_radial_cov'>fill_radial_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-amax_lens'>amax_lens</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L166"><span class="ln">166</span>double gbmag(const double z, const int ni)</span>
+<span class="line" id="L167"><span class="ln">167</span>{</span>
+<span class="line" id="L168"><span class="ln">168</span>  if (ni &lt; -1 || ni &gt; redshift.clustering_nbin - 1) {</span>
+<span class="line" id="L169"><span class="ln">169</span>    log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni); exit(1);</span>
+<span class="line" id="L170"><span class="ln">170</span>  }</span>
+<span class="line" id="L171"><span class="ln">171</span>  double ans;</span>
+<span class="line" id="L172"><span class="ln">172</span>  switch(like.galaxy_bias_model[4])</span>
+<span class="line" id="L173"><span class="ln">173</span>  {</span>
+<span class="line" id="L174"><span class="ln">174</span>    case BMAG_PER_BIN:</span>
+<span class="line" id="L175"><span class="ln">175</span>    {</span>
+<span class="line" id="L176"><span class="ln">176</span>      ans = nuisance.gb[4][ni];</span>
+<span class="line" id="L177"><span class="ln">177</span>      break;</span>
+<span class="line" id="L178"><span class="ln">178</span>    }</span>
+<span class="line" id="L179"><span class="ln">179</span>    default:</span>
+<span class="line" id="L180"><span class="ln">180</span>    {</span>
+<span class="line" id="L181"><span class="ln">181</span>      log_fatal(&quot;like.galaxy_bias_model[4] = %d not supported&quot;, </span>
+<span class="line" id="L182"><span class="ln">182</span>        like.galaxy_bias_model[4]);</span>
+<span class="line" id="L183"><span class="ln">183</span>      exit(1);  </span>
+<span class="line" id="L184"><span class="ln">184</span>    }</span>
+<span class="line" id="L185"><span class="ln">185</span>  }</span>
+<span class="line" id="L186"><span class="ln">186</span>  return ans;</span>
+<span class="line" id="L187"><span class="ln">187</span>}</span></pre></details>
+<details class='py' id='py-gbmag'><summary>Python version (pycosmolike): gbmag</summary><pre class='doc'>The magnification bias bmag of lens bin ni (per bin only).
+
+Translates: cosmolike/bias.c#gbmag (3ab49b0)
+
+z: redshift (unused); ni: lens bin. Returns bmag.</pre><pre class='src'><span class="ln">152</span>def gbmag(z: float, ni: int) -&gt; float:
+<span class="ln">153</span>    &quot;&quot;&quot;The magnification bias bmag of lens bin ni (per bin only).
+<span class="ln">154</span>
+<span class="ln">155</span>    Translates: cosmolike/bias.c#gbmag (3ab49b0)
+<span class="ln">156</span>
+<span class="ln">157</span>    z: redshift (unused); ni: lens bin. Returns bmag.
+<span class="ln">158</span>    &quot;&quot;&quot;
+<span class="ln">159</span>    # Bin check (C lines 168-170).
+<span class="ln">160</span>    # `cosmolike/bias.c`, suspected bug 1: ni = -1 passes the check.
+<span class="ln">161</span>    if ni &lt; -1 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">162</span>        log.log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni); raise SystemExit(1)
+<span class="ln">163</span>
+<span class="ln">164</span>    # The model (C lines 171-186).
+<span class="ln">165</span>    if structs.like.galaxy_bias_model[4] == BMAG_PER_BIN:
+<span class="ln">166</span>        ans = structs.nuisance.gb[4, ni]
+<span class="ln">167</span>    else:
+<span class="ln">168</span>        log.log_fatal(&quot;like.galaxy_bias_model[4] = %d not supported&quot;,
+<span class="ln">169</span>                  structs.like.galaxy_bias_model[4])
+<span class="ln">170</span>        raise SystemExit(1)
+<span class="ln">171</span>    return ans</pre></details>
+</section>
+<section class='def' id='def-gbK'><h3><span class='kind'>function</span>gbK</h3>
+<p class='muted'>lines 189–210 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L189-L210'>GitHub</a></p>
+<pre>double gbK(const double z, const int ni)</pre>
+<div class='notes'><p>The higher-derivative bias coefficient $b_K$ = <code>nuisance.gb[5][ni]</code>, the coefficient of the $k^2 P$ term in <code>cosmo2D.c</code> (the comment of <code>init_bias</code> in <code>generic_interface.cpp</code> calls it the "nonlocal bias"). Only the per-bin model exists.</p></div>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L189"><span class="ln">189</span>double gbK(const double z, const int ni)</span>
+<span class="line" id="L190"><span class="ln">190</span>{</span>
+<span class="line" id="L191"><span class="ln">191</span>  if (ni &lt; -1 || ni &gt; redshift.clustering_nbin - 1) {</span>
+<span class="line" id="L192"><span class="ln">192</span>    log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni); exit(1);</span>
+<span class="line" id="L193"><span class="ln">193</span>  }</span>
+<span class="line" id="L194"><span class="ln">194</span>  double ans;</span>
+<span class="line" id="L195"><span class="ln">195</span>  switch(like.galaxy_bias_model[5])</span>
+<span class="line" id="L196"><span class="ln">196</span>  {</span>
+<span class="line" id="L197"><span class="ln">197</span>    case BK_PER_BIN:</span>
+<span class="line" id="L198"><span class="ln">198</span>    {</span>
+<span class="line" id="L199"><span class="ln">199</span>      ans = nuisance.gb[5][ni];</span>
+<span class="line" id="L200"><span class="ln">200</span>      break;</span>
+<span class="line" id="L201"><span class="ln">201</span>    }</span>
+<span class="line" id="L202"><span class="ln">202</span>    default:</span>
+<span class="line" id="L203"><span class="ln">203</span>    {</span>
+<span class="line" id="L204"><span class="ln">204</span>      log_fatal(&quot;like.galaxy_bias_model[5] = %d not supported&quot;, </span>
+<span class="line" id="L205"><span class="ln">205</span>        like.galaxy_bias_model[5]);</span>
+<span class="line" id="L206"><span class="ln">206</span>      exit(1);</span>
+<span class="line" id="L207"><span class="ln">207</span>    }</span>
+<span class="line" id="L208"><span class="ln">208</span>  }</span>
+<span class="line" id="L209"><span class="ln">209</span>  return ans;</span>
+<span class="line" id="L210"><span class="ln">210</span>}</span></pre></details>
+<details class='py' id='py-gbK'><summary>Python version (pycosmolike): gbK</summary><pre class='doc'>The higher-derivative (nonlocal) galaxy bias bK of lens bin ni (per bin only).
+
+Translates: cosmolike/bias.c#gbK (3ab49b0)
+
+z: redshift (unused); ni: lens bin. Returns bK.</pre><pre class='src'><span class="ln">174</span>def gbK(z: float, ni: int) -&gt; float:
+<span class="ln">175</span>    &quot;&quot;&quot;The higher-derivative (nonlocal) galaxy bias bK of lens bin ni (per bin only).
+<span class="ln">176</span>
+<span class="ln">177</span>    Translates: cosmolike/bias.c#gbK (3ab49b0)
+<span class="ln">178</span>
+<span class="ln">179</span>    z: redshift (unused); ni: lens bin. Returns bK.
+<span class="ln">180</span>    &quot;&quot;&quot;
+<span class="ln">181</span>    # Bin check (C lines 191-193).
+<span class="ln">182</span>    # `cosmolike/bias.c`, suspected bug 1: ni = -1 passes the check.
+<span class="ln">183</span>    if ni &lt; -1 or ni &gt; structs.redshift.clustering_nbin - 1:
+<span class="ln">184</span>        log.log_fatal(&quot;error in selecting bin number ni = %d&quot;, ni); raise SystemExit(1)
+<span class="ln">185</span>
+<span class="ln">186</span>    # The model (C lines 194-209).
+<span class="ln">187</span>    if structs.like.galaxy_bias_model[5] == BK_PER_BIN:
+<span class="ln">188</span>        ans = structs.nuisance.gb[5, ni]
+<span class="ln">189</span>    else:
+<span class="ln">190</span>        log.log_fatal(&quot;like.galaxy_bias_model[5] = %d not supported&quot;,
+<span class="ln">191</span>                  structs.like.galaxy_bias_model[5])
+<span class="ln">192</span>        raise SystemExit(1)
+<span class="ln">193</span>    return ans</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>The models of $b_1$ (the passive-evolution case included: $1+(b_i-1)D(z_\mathrm{mid})/D(z)$), the formulas of $b_2$, $b_{s^2}$, $b_3$, the callers (against <code>callgraph.json</code>), and question 5 (<code>generic_interface.cpp</code> line 1379) match the code.</p>
+<ol>
+<li><strong>Suspected bug 1's kind.</strong> The <code>ni = -1</code> read is real, but no call in the code passes $-1$ (grep of every <code>gb*(…, -1)</code>): latent, so fragile code rather than silent misbehavior. <strong>Fix:</strong> Downgrade from (c) to (d) and say that no caller passes $-1$ today.</li>
+<li><strong>Unclear (minor).</strong> <code>gbK</code> is the "higher-derivative bias coefficient" here and in <code>cosmo2D.c</code>'s comments, but <code>init_bias</code>'s comment calls slot 5 the "nonlocal bias". <strong>Fix:</strong> Mention the other name in the <code>gbK</code> note.</li>
+</ol>
+<p>Revised: suspected bug 1 downgraded to (d) and reworded; the <code>gbK</code> note gives the other name.</p></div></details>
+</main><script src='../../terms.js' defer></script></body></html>

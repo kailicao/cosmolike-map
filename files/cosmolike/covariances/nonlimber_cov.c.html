@@ -1,0 +1,1103 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/nonlimber_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/nonlimber_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/nonlimber_cov.c</h1>
+<p class='muted'>535 lines · 3 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/nonlimber_cov.py</code>, 591 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (3)</summary><p><a href='../../../glossary.html#term-cosmology-omega-b' data-def='$\Omega_b$; massive-neutrino density $\omega_\nu/h^2$ (structs.h:181, 185)'>cosmology.Omega_nu</a>, <a href='../../../glossary.html#term-cosmology-omega-m' data-def='total matter density $\Omega_m$, massive neutrinos included; set by &lt;code&gt;set_cosmological_parameters&lt;/code&gt; (structs.h:182)'>cosmology.Omega_m</a>, <a href='../../../glossary.html#term-cosmology-omega-v' data-def='dark energy density, set to $1-\Omega_m$ (flat) by &lt;code&gt;set_cosmological_parameters&lt;/code&gt; (structs.h:183)'>cosmology.Omega_v</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file corrects the Limber angular spectra of the Gaussian covariance at low multipoles. It computes, for every pair of observed fields (lens bins, then source bins, crossed pairs included), the exact projection of the linear matter field without the Limber approximation, and the Limber projection of the same linear field; their difference, added to the nonlinear Limber spectrum, gives the hybrid spectrum of Fang et al. (2020a, §2.2, as the comment cites):</p>
+<p>$$C^\mathrm{hybrid}_{AB}(\ell) = C^\mathrm{Limber,\,nonlin}_{AB}(\ell) + C^\mathrm{exact,\,lin}_{AB}(\ell) - C^\mathrm{Limber,\,lin}_{AB}(\ell).$$</p>
+<p>At high $\ell$ the two linear terms cancel; at low $\ell$ the exact term replaces the Limber projection of the linear part, while the nonlinear excess over linear power stays Limber. Only pairs with at least one galaxy (lens) field are corrected; shear–shear stays Limber (the covariance README, "Non-Limber galaxy spectra").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> the radial snapshot <a href="../../../files/cosmolike/covariances/spectra_cov.h.html#def-radial_cov"><code>radial_cov</code></a> built by <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-radial_inputs_cov"><code>radial_inputs_cov</code></a> (the Limber quadrature rule, the windows, and the lens and source counts), and the same windows on a logarithmic grid from <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-radial_logchi_cov"><code>radial_logchi_cov</code></a>; the linear power at $a = 1$ from <a href="../../../files/cosmolike/cosmo3D.c.html#def-p_lin_at_a"><code>p_lin_at_a</code></a>, the growth $D(a)$ from <a href="../../../files/cosmolike/cosmo3D.c.html#def-growfac"><code>growfac</code></a>, $f(a)$ from <a href="../../../files/cosmolike/cosmo3D.c.html#def-f_growth"><code>f_growth</code></a>, $\chi(a)$ from <a href="../../../files/cosmolike/cosmo3D.c.html#def-chi"><code>chi</code></a>. It reads <a class='term' href='../../../glossary.html#term-cosmology-omega-b'><code>cosmology.Omega_nu</code></a>, <a class='term' href='../../../glossary.html#term-cosmology-omega-m'><code>cosmology.Omega_m</code></a>, and <a class='term' href='../../../glossary.html#term-cosmology-omega-v'><code>cosmology.Omega_v</code></a> to check the model.</li>
+<li><strong>Who calls it:</strong> <a href="#def-apply_nonlimber_cov"><code>apply_nonlimber_cov</code></a> is called by the spectrum builders of both interfaces, <a href="../../../files/cosmolike/covariances/production_interface_cov.cpp.html#def-cosmolike_interface__covariance_limber_spectra"><code>covariance_limber_spectra</code></a> and <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_limber_spectra_cpp"><code>covariance_limber_spectra_cpp</code></a>, when <code>nonlimber_lmax</code> $\ge2$; <a href="#def-nonlimber_pairs_cov"><code>nonlimber_pairs_cov</code></a> is also called by the cluster forecast's <a href="../../../files/cosmolike/covariances/nonlimber_cluster_cov.c.html#def-cluster_nonlimber_cov"><code>cluster_nonlimber_cov</code></a>, with the clusters inserted as lens-type fields and a Kaiser term.</li>
+<li><strong>What it calls:</strong> <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-limber_spectra_cov"><code>limber_spectra_cov</code></a> (the matched term, power mode 2), and the transforms of <a href="../../../files/cosmolike/covariances/fftlog_cov.c.html">cosmolike/covariances/fftlog_cov.c</a>.</li>
+<li><strong>Output:</strong> caller-owned rows <code>exact[pair][l-2]</code> and <code>matched[pair][l-2]</code>, $\ell = 2,\dots,\ell_\mathrm{max}$, or, through <code>apply_nonlimber_cov</code>, the spectra rows modified in place.</li>
+</ul>
+<p><strong>The method.</strong> With a separable linear field $\delta(\mathbf k,a) = D(a)\,\delta(\mathbf k,1)$, $D(1) = 1$, the plane-wave expansion and isotropy give (the comment's derivation)</p>
+<p>$$C^\mathrm{exact}_{AB}(\ell) = \frac{2}{\pi}\int d\ln k\;k^3\,P_\mathrm{lin}(k,1)\,F_A(\ell,k)\,F_B(\ell,k),$$</p>
+<p>with the transfer of each observed field</p>
+<p>$$F_\mathrm{lens}(\ell,k) = \int d\chi\,W_\delta D\,j_\ell(k\chi) + \ell(\ell+1)\int d\chi\,W_\mathrm{mag} D\,\frac{j_\ell(k\chi)}{(k\chi)^2}\;\Big[-\int d\chi\,W_\mathrm{RSD}\,f(a)\,D\,j_\ell&#x27;&#x27;(k\chi)\Big],$$
+$$F_\mathrm{source}(\ell,k) = \sqrt{\frac{(\ell+2)!}{(\ell-2)!}}\int d\chi\,(W_\kappa + W_\mathrm{IA})\,D\,\frac{j_\ell(k\chi)}{(k\chi)^2}.$$</p>
+<p>Here $W_\delta$ is <code>window[0]</code> (the bias $b_1$ times the lens distribution per unit distance), $W_\mathrm{mag}$ and $W_\kappa$ are <code>window[1]</code> (the lensing window, times $b_\mathrm{mag}$ for a lens), $W_\mathrm{IA}$ is the signed NLA window <code>window[2]</code> (zero for lenses), and the bracketed Kaiser term enters only when <code>rsd</code> is given ($W_\mathrm{RSD}$ the unbiased density per unit distance). The $1/k^2$ of Poisson's equation, paired with the $\chi^2$ of the projection, gives the kernel $j_\ell/(k\chi)^2$. The matched term is the Limber limit $j_\ell(x)\to\sqrt{\pi/(2\ell+1)}\,\delta_\mathrm D(\ell+\tfrac12-x)$ of the same expression,
+$$C^\mathrm{Limber,\,lin}_{AB}(\ell) = \int d\chi\,\frac{W_AW_B}{\chi^2}\,D^2\,P_\mathrm{lin}\!\left(\frac{\ell+1/2}{\chi},1\right)$$
+(each lensing leg with its angular factor over $(\ell+\tfrac12)^2$), computed by <code>limber_spectra_cov</code> with power mode 2 and without RSD. Both linear terms use $P_\mathrm{lin}(k,1)$ and the same $D(a)$: Using the run's $P_\mathrm{lin}(k,a)$ in the subtraction alone would spoil the cancellation if its growth were scale dependent.</p>
+<p><strong>The steps</strong> of <a href="#def-nonlimber_pairs_cov"><code>nonlimber_pairs_cov</code></a>:</p>
+<ol>
+<li>The matched term at $\ell = 2,\dots,\ell_\mathrm{max}$; then the radial inputs $\chi\,W D$ on $\chi_i = \chi_\mathrm{min}e^{i\Delta\ln\chi}$, $\Delta\ln\chi = \ln(\chi(a_\mathrm{min})/\chi_\mathrm{min})/(n_\chi-1)$: one density input per lens, one spin input per field, and with <code>rsd</code> one redshift-space input per lens. The FFTLog grid has <code>padding</code> = $n_\chi-1$ zero samples below $\chi_\mathrm{min}$, the FFT length $4(n_\chi-1)$, and <code>extra</code> = $(n_\chi-1)/4$ output samples beyond each end; these widths in $\ln\chi$, and the Fourier period $4\ln(\chi_\mathrm{max}/\chi_\mathrm{min})$, stay fixed when $n_\chi-1$ doubles, so refinement adds nodes without moving the old ones.</li>
+<li>Per block of up to 16 multipoles: the component transfers (<a href="../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_execute_cov"><code>fftlog_execute_cov</code></a>), the $k$ weights $\frac2\pi\,\Delta\ln\chi\,k^3P_\mathrm{lin}(k,1)$ with the trapezoid's halves at both ends, and the observed-field transfers above, combined in place.</li>
+<li>Every pair, $C^\mathrm{exact}_{AB} = \sum_k w_k\,F_A(k)F_B(k)$, two pairs per SIMD step, each lane summing one pair in increasing $k$. Because $w_k\ge0$ is common to all pairs, the exact spectra at one $\ell$ form a Gram matrix $FWF^\mathsf T$, positive semidefinite with crossed bins included; the comment notes that this does not make the hybrid matrix positive.</li>
+</ol>
+<p><strong>Design.</strong> The supported model only: <a href="#def-nonlimber_spectra_cov"><code>nonlimber_spectra_cov</code></a> stops unless the cosmology is flat ($|\Omega_\mathrm m+\Omega_\Lambda-1|\le10^{-10}$) with $\Omega_\nu = 0$, $\ell_\mathrm{max}\ge2$, $n_\chi-1$ a power of two $\ge64$, and $\chi_\mathrm{min}&gt;0$. Every temporary is created and freed here; each output is summed by one worker in a fixed order, so the result does not depend on the thread count. The exact term omits shells closer than $\chi_\mathrm{min}$ and beyond $\chi(a_\mathrm{min})$; the Limber subtraction covers the whole quadrature rule. The developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_nonlimber_ia_plan.md"><code>references/covariance_nonlimber_ia_plan.md</code></a> ("All-pairs gg/gs component", "Shared workflows and tested non-Limber baselines"), record the tests: agreement with direct spherical-Bessel quadrature to about $10^{-6}$ of the variance normalization, bitwise agreement on one and eight threads, and, for the projects' full Gaussian matrices, changes below 0.02% when the cutoff and the radial samples are doubled (Roman real space: cutoff 1000, 8193 radial samples).</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>The foreground below $\chi_\mathrm{min}$</strong> ($10^{-6}\ c/H_0$). Lower <code>chi_min</code> by a factor of 100; the corrected lensing and magnification spectra at $\ell \le 10$ should change by less than 0.1%.</li>
+<li><strong>Negative modes of the hybrid.</strong> Compute the noiseless field matrices with the ss pairs corrected too; if the negative low-$\ell$ modes vanish, they come from correcting gg and gs alone.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-nonlimber_spectra_cov'>nonlimber_spectra_cov</a> <span class='muted'>function · Project one common separable linear field without the Limber shortcut.</span></li>
+<li><a href='#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>function · The exact and matched spectra of nonlimber_spectra_cov for two snapshots</span></li>
+<li><a href='#def-apply_nonlimber_cov'>apply_nonlimber_cov</a> <span class='muted'>function · Turn nonlinear Limber spectra into the hybrid spectra, in place:</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-nonlimber_spectra_cov'><h3><span class='kind'>function</span>nonlimber_spectra_cov</h3>
+<p class='muted'>lines 99–139 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L99-L139'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Project one common separable linear field without the Limber shortcut.
+Write delta(k,a)=D(a)*delta(k,1), with D(1)=1 (growfac). Every catalog
+then has a transfer F, and its cross spectrum is
+C_AB(l) = (2/pi) integral dlnk k^3 P(k,1) F_A(l,k) F_B(l,k).
+A density transfer integrates chi*W_density*D against j_l(k*chi) in
+dlnchi, i.e. integral dchi W_density D j_l(k*chi).
+A lensing/IA transfer integrates chi*(W_lensing+W_IA)*D against
+j_l(k*chi)/(k*chi)^2 and receives an angular derivative factor.
+For galaxy magnification this factor is l(l+1); for shear it is
+sqrt((l-1)l(l+1)(l+2)). Windows include all bias and IA amplitudes.
+The caller forms the hybrid of Fang et al. (arXiv:1911.11947, Sec. 2.2):
+nonlinear Limber + exact separable linear - matched linear Limber.
+Both linear terms must use P(k,1) and the same D(a). Using the supplied
+p_lin(k,a) only in the subtraction would spoil cancellation whenever
+those tables have scale-dependent growth. This prescription does not
+implement general unequal-time massive-neutrino evolution.
+PHYSICAL DERIVATION &amp; LOGIC FLOW
+1. A projected field is A(n) = integral dchi W_A(chi) delta(chi n, a).
+The plane-wave expansion
+exp(i k.x) = 4 pi sum_lm i^l j_l(k chi) Y*_lm(k/|k|) Y_lm(n)
+gives its multipoles
+a_lm = 4 pi i^l integral d^3k/(2 pi)^3 delta(k,1) Y*_lm(k/|k|)
+F_A(l,k),    F_A(l,k) = integral dchi W_A D j_l(k chi).
+2. Statistical isotropy, &lt;delta(k,1) delta*(k&#x27;,1)&gt; = (2 pi)^3
+delta_D(k-k&#x27;) P(k,1), and the orthonormal Y_lm leave the factor
+(4 pi)^2/(2 pi)^3 = 2/pi of C_AB above.
+3. Magnification, shear and the NLA tidal field are angular second
+derivatives of the potential. Poisson&#x27;s 1/k^2, paired with the chi^2
+of the projection geometry, gives the kernel j_l(k chi)/(k chi)^2;
+the derivatives on the sphere give l(l+1) (magnification) or
+sqrt((l+2)!/(l-2)!) (spin-2 E mode), applied after the transform.
+4. Limber limit: j_l(x) ~ sqrt(pi/(2l+1)) delta_D(l+1/2-x) reduces C_AB
+to integral dchi W_A W_B D^2 P((l+1/2)/chi,1)/chi^2, each lensing
+leg keeping its angular factor of item 3 times 1/(l+1/2)^2.
+limber_spectra_cov(linear=2) is that matched term, so exact-matched
+tends to zero at high l and keeps the low-l correction to Limber of
+the linear field.
+Code map (stages 1-3 in nonlimber_pairs_cov):
+stage 1  matched = limber_spectra_cov(..., 2, 0, ...); radial inputs
+chi*W*D on the ln(chi) grid; forward FFTs saved once
+stage 2  per block of 16 multipoles: component transfers
+(fftlog_execute_cov), the k weights (2/pi) dlnk k^3 P(k,1)
+and the observed-field transfers with their angular factors
+stage 3  exact[p][l-2] = sum_k weight F_A F_B for every pair p
+caller   spectra += exact - matched (apply_nonlimber_cov)
+One common k measure keeps every exact linear pair part of a Gram
+matrix. It includes crossed bins absent from the measured data vector.
+Positivity of this linear matrix does not prove positivity of a hybrid
+matrix; the latter must be checked after its Limber residual is added.
+The routine supports flat geometry, zero massive neutrinos, density,
+magnification and linear/NLA alignment, but no RSD transfer (the
+cluster forecast adds one through nonlimber_pairs_cov below). It returns
+ss as a diagnostic too; callers choosing gg/gs corrections may leave
+their shear-shear model Limber. SSC and cNG never call this routine.
+Parameters:
+radial     - quadrature snapshot from radial_inputs_cov; supplies the
+matched Limber term and the lens/source counts
+amin       - far boundary of the ln(chi) grid: the far edge a_edges[0]
+used to build radial, enclosing both catalogs
+nwindow    - uniform-a efficiency samples, as used for radial
+include_ia - 1 adds the signed NLA window to the source fields, as
+used for radial
+lmax       - last integer multipole; outputs cover l = 2..lmax
+nchi       - ln(chi) samples including both ends, 2^n+1 &gt;= 65
+chi_min    - near boundary in c/H0; the exact term omits closer
+shells, so lower it to test that foreground
+exact, matched - caller-owned rows [npair][lmax-1], overwritten, in
+the i-major triangular pair order of spectra_cov.h
+Every temporary (ln(chi) snapshot, FFTLog workspace, transfers and k
+rows) is created and released here. Call outside OpenMP regions: the
+loops start their own teams. Each output is summed by one worker in a
+fixed order, so the result does not depend on the thread count.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a></li>
+<li><a href='../../../files/cosmolike/covariances/spectra_cov.c.html#def-free_radial_cov'>free_radial_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span></li>
+<li><a href='../../../files/cosmolike/covariances/spectra_cov.c.html#def-radial_logchi_cov'>radial_logchi_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-apply_nonlimber_cov'>apply_nonlimber_cov</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>exit</code>, <code>fabs</code>, <code>isfinite</code>, <code>log_fatal</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L99"><span class="ln">99</span>void nonlimber_spectra_cov(</span>
+<span class="line" id="L100"><span class="ln">100</span>    const struct radial_cov* radial, // shared quadrature and windows</span>
+<span class="line" id="L101"><span class="ln">101</span>    const double amin,              // far radial boundary</span>
+<span class="line" id="L102"><span class="ln">102</span>    const int nwindow,               // efficiency samples</span>
+<span class="line" id="L103"><span class="ln">103</span>    const int include_ia,            // include linear alignment</span>
+<span class="line" id="L104"><span class="ln">104</span>    const int lmax,                  // last integer multipole</span>
+<span class="line" id="L105"><span class="ln">105</span>    const int nchi,                  // physical logarithmic samples</span>
+<span class="line" id="L106"><span class="ln">106</span>    const double chi_min,            // near radial boundary in c/H0</span>
+<span class="line" id="L107"><span class="ln">107</span>    double* const* exact,            // exact-linear triangular rows</span>
+<span class="line" id="L108"><span class="ln">108</span>    double* const* matched           // matched-Limber triangular rows</span>
+<span class="line" id="L109"><span class="ln">109</span>  )</span>
+<span class="line" id="L110"><span class="ln">110</span>{</span>
+<span class="line" id="L111"><span class="ln">111</span>  // Supported model only; anything else stops instead of being</span>
+<span class="line" id="L112"><span class="ln">112</span>  // approximated. Flat geometry: f_K(chi) = chi, and j_l(k chi) are the</span>
+<span class="line" id="L113"><span class="ln">113</span>  // radial modes of flat space (curved space needs hyperspherical</span>
+<span class="line" id="L114"><span class="ln">114</span>  // Bessel functions). Massless neutrinos: massive ones make the linear</span>
+<span class="line" id="L115"><span class="ln">115</span>  // growth scale dependent, which D(a) delta(k,1) cannot represent.</span>
+<span class="line" id="L116"><span class="ln">116</span>  // intervals = nchi-1 a power of two, at least 64: doubling it keeps</span>
+<span class="line" id="L117"><span class="ln">117</span>  // the old nodes, the FFT length 4*intervals has only the factor 2, and</span>
+<span class="line" id="L118"><span class="ln">118</span>  // the reciprocal extension intervals/4 is a whole number of samples.</span>
+<span class="line" id="L119"><span class="ln">119</span>  const int intervals = nchi-1;</span>
+<span class="line" id="L120"><span class="ln">120</span>  if (lmax &lt; 2</span>
+<span class="line" id="L121"><span class="ln">121</span>      || intervals &lt; 64</span>
+<span class="line" id="L122"><span class="ln">122</span>      || (intervals &amp; (intervals-1)) != 0</span>
+<span class="line" id="L123"><span class="ln">123</span>      || !isfinite(chi_min)</span>
+<span class="line" id="L124"><span class="ln">124</span>      || chi_min &lt;= 0.0</span>
+<span class="line" id="L125"><span class="ln">125</span>      || cosmology.Omega_nu != 0.0</span>
+<span class="line" id="L126"><span class="ln">126</span>      || fabs(cosmology.Omega_m+cosmology.Omega_v-1.0) &gt; 1.e-10) {</span>
+<span class="line" id="L127"><span class="ln">127</span>    log_fatal(&quot;nonlimber_spectra_cov needs flat massless cosmology, &quot;</span>
+<span class="line" id="L128"><span class="ln">128</span>              &quot;lmax &gt;= 2, nchi=2^n+1 &gt;= 65 and positive chi_min&quot;);</span>
+<span class="line" id="L129"><span class="ln">129</span>    exit(1);</span>
+<span class="line" id="L130"><span class="ln">130</span>  }</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>  // The same windows at chi_i = chi_min*exp(i*dlnchi), i = 0..nchi-1, up</span>
+<span class="line" id="L133"><span class="ln">133</span>  // to chi(amin), then the shared projection without RSD.</span>
+<span class="line" id="L134"><span class="ln">134</span>  struct radial_cov* logarithmic = <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-radial_logchi_cov" title="radial_logchi_cov in cosmolike/covariances/spectra_cov.c">radial_logchi_cov</a>(</span>
+<span class="line" id="L135"><span class="ln">135</span>      amin, chi_min, nchi, nwindow, include_ia);</span>
+<span class="line" id="L136"><span class="ln">136</span>  <a href="#def-nonlimber_pairs_cov" title="nonlimber_pairs_cov in cosmolike/covariances/nonlimber_cov.c">nonlimber_pairs_cov</a>(radial, logarithmic, NULL, amin, lmax, nchi, chi_min,</span>
+<span class="line" id="L137"><span class="ln">137</span>      exact, matched);</span>
+<span class="line" id="L138"><span class="ln">138</span>  <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-free_radial_cov" title="free_radial_cov in cosmolike/covariances/spectra_cov.c">free_radial_cov</a>(logarithmic);</span>
+<span class="line" id="L139"><span class="ln">139</span>}</span></pre></details>
+<details class='py' id='py-nonlimber_spectra_cov'><summary>Python version (pycosmolike): nonlimber_spectra_cov</summary><pre class='doc'>The exact separable-linear spectra and their matched linear Limber approximation, for every field pair
+(crosses included) at l = 2..lmax, after checking that the model is the supported one.
+
+Translates: cosmolike/covariances/nonlimber_cov.c#nonlimber_spectra_cov (3ab49b0)
+
+Header (lines 10-21): exact[p][l-2] = (2/pi) integral dlnk k^3 P_lin(k,1) F_A F_B; matched[p][l-2] = the Limber
+projection of D(a)^2 P_lin(k,1). Field order and units match spectra_cov.h; no shot or shape noise is added.
+Requires flat geometry and massless neutrinos; call outside OpenMP regions.
+
+Parameters:
+    radial: the quadrature snapshot from radial_inputs_cov; supplies the matched Limber term and the lens and
+        source counts.
+    amin: the far boundary of the ln(chi) grid: the far edge a_edges[0] used to build radial, enclosing both
+        catalogs.
+    nwindow: the uniform-a efficiency samples, as used for radial.
+    include_ia: 1 adds the signed NLA window to the source fields, as used for radial.
+    lmax: the last integer multipole; outputs cover l = 2..lmax.
+    nchi: the ln(chi) samples including both ends, 2^n+1 &gt;= 65.
+    chi_min: the near boundary in c/H0; the exact term omits closer shells, so lower it to test that
+        foreground.
+    exact, matched: caller-owned rows [npair][lmax-1], overwritten, in the i-major triangular pair order of
+        spectra_cov.h.
+Returns: nothing; the results are written into exact and matched.</pre><pre class='src'><span class="ln">98</span>def nonlimber_spectra_cov(radial: &quot;spectra_cov.radial_cov&quot;, amin: float, nwindow: int, include_ia: int, lmax: int,
+<span class="ln">99</span>                          nchi: int, chi_min: float, exact: np.ndarray, matched: np.ndarray) -&gt; None:
+<span class="ln">100</span>    &quot;&quot;&quot;The exact separable-linear spectra and their matched linear Limber approximation, for every field pair
+<span class="ln">101</span>    (crosses included) at l = 2..lmax, after checking that the model is the supported one.
+<span class="ln">102</span>
+<span class="ln">103</span>    Translates: cosmolike/covariances/nonlimber_cov.c#nonlimber_spectra_cov (3ab49b0)
+<span class="ln">104</span>
+<span class="ln">105</span>    Header (lines 10-21): exact[p][l-2] = (2/pi) integral dlnk k^3 P_lin(k,1) F_A F_B; matched[p][l-2] = the Limber
+<span class="ln">106</span>    projection of D(a)^2 P_lin(k,1). Field order and units match spectra_cov.h; no shot or shape noise is added.
+<span class="ln">107</span>    Requires flat geometry and massless neutrinos; call outside OpenMP regions.
+<span class="ln">108</span>
+<span class="ln">109</span>    Parameters:
+<span class="ln">110</span>        radial: the quadrature snapshot from radial_inputs_cov; supplies the matched Limber term and the lens and
+<span class="ln">111</span>            source counts.
+<span class="ln">112</span>        amin: the far boundary of the ln(chi) grid: the far edge a_edges[0] used to build radial, enclosing both
+<span class="ln">113</span>            catalogs.
+<span class="ln">114</span>        nwindow: the uniform-a efficiency samples, as used for radial.
+<span class="ln">115</span>        include_ia: 1 adds the signed NLA window to the source fields, as used for radial.
+<span class="ln">116</span>        lmax: the last integer multipole; outputs cover l = 2..lmax.
+<span class="ln">117</span>        nchi: the ln(chi) samples including both ends, 2^n+1 &gt;= 65.
+<span class="ln">118</span>        chi_min: the near boundary in c/H0; the exact term omits closer shells, so lower it to test that
+<span class="ln">119</span>            foreground.
+<span class="ln">120</span>        exact, matched: caller-owned rows [npair][lmax-1], overwritten, in the i-major triangular pair order of
+<span class="ln">121</span>            spectra_cov.h.
+<span class="ln">122</span>    Returns: nothing; the results are written into exact and matched.
+<span class="ln">123</span>    &quot;&quot;&quot;
+<span class="ln">124</span>    # Supported model only; anything else stops instead of being
+<span class="ln">125</span>    # approximated. Flat geometry: f_K(chi) = chi, and j_l(k chi) are the
+<span class="ln">126</span>    # radial modes of flat space (curved space needs hyperspherical
+<span class="ln">127</span>    # Bessel functions). Massless neutrinos: massive ones make the linear
+<span class="ln">128</span>    # growth scale dependent, which D(a) delta(k,1) cannot represent.
+<span class="ln">129</span>    # intervals = nchi-1 a power of two, at least 64: doubling it keeps
+<span class="ln">130</span>    # the old nodes, the FFT length 4*intervals has only the factor 2, and
+<span class="ln">131</span>    # the reciprocal extension intervals/4 is a whole number of samples.
+<span class="ln">132</span>    # (C lines 111-130)
+<span class="ln">133</span>    intervals = nchi-1
+<span class="ln">134</span>    if (lmax &lt; 2
+<span class="ln">135</span>            or intervals &lt; 64
+<span class="ln">136</span>            or (intervals &amp; (intervals-1)) != 0
+<span class="ln">137</span>            or not math.isfinite(chi_min)
+<span class="ln">138</span>            or chi_min &lt;= 0.0
+<span class="ln">139</span>            or structs.cosmology.Omega_nu != 0.0
+<span class="ln">140</span>            or math.fabs(structs.cosmology.Omega_m+structs.cosmology.Omega_v-1.0) &gt; 1.e-10):
+<span class="ln">141</span>        log.log_fatal(&quot;nonlimber_spectra_cov needs flat massless cosmology, &quot;
+<span class="ln">142</span>                      &quot;lmax &gt;= 2, nchi=2^n+1 &gt;= 65 and positive chi_min&quot;)
+<span class="ln">143</span>        raise SystemExit(1)
+<span class="ln">144</span>
+<span class="ln">145</span>    # The same windows at chi_i = chi_min*exp(i*dlnchi), i = 0..nchi-1, up
+<span class="ln">146</span>    # to chi(amin), then the shared projection without RSD (C lines 132-138).
+<span class="ln">147</span>    logarithmic = spectra_cov.radial_logchi_cov(
+<span class="ln">148</span>        amin, chi_min, nchi, nwindow, include_ia)
+<span class="ln">149</span>    <a href="#def-nonlimber_pairs_cov" title="nonlimber_pairs_cov in cosmolike/covariances/nonlimber_cov.c">nonlimber_pairs_cov</a>(radial, logarithmic, None, amin, lmax, nchi, chi_min,
+<span class="ln">150</span>                        exact, matched)
+<span class="ln">151</span>    spectra_cov.free_radial_cov(logarithmic)</pre></details>
+</section>
+<section class='def' id='def-nonlimber_pairs_cov'><h3><span class='kind'>function</span>nonlimber_pairs_cov</h3>
+<p class='muted'>lines 169–470 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L169-L470'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>The exact and matched spectra of nonlimber_spectra_cov for two snapshots
+the caller supplies, with an optional redshift-space term.
+radial is the Limber quadrature snapshot and logarithmic the same fields
+on the ln(chi) grid chi_min*exp(i*dlnchi), i = 0..nchi-1, up to
+chi(amin): radial_inputs_cov and radial_logchi_cov, or extensions of
+them with more lens-type fields (nonlimber_cluster_cov.c inserts the
+selected cluster catalogs). A lens-type field is any field with index
+below nlens: a density window[0] (bias included) and a magnification
+window[1], which may be zero.
+rsd = NULL leaves out redshift-space distortions (the galaxy forecasts).
+Otherwise rsd[f][i] is the unbiased density per unit distance of
+lens-type field f at logarithmic node i, and each lens-type transfer
+gains the Kaiser term of linear theory,
+F_f += -integral dchi rsd_f f(a) D(a) j_l&#x27;&#x27;(k chi),
+with f(a) = dln D/dln a (f_growth). The matched Limber term stays
+without RSD, so below lmax the hybrid spectrum contains the exact RSD
+contribution and above it none, as the likelihood&#x27;s non-Limber
+clustering spectra (cosmo2D_cluster.c, section NON-LIMBER). Each field
+keeps one transfer in every pair, so the exact spectra remain a Gram
+matrix.
+The caller has validated the model (nonlimber_spectra_cov&#x27;s checks).
+Call outside OpenMP regions; outputs as in nonlimber_spectra_cov.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc1d'>malloc1d</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc1d_int'>malloc1d_int</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d'>malloc2d</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d_int'>malloc2d_int</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc3d'>malloc3d</a> <span class='muted'>(cosmolike/basics.c)</span> ×2</li>
+<li><a href='../../../files/cosmolike/cosmo3D.c.html#def-chi'>chi</a> <span class='muted'>(cosmolike/cosmo3D.c)</span></li>
+<li><a href='../../../files/cosmolike/cosmo3D.c.html#def-f_growth'>f_growth</a> <span class='muted'>(cosmolike/cosmo3D.c)</span></li>
+<li><a href='../../../files/cosmolike/cosmo3D.c.html#def-growfac'>growfac</a> <span class='muted'>(cosmolike/cosmo3D.c)</span></li>
+<li><a href='../../../files/cosmolike/cosmo3D.c.html#def-p_lin'>p_lin</a> <span class='muted'>(cosmolike/cosmo3D.c)</span></li>
+<li><a href='../../../files/cosmolike/cosmo3D.c.html#def-p_lin_at_a'>p_lin_at_a</a> <span class='muted'>(cosmolike/cosmo3D.c)</span></li>
+<li><a href='../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>(cosmolike/covariances/fftlog_cov.c)</span></li>
+<li><a href='../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(cosmolike/covariances/fftlog_cov.c)</span></li>
+<li><a href='../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_free_cov'>fftlog_free_cov</a> <span class='muted'>(cosmolike/covariances/fftlog_cov.c)</span></li>
+<li><a href='../../../files/cosmolike/covariances/spectra_cov.c.html#def-limber_spectra_cov'>limber_spectra_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-nonlimber_spectra_cov'>nonlimber_spectra_cov</a></li>
+<li><a href='../../../files/cosmolike/covariances/nonlimber_cluster_cov.c.html#def-cluster_nonlimber_cov'>cluster_nonlimber_cov</a> <span class='muted'>(cosmolike/covariances/nonlimber_cluster_cov.c)</span></li>
+</ul>
+<details><summary>External calls (12)</summary><p><code>exit</code>, <code>exp</code>, <code>free</code> ×6, <code>log</code>, <code>log_fatal</code>, <code>simde_mm_fmadd_pd</code>, <code>simde_mm_mul_pd</code>, <code>simde_mm_set1_pd</code>, <code>simde_mm_set_pd</code> ×2, <code>simde_mm_setzero_pd</code>, <code>simde_mm_storeu_pd</code>, <code>sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L169"><span class="ln">169</span>void nonlimber_pairs_cov(</span>
+<span class="line" id="L170"><span class="ln">170</span>    const struct radial_cov* radial,      // quadrature snapshot</span>
+<span class="line" id="L171"><span class="ln">171</span>    const struct radial_cov* logarithmic, // same fields on ln(chi)</span>
+<span class="line" id="L172"><span class="ln">172</span>    const double* const* rsd,             // [lens-type field][nchi] or NULL</span>
+<span class="line" id="L173"><span class="ln">173</span>    const double amin,                    // far radial boundary</span>
+<span class="line" id="L174"><span class="ln">174</span>    const int lmax,                       // last integer multipole</span>
+<span class="line" id="L175"><span class="ln">175</span>    const int nchi,                       // physical logarithmic samples</span>
+<span class="line" id="L176"><span class="ln">176</span>    const double chi_min,                 // near radial boundary in c/H0</span>
+<span class="line" id="L177"><span class="ln">177</span>    double* const* exact,                 // exact-linear triangular rows</span>
+<span class="line" id="L178"><span class="ln">178</span>    double* const* matched                // matched-Limber triangular rows</span>
+<span class="line" id="L179"><span class="ln">179</span>  )</span>
+<span class="line" id="L180"><span class="ln">180</span>{</span>
+<span class="line" id="L181"><span class="ln">181</span>  const int intervals = nchi-1;</span>
+<span class="line" id="L182"><span class="ln">182</span>  if (logarithmic-&gt;nnode != nchi</span>
+<span class="line" id="L183"><span class="ln">183</span>      || logarithmic-&gt;nlens != radial-&gt;nlens</span>
+<span class="line" id="L184"><span class="ln">184</span>      || logarithmic-&gt;nsource != radial-&gt;nsource) {</span>
+<span class="line" id="L185"><span class="ln">185</span>    log_fatal(&quot;nonlimber_pairs_cov: the two snapshots hold different fields&quot;);</span>
+<span class="line" id="L186"><span class="ln">186</span>    exit(1);</span>
+<span class="line" id="L187"><span class="ln">187</span>  }</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>  // --- 1. PREPARE THE MATCHING LINEAR FIELD ON TWO RADIAL GRIDS ---</span>
+<span class="line" id="L190"><span class="ln">190</span></span>
+<span class="line" id="L191"><span class="ln">191</span>  // The quadrature grid supplies the Limber subtraction. FFTLog samples</span>
+<span class="line" id="L192"><span class="ln">192</span>  // the same physical windows on log distance, independently of that</span>
+<span class="line" id="L193"><span class="ln">193</span>  // integration rule. Forward transforms are computed only once below.</span>
+<span class="line" id="L194"><span class="ln">194</span>  // nfield observed fields, lenses then sources; ncomponent radial</span>
+<span class="line" id="L195"><span class="ln">195</span>  // inputs, one density per lens plus one spin input per field, plus one</span>
+<span class="line" id="L196"><span class="ln">196</span>  // redshift-space input per lens with rsd; npair unordered field pairs,</span>
+<span class="line" id="L197"><span class="ln">197</span>  // crosses included.</span>
+<span class="line" id="L198"><span class="ln">198</span>  const int nfield = radial-&gt;nlens+radial-&gt;nsource;</span>
+<span class="line" id="L199"><span class="ln">199</span>  const int nrsd = rsd == NULL ? 0 : radial-&gt;nlens;</span>
+<span class="line" id="L200"><span class="ln">200</span>  const int ncomponent = radial-&gt;nlens+nfield+nrsd;</span>
+<span class="line" id="L201"><span class="ln">201</span>  const int npair = nfield*(nfield+1)/2;</span>
+<span class="line" id="L202"><span class="ln">202</span></span>
+<span class="line" id="L203"><span class="ln">203</span>  // matched[p][l-2]: the Limber projection at l = 2..lmax of the same</span>
+<span class="line" id="L204"><span class="ln">204</span>  // separable field, power mode 2 = D(a)^2 p_lin(k,1), without RSD (0).</span>
+<span class="line" id="L205"><span class="ln">205</span>  double* multipoles = (double*) <a href="../../../files/cosmolike/basics.c.html#def-malloc1d" title="malloc1d in cosmolike/basics.c">malloc1d</a>(lmax-1);</span>
+<span class="line" id="L206"><span class="ln">206</span>  for (int index=0; index&lt;lmax-1; index++) {</span>
+<span class="line" id="L207"><span class="ln">207</span>    multipoles[index] = index+2.0;</span>
+<span class="line" id="L208"><span class="ln">208</span>  }</span>
+<span class="line" id="L209"><span class="ln">209</span>  <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-limber_spectra_cov" title="limber_spectra_cov in cosmolike/covariances/spectra_cov.c">limber_spectra_cov</a>(radial, lmax-1, multipoles, 2, 0, matched);</span>
+<span class="line" id="L210"><span class="ln">210</span>  free(multipoles);</span>
+<span class="line" id="L211"><span class="ln">211</span></span>
+<span class="line" id="L212"><span class="ln">212</span>  // dlnchi is the step radial_logchi_cov used for the logarithmic nodes.</span>
+<span class="line" id="L213"><span class="ln">213</span>  // inputs[component][node] receives chi*W*D and powers[component] the</span>
+<span class="line" id="L214"><span class="ln">214</span>  // kernel, 0 (density), 2 (spin) or FFTLOG_RSD_COV (redshift space).</span>
+<span class="line" id="L215"><span class="ln">215</span>  const double dlnchi = log(<a href="../../../files/cosmolike/cosmo3D.c.html#def-chi" title="chi in cosmolike/cosmo3D.c">chi</a>(amin)/chi_min)/intervals;</span>
+<span class="line" id="L216"><span class="ln">216</span>  double** inputs = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(ncomponent, nchi);</span>
+<span class="line" id="L217"><span class="ln">217</span>  int* powers = (int*) <a href="../../../files/cosmolike/basics.c.html#def-malloc1d_int" title="malloc1d_int in cosmolike/basics.c">malloc1d_int</a>(ncomponent);</span>
+<span class="line" id="L218"><span class="ln">218</span></span>
+<span class="line" id="L219"><span class="ln">219</span>  // Touch the linear power reader serially, before workers read it in</span>
+<span class="line" id="L220"><span class="ln">220</span>  // the block loop below. The covariance code builds any table a shared</span>
+<span class="line" id="L221"><span class="ln">221</span>  // reader might create on first use outside OpenMP; the current p_lin</span>
+<span class="line" id="L222"><span class="ln">222</span>  // only reads the tables installed by the cosmology interface, so this</span>
+<span class="line" id="L223"><span class="ln">223</span>  // call is a safeguard rather than a required initialization.</span>
+<span class="line" id="L224"><span class="ln">224</span>  (void) <a href="../../../files/cosmolike/cosmo3D.c.html#def-p_lin" title="p_lin in cosmolike/cosmo3D.c">p_lin</a>(1.0, 1.0);</span>
+<span class="line" id="L225"><span class="ln">225</span></span>
+<span class="line" id="L226"><span class="ln">226</span>  // Components are lens densities first, then one spin kernel per field,</span>
+<span class="line" id="L227"><span class="ln">227</span>  // then (with rsd) one redshift-space input per lens. A spin kernel means</span>
+<span class="line" id="L228"><span class="ln">228</span>  // magnification for a lens and lensing+IA for a source. Multiplying by</span>
+<span class="line" id="L229"><span class="ln">229</span>  // chi converts dchi to FFTLog&#x27;s dlnchi measure. D(a) carries the time</span>
+<span class="line" id="L230"><span class="ln">230</span>  // dependence of the separable field, so the k integral later needs only</span>
+<span class="line" id="L231"><span class="ln">231</span>  // the a=1 power. Component c &lt; nlens is the density of lens c;</span>
+<span class="line" id="L232"><span class="ln">232</span>  // component nlens+f is the spin input of field f; component</span>
+<span class="line" id="L233"><span class="ln">233</span>  // nlens+nfield+f is the redshift-space input of lens f, rsd_f f(a).</span>
+<span class="line" id="L234"><span class="ln">234</span>  // One iteration fills one component&#x27;s radial input; components are</span>
+<span class="line" id="L235"><span class="ln">235</span>  // independent.</span>
+<span class="line" id="L236"><span class="ln">236</span>  #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L237"><span class="ln">237</span>  for (int component=0; component&lt;ncomponent; component++) {</span>
+<span class="line" id="L238"><span class="ln">238</span>    const int density = component &lt; radial-&gt;nlens;</span>
+<span class="line" id="L239"><span class="ln">239</span>    const int redshift_space = component &gt;= radial-&gt;nlens+nfield;</span>
+<span class="line" id="L240"><span class="ln">240</span>    int field = density ? component : component-radial-&gt;nlens;</span>
+<span class="line" id="L241"><span class="ln">241</span>    powers[component] = density ? 0 : 2;</span>
+<span class="line" id="L242"><span class="ln">242</span>    if (redshift_space) {</span>
+<span class="line" id="L243"><span class="ln">243</span>      field = component-radial-&gt;nlens-nfield;</span>
+<span class="line" id="L244"><span class="ln">244</span>      powers[component] = FFTLOG_RSD_COV;</span>
+<span class="line" id="L245"><span class="ln">245</span>    }</span>
+<span class="line" id="L246"><span class="ln">246</span>    for (int node=0; node&lt;nchi; node++) {</span>
+<span class="line" id="L247"><span class="ln">247</span>      const double a = logarithmic-&gt;geometry[0][node];</span>
+<span class="line" id="L248"><span class="ln">248</span>      const double distance = chi_min*exp(node*dlnchi);</span>
+<span class="line" id="L249"><span class="ln">249</span></span>
+<span class="line" id="L250"><span class="ln">250</span>      // window[0]: b1 times the lens distribution per unit distance.</span>
+<span class="line" id="L251"><span class="ln">251</span>      // window[1]+window[2]: the lensing window (times b_mag for a lens)</span>
+<span class="line" id="L252"><span class="ln">252</span>      // plus the signed NLA term, which is zero for lenses. rsd: the</span>
+<span class="line" id="L253"><span class="ln">253</span>      // unbiased distribution times the growth rate f(z).</span>
+<span class="line" id="L254"><span class="ln">254</span>      double window = logarithmic-&gt;window[0][field][node];</span>
+<span class="line" id="L255"><span class="ln">255</span>      if (redshift_space) {</span>
+<span class="line" id="L256"><span class="ln">256</span>        window = rsd[field][node]*<a href="../../../files/cosmolike/cosmo3D.c.html#def-f_growth" title="f_growth in cosmolike/cosmo3D.c">f_growth</a>(1.0/a-1.0);</span>
+<span class="line" id="L257"><span class="ln">257</span>      } else if (!density) {</span>
+<span class="line" id="L258"><span class="ln">258</span>        window = logarithmic-&gt;window[1][field][node]</span>
+<span class="line" id="L259"><span class="ln">259</span>                 +logarithmic-&gt;window[2][field][node];</span>
+<span class="line" id="L260"><span class="ln">260</span>      }</span>
+<span class="line" id="L261"><span class="ln">261</span>      inputs[component][node] = distance*window*<a href="../../../files/cosmolike/cosmo3D.c.html#def-growfac" title="growfac in cosmolike/cosmo3D.c">growfac</a>(a);</span>
+<span class="line" id="L262"><span class="ln">262</span>    }</span>
+<span class="line" id="L263"><span class="ln">263</span>  }</span>
+<span class="line" id="L264"><span class="ln">264</span></span>
+<span class="line" id="L265"><span class="ln">265</span>  // The zero guard below chi_min is as wide in ln(chi) as the physical</span>
+<span class="line" id="L266"><span class="ln">266</span>  // interval (padding = intervals samples). The FFT length 4*intervals</span>
+<span class="line" id="L267"><span class="ln">267</span>  // leaves 2*intervals-1 zero samples above chi_max, so each guard spans</span>
+<span class="line" id="L268"><span class="ln">268</span>  // at least that width. Reading extra = intervals/4 samples, a quarter</span>
+<span class="line" id="L269"><span class="ln">269</span>  // of the physical log width, at each reciprocal end retains low-k power</span>
+<span class="line" id="L270"><span class="ln">270</span>  // that a grid beginning at (ell+1)/chi_max would otherwise miss, and</span>
+<span class="line" id="L271"><span class="ln">271</span>  // part of the high-k tail beyond (ell+1)/chi_min.</span>
+<span class="line" id="L272"><span class="ln">272</span>  // These physical widths stay fixed when the interval count doubles,</span>
+<span class="line" id="L273"><span class="ln">273</span>  // and so does the Fourier period 4*intervals*dlnchi =</span>
+<span class="line" id="L274"><span class="ln">274</span>  // 4 ln(chi_max/chi_min): refinement adds nodes without moving the old</span>
+<span class="line" id="L275"><span class="ln">275</span>  // ones.</span>
+<span class="line" id="L276"><span class="ln">276</span>  const int padding = intervals;</span>
+<span class="line" id="L277"><span class="ln">277</span>  const int extra = intervals/4;</span>
+<span class="line" id="L278"><span class="ln">278</span>  const int nk = nchi+2*extra;</span>
+<span class="line" id="L279"><span class="ln">279</span></span>
+<span class="line" id="L280"><span class="ln">280</span>  // The workspace copies inputs and saves their forward transforms, so</span>
+<span class="line" id="L281"><span class="ln">281</span>  // the radial inputs can be released at once.</span>
+<span class="line" id="L282"><span class="ln">282</span>  struct fftlog_workspace_cov* work = <a href="../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_create_cov" title="fftlog_create_cov in cosmolike/covariances/fftlog_cov.c">fftlog_create_cov</a>(</span>
+<span class="line" id="L283"><span class="ln">283</span>      nchi, padding, 4*intervals, extra, chi_min, dlnchi,</span>
+<span class="line" id="L284"><span class="ln">284</span>      ncomponent, powers, (const double* const*) inputs);</span>
+<span class="line" id="L285"><span class="ln">285</span>  free(inputs);</span>
+<span class="line" id="L286"><span class="ln">286</span>  free(powers);</span>
+<span class="line" id="L287"><span class="ln">287</span></span>
+<span class="line" id="L288"><span class="ln">288</span>  // --- 2. TRANSFORM BOUNDED MULTIPOLE BLOCKS AND COMBINE FIELD PARTS ---</span>
+<span class="line" id="L289"><span class="ln">289</span></span>
+<span class="line" id="L290"><span class="ln">290</span>  // A block supplies enough independent transforms for eight workers</span>
+<span class="line" id="L291"><span class="ln">291</span>  // without retaining an ell-by-field-by-k cube for the entire survey.</span>
+<span class="line" id="L292"><span class="ln">292</span>  // Geometry and matter power are shared by every pair at this ell.</span>
+<span class="line" id="L293"><span class="ln">293</span>  // Work arrays for one block of at most 16 multipoles, index = l-first:</span>
+<span class="line" id="L294"><span class="ln">294</span>  //   transfer[index][component][node] - F_l(k) of each radial component;</span>
+<span class="line" id="L295"><span class="ln">295</span>  //       after the combination step, rows 0..nfield-1 hold the complete</span>
+<span class="line" id="L296"><span class="ln">296</span>  //       transfers of the observed fields</span>
+<span class="line" id="L297"><span class="ln">297</span>  //   waves[0][index][node] - the reciprocal grid k of that multipole</span>
+<span class="line" id="L298"><span class="ln">298</span>  //   waves[1][index][node] - the k weight (2/pi) dlnk k^3 P(k,1)</span>
+<span class="line" id="L299"><span class="ln">299</span>  //   pairs[0][p], pairs[1][p] - the two fields of pair p</span>
+<span class="line" id="L300"><span class="ln">300</span>  double*** transfer = (double***) <a href="../../../files/cosmolike/basics.c.html#def-malloc3d" title="malloc3d in cosmolike/basics.c">malloc3d</a>(16, ncomponent, nk);</span>
+<span class="line" id="L301"><span class="ln">301</span>  double*** waves = (double***) <a href="../../../files/cosmolike/basics.c.html#def-malloc3d" title="malloc3d in cosmolike/basics.c">malloc3d</a>(2, 16, nk);</span>
+<span class="line" id="L302"><span class="ln">302</span>  int** pairs = (int**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d_int" title="malloc2d_int in cosmolike/basics.c">malloc2d_int</a>(2, npair);</span>
+<span class="line" id="L303"><span class="ln">303</span></span>
+<span class="line" id="L304"><span class="ln">304</span>  // Unordered pairs left &lt;= right in i-major triangular order,</span>
+<span class="line" id="L305"><span class="ln">305</span>  // (0,0),(0,1),...,(1,1),..., the row order of exact and matched.</span>
+<span class="line" id="L306"><span class="ln">306</span>  int pair = 0;</span>
+<span class="line" id="L307"><span class="ln">307</span>  for (int left=0; left&lt;nfield; left++) {</span>
+<span class="line" id="L308"><span class="ln">308</span>    for (int right=left; right&lt;nfield; right++) {</span>
+<span class="line" id="L309"><span class="ln">309</span>      pairs[0][pair] = left;</span>
+<span class="line" id="L310"><span class="ln">310</span>      pairs[1][pair] = right;</span>
+<span class="line" id="L311"><span class="ln">311</span>      pair++;</span>
+<span class="line" id="L312"><span class="ln">312</span>    }</span>
+<span class="line" id="L313"><span class="ln">313</span>  }</span>
+<span class="line" id="L314"><span class="ln">314</span></span>
+<span class="line" id="L315"><span class="ln">315</span>  // Each block covers up to 16 consecutive multipoles, the capacity of</span>
+<span class="line" id="L316"><span class="ln">316</span>  // the workspace&#x27;s Mellin-kernel table. Per block: transform every</span>
+<span class="line" id="L317"><span class="ln">317</span>  // component (all share one k grid per multipole), attach the k weights,</span>
+<span class="line" id="L318"><span class="ln">318</span>  // assemble the observed-field transfers, then sum every pair. The</span>
+<span class="line" id="L319"><span class="ln">319</span>  // forward FFTs of stage 1 serve every block; count is 16 except</span>
+<span class="line" id="L320"><span class="ln">320</span>  // possibly in the last block.</span>
+<span class="line" id="L321"><span class="ln">321</span>  for (int first=2; first&lt;=lmax; first+=16) {</span>
+<span class="line" id="L322"><span class="ln">322</span>    const int count = lmax-first+1 &lt; 16 ? lmax-first+1 : 16;</span>
+<span class="line" id="L323"><span class="ln">323</span>    <a href="../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_execute_cov" title="fftlog_execute_cov in cosmolike/covariances/fftlog_cov.c">fftlog_execute_cov</a>(work, first, count, waves[0], transfer);</span>
+<span class="line" id="L324"><span class="ln">324</span></span>
+<span class="line" id="L325"><span class="ln">325</span>    // Each worker completes an ell. Combining components in increasing</span>
+<span class="line" id="L326"><span class="ln">326</span>    // field order safely reuses the first nfield transfer rows: every</span>
+<span class="line" id="L327"><span class="ln">327</span>    // overwritten component has already been consumed at that point.</span>
+<span class="line" id="L328"><span class="ln">328</span>    // One iteration first forms the k weights of this multipole, then</span>
+<span class="line" id="L329"><span class="ln">329</span>    // assembles its observed-field transfers. Multipoles are independent.</span>
+<span class="line" id="L330"><span class="ln">330</span>    #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L331"><span class="ln">331</span>    for (int index=0; index&lt;count; index++) {</span>
+<span class="line" id="L332"><span class="ln">332</span>      const double ell = first+index;</span>
+<span class="line" id="L333"><span class="ln">333</span></span>
+<span class="line" id="L334"><span class="ln">334</span>      // The pair integral (2/pi) integral dlnk k^3 P(k,1) F_A F_B uses the</span>
+<span class="line" id="L335"><span class="ln">335</span>      // reciprocal nodes themselves. Their log step equals dlnchi, so the</span>
+<span class="line" id="L336"><span class="ln">336</span>      // trapezoid rule weights node q by dlnchi, halved at the two ends</span>
+<span class="line" id="L337"><span class="ln">337</span>      // (the area under a straight line between neighbouring samples).</span>
+<span class="line" id="L338"><span class="ln">338</span>      // waves[1] holds P(k,1) times that complete weight, shared by every</span>
+<span class="line" id="L339"><span class="ln">339</span>      // pair at this multipole. P is the a=1 anchor of the separable</span>
+<span class="line" id="L340"><span class="ln">340</span>      // field; the growth D(a) already sits in the transfers.</span>
+<span class="line" id="L341"><span class="ln">341</span>      <a href="../../../files/cosmolike/cosmo3D.c.html#def-p_lin_at_a" title="p_lin_at_a in cosmolike/cosmo3D.c">p_lin_at_a</a>(1.0, waves[0][index], nk, waves[1][index]);</span>
+<span class="line" id="L342"><span class="ln">342</span>      for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L343"><span class="ln">343</span>        const double k = waves[0][index][node];</span>
+<span class="line" id="L344"><span class="ln">344</span>        double measure = (2.0/M_PI)*dlnchi*k*k*k;</span>
+<span class="line" id="L345"><span class="ln">345</span>        if (node == 0</span>
+<span class="line" id="L346"><span class="ln">346</span>            || node == nk-1) {</span>
+<span class="line" id="L347"><span class="ln">347</span>          measure *= 0.5;</span>
+<span class="line" id="L348"><span class="ln">348</span>        }</span>
+<span class="line" id="L349"><span class="ln">349</span>        waves[1][index][node] *= measure;</span>
+<span class="line" id="L350"><span class="ln">350</span>      }</span>
+<span class="line" id="L351"><span class="ln">351</span></span>
+<span class="line" id="L352"><span class="ln">352</span>      // Combine the parts of each observed field before pairing fields:</span>
+<span class="line" id="L353"><span class="ln">353</span>      //   lens f:   F = F_density + l(l+1) F_magnification [- F_rsd],</span>
+<span class="line" id="L354"><span class="ln">354</span>      //   source f: F = sqrt((l-1)l(l+1)(l+2)) F_lensing+IA,</span>
+<span class="line" id="L355"><span class="ln">355</span>      // so density-magnification and lensing-IA cross terms are kept.</span>
+<span class="line" id="L356"><span class="ln">356</span>      // Field f&#x27;s result overwrites row f. Row f &lt; nlens is lens f&#x27;s own</span>
+<span class="line" id="L357"><span class="ln">357</span>      // density, read and replaced node by node. Row f &gt;= nlens is the</span>
+<span class="line" id="L358"><span class="ln">358</span>      // spin input of field f-nlens, already used at iteration</span>
+<span class="line" id="L359"><span class="ln">359</span>      // f-nlens &lt; f. The spin input read now, row nlens+f &gt; f, has not</span>
+<span class="line" id="L360"><span class="ln">360</span>      // been overwritten yet; the redshift-space rows, nlens+nfield+f,</span>
+<span class="line" id="L361"><span class="ln">361</span>      // are never overwritten.</span>
+<span class="line" id="L362"><span class="ln">362</span>      for (int field=0; field&lt;nfield; field++) {</span>
+<span class="line" id="L363"><span class="ln">363</span>        const double* spin = transfer[index][radial-&gt;nlens+field];</span>
+<span class="line" id="L364"><span class="ln">364</span>        double* output = transfer[index][field];</span>
+<span class="line" id="L365"><span class="ln">365</span>        double factor = ell*(ell+1.0);</span>
+<span class="line" id="L366"><span class="ln">366</span>        if (field &gt;= radial-&gt;nlens) {</span>
+<span class="line" id="L367"><span class="ln">367</span>          factor = sqrt((ell-1.0)*ell*(ell+1.0)*(ell+2.0));</span>
+<span class="line" id="L368"><span class="ln">368</span>        }</span>
+<span class="line" id="L369"><span class="ln">369</span>        if (nrsd &gt; 0</span>
+<span class="line" id="L370"><span class="ln">370</span>            &amp;&amp; field &lt; radial-&gt;nlens) {</span>
+<span class="line" id="L371"><span class="ln">371</span>          const double* redshift = transfer[index][radial-&gt;nlens+nfield+field];</span>
+<span class="line" id="L372"><span class="ln">372</span>          for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L373"><span class="ln">373</span>            output[node] = output[node]+factor*spin[node]-redshift[node];</span>
+<span class="line" id="L374"><span class="ln">374</span>          }</span>
+<span class="line" id="L375"><span class="ln">375</span>        } else {</span>
+<span class="line" id="L376"><span class="ln">376</span>          for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L377"><span class="ln">377</span>            const double density = field &lt; radial-&gt;nlens ? output[node] : 0;</span>
+<span class="line" id="L378"><span class="ln">378</span>            output[node] = density+factor*spin[node];</span>
+<span class="line" id="L379"><span class="ln">379</span>          }</span>
+<span class="line" id="L380"><span class="ln">380</span>        }</span>
+<span class="line" id="L381"><span class="ln">381</span>      }</span>
+<span class="line" id="L382"><span class="ln">382</span>    }</span>
+<span class="line" id="L383"><span class="ln">383</span></span>
+<span class="line" id="L384"><span class="ln">384</span>    // --- 3. CONTRACT ALL PAIRS WITH A SHARED POSITIVE K MEASURE ---</span>
+<span class="line" id="L385"><span class="ln">385</span></span>
+<span class="line" id="L386"><span class="ln">386</span>    // The exact spectrum of pair (A,B) is the k integral of its two</span>
+<span class="line" id="L387"><span class="ln">387</span>    // transfers, C = sum_k measure[k]*F_A[k]*F_B[k], where measure[k] =</span>
+<span class="line" id="L388"><span class="ln">388</span>    // (2/pi) dlnk k^3 P(k,1) is the same for every pair. Since it is</span>
+<span class="line" id="L389"><span class="ln">389</span>    // non-negative and common, the spectra at one l form F W F^T, a Gram</span>
+<span class="line" id="L390"><span class="ln">390</span>    // matrix: positive semidefinite, crossed bins included. One task is</span>
+<span class="line" id="L391"><span class="ln">391</span>    // one multipole and two consecutive pairs. Two SIMD lanes accumulate</span>
+<span class="line" id="L392"><span class="ln">392</span>    // different pairs, in the same k order: lane 0 carries pair and lane 1</span>
+<span class="line" id="L393"><span class="ln">393</span>    // next, and the lanes are never added together. Collapsing ell and</span>
+<span class="line" id="L394"><span class="ln">394</span>    // pair tasks keeps small-bin surveys parallel too.</span>
+<span class="line" id="L395"><span class="ln">395</span>    //</span>
+<span class="line" id="L396"><span class="ln">396</span>    // scalar, for one pair p with fields A = pairs[0][p], B = pairs[1][p]:</span>
+<span class="line" id="L397"><span class="ln">397</span>    //   double sum = 0.0;</span>
+<span class="line" id="L398"><span class="ln">398</span>    //   for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L399"><span class="ln">399</span>    //     const double product = transfer[index][A][node]</span>
+<span class="line" id="L400"><span class="ln">400</span>    //                            *transfer[index][B][node];</span>
+<span class="line" id="L401"><span class="ln">401</span>    //     sum = fma(waves[1][index][node], product, sum);</span>
+<span class="line" id="L402"><span class="ln">402</span>    //   }</span>
+<span class="line" id="L403"><span class="ln">403</span>    //   exact[p][first+index-2] = sum;</span>
+<span class="line" id="L404"><span class="ln">404</span>    // Lane 0 computes this for p = pair and lane 1 for p = next.</span>
+<span class="line" id="L405"><span class="ln">405</span>    #pragma omp parallel for collapse(2) schedule(static)</span>
+<span class="line" id="L406"><span class="ln">406</span>    for (int index=0; index&lt;count; index++) {</span>
+<span class="line" id="L407"><span class="ln">407</span>      for (int pair=0; pair&lt;npair; pair+=2) {</span>
+<span class="line" id="L408"><span class="ln">408</span>        // Two pairs per task. For an odd npair the final task repeats</span>
+<span class="line" id="L409"><span class="ln">409</span>        // pair in lane 1 (next = pair); that duplicate is discarded below.</span>
+<span class="line" id="L410"><span class="ln">410</span>        const int next = pair+1 &lt; npair ? pair+1 : pair;</span>
+<span class="line" id="L411"><span class="ln">411</span></span>
+<span class="line" id="L412"><span class="ln">412</span>        // setzero starts both independent spectrum sums at zero:</span>
+<span class="line" id="L413"><span class="ln">413</span>        // lane 0 for pair, lane 1 for next.</span>
+<span class="line" id="L414"><span class="ln">414</span>        v2d total = simde_mm_setzero_pd();</span>
+<span class="line" id="L415"><span class="ln">415</span></span>
+<span class="line" id="L416"><span class="ln">416</span>        // Each step adds the trapezoid term of one k node to both sums.</span>
+<span class="line" id="L417"><span class="ln">417</span>        for (int node=0; node&lt;nk; node++) {</span>
+<span class="line" id="L418"><span class="ln">418</span>          // set_pd takes the high lane first. Lane 0 gets pair&#x27;s left</span>
+<span class="line" id="L419"><span class="ln">419</span>          // transfer; lane 1 gets next&#x27;s left transfer at the same k.</span>
+<span class="line" id="L420"><span class="ln">420</span>          // These are F_A(k) of the two pairs, from two transfer rows.</span>
+<span class="line" id="L421"><span class="ln">421</span>          const v2d left = simde_mm_set_pd(</span>
+<span class="line" id="L422"><span class="ln">422</span>              transfer[index][pairs[0][next]][node],</span>
+<span class="line" id="L423"><span class="ln">423</span>              transfer[index][pairs[0][pair]][node]);</span>
+<span class="line" id="L424"><span class="ln">424</span></span>
+<span class="line" id="L425"><span class="ln">425</span>          // Keep the right transfer in the same pair order as the left:</span>
+<span class="line" id="L426"><span class="ln">426</span>          // set_pd again puts its last argument, F_B(k) of pair, in lane</span>
+<span class="line" id="L427"><span class="ln">427</span>          // 0 and F_B(k) of next in lane 1.</span>
+<span class="line" id="L428"><span class="ln">428</span>          const v2d right = simde_mm_set_pd(</span>
+<span class="line" id="L429"><span class="ln">429</span>              transfer[index][pairs[1][next]][node],</span>
+<span class="line" id="L430"><span class="ln">430</span>              transfer[index][pairs[1][pair]][node]);</span>
+<span class="line" id="L431"><span class="ln">431</span></span>
+<span class="line" id="L432"><span class="ln">432</span>          // set1 copies the shared dlnk*k^3*P*2/pi measure to both lanes:</span>
+<span class="line" id="L433"><span class="ln">433</span>          // waves[1][index][node], trapezoid weight included.</span>
+<span class="line" id="L434"><span class="ln">434</span>          const v2d weight = simde_mm_set1_pd(waves[1][index][node]);</span>
+<span class="line" id="L435"><span class="ln">435</span></span>
+<span class="line" id="L436"><span class="ln">436</span>          // mul forms F_A*F_B independently for the two catalog pairs,</span>
+<span class="line" id="L437"><span class="ln">437</span>          // each product rounded once; no product crosses lanes.</span>
+<span class="line" id="L438"><span class="ln">438</span>          const v2d product = simde_mm_mul_pd(left, right);</span>
+<span class="line" id="L439"><span class="ln">439</span></span>
+<span class="line" id="L440"><span class="ln">440</span>          // fmadd accumulates each weighted product, without mixing pairs:</span>
+<span class="line" id="L441"><span class="ln">441</span>          // total = weight*product + total in each lane, the scalar</span>
+<span class="line" id="L442"><span class="ln">442</span>          // sum = fma(weight, product, sum). It is fused (one rounding)</span>
+<span class="line" id="L443"><span class="ln">443</span>          // where FMA is native: arm64 NEON, or x86 built with FMA.</span>
+<span class="line" id="L444"><span class="ln">444</span>          // SIMDe&#x27;s fallback without FMA rounds the product and the sum</span>
+<span class="line" id="L445"><span class="ln">445</span>          // separately.</span>
+<span class="line" id="L446"><span class="ln">446</span>          total = simde_mm_fmadd_pd(weight, product, total);</span>
+<span class="line" id="L447"><span class="ln">447</span>        }</span>
+<span class="line" id="L448"><span class="ln">448</span></span>
+<span class="line" id="L449"><span class="ln">449</span>        double values[2];</span>
+<span class="line" id="L450"><span class="ln">450</span></span>
+<span class="line" id="L451"><span class="ln">451</span>        // storeu copies the lane sums to an ordinary, unaligned array:</span>
+<span class="line" id="L452"><span class="ln">452</span>        // values[0] = lane 0 (pair), values[1] = lane 1 (next).</span>
+<span class="line" id="L453"><span class="ln">453</span>        simde_mm_storeu_pd(values, total);</span>
+<span class="line" id="L454"><span class="ln">454</span></span>
+<span class="line" id="L455"><span class="ln">455</span>        // Store pair&#x27;s spectrum at l = first+index, row offset l-2.</span>
+<span class="line" id="L456"><span class="ln">456</span>        // Store next&#x27;s only when it is a real pair, discarding the</span>
+<span class="line" id="L457"><span class="ln">457</span>        // duplicate lane of an odd final task.</span>
+<span class="line" id="L458"><span class="ln">458</span>        exact[pair][first+index-2] = values[0];</span>
+<span class="line" id="L459"><span class="ln">459</span>        if (pair+1 &lt; npair) {</span>
+<span class="line" id="L460"><span class="ln">460</span>          exact[next][first+index-2] = values[1];</span>
+<span class="line" id="L461"><span class="ln">461</span>        }</span>
+<span class="line" id="L462"><span class="ln">462</span>      }</span>
+<span class="line" id="L463"><span class="ln">463</span>    }</span>
+<span class="line" id="L464"><span class="ln">464</span>  }</span>
+<span class="line" id="L465"><span class="ln">465</span></span>
+<span class="line" id="L466"><span class="ln">466</span>  <a href="../../../files/cosmolike/covariances/fftlog_cov.c.html#def-fftlog_free_cov" title="fftlog_free_cov in cosmolike/covariances/fftlog_cov.c">fftlog_free_cov</a>(work);</span>
+<span class="line" id="L467"><span class="ln">467</span>  free(pairs);</span>
+<span class="line" id="L468"><span class="ln">468</span>  free(waves);</span>
+<span class="line" id="L469"><span class="ln">469</span>  free(transfer);</span>
+<span class="line" id="L470"><span class="ln">470</span>}</span></pre></details>
+<details class='py' id='py-nonlimber_pairs_cov'><summary>Python version (pycosmolike): nonlimber_pairs_cov</summary><pre class='doc'>The exact and matched spectra of nonlimber_spectra_cov on two snapshots the caller builds, with an optional
+Kaiser term on the lens-type fields.
+
+Translates: cosmolike/covariances/nonlimber_cov.c#nonlimber_pairs_cov (3ab49b0)
+
+Header (lines 34-43): logarithmic may hold more lens-type fields than the core catalogs (nonlimber_cluster_cov.c
+inserts the clusters); matched stays without RSD. The caller validates the model as nonlimber_spectra_cov does
+and keeps ownership of both snapshots.
+
+Parameters:
+    radial: the Limber quadrature snapshot.
+    logarithmic: the same fields on the ln(chi) nodes chi_min*exp(i*dlnchi), i = 0..nchi-1.
+    rsd: [nlens][nchi], the unbiased density per unit distance of each lens-type field, or None.
+    amin: the far radial boundary in scale factor.
+    lmax: the last integer multipole; outputs cover l = 2..lmax.
+    nchi: the log-distance samples, 2^n+1 &gt;= 65.
+    chi_min: the positive near distance in c/H0.
+    exact, matched: [npair][lmax-1], written: the exact-linear and matched-Limber triangular rows.
+Returns: nothing; the results are written into exact and matched.</pre><pre class='src'><span class="ln">182</span>def nonlimber_pairs_cov(radial: &quot;spectra_cov.radial_cov&quot;, logarithmic: &quot;spectra_cov.radial_cov&quot;,
+<span class="ln">183</span>                        rsd: np.ndarray | None, amin: float, lmax: int, nchi: int, chi_min: float,
+<span class="ln">184</span>                        exact: np.ndarray, matched: np.ndarray) -&gt; None:
+<span class="ln">185</span>    &quot;&quot;&quot;The exact and matched spectra of nonlimber_spectra_cov on two snapshots the caller builds, with an optional
+<span class="ln">186</span>    Kaiser term on the lens-type fields.
+<span class="ln">187</span>
+<span class="ln">188</span>    Translates: cosmolike/covariances/nonlimber_cov.c#nonlimber_pairs_cov (3ab49b0)
+<span class="ln">189</span>
+<span class="ln">190</span>    Header (lines 34-43): logarithmic may hold more lens-type fields than the core catalogs (nonlimber_cluster_cov.c
+<span class="ln">191</span>    inserts the clusters); matched stays without RSD. The caller validates the model as nonlimber_spectra_cov does
+<span class="ln">192</span>    and keeps ownership of both snapshots.
+<span class="ln">193</span>
+<span class="ln">194</span>    Parameters:
+<span class="ln">195</span>        radial: the Limber quadrature snapshot.
+<span class="ln">196</span>        logarithmic: the same fields on the ln(chi) nodes chi_min*exp(i*dlnchi), i = 0..nchi-1.
+<span class="ln">197</span>        rsd: [nlens][nchi], the unbiased density per unit distance of each lens-type field, or None.
+<span class="ln">198</span>        amin: the far radial boundary in scale factor.
+<span class="ln">199</span>        lmax: the last integer multipole; outputs cover l = 2..lmax.
+<span class="ln">200</span>        nchi: the log-distance samples, 2^n+1 &gt;= 65.
+<span class="ln">201</span>        chi_min: the positive near distance in c/H0.
+<span class="ln">202</span>        exact, matched: [npair][lmax-1], written: the exact-linear and matched-Limber triangular rows.
+<span class="ln">203</span>    Returns: nothing; the results are written into exact and matched.
+<span class="ln">204</span>    &quot;&quot;&quot;
+<span class="ln">205</span>    # The two snapshots must hold the same fields (C lines 181-187).
+<span class="ln">206</span>    intervals = nchi-1
+<span class="ln">207</span>    if (logarithmic.nnode != nchi
+<span class="ln">208</span>            or logarithmic.nlens != radial.nlens
+<span class="ln">209</span>            or logarithmic.nsource != radial.nsource):
+<span class="ln">210</span>        log.log_fatal(&quot;nonlimber_pairs_cov: the two snapshots hold different fields&quot;)
+<span class="ln">211</span>        raise SystemExit(1)
+<span class="ln">212</span>
+<span class="ln">213</span>    # --- 1. PREPARE THE MATCHING LINEAR FIELD ON TWO RADIAL GRIDS ---
+<span class="ln">214</span>
+<span class="ln">215</span>    # The quadrature grid supplies the Limber subtraction. FFTLog samples
+<span class="ln">216</span>    # the same physical windows on log distance, independently of that
+<span class="ln">217</span>    # integration rule. Forward transforms are computed only once below.
+<span class="ln">218</span>    # nfield observed fields, lenses then sources; ncomponent radial
+<span class="ln">219</span>    # inputs, one density per lens plus one spin input per field, plus one
+<span class="ln">220</span>    # redshift-space input per lens with rsd; npair unordered field pairs,
+<span class="ln">221</span>    # crosses included (C lines 191-201).
+<span class="ln">222</span>    nfield = radial.nlens+radial.nsource
+<span class="ln">223</span>    nrsd = 0 if rsd is None else radial.nlens
+<span class="ln">224</span>    ncomponent = radial.nlens+nfield+nrsd
+<span class="ln">225</span>    npair = nfield*(nfield+1)//2
+<span class="ln">226</span>
+<span class="ln">227</span>    # matched[p][l-2]: the Limber projection at l = 2..lmax of the same
+<span class="ln">228</span>    # separable field, power mode 2 = D(a)^2 p_lin(k,1), without RSD (0)
+<span class="ln">229</span>    # (C lines 203-210).
+<span class="ln">230</span>    multipoles = basics.malloc1d(lmax-1)
+<span class="ln">231</span>    for index in range(lmax-1):
+<span class="ln">232</span>        multipoles[index] = index+2.0
+<span class="ln">233</span>    spectra_cov.limber_spectra_cov(radial, lmax-1, multipoles, 2, 0, matched)
+<span class="ln">234</span>    # free(multipoles): nothing in Python
+<span class="ln">235</span>    multipoles = None
+<span class="ln">236</span>
+<span class="ln">237</span>    # dlnchi is the step radial_logchi_cov used for the logarithmic nodes.
+<span class="ln">238</span>    # inputs[component][node] receives chi*W*D and powers[component] the
+<span class="ln">239</span>    # kernel, 0 (density), 2 (spin) or FFTLOG_RSD_COV (redshift space).
+<span class="ln">240</span>    # (C lines 212-217)
+<span class="ln">241</span>    dlnchi = math.log(cosmo3D.chi(amin)/chi_min)/intervals
+<span class="ln">242</span>    inputs = basics.malloc2d(ncomponent, nchi)
+<span class="ln">243</span>    powers = basics.malloc1d_int(ncomponent)
+<span class="ln">244</span>
+<span class="ln">245</span>    # Touch the linear power reader serially, before workers read it in
+<span class="ln">246</span>    # the block loop below. The covariance code builds any table a shared
+<span class="ln">247</span>    # reader might create on first use outside OpenMP; the current p_lin
+<span class="ln">248</span>    # only reads the tables installed by the cosmology interface, so this
+<span class="ln">249</span>    # call is a safeguard rather than a required initialization.
+<span class="ln">250</span>    # (C lines 219-224; the (void) cast discards the value)
+<span class="ln">251</span>    cosmo3D.p_lin(1.0, 1.0)
+<span class="ln">252</span>
+<span class="ln">253</span>    # Components are lens densities first, then one spin kernel per field,
+<span class="ln">254</span>    # then (with rsd) one redshift-space input per lens. A spin kernel means
+<span class="ln">255</span>    # magnification for a lens and lensing+IA for a source. Multiplying by
+<span class="ln">256</span>    # chi converts dchi to FFTLog&#x27;s dlnchi measure. D(a) carries the time
+<span class="ln">257</span>    # dependence of the separable field, so the k integral later needs only
+<span class="ln">258</span>    # the a=1 power. Component c &lt; nlens is the density of lens c;
+<span class="ln">259</span>    # component nlens+f is the spin input of field f; component
+<span class="ln">260</span>    # nlens+nfield+f is the redshift-space input of lens f, rsd_f f(a).
+<span class="ln">261</span>    # One iteration fills one component&#x27;s radial input; components are
+<span class="ln">262</span>    # independent.
+<span class="ln">263</span>    # OpenMP: parallel for schedule(static) over component (C line 236)
+<span class="ln">264</span>    for component in range(ncomponent):
+<span class="ln">265</span>        # The component&#x27;s kind, field and kernel power (C lines 238-245).
+<span class="ln">266</span>        density = int(component &lt; radial.nlens)
+<span class="ln">267</span>        redshift_space = int(component &gt;= radial.nlens+nfield)
+<span class="ln">268</span>        field = component if density else component-radial.nlens
+<span class="ln">269</span>        powers[component] = 0 if density else 2
+<span class="ln">270</span>        if redshift_space:
+<span class="ln">271</span>            field = component-radial.nlens-nfield
+<span class="ln">272</span>            powers[component] = fftlog_cov.FFTLOG_RSD_COV
+<span class="ln">273</span>        # chi*W*D at each logarithmic node (C lines 246-263).
+<span class="ln">274</span>        for node in range(nchi):
+<span class="ln">275</span>            a = logarithmic.geometry[0][node]
+<span class="ln">276</span>            distance = chi_min*math.exp(node*dlnchi)
+<span class="ln">277</span>
+<span class="ln">278</span>            # window[0]: b1 times the lens distribution per unit distance.
+<span class="ln">279</span>            # window[1]+window[2]: the lensing window (times b_mag for a lens)
+<span class="ln">280</span>            # plus the signed NLA term, which is zero for lenses. rsd: the
+<span class="ln">281</span>            # unbiased distribution times the growth rate f(z).
+<span class="ln">282</span>            window = logarithmic.window[0][field][node]
+<span class="ln">283</span>            if redshift_space:
+<span class="ln">284</span>                window = rsd[field][node]*cosmo3D.f_growth(1.0/a-1.0)
+<span class="ln">285</span>            elif not density:
+<span class="ln">286</span>                window = (logarithmic.window[1][field][node]
+<span class="ln">287</span>                          + logarithmic.window[2][field][node])
+<span class="ln">288</span>            inputs[component][node] = distance*window*cosmo3D.growfac(a)
+<span class="ln">289</span>
+<span class="ln">290</span>    # The zero guard below chi_min is as wide in ln(chi) as the physical
+<span class="ln">291</span>    # interval (padding = intervals samples). The FFT length 4*intervals
+<span class="ln">292</span>    # leaves 2*intervals-1 zero samples above chi_max, so each guard spans
+<span class="ln">293</span>    # at least that width. Reading extra = intervals/4 samples, a quarter
+<span class="ln">294</span>    # of the physical log width, at each reciprocal end retains low-k power
+<span class="ln">295</span>    # that a grid beginning at (ell+1)/chi_max would otherwise miss, and
+<span class="ln">296</span>    # part of the high-k tail beyond (ell+1)/chi_min.
+<span class="ln">297</span>    # These physical widths stay fixed when the interval count doubles,
+<span class="ln">298</span>    # and so does the Fourier period 4*intervals*dlnchi =
+<span class="ln">299</span>    # 4 ln(chi_max/chi_min): refinement adds nodes without moving the old
+<span class="ln">300</span>    # ones (C lines 265-278; intervals &gt; 0, so // is C&#x27;s division).
+<span class="ln">301</span>    padding = intervals
+<span class="ln">302</span>    extra = intervals//4
+<span class="ln">303</span>    nk = nchi+2*extra
+<span class="ln">304</span>
+<span class="ln">305</span>    # The workspace copies inputs and saves their forward transforms, so
+<span class="ln">306</span>    # the radial inputs can be released at once (C lines 280-286).
+<span class="ln">307</span>    work = fftlog_cov.fftlog_create_cov(
+<span class="ln">308</span>        nchi, padding, 4*intervals, extra, chi_min, dlnchi,
+<span class="ln">309</span>        ncomponent, powers, inputs)
+<span class="ln">310</span>    # free(inputs): nothing in Python
+<span class="ln">311</span>    inputs = None
+<span class="ln">312</span>    # free(powers): nothing in Python
+<span class="ln">313</span>    powers = None
+<span class="ln">314</span>
+<span class="ln">315</span>    # --- 2. TRANSFORM BOUNDED MULTIPOLE BLOCKS AND COMBINE FIELD PARTS ---
+<span class="ln">316</span>
+<span class="ln">317</span>    # A block supplies enough independent transforms for eight workers
+<span class="ln">318</span>    # without retaining an ell-by-field-by-k cube for the entire survey.
+<span class="ln">319</span>    # Geometry and matter power are shared by every pair at this ell.
+<span class="ln">320</span>    # Work arrays for one block of at most 16 multipoles, index = l-first:
+<span class="ln">321</span>    #   transfer[index][component][node] - F_l(k) of each radial component;
+<span class="ln">322</span>    #       after the combination step, rows 0..nfield-1 hold the complete
+<span class="ln">323</span>    #       transfers of the observed fields
+<span class="ln">324</span>    #   waves[0][index][node] - the reciprocal grid k of that multipole
+<span class="ln">325</span>    #   waves[1][index][node] - the k weight (2/pi) dlnk k^3 P(k,1)
+<span class="ln">326</span>    #   pairs[0][p], pairs[1][p] - the two fields of pair p
+<span class="ln">327</span>    # (C lines 290-302)
+<span class="ln">328</span>    transfer = basics.malloc3d(16, ncomponent, nk)
+<span class="ln">329</span>    waves = basics.malloc3d(2, 16, nk)
+<span class="ln">330</span>    pairs = basics.malloc2d_int(2, npair)
+<span class="ln">331</span>
+<span class="ln">332</span>    # Unordered pairs left &lt;= right in i-major triangular order,
+<span class="ln">333</span>    # (0,0),(0,1),...,(1,1),..., the row order of exact and matched.
+<span class="ln">334</span>    # (C lines 304-313)
+<span class="ln">335</span>    pair = 0
+<span class="ln">336</span>    for left in range(nfield):
+<span class="ln">337</span>        for right in range(left, nfield):
+<span class="ln">338</span>            pairs[0][pair] = left
+<span class="ln">339</span>            pairs[1][pair] = right
+<span class="ln">340</span>            pair += 1
+<span class="ln">341</span>
+<span class="ln">342</span>    # Each block covers up to 16 consecutive multipoles, the capacity of
+<span class="ln">343</span>    # the workspace&#x27;s Mellin-kernel table. Per block: transform every
+<span class="ln">344</span>    # component (all share one k grid per multipole), attach the k weights,
+<span class="ln">345</span>    # assemble the observed-field transfers, then sum every pair. The
+<span class="ln">346</span>    # forward FFTs of stage 1 serve every block; count is 16 except
+<span class="ln">347</span>    # possibly in the last block (C lines 315-323).
+<span class="ln">348</span>    for first in range(2, lmax+1, 16):
+<span class="ln">349</span>        count = lmax-first+1 if lmax-first+1 &lt; 16 else 16
+<span class="ln">350</span>        fftlog_cov.fftlog_execute_cov(work, first, count, waves[0], transfer)
+<span class="ln">351</span>
+<span class="ln">352</span>        # Each worker completes an ell. Combining components in increasing
+<span class="ln">353</span>        # field order safely reuses the first nfield transfer rows: every
+<span class="ln">354</span>        # overwritten component has already been consumed at that point.
+<span class="ln">355</span>        # One iteration first forms the k weights of this multipole, then
+<span class="ln">356</span>        # assembles its observed-field transfers. Multipoles are independent.
+<span class="ln">357</span>        # OpenMP: parallel for schedule(static) over index (C line 330)
+<span class="ln">358</span>        for index in range(count):
+<span class="ln">359</span>            ell = float(first+index)
+<span class="ln">360</span>
+<span class="ln">361</span>            # The pair integral (2/pi) integral dlnk k^3 P(k,1) F_A F_B uses the
+<span class="ln">362</span>            # reciprocal nodes themselves. Their log step equals dlnchi, so the
+<span class="ln">363</span>            # trapezoid rule weights node q by dlnchi, halved at the two ends
+<span class="ln">364</span>            # (the area under a straight line between neighbouring samples).
+<span class="ln">365</span>            # waves[1] holds P(k,1) times that complete weight, shared by every
+<span class="ln">366</span>            # pair at this multipole. P is the a=1 anchor of the separable
+<span class="ln">367</span>            # field; the growth D(a) already sits in the transfers.
+<span class="ln">368</span>            # (C lines 334-350)
+<span class="ln">369</span>            cosmo3D.p_lin_at_a(1.0, waves[0][index], nk, waves[1][index])
+<span class="ln">370</span>            for node in range(nk):
+<span class="ln">371</span>                k = waves[0][index][node]
+<span class="ln">372</span>                measure = (2.0/math.pi)*dlnchi*k*k*k
+<span class="ln">373</span>                if (node == 0
+<span class="ln">374</span>                        or node == nk-1):
+<span class="ln">375</span>                    measure *= 0.5
+<span class="ln">376</span>                waves[1][index][node] *= measure
+<span class="ln">377</span>
+<span class="ln">378</span>            # Combine the parts of each observed field before pairing fields:
+<span class="ln">379</span>            #   lens f:   F = F_density + l(l+1) F_magnification [- F_rsd],
+<span class="ln">380</span>            #   source f: F = sqrt((l-1)l(l+1)(l+2)) F_lensing+IA,
+<span class="ln">381</span>            # so density-magnification and lensing-IA cross terms are kept.
+<span class="ln">382</span>            # Field f&#x27;s result overwrites row f. Row f &lt; nlens is lens f&#x27;s own
+<span class="ln">383</span>            # density, read and replaced node by node. Row f &gt;= nlens is the
+<span class="ln">384</span>            # spin input of field f-nlens, already used at iteration
+<span class="ln">385</span>            # f-nlens &lt; f. The spin input read now, row nlens+f &gt; f, has not
+<span class="ln">386</span>            # been overwritten yet; the redshift-space rows, nlens+nfield+f,
+<span class="ln">387</span>            # are never overwritten (C lines 352-381).
+<span class="ln">388</span>            for field in range(nfield):
+<span class="ln">389</span>                spin = transfer[index][radial.nlens+field]
+<span class="ln">390</span>                output = transfer[index][field]
+<span class="ln">391</span>                factor = ell*(ell+1.0)
+<span class="ln">392</span>                if field &gt;= radial.nlens:
+<span class="ln">393</span>                    factor = math.sqrt((ell-1.0)*ell*(ell+1.0)*(ell+2.0))
+<span class="ln">394</span>                if (nrsd &gt; 0
+<span class="ln">395</span>                        and field &lt; radial.nlens):
+<span class="ln">396</span>                    redshift = transfer[index][radial.nlens+nfield+field]
+<span class="ln">397</span>                    for node in range(nk):
+<span class="ln">398</span>                        output[node] = output[node]+factor*spin[node]-redshift[node]
+<span class="ln">399</span>                else:
+<span class="ln">400</span>                    for node in range(nk):
+<span class="ln">401</span>                        density = output[node] if field &lt; radial.nlens else 0
+<span class="ln">402</span>                        output[node] = density+factor*spin[node]
+<span class="ln">403</span>
+<span class="ln">404</span>        # --- 3. CONTRACT ALL PAIRS WITH A SHARED POSITIVE K MEASURE ---
+<span class="ln">405</span>
+<span class="ln">406</span>        if accel.USE_NUMBA:  # the Numba kernel of the pair sums below (accel.py)
+<span class="ln">407</span>            _nonlimber_pairs_cov_sum_nb(transfer, waves[1], pairs, count, first, exact)
+<span class="ln">408</span>        else:
+<span class="ln">409</span>            # The exact spectrum of pair (A,B) is the k integral of its two
+<span class="ln">410</span>            # transfers, C = sum_k measure[k]*F_A[k]*F_B[k], where measure[k] =
+<span class="ln">411</span>            # (2/pi) dlnk k^3 P(k,1) is the same for every pair. Since it is
+<span class="ln">412</span>            # non-negative and common, the spectra at one l form F W F^T, a Gram
+<span class="ln">413</span>            # matrix: positive semidefinite, crossed bins included. One task is
+<span class="ln">414</span>            # one multipole and two consecutive pairs. Two SIMD lanes accumulate
+<span class="ln">415</span>            # different pairs, in the same k order: lane 0 carries pair and lane 1
+<span class="ln">416</span>            # next, and the lanes are never added together. Collapsing ell and
+<span class="ln">417</span>            # pair tasks keeps small-bin surveys parallel too.
+<span class="ln">418</span>            #
+<span class="ln">419</span>            # scalar, for one pair p with fields A = pairs[0][p], B = pairs[1][p]:
+<span class="ln">420</span>            #   double sum = 0.0;
+<span class="ln">421</span>            #   for (int node=0; node&lt;nk; node++) {
+<span class="ln">422</span>            #     const double product = transfer[index][A][node]
+<span class="ln">423</span>            #                            *transfer[index][B][node];
+<span class="ln">424</span>            #     sum = fma(waves[1][index][node], product, sum);
+<span class="ln">425</span>            #   }
+<span class="ln">426</span>            #   exact[p][first+index-2] = sum;
+<span class="ln">427</span>            # Lane 0 computes this for p = pair and lane 1 for p = next.
+<span class="ln">428</span>            # OpenMP: parallel for collapse(2) schedule(static) over (index, pair) (C line 405)
+<span class="ln">429</span>            for index in range(count):
+<span class="ln">430</span>                for pair in range(0, npair, 2):
+<span class="ln">431</span>                    # Two pairs per task. For an odd npair the final task repeats
+<span class="ln">432</span>                    # pair in lane 1 (next = pair); that duplicate is discarded below.
+<span class="ln">433</span>                    # (C lines 408-410)
+<span class="ln">434</span>                    next = pair+1 if pair+1 &lt; npair else pair
+<span class="ln">435</span>
+<span class="ln">436</span>                    # setzero starts both independent spectrum sums at zero:
+<span class="ln">437</span>                    # lane 0 for pair, lane 1 for next (C lines 412-414).
+<span class="ln">438</span>                    total = simde.simde_mm_setzero_pd()
+<span class="ln">439</span>
+<span class="ln">440</span>                    # Each step adds the trapezoid term of one k node to both sums.
+<span class="ln">441</span>                    # (C lines 416-447)
+<span class="ln">442</span>                    for node in range(nk):
+<span class="ln">443</span>                        # set_pd takes the high lane first. Lane 0 gets pair&#x27;s left
+<span class="ln">444</span>                        # transfer; lane 1 gets next&#x27;s left transfer at the same k.
+<span class="ln">445</span>                        # These are F_A(k) of the two pairs, from two transfer rows.
+<span class="ln">446</span>                        left = simde.simde_mm_set_pd(
+<span class="ln">447</span>                            transfer[index][pairs[0][next]][node],
+<span class="ln">448</span>                            transfer[index][pairs[0][pair]][node])
+<span class="ln">449</span>
+<span class="ln">450</span>                        # Keep the right transfer in the same pair order as the left:
+<span class="ln">451</span>                        # set_pd again puts its last argument, F_B(k) of pair, in lane
+<span class="ln">452</span>                        # 0 and F_B(k) of next in lane 1.
+<span class="ln">453</span>                        right = simde.simde_mm_set_pd(
+<span class="ln">454</span>                            transfer[index][pairs[1][next]][node],
+<span class="ln">455</span>                            transfer[index][pairs[1][pair]][node])
+<span class="ln">456</span>
+<span class="ln">457</span>                        # set1 copies the shared dlnk*k^3*P*2/pi measure to both lanes:
+<span class="ln">458</span>                        # waves[1][index][node], trapezoid weight included.
+<span class="ln">459</span>                        weight = simde.simde_mm_set1_pd(waves[1][index][node])
+<span class="ln">460</span>
+<span class="ln">461</span>                        # mul forms F_A*F_B independently for the two catalog pairs,
+<span class="ln">462</span>                        # each product rounded once; no product crosses lanes.
+<span class="ln">463</span>                        product = simde.simde_mm_mul_pd(left, right)
+<span class="ln">464</span>
+<span class="ln">465</span>                        # fmadd accumulates each weighted product, without mixing pairs:
+<span class="ln">466</span>                        # total = weight*product + total in each lane, the scalar
+<span class="ln">467</span>                        # sum = fma(weight, product, sum). It is fused (one rounding)
+<span class="ln">468</span>                        # where FMA is native: arm64 NEON, or x86 built with FMA.
+<span class="ln">469</span>                        # SIMDe&#x27;s fallback without FMA rounds the product and the sum
+<span class="ln">470</span>                        # separately.
+<span class="ln">471</span>                        total = simde.simde_mm_fmadd_pd(weight, product, total)
+<span class="ln">472</span>
+<span class="ln">473</span>                    values = np.empty(2)  # double values[2] (C line 449)
+<span class="ln">474</span>
+<span class="ln">475</span>                    # storeu copies the lane sums to an ordinary, unaligned array:
+<span class="ln">476</span>                    # values[0] = lane 0 (pair), values[1] = lane 1 (next).
+<span class="ln">477</span>                    # (C lines 451-453)
+<span class="ln">478</span>                    simde.simde_mm_storeu_pd(values, total)
+<span class="ln">479</span>
+<span class="ln">480</span>                    # Store pair&#x27;s spectrum at l = first+index, row offset l-2.
+<span class="ln">481</span>                    # Store next&#x27;s only when it is a real pair, discarding the
+<span class="ln">482</span>                    # duplicate lane of an odd final task (C lines 455-461).
+<span class="ln">483</span>                    exact[pair][first+index-2] = values[0]
+<span class="ln">484</span>                    if pair+1 &lt; npair:
+<span class="ln">485</span>                        exact[next][first+index-2] = values[1]
+<span class="ln">486</span>
+<span class="ln">487</span>    # The workspace and the block arrays released (C lines 466-469).
+<span class="ln">488</span>    fftlog_cov.fftlog_free_cov(work)
+<span class="ln">489</span>    # free(pairs): nothing in Python
+<span class="ln">490</span>    pairs = None
+<span class="ln">491</span>    # free(waves): nothing in Python
+<span class="ln">492</span>    waves = None
+<span class="ln">493</span>    # free(transfer): nothing in Python
+<span class="ln">494</span>    transfer = None  # noqa: F841</pre></details>
+</section>
+<section class='def' id='def-apply_nonlimber_cov'><h3><span class='kind'>function</span>apply_nonlimber_cov</h3>
+<p class='muted'>lines 490–535 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L490-L535'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Turn nonlinear Limber spectra into the hybrid spectra, in place:
+C_hybrid = C_Limber,nonlin + C_exact,lin - C_Limber,matched-lin.
+The two linear terms project the same separable field, so where Limber
+is accurate (high l) they cancel and C_hybrid -&gt; C_Limber,nonlin. At
+low l the exact term replaces the Limber projection of the linear
+part, while the nonlinear excess over linear power stays Limber.
+Keep the hybrid addition shared between production and notebook APIs.
+Its inputs have already been validated by their public boundary:
+integer ell inside [2,lmax], nchi = 2^n+1 &gt;= 65, chi_min &gt; 0, no RSD
+and massless neutrinos. Parameters as in nonlimber_spectra_cov, plus
+the caller&#x27;s nell multipoles ell[nell] and spectra[npair][nell], the
+nonlinear Limber input that becomes the hybrid output for gg and gs.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-nonlimber_spectra_cov'>nonlimber_spectra_cov</a></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc3d'>malloc3d</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_limber_spectra_cpp'>cosmolike_interface::covariance_limber_spectra_cpp</a> <span class='muted'>(cosmolike/covariances/components_wrapper_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/production_interface_cov.cpp.html#def-cosmolike_interface__covariance_limber_spectra'>cosmolike_interface::covariance_limber_spectra</a> <span class='muted'>(cosmolike/covariances/production_interface_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>free</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L490"><span class="ln">490</span>void apply_nonlimber_cov(</span>
+<span class="line" id="L491"><span class="ln">491</span>    const struct radial_cov* radial, // existing quadrature snapshot</span>
+<span class="line" id="L492"><span class="ln">492</span>    const double amin,              // far radial boundary</span>
+<span class="line" id="L493"><span class="ln">493</span>    const int nwindow,               // lensing-efficiency samples</span>
+<span class="line" id="L494"><span class="ln">494</span>    const int include_ia,            // signed linear alignment</span>
+<span class="line" id="L495"><span class="ln">495</span>    const int lmax,                  // correction cutoff</span>
+<span class="line" id="L496"><span class="ln">496</span>    const int nchi,                  // logarithmic radial samples</span>
+<span class="line" id="L497"><span class="ln">497</span>    const double chi_min,            // near distance in c/H0</span>
+<span class="line" id="L498"><span class="ln">498</span>    const int nell,                  // requested output multipoles</span>
+<span class="line" id="L499"><span class="ln">499</span>    const double* ell,               // requested integer ell below cutoff</span>
+<span class="line" id="L500"><span class="ln">500</span>    double* const* spectra           // nonlinear Limber input, hybrid output</span>
+<span class="line" id="L501"><span class="ln">501</span>  )</span>
+<span class="line" id="L502"><span class="ln">502</span>{</span>
+<span class="line" id="L503"><span class="ln">503</span>  // correction[0][pair][l-2] = exact and correction[1][pair][l-2] =</span>
+<span class="line" id="L504"><span class="ln">504</span>  // matched, for l = 2..lmax, in the same pair order as spectra.</span>
+<span class="line" id="L505"><span class="ln">505</span>  const int nfield = radial-&gt;nlens+radial-&gt;nsource;</span>
+<span class="line" id="L506"><span class="ln">506</span>  const int npair = nfield*(nfield+1)/2;</span>
+<span class="line" id="L507"><span class="ln">507</span>  double*** correction = (double***) <a href="../../../files/cosmolike/basics.c.html#def-malloc3d" title="malloc3d in cosmolike/basics.c">malloc3d</a>(2, npair, lmax-1);</span>
+<span class="line" id="L508"><span class="ln">508</span>  <a href="#def-nonlimber_spectra_cov" title="nonlimber_spectra_cov in cosmolike/covariances/nonlimber_cov.c">nonlimber_spectra_cov</a>(radial, amin, nwindow, include_ia, lmax, nchi,</span>
+<span class="line" id="L509"><span class="ln">509</span>      chi_min, correction[0], correction[1]);</span>
+<span class="line" id="L510"><span class="ln">510</span></span>
+<span class="line" id="L511"><span class="ln">511</span>  // Only a pair with at least one galaxy (lens) field receives the</span>
+<span class="line" id="L512"><span class="ln">512</span>  // correction. Retain the caller&#x27;s shear-shear spectra, including IA.</span>
+<span class="line" id="L513"><span class="ln">513</span>  // Lens fields come first, so a pair holds a lens exactly when its first</span>
+<span class="line" id="L514"><span class="ln">514</span>  // field is a lens. The counter pair walks the triangular order of the</span>
+<span class="line" id="L515"><span class="ln">515</span>  // spectra rows. For a requested ell inside [2,lmax], an integer here,</span>
+<span class="line" id="L516"><span class="ln">516</span>  // offset = ell-2 selects the correction at that multipole.</span>
+<span class="line" id="L517"><span class="ln">517</span>  int pair = 0;</span>
+<span class="line" id="L518"><span class="ln">518</span>  for (int first=0; first&lt;nfield; first++) {</span>
+<span class="line" id="L519"><span class="ln">519</span>    for (int second=first; second&lt;nfield; second++) {</span>
+<span class="line" id="L520"><span class="ln">520</span>      if (first &lt; radial-&gt;nlens) {</span>
+<span class="line" id="L521"><span class="ln">521</span>        for (int index=0; index&lt;nell; index++) {</span>
+<span class="line" id="L522"><span class="ln">522</span>          const double value = ell[index];</span>
+<span class="line" id="L523"><span class="ln">523</span>          if (value &gt;= 2.0</span>
+<span class="line" id="L524"><span class="ln">524</span>              &amp;&amp; value &lt;= lmax) {</span>
+<span class="line" id="L525"><span class="ln">525</span>            const int offset = (int) value-2;</span>
+<span class="line" id="L526"><span class="ln">526</span>            spectra[pair][index] += correction[0][pair][offset]</span>
+<span class="line" id="L527"><span class="ln">527</span>                                   -correction[1][pair][offset];</span>
+<span class="line" id="L528"><span class="ln">528</span>          }</span>
+<span class="line" id="L529"><span class="ln">529</span>        }</span>
+<span class="line" id="L530"><span class="ln">530</span>      }</span>
+<span class="line" id="L531"><span class="ln">531</span>      pair++;</span>
+<span class="line" id="L532"><span class="ln">532</span>    }</span>
+<span class="line" id="L533"><span class="ln">533</span>  }</span>
+<span class="line" id="L534"><span class="ln">534</span>  free(correction);</span>
+<span class="line" id="L535"><span class="ln">535</span>}</span></pre></details>
+<details class='py' id='py-apply_nonlimber_cov'><summary>Python version (pycosmolike): apply_nonlimber_cov</summary><pre class='doc'>Add exact minus matched, in place, to the spectra rows that contain a lens field, at the requested integer
+multipoles inside [2, lmax]; source-source rows and other multipoles stay unchanged.
+
+Translates: cosmolike/covariances/nonlimber_cov.c#apply_nonlimber_cov (3ab49b0)
+
+Header (lines 56-62): the result is the hybrid spectrum nonlinear Limber + exact separable linear - matched
+linear Limber. Every ell inside [2,lmax] must be an integer (the C++ entry points reject fractional values
+there); amin, nwindow and include_ia must match radial.
+
+Parameters:
+    radial: the common Limber rule and windows.
+    amin: the far radial boundary in scale factor.
+    nwindow: the lensing-efficiency samples.
+    include_ia: the signed linear alignment, 0 or 1.
+    lmax: the last corrected integer multipole.
+    nchi: the logarithmic radial samples.
+    chi_min: the near distance in c/H0.
+    nell: the number of requested output multipoles.
+    ell: [nell], the multipoles, in the order of spectra&#x27;s columns.
+    spectra: [npair][nell], the nonlinear Limber input, changed in place into the hybrid output.
+Returns: nothing; spectra is changed in place.</pre><pre class='src'><span class="ln">515</span>def apply_nonlimber_cov(radial: &quot;spectra_cov.radial_cov&quot;, amin: float, nwindow: int, include_ia: int, lmax: int,
+<span class="ln">516</span>                        nchi: int, chi_min: float, nell: int, ell: np.ndarray, spectra: np.ndarray) -&gt; None:
+<span class="ln">517</span>    &quot;&quot;&quot;Add exact minus matched, in place, to the spectra rows that contain a lens field, at the requested integer
+<span class="ln">518</span>    multipoles inside [2, lmax]; source-source rows and other multipoles stay unchanged.
+<span class="ln">519</span>
+<span class="ln">520</span>    Translates: cosmolike/covariances/nonlimber_cov.c#apply_nonlimber_cov (3ab49b0)
+<span class="ln">521</span>
+<span class="ln">522</span>    Header (lines 56-62): the result is the hybrid spectrum nonlinear Limber + exact separable linear - matched
+<span class="ln">523</span>    linear Limber. Every ell inside [2,lmax] must be an integer (the C++ entry points reject fractional values
+<span class="ln">524</span>    there); amin, nwindow and include_ia must match radial.
+<span class="ln">525</span>
+<span class="ln">526</span>    Parameters:
+<span class="ln">527</span>        radial: the common Limber rule and windows.
+<span class="ln">528</span>        amin: the far radial boundary in scale factor.
+<span class="ln">529</span>        nwindow: the lensing-efficiency samples.
+<span class="ln">530</span>        include_ia: the signed linear alignment, 0 or 1.
+<span class="ln">531</span>        lmax: the last corrected integer multipole.
+<span class="ln">532</span>        nchi: the logarithmic radial samples.
+<span class="ln">533</span>        chi_min: the near distance in c/H0.
+<span class="ln">534</span>        nell: the number of requested output multipoles.
+<span class="ln">535</span>        ell: [nell], the multipoles, in the order of spectra&#x27;s columns.
+<span class="ln">536</span>        spectra: [npair][nell], the nonlinear Limber input, changed in place into the hybrid output.
+<span class="ln">537</span>    Returns: nothing; spectra is changed in place.
+<span class="ln">538</span>    &quot;&quot;&quot;
+<span class="ln">539</span>    # correction[0][pair][l-2] = exact and correction[1][pair][l-2] =
+<span class="ln">540</span>    # matched, for l = 2..lmax, in the same pair order as spectra.
+<span class="ln">541</span>    # (C lines 503-509)
+<span class="ln">542</span>    nfield = radial.nlens+radial.nsource
+<span class="ln">543</span>    npair = nfield*(nfield+1)//2
+<span class="ln">544</span>    correction = basics.malloc3d(2, npair, lmax-1)
+<span class="ln">545</span>    <a href="#def-nonlimber_spectra_cov" title="nonlimber_spectra_cov in cosmolike/covariances/nonlimber_cov.c">nonlimber_spectra_cov</a>(radial, amin, nwindow, include_ia, lmax, nchi,
+<span class="ln">546</span>                          chi_min, correction[0], correction[1])
+<span class="ln">547</span>
+<span class="ln">548</span>    # Only a pair with at least one galaxy (lens) field receives the
+<span class="ln">549</span>    # correction. Retain the caller&#x27;s shear-shear spectra, including IA.
+<span class="ln">550</span>    # Lens fields come first, so a pair holds a lens exactly when its first
+<span class="ln">551</span>    # field is a lens. The counter pair walks the triangular order of the
+<span class="ln">552</span>    # spectra rows. For a requested ell inside [2,lmax], an integer here,
+<span class="ln">553</span>    # offset = ell-2 selects the correction at that multipole.
+<span class="ln">554</span>    # (C lines 511-533)
+<span class="ln">555</span>    pair = 0
+<span class="ln">556</span>    for first in range(nfield):
+<span class="ln">557</span>        for second in range(first, nfield):
+<span class="ln">558</span>            if first &lt; radial.nlens:
+<span class="ln">559</span>                for index in range(nell):
+<span class="ln">560</span>                    value = ell[index]
+<span class="ln">561</span>                    if (value &gt;= 2.0
+<span class="ln">562</span>                            and value &lt;= lmax):
+<span class="ln">563</span>                        offset = int(value)-2  # (int) value-2: the cast truncates first
+<span class="ln">564</span>                        spectra[pair][index] += (correction[0][pair][offset]
+<span class="ln">565</span>                                                 - correction[1][pair][offset])
+<span class="ln">566</span>            pair += 1
+<span class="ln">567</span>    # free(correction): nothing in Python
+<span class="ln">568</span>    correction = None  # noqa: F841</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_nonlimber_pairs_cov_sum_nb'><summary>Python version (pycosmolike): _nonlimber_pairs_cov_sum_nb</summary><pre class='doc'>Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipole and field pair,
+the sum over nodes, in order, of fma(weight[index][node], F_A*F_B, total), the arithmetic of one lane of the
+C&#x27;s two-lane SIMD loop.
+
+Parameters: transfer [16][ncomponent][nk]; weight [16][nk], the measure times P_lin; pairs [2][npair] (int);
+    count, the multipoles in the block; first, its first ell; exact [npair][lmax-1], written at
+    first+index-2.
+Returns: nothing.</pre><pre class='src'><span class="ln">572</span>def _nonlimber_pairs_cov_sum_nb(transfer, weight, pairs, count, first, exact):
+<span class="ln">573</span>    &quot;&quot;&quot;Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipole and field pair,
+<span class="ln">574</span>    the sum over nodes, in order, of fma(weight[index][node], F_A*F_B, total), the arithmetic of one lane of the
+<span class="ln">575</span>    C&#x27;s two-lane SIMD loop.
+<span class="ln">576</span>
+<span class="ln">577</span>    Parameters: transfer [16][ncomponent][nk]; weight [16][nk], the measure times P_lin; pairs [2][npair] (int);
+<span class="ln">578</span>        count, the multipoles in the block; first, its first ell; exact [npair][lmax-1], written at
+<span class="ln">579</span>        first+index-2.
+<span class="ln">580</span>    Returns: nothing.
+<span class="ln">581</span>    &quot;&quot;&quot;
+<span class="ln">582</span>    nk = transfer.shape[2]
+<span class="ln">583</span>    npair = pairs.shape[1]
+<span class="ln">584</span>    for index in range(count):
+<span class="ln">585</span>        for pair in range(npair):
+<span class="ln">586</span>            left = transfer[index, pairs[0, pair]]
+<span class="ln">587</span>            right = transfer[index, pairs[1, pair]]
+<span class="ln">588</span>            total = 0.0
+<span class="ln">589</span>            for node in range(nk):
+<span class="ln">590</span>                total = accel.fma(weight[index, node], left[node]*right[node], total)
+<span class="ln">591</span>            exact[pair][first+index-2] = total</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the transfers (lens: density, $\ell(\ell+1)$ times the spin input, minus the redshift-space input; source: $\sqrt{(\ell-1)\ell(\ell+1)(\ell+2)}$, <a href="#L355-L380">lines 355–380</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L355-L380' title='these lines on GitHub'>↗</a>), the grid (<code>padding</code> = $n_\chi-1$, FFT length $4(n_\chi-1)$, <code>extra</code> = $(n_\chi-1)/4$, <a href="#L266-L283">lines 266–283</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L266-L283' title='these lines on GitHub'>↗</a>), the model checks (<a href="#L116-L130">lines 116–130</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L116-L130' title='these lines on GitHub'>↗</a>), the correction on rows whose first field is a lens and the truncation of $\ell$ (<a href="#L515-L530">lines 515–530</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/nonlimber_cov.c#L515-L530' title='these lines on GitHub'>↗</a>, question 3), and the callers in <code>callgraph.json</code>.</p>
+<p>No findings.</p>
+<p>No change.</p></div></details>
+</main><script src='../../../terms.js' defer></script></body></html>

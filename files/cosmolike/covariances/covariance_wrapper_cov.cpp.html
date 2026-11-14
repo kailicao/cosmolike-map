@@ -1,0 +1,1143 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/covariance_wrapper_cov.cpp · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/covariance_wrapper_cov.cpp</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/covariance_wrapper_cov.cpp</h1>
+<p class='muted'>360 lines · 5 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.cpp'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/covariance_wrapper_cov.py</code>, 434 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The notebook (Armadillo) layer of the matrix assemblers: three C++ entry points that check Armadillo inputs, copy them into the row layout of <a href="../../../files/cosmolike/covariances/assembly_cov.c.html">cosmolike/covariances/assembly_cov.c</a>, call it, and copy the result back. They hold no mathematics of their own; the covariance README describes the boundary (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L116-L127">116–127</a>), and the production layer, which borrows NumPy arrays instead of copying them, is <a href="../../../files/cosmolike/covariances/matrix_interface_cov.cpp.html">cosmolike/covariances/matrix_interface_cov.cpp</a>.</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Who calls it:</strong> the notebook bindings of <a href="../../../files/cosmolike/covariances/python_components_cov.cpp.html">cosmolike/covariances/python_components_cov.cpp</a> (<code>bind_covariance_wrappers</code>), which convert any NumPy array into an owning Armadillo copy (<code>notebook_input_cov</code>, <a href="../../../files/cosmolike/covariances/notebook_bindings_cov.hpp.html">cosmolike/covariances/notebook_bindings_cov.hpp</a>) and register these functions on the project module under the names below. In the Roman project that module is <code>cosmolike_roman_real_interface</code>, through <code>bind_covariance</code> (<a href="../../../files/cosmolike/covariances/generic_interface_cov.cpp.html">cosmolike/covariances/generic_interface_cov.cpp</a>, called from <a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>); the notebook <code>EXAMPLE_EVALUATE_COVARIANCE.ipynb</code> uses them, per the covariance README.</li>
+<li><strong>What it calls:</strong> <a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-gaussian_matrix_cov"><code>gaussian_matrix_cov</code></a>, <a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-connected_matrix_cov"><code>connected_matrix_cov</code></a>, <code>malloc2d</code> (<a href="../../../files/cosmolike/basics.c.html">cosmolike/basics.c</a>), spdlog's <code>critical</code>.</li>
+<li><strong>Declared in:</strong> <a href="../../../files/cosmolike/covariances/covariance_wrapper_cov.hpp.html">cosmolike/covariances/covariance_wrapper_cov.hpp</a>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Python name</th>
+<th>Wrapper</th>
+<th>C function</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>covariance_gaussian_real</code></td>
+<td><a href="#def-cosmolike_interface__covariance_gaussian_real_cpp">covariance_gaussian_real_cpp</a></td>
+<td><a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-gaussian_matrix_cov">gaussian_matrix_cov</a> (<code>realspace = 1</code>)</td>
+<td>the real-space Gaussian matrix, with pair-count pure noise and optional B modes</td>
+</tr>
+<tr>
+<td><code>covariance_gaussian_fourier</code></td>
+<td><a href="#def-cosmolike_interface__covariance_gaussian_fourier_cpp">covariance_gaussian_fourier_cpp</a></td>
+<td><a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-gaussian_matrix_cov">gaussian_matrix_cov</a> (<code>realspace = 0</code>)</td>
+<td>the Fourier-band Gaussian matrix, all noise in the harmonic sum</td>
+</tr>
+<tr>
+<td><code>covariance_project_connected</code></td>
+<td><a href="#def-cosmolike_interface__covariance_project_connected_cpp">covariance_project_connected_cpp</a></td>
+<td><a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-connected_matrix_cov">connected_matrix_cov</a></td>
+<td>the connected matrix, dimensionless</td>
+</tr>
+</tbody>
+</table>
+<p>The method and its equations are on the page of <a href="../../../files/cosmolike/covariances/assembly_cov.c.html">cosmolike/covariances/assembly_cov.c</a>. Two conventions are stated only here and in the header: Real-space spectra must already carry, on each source leg, the spin factor $\sqrt{(\ell-1)(\ell+2)/[\ell(\ell+1)]}$ that the Python <code>observed_spectra</code> applies (white noise never takes it), while Fourier bands average the core's $C_\ell$ directly; and noise is given in steradians, $1/n$ for density and $\sigma_e^2/n$ for shear with $n$ per steradian (the binding's comment; per component, as <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a> requires).</p>
+<p><strong>Design.</strong> Every check prints through spdlog and ends the process (<code>exit(1)</code>): no C++ exceptions, "like the data-vector layer". Spectra arrive as <code>(ell, field, field)</code> cubes and operators as <code>(probe, bin, ell)</code>; the copies put $\ell$ (or the radial node) last and contiguous, as C sums it. The output is an Armadillo matrix (column-major), which CARMA exports to NumPy.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>The noise symbol.</strong> The binding's comment writes the shear noise as $\sigma_e^2/n$, while <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a> requires the per-component dispersion $\sigma_\mathrm{comp}$, and the developers' working notes divide Roman's 0.035 by $\sqrt2$ for that convention (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_interface_rollout.md"><code>references/covariance_interface_rollout.md</code></a>, "Survey adapters and physical scope"). Is $\sigma_e$ here always the per-component value, and could the comment say so? <strong>Our reading (Nov 6, 2026, from the papers and code):</strong> Yes: <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a> takes the noise as $\sigma_\mathrm{component}^2/n$ (lines 56 and 506), so $\sigma_e$ here must be the per-component value; the comment should say so.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-cosmolike_interface'>cosmolike_interface</a> <span class='muted'>namespace</span></li>
+<li><a href='#def-cosmolike_interface__gaussian_matrix_cpp'>cosmolike_interface::gaussian_matrix_cpp</a> <span class='muted'>function · Assemble Cov(AB,CD) from the Wick pairings AC*BD and AD*BC.</span></li>
+<li><a href='#def-cosmolike_interface__covariance_gaussian_real_cpp'>cosmolike_interface::covariance_gaussian_real_cpp</a> <span class='muted'>function · Separate typed entry points keep the notebook&#x27;s real-space cube and</span></li>
+<li><a href='#def-cosmolike_interface__covariance_gaussian_fourier_cpp'>cosmolike_interface::covariance_gaussian_fourier_cpp</a> <span class='muted'>function</span></li>
+<li><a href='#def-cosmolike_interface__covariance_project_connected_cpp'>cosmolike_interface::covariance_project_connected_cpp</a> <span class='muted'>function · Project the connected matter trispectrum through catalog windows.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<p class='muted'>lines 20–360 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.cpp#L20-L360'>GitHub</a></p>
+<pre>namespace cosmolike_interface</pre>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L20"><span class="ln">20</span>namespace cosmolike_interface {</span>
+<span class="line" id="L21"><span class="ln">21</span></span>
+<span class="line" id="L22"><span class="ln">22</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L23"><span class="ln">23</span>// Assemble Cov(AB,CD) from the Wick pairings AC*BD and AD*BC.</span>
+<span class="line" id="L24"><span class="ln">24</span>//</span>
+<span class="line" id="L25"><span class="ln">25</span>// spectra(ell,A,B) includes all internal field crosses, even those absent</span>
+<span class="line" id="L26"><span class="ln">26</span>// from the observable list. Each observable specifies the fields measured</span>
+<span class="line" id="L27"><span class="ln">27</span>// together. A bin operator converts its harmonic spectrum into the chosen</span>
+<span class="line" id="L28"><span class="ln">28</span>// angular statistic or Fourier bandpower. For observables r=AB and s=CD</span>
+<span class="line" id="L29"><span class="ln">29</span>// in bins i and j, the shared C assembler gaussian_matrix_cov computes</span>
+<span class="line" id="L30"><span class="ln">30</span>//</span>
+<span class="line" id="L31"><span class="ln">31</span>//   Cov[(r,i),(s,j)] = sum_ell K_i(ell) G_AB,CD(ell) K_j(ell),</span>
+<span class="line" id="L32"><span class="ln">32</span>//   G_AB,CD(ell)     = [(C_AC+N_AC)(C_BD+N_BD) + (C_AD+N_AD)(C_BC+N_BC)]</span>
+<span class="line" id="L33"><span class="ln">33</span>//                      / [(2 ell+1) fsky],   fsky = area_sr/(4 pi).</span>
+<span class="line" id="L34"><span class="ln">34</span>//</span>
+<span class="line" id="L35"><span class="ln">35</span>// N_AC equals noise(A) only when A and C are the same catalog: different</span>
+<span class="line" id="L36"><span class="ln">36</span>// catalogs have independent white noise. K_i is the bin-i row of the</span>
+<span class="line" id="L37"><span class="ln">37</span>// observable&#x27;s probe operator; Fourier bands have a single probe row.</span>
+<span class="line" id="L38"><span class="ln">38</span>// Real-space spectra must use the convention of the spin operators: each</span>
+<span class="line" id="L39"><span class="ln">39</span>// source leg of a core C_ell carries sqrt((ell-1)(ell+2)/(ell(ell+1))),</span>
+<span class="line" id="L40"><span class="ln">40</span>// as observed_spectra applies in Python. Fourier bands average the core</span>
+<span class="line" id="L41"><span class="ln">41</span>// C_ell directly, and white noise never takes this factor.</span>
+<span class="line" id="L42"><span class="ln">42</span>//</span>
+<span class="line" id="L43"><span class="ln">43</span>// Real-space noise has an infinite multipole tail: integrate the signal</span>
+<span class="line" id="L44"><span class="ln">44</span>// and mixed terms, then add the exact pure-noise pair-count expression.</span>
+<span class="line" id="L45"><span class="ln">45</span>// Fourier bands instead keep all noise terms in their finite harmonic sum.</span>
+<span class="line" id="L46"><span class="ln">46</span>// With b_spectra, xi+/xi- blocks also add the BB Wick term (signal and</span>
+<span class="line" id="L47"><span class="ln">47</span>// mixed noise), with sign +1 for equal and -1 for different xi estimators:</span>
+<span class="line" id="L48"><span class="ln">48</span>// xi+ measures EE+BB and xi- measures EE-BB.</span>
+<span class="line" id="L49"><span class="ln">49</span>//</span>
+<span class="line" id="L50"><span class="ln">50</span>// The result is an arma::Mat [nobs*nbin,nobs*nbin], bin varying fastest</span>
+<span class="line" id="L51"><span class="ln">51</span>// inside each observable; C writes both triangles from one number. The</span>
+<span class="line" id="L52"><span class="ln">52</span>// estimators are dimensionless, and so is their covariance. All inputs</span>
+<span class="line" id="L53"><span class="ln">53</span>// are const Armadillo copies made by the binding, so the caller&#x27;s NumPy</span>
+<span class="line" id="L54"><span class="ln">54</span>// arrays, in any memory order or slice, are never modified.</span>
+<span class="line" id="L55"><span class="ln">55</span>//</span>
+<span class="line" id="L56"><span class="ln">56</span>// Public arrays use Armadillo axes. The short C workspace copies below</span>
+<span class="line" id="L57"><span class="ln">57</span>// follow cosmo2D_wrapper.cpp: C requires contiguous multipole rows, whereas</span>
+<span class="line" id="L58"><span class="ln">58</span>// Armadillo stores columns contiguously. No pointer vectors describe user</span>
+<span class="line" id="L59"><span class="ln">59</span>// arrays. The shared C assembler retains SIMD arithmetic and sum order;</span>
+<span class="line" id="L60"><span class="ln">60</span>// complete independent observable blocks share an OpenMP team.</span>
+<span class="line" id="L61"><span class="ln">61</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L62"><span class="ln">62</span>static arma::Mat&lt;double&gt; gaussian_matrix_cpp(</span>
+<span class="line" id="L63"><span class="ln">63</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // (ell, field, field), signal only</span>
+<span class="line" id="L64"><span class="ln">64</span>    const arma::Col&lt;double&gt;&amp; noise,      // (field), white-noise powers, sr</span>
+<span class="line" id="L65"><span class="ln">65</span>    const arma::Mat&lt;int&gt;&amp; rows,          // real (probe,A,B); Fourier (A,B)</span>
+<span class="line" id="L66"><span class="ln">66</span>    const arma::Cube&lt;double&gt;&amp; operators, // (probe, bin, ell)</span>
+<span class="line" id="L67"><span class="ln">67</span>    const int ell_min,                   // first consecutive multipole</span>
+<span class="line" id="L68"><span class="ln">68</span>    const double area_sr,                // survey solid angle, sr</span>
+<span class="line" id="L69"><span class="ln">69</span>    const arma::Col&lt;double&gt;&amp; pair_area,  // (bin), real-space pair area, sr^2</span>
+<span class="line" id="L70"><span class="ln">70</span>    const bool realspace,                // true adds pair-count pure noise</span>
+<span class="line" id="L71"><span class="ln">71</span>    const arma::Cube&lt;double&gt;&amp; b_spectra   // optional BB, empty omits it</span>
+<span class="line" id="L72"><span class="ln">72</span>  )</span>
+<span class="line" id="L73"><span class="ln">73</span>{</span>
+<span class="line" id="L74"><span class="ln">74</span>  // --- 1. CHECK THE PHYSICAL AXES BEFORE ENTERING C ---</span>
+<span class="line" id="L75"><span class="ln">75</span></span>
+<span class="line" id="L76"><span class="ln">76</span>  // The C assembler trusts its sizes and row pointers: a wrong field ID</span>
+<span class="line" id="L77"><span class="ln">77</span>  // would read outside the spectra. These checks catch that first, print</span>
+<span class="line" id="L78"><span class="ln">78</span>  // through the shared logger and end the process, like every validation</span>
+<span class="line" id="L79"><span class="ln">79</span>  // in this module.</span>
+<span class="line" id="L80"><span class="ln">80</span>  if (spectra.is_empty()</span>
+<span class="line" id="L81"><span class="ln">81</span>      || spectra.n_cols != spectra.n_slices</span>
+<span class="line" id="L82"><span class="ln">82</span>      || noise.n_elem != spectra.n_cols</span>
+<span class="line" id="L83"><span class="ln">83</span>      || rows.n_rows &lt; 1</span>
+<span class="line" id="L84"><span class="ln">84</span>      || rows.n_cols != (realspace ? 3 : 2)</span>
+<span class="line" id="L85"><span class="ln">85</span>      || operators.n_rows != (realspace ? 4 : 1)</span>
+<span class="line" id="L86"><span class="ln">86</span>      || operators.n_cols &lt; 1</span>
+<span class="line" id="L87"><span class="ln">87</span>      || operators.n_slices != spectra.n_rows) {</span>
+<span class="line" id="L88"><span class="ln">88</span>    critical(&quot;{}: inconsistent spectra, fields or bin axes&quot;,</span>
+<span class="line" id="L89"><span class="ln">89</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L90"><span class="ln">90</span>    exit(1);</span>
+<span class="line" id="L91"><span class="ln">91</span>  }</span>
+<span class="line" id="L92"><span class="ln">92</span>  if (ell_min &lt; (realspace ? 2 : 0)</span>
+<span class="line" id="L93"><span class="ln">93</span>      || !std::isfinite(area_sr)</span>
+<span class="line" id="L94"><span class="ln">94</span>      || area_sr &lt;= 0.0</span>
+<span class="line" id="L95"><span class="ln">95</span>      || area_sr &gt; 4.0*M_PI) {</span>
+<span class="line" id="L96"><span class="ln">96</span>    critical(&quot;{}: invalid ell_min or survey area&quot;, &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L97"><span class="ln">97</span>    exit(1);</span>
+<span class="line" id="L98"><span class="ln">98</span>  }</span>
+<span class="line" id="L99"><span class="ln">99</span>  if (!spectra.is_finite()</span>
+<span class="line" id="L100"><span class="ln">100</span>      || !noise.is_finite()</span>
+<span class="line" id="L101"><span class="ln">101</span>      || !operators.is_finite()</span>
+<span class="line" id="L102"><span class="ln">102</span>      || !pair_area.is_finite()</span>
+<span class="line" id="L103"><span class="ln">103</span>      || arma::any(noise &lt; 0.0)) {</span>
+<span class="line" id="L104"><span class="ln">104</span>    critical(&quot;{}: need finite inputs and nonnegative noise&quot;,</span>
+<span class="line" id="L105"><span class="ln">105</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L106"><span class="ln">106</span>    exit(1);</span>
+<span class="line" id="L107"><span class="ln">107</span>  }</span>
+<span class="line" id="L108"><span class="ln">108</span>  if (realspace</span>
+<span class="line" id="L109"><span class="ln">109</span>      &amp;&amp; (pair_area.n_elem != operators.n_cols</span>
+<span class="line" id="L110"><span class="ln">110</span>          || arma::any(pair_area &lt;= 0.0))) {</span>
+<span class="line" id="L111"><span class="ln">111</span>    critical(&quot;{}: need one positive pair area per angular bin&quot;,</span>
+<span class="line" id="L112"><span class="ln">112</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L113"><span class="ln">113</span>    exit(1);</span>
+<span class="line" id="L114"><span class="ln">114</span>  }</span>
+<span class="line" id="L115"><span class="ln">115</span></span>
+<span class="line" id="L116"><span class="ln">116</span>  const int nell = spectra.n_rows;   // integer multipoles</span>
+<span class="line" id="L117"><span class="ln">117</span>  const int nobs = rows.n_rows;      // measured field pairs</span>
+<span class="line" id="L118"><span class="ln">118</span>  const int nbin = operators.n_cols; // bins within each observable</span>
+<span class="line" id="L119"><span class="ln">119</span>  const int offset = realspace ? 1 : 0; // first field column in rows</span>
+<span class="line" id="L120"><span class="ln">120</span>  const int ndata = nobs*nbin;       // dimension of the covariance</span>
+<span class="line" id="L121"><span class="ln">121</span></span>
+<span class="line" id="L122"><span class="ln">122</span>  // Each observable names its probe (real space only) and two fields. An</span>
+<span class="line" id="L123"><span class="ln">123</span>  // ID outside the field axis would select a spectrum row that is absent.</span>
+<span class="line" id="L124"><span class="ln">124</span>  for (int observable=0; observable&lt;nobs; observable++) {</span>
+<span class="line" id="L125"><span class="ln">125</span>    if (realspace</span>
+<span class="line" id="L126"><span class="ln">126</span>        &amp;&amp; (rows(observable, 0) &lt; XI_PLUS_COV</span>
+<span class="line" id="L127"><span class="ln">127</span>            || rows(observable, 0) &gt; W_THETA_COV)) {</span>
+<span class="line" id="L128"><span class="ln">128</span>      critical(&quot;{}: real-space probe IDs must lie in 0..3&quot;,</span>
+<span class="line" id="L129"><span class="ln">129</span>        &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L130"><span class="ln">130</span>      exit(1);</span>
+<span class="line" id="L131"><span class="ln">131</span>    }</span>
+<span class="line" id="L132"><span class="ln">132</span>    for (int leg=0; leg&lt;2; leg++) {</span>
+<span class="line" id="L133"><span class="ln">133</span>      const int field = rows(observable, offset+leg);</span>
+<span class="line" id="L134"><span class="ln">134</span>      if (field &lt; 0</span>
+<span class="line" id="L135"><span class="ln">135</span>          || field &gt;= (int) noise.n_elem) {</span>
+<span class="line" id="L136"><span class="ln">136</span>        critical(&quot;{}: observable field ID exceeds spectra&quot;,</span>
+<span class="line" id="L137"><span class="ln">137</span>          &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L138"><span class="ln">138</span>        exit(1);</span>
+<span class="line" id="L139"><span class="ln">139</span>      }</span>
+<span class="line" id="L140"><span class="ln">140</span>    }</span>
+<span class="line" id="L141"><span class="ln">141</span>  }</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>  if (!b_spectra.is_empty()</span>
+<span class="line" id="L144"><span class="ln">144</span>      &amp;&amp; (b_spectra.n_rows != spectra.n_rows</span>
+<span class="line" id="L145"><span class="ln">145</span>          || b_spectra.n_cols != spectra.n_cols</span>
+<span class="line" id="L146"><span class="ln">146</span>          || b_spectra.n_slices != spectra.n_slices</span>
+<span class="line" id="L147"><span class="ln">147</span>          || !b_spectra.is_finite())) {</span>
+<span class="line" id="L148"><span class="ln">148</span>    critical(&quot;{}: b_spectra must be finite and match spectra&quot;,</span>
+<span class="line" id="L149"><span class="ln">149</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L150"><span class="ln">150</span>    exit(1);</span>
+<span class="line" id="L151"><span class="ln">151</span>  }</span>
+<span class="line" id="L152"><span class="ln">152</span></span>
+<span class="line" id="L153"><span class="ln">153</span>  // --- 2. COPY NOTEBOOK AXES TO THE SHARED C ROW LAYOUT ---</span>
+<span class="line" id="L154"><span class="ln">154</span></span>
+<span class="line" id="L155"><span class="ln">155</span>  // Armadillo stores columns contiguously; C sums contiguous ell rows.</span>
+<span class="line" id="L156"><span class="ln">156</span>  // These copies preserve physical axes and keep pointer bookkeeping out</span>
+<span class="line" id="L157"><span class="ln">157</span>  // of the notebook API. The C assembler owns every mathematical loop.</span>
+<span class="line" id="L158"><span class="ln">158</span>  // malloc2d returns one padded block holding its row pointers and rows,</span>
+<span class="line" id="L159"><span class="ln">159</span>  // so one free releases each workspace.</span>
+<span class="line" id="L160"><span class="ln">160</span>  arma::Mat&lt;double&gt; output(ndata, ndata);</span>
+<span class="line" id="L161"><span class="ln">161</span>  const int nfield = noise.n_elem; // catalogs in each spectrum axis</span>
+<span class="line" id="L162"><span class="ln">162</span>  const int nprobe = realspace ? 4 : 1; // operator roles</span>
+<span class="line" id="L163"><span class="ln">163</span>  double** power = (double**) malloc2d(nfield*nfield, nell);</span>
+<span class="line" id="L164"><span class="ln">164</span>  double** b_power = nullptr;</span>
+<span class="line" id="L165"><span class="ln">165</span>  if (!b_spectra.is_empty()) {</span>
+<span class="line" id="L166"><span class="ln">166</span>    b_power = (double**) malloc2d(nfield*nfield, nell);</span>
+<span class="line" id="L167"><span class="ln">167</span>  }</span>
+<span class="line" id="L168"><span class="ln">168</span>  double** kernels = (double**) malloc2d(nprobe*nbin, nell);</span>
+<span class="line" id="L169"><span class="ln">169</span>  double** result = (double**) malloc2d(ndata, ndata);</span>
+<span class="line" id="L170"><span class="ln">170</span></span>
+<span class="line" id="L171"><span class="ln">171</span>  // C reads the observables as one flat int array [nobs][3]. Armadillo</span>
+<span class="line" id="L172"><span class="ln">172</span>  // stores a 3 x nobs matrix column by column, so each observable&#x27;s</span>
+<span class="line" id="L173"><span class="ln">173</span>  // (probe,A,B) triple is contiguous and layout.memptr() is that array.</span>
+<span class="line" id="L174"><span class="ln">174</span>  arma::Mat&lt;int&gt; layout(3, nobs); // column-major triples, flat (probe,A,B)</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>  // Row A*nfield+B of power holds C_AB at every multipole; the optional</span>
+<span class="line" id="L177"><span class="ln">177</span>  // BB rows use the same field-pair index.</span>
+<span class="line" id="L178"><span class="ln">178</span>  for (int first=0; first&lt;nfield; first++) {</span>
+<span class="line" id="L179"><span class="ln">179</span>    for (int second=0; second&lt;nfield; second++) {</span>
+<span class="line" id="L180"><span class="ln">180</span>      for (int ell=0; ell&lt;nell; ell++) {</span>
+<span class="line" id="L181"><span class="ln">181</span>        power[first*nfield+second][ell] = spectra(ell, first, second);</span>
+<span class="line" id="L182"><span class="ln">182</span>        if (b_power != nullptr) {</span>
+<span class="line" id="L183"><span class="ln">183</span>          b_power[first*nfield+second][ell] = b_spectra(ell, first, second);</span>
+<span class="line" id="L184"><span class="ln">184</span>        }</span>
+<span class="line" id="L185"><span class="ln">185</span>      }</span>
+<span class="line" id="L186"><span class="ln">186</span>    }</span>
+<span class="line" id="L187"><span class="ln">187</span>  }</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>  // Row probe*nbin+bin of kernels holds that operator row at every ell.</span>
+<span class="line" id="L190"><span class="ln">190</span>  for (int probe=0; probe&lt;nprobe; probe++) {</span>
+<span class="line" id="L191"><span class="ln">191</span>    for (int bin=0; bin&lt;nbin; bin++) {</span>
+<span class="line" id="L192"><span class="ln">192</span>      for (int ell=0; ell&lt;nell; ell++) {</span>
+<span class="line" id="L193"><span class="ln">193</span>        kernels[probe*nbin+bin][ell] = operators(probe, bin, ell);</span>
+<span class="line" id="L194"><span class="ln">194</span>      }</span>
+<span class="line" id="L195"><span class="ln">195</span>    }</span>
+<span class="line" id="L196"><span class="ln">196</span>  }</span>
+<span class="line" id="L197"><span class="ln">197</span></span>
+<span class="line" id="L198"><span class="ln">198</span>  // Fourier rows carry no probe column; their single operator role is 0.</span>
+<span class="line" id="L199"><span class="ln">199</span>  for (int row=0; row&lt;nobs; row++) {</span>
+<span class="line" id="L200"><span class="ln">200</span>    layout(0, row) = realspace ? rows(row, 0) : 0;</span>
+<span class="line" id="L201"><span class="ln">201</span>    layout(1, row) = rows(row, offset);</span>
+<span class="line" id="L202"><span class="ln">202</span>    layout(2, row) = rows(row, offset+1);</span>
+<span class="line" id="L203"><span class="ln">203</span>  }</span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span>  // One call projects every observable block, adds real-space pure noise</span>
+<span class="line" id="L206"><span class="ln">206</span>  // and overwrites both triangles of result. Fourier needs no pair areas.</span>
+<span class="line" id="L207"><span class="ln">207</span>  gaussian_matrix_cov(nell, nfield, nobs, nbin, layout.memptr(), power,</span>
+<span class="line" id="L208"><span class="ln">208</span>      b_power, noise.memptr(), kernels, ell_min, area_sr,</span>
+<span class="line" id="L209"><span class="ln">209</span>      realspace ? pair_area.memptr() : nullptr, realspace, result);</span>
+<span class="line" id="L210"><span class="ln">210</span></span>
+<span class="line" id="L211"><span class="ln">211</span>  // Copy back by (row, column).</span>
+<span class="line" id="L212"><span class="ln">212</span>  for (int row=0; row&lt;ndata; row++) {</span>
+<span class="line" id="L213"><span class="ln">213</span>    for (int col=0; col&lt;ndata; col++) {</span>
+<span class="line" id="L214"><span class="ln">214</span>      output(row, col) = result[row][col];</span>
+<span class="line" id="L215"><span class="ln">215</span>    }</span>
+<span class="line" id="L216"><span class="ln">216</span>  }</span>
+<span class="line" id="L217"><span class="ln">217</span></span>
+<span class="line" id="L218"><span class="ln">218</span>  // free(nullptr) does nothing, so the optional BB workspace needs no test.</span>
+<span class="line" id="L219"><span class="ln">219</span>  free(power);</span>
+<span class="line" id="L220"><span class="ln">220</span>  free(b_power);</span>
+<span class="line" id="L221"><span class="ln">221</span>  free(kernels);</span>
+<span class="line" id="L222"><span class="ln">222</span>  free(result);</span>
+<span class="line" id="L223"><span class="ln">223</span>  return output;</span>
+<span class="line" id="L224"><span class="ln">224</span>}</span>
+<span class="line" id="L225"><span class="ln">225</span></span>
+<span class="line" id="L226"><span class="ln">226</span>// Separate typed entry points keep the notebook&#x27;s real-space cube and</span>
+<span class="line" id="L227"><span class="ln">227</span>// Fourier band matrix distinct. The Fourier helper adds a single common</span>
+<span class="line" id="L228"><span class="ln">228</span>// operator role solely for the shared Gaussian calculation above.</span>
+<span class="line" id="L229"><span class="ln">229</span>arma::Mat&lt;double&gt; covariance_gaussian_real_cpp(</span>
+<span class="line" id="L230"><span class="ln">230</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // [nell,nfield,nfield], signal</span>
+<span class="line" id="L231"><span class="ln">231</span>    const arma::Col&lt;double&gt;&amp; noise,      // [nfield], white noise, sr</span>
+<span class="line" id="L232"><span class="ln">232</span>    const arma::Mat&lt;int&gt;&amp; rows,          // [nobs,3], (probe,A,B)</span>
+<span class="line" id="L233"><span class="ln">233</span>    const arma::Cube&lt;double&gt;&amp; operators, // [4,nbin,nell], probe kernels</span>
+<span class="line" id="L234"><span class="ln">234</span>    const int ell_min,                   // first multipole, &gt;= 2</span>
+<span class="line" id="L235"><span class="ln">235</span>    const double area_sr,                // survey solid angle, sr</span>
+<span class="line" id="L236"><span class="ln">236</span>    const arma::Col&lt;double&gt;&amp; pair_area_sr2, // [nbin], ordered pairs, sr^2</span>
+<span class="line" id="L237"><span class="ln">237</span>    const arma::Cube&lt;double&gt;&amp; b_spectra  // like spectra, BB; empty: E only</span>
+<span class="line" id="L238"><span class="ln">238</span>  )</span>
+<span class="line" id="L239"><span class="ln">239</span>{</span>
+<span class="line" id="L240"><span class="ln">240</span>  return gaussian_matrix_cpp(spectra, noise, rows, operators, ell_min,</span>
+<span class="line" id="L241"><span class="ln">241</span>                             area_sr, pair_area_sr2, true, b_spectra);</span>
+<span class="line" id="L242"><span class="ln">242</span>}</span>
+<span class="line" id="L243"><span class="ln">243</span></span>
+<span class="line" id="L244"><span class="ln">244</span>arma::Mat&lt;double&gt; covariance_gaussian_fourier_cpp(</span>
+<span class="line" id="L245"><span class="ln">245</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // [nell,nfield,nfield], signal</span>
+<span class="line" id="L246"><span class="ln">246</span>    const arma::Col&lt;double&gt;&amp; noise,      // [nfield], white noise, sr</span>
+<span class="line" id="L247"><span class="ln">247</span>    const arma::Mat&lt;int&gt;&amp; pairs,         // [nobs,2], (A,B)</span>
+<span class="line" id="L248"><span class="ln">248</span>    const arma::Mat&lt;double&gt;&amp; operators,  // [nband,nell], band weights</span>
+<span class="line" id="L249"><span class="ln">249</span>    const int ell_min,                   // first multipole, &gt;= 0</span>
+<span class="line" id="L250"><span class="ln">250</span>    const double area_sr                 // survey solid angle, sr</span>
+<span class="line" id="L251"><span class="ln">251</span>  )</span>
+<span class="line" id="L252"><span class="ln">252</span>{</span>
+<span class="line" id="L253"><span class="ln">253</span>  // Add a probe axis of length one, kernels(0,band,ell) =</span>
+<span class="line" id="L254"><span class="ln">254</span>  // operators(band,ell): every Fourier observable uses the same bands.</span>
+<span class="line" id="L255"><span class="ln">255</span>  arma::Cube&lt;double&gt; kernels(1, operators.n_rows, operators.n_cols);</span>
+<span class="line" id="L256"><span class="ln">256</span>  for (arma::uword bin=0; bin&lt;operators.n_rows; bin++) {</span>
+<span class="line" id="L257"><span class="ln">257</span>    for (arma::uword ell=0; ell&lt;operators.n_cols; ell++) {</span>
+<span class="line" id="L258"><span class="ln">258</span>      kernels(0, bin, ell) = operators(bin, ell);</span>
+<span class="line" id="L259"><span class="ln">259</span>    }</span>
+<span class="line" id="L260"><span class="ln">260</span>  }</span>
+<span class="line" id="L261"><span class="ln">261</span></span>
+<span class="line" id="L262"><span class="ln">262</span>  // Fourier noise stays in the harmonic sum, so no pair areas are needed.</span>
+<span class="line" id="L263"><span class="ln">263</span>  const arma::Col&lt;double&gt; unused;</span>
+<span class="line" id="L264"><span class="ln">264</span>  return gaussian_matrix_cpp(spectra, noise, pairs, kernels, ell_min,</span>
+<span class="line" id="L265"><span class="ln">265</span>                             area_sr, unused, false, arma::Cube&lt;double&gt;());</span>
+<span class="line" id="L266"><span class="ln">266</span>}</span>
+<span class="line" id="L267"><span class="ln">267</span></span>
+<span class="line" id="L268"><span class="ln">268</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L269"><span class="ln">269</span>// Project the connected matter trispectrum through catalog windows.</span>
+<span class="line" id="L270"><span class="ln">270</span>//</span>
+<span class="line" id="L271"><span class="ln">271</span>// For an observable r measuring fields A,B, pair_window(r,node)=W_A W_B.</span>
+<span class="line" id="L272"><span class="ln">272</span>// projected(p*nbin+i,q*nbin+j,node) already contains both angular transforms</span>
+<span class="line" id="L273"><span class="ln">273</span>// of the matter trispectrum. The remaining integral is</span>
+<span class="line" id="L274"><span class="ln">274</span>//</span>
+<span class="line" id="L275"><span class="ln">275</span>//   C[(r,i),(s,j)] = sum_node W_r W_s projected measure.</span>
+<span class="line" id="L276"><span class="ln">276</span>//</span>
+<span class="line" id="L277"><span class="ln">277</span>// Group observables by probe because catalog pairs with the same probes</span>
+<span class="line" id="L278"><span class="ln">278</span>// share this transformed matter function. A task handles one pair of</span>
+<span class="line" id="L279"><span class="ln">279</span>// angular bins and all its catalog pairs. The C projection retains its</span>
+<span class="line" id="L280"><span class="ln">280</span>// ordered radial sum and SIMD arithmetic; Armadillo gives the notebook</span>
+<span class="line" id="L281"><span class="ln">281</span>// explicit observable, angular-bin and radial-node axes.</span>
+<span class="line" id="L282"><span class="ln">282</span>//</span>
+<span class="line" id="L283"><span class="ln">283</span>// Units: W_A W_B in (c/H0)^-2, the transformed trispectrum in (c/H0)^9</span>
+<span class="line" id="L284"><span class="ln">284</span>// and measure = dchi/(area f_K^6) in (c/H0)^-5 per sr, so the result, an</span>
+<span class="line" id="L285"><span class="ln">285</span>// arma::Mat [nobs*nbin,nobs*nbin] with bin inside observable, is</span>
+<span class="line" id="L286"><span class="ln">286</span>// dimensionless. C reads only the upper triangle i &lt;= j of the combined</span>
+<span class="line" id="L287"><span class="ln">287</span>// (probe,bin) index of projected and writes both triangles of the result.</span>
+<span class="line" id="L288"><span class="ln">288</span>// Inputs are const Armadillo copies; the caller&#x27;s arrays are untouched.</span>
+<span class="line" id="L289"><span class="ln">289</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L290"><span class="ln">290</span>arma::Mat&lt;double&gt; covariance_project_connected_cpp(</span>
+<span class="line" id="L291"><span class="ln">291</span>    const arma::Col&lt;int&gt;&amp; probes,        // (observable), xi+,xi-,gamma_t,w</span>
+<span class="line" id="L292"><span class="ln">292</span>    const arma::Mat&lt;double&gt;&amp; pair_window,// (observable,node), W_A W_B</span>
+<span class="line" id="L293"><span class="ln">293</span>    const arma::Cube&lt;double&gt;&amp; projected, // (4*bin,4*bin,node), transformed T</span>
+<span class="line" id="L294"><span class="ln">294</span>    const arma::Col&lt;double&gt;&amp; measure     // (node), dchi/(area*f_K^6)</span>
+<span class="line" id="L295"><span class="ln">295</span>  )</span>
+<span class="line" id="L296"><span class="ln">296</span>{</span>
+<span class="line" id="L297"><span class="ln">297</span>  if (probes.is_empty()</span>
+<span class="line" id="L298"><span class="ln">298</span>      || measure.is_empty()</span>
+<span class="line" id="L299"><span class="ln">299</span>      || pair_window.n_rows != probes.n_elem</span>
+<span class="line" id="L300"><span class="ln">300</span>      || pair_window.n_cols != measure.n_elem</span>
+<span class="line" id="L301"><span class="ln">301</span>      || projected.n_rows &lt; 4</span>
+<span class="line" id="L302"><span class="ln">302</span>      || projected.n_rows%4 != 0</span>
+<span class="line" id="L303"><span class="ln">303</span>      || projected.n_cols != projected.n_rows</span>
+<span class="line" id="L304"><span class="ln">304</span>      || projected.n_slices != measure.n_elem</span>
+<span class="line" id="L305"><span class="ln">305</span>      || !pair_window.is_finite()</span>
+<span class="line" id="L306"><span class="ln">306</span>      || !projected.is_finite()</span>
+<span class="line" id="L307"><span class="ln">307</span>      || !measure.is_finite()) {</span>
+<span class="line" id="L308"><span class="ln">308</span>    critical(&quot;{}: inconsistent connected projection axes&quot;,</span>
+<span class="line" id="L309"><span class="ln">309</span>      &quot;covariance_project_connected_cpp&quot;);</span>
+<span class="line" id="L310"><span class="ln">310</span>    exit(1);</span>
+<span class="line" id="L311"><span class="ln">311</span>  }</span>
+<span class="line" id="L312"><span class="ln">312</span>  if (arma::any(probes &lt; XI_PLUS_COV)</span>
+<span class="line" id="L313"><span class="ln">313</span>      || arma::any(probes &gt; W_THETA_COV)) {</span>
+<span class="line" id="L314"><span class="ln">314</span>    critical(&quot;{}: connected probe IDs must lie in 0..3&quot;,</span>
+<span class="line" id="L315"><span class="ln">315</span>      &quot;covariance_project_connected_cpp&quot;);</span>
+<span class="line" id="L316"><span class="ln">316</span>    exit(1);</span>
+<span class="line" id="L317"><span class="ln">317</span>  }</span>
+<span class="line" id="L318"><span class="ln">318</span></span>
+<span class="line" id="L319"><span class="ln">319</span>  const int nobs = probes.n_elem;   // measured catalog pairs</span>
+<span class="line" id="L320"><span class="ln">320</span>  const int nnode = measure.n_elem; // common radial quadrature</span>
+<span class="line" id="L321"><span class="ln">321</span>  const int nbin = projected.n_rows/4; // angular bins per statistic</span>
+<span class="line" id="L322"><span class="ln">322</span>  arma::Mat&lt;double&gt; output(nobs*nbin, nobs*nbin);</span>
+<span class="line" id="L323"><span class="ln">323</span>  const int ntransform = 4*nbin; // combined probe and angular-bin axis</span>
+<span class="line" id="L324"><span class="ln">324</span>  double** windows = (double**) malloc2d(nobs, nnode);</span>
+<span class="line" id="L325"><span class="ln">325</span>  double** matter = (double**) malloc2d(ntransform*ntransform, nnode);</span>
+<span class="line" id="L326"><span class="ln">326</span>  double** result = (double**) malloc2d(nobs*nbin, nobs*nbin);</span>
+<span class="line" id="L327"><span class="ln">327</span></span>
+<span class="line" id="L328"><span class="ln">328</span>  // Copy by physical indices. C expects the radial node to vary fastest;</span>
+<span class="line" id="L329"><span class="ln">329</span>  // its assembler supplies probe grouping, integration and parallel work.</span>
+<span class="line" id="L330"><span class="ln">330</span>  for (int row=0; row&lt;nobs; row++) {</span>
+<span class="line" id="L331"><span class="ln">331</span>    for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L332"><span class="ln">332</span>      windows[row][node] = pair_window(row, node);</span>
+<span class="line" id="L333"><span class="ln">333</span>    }</span>
+<span class="line" id="L334"><span class="ln">334</span>  }</span>
+<span class="line" id="L335"><span class="ln">335</span>  for (int first=0; first&lt;ntransform; first++) {</span>
+<span class="line" id="L336"><span class="ln">336</span>    for (int second=0; second&lt;ntransform; second++) {</span>
+<span class="line" id="L337"><span class="ln">337</span>      for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L338"><span class="ln">338</span>        matter[first*ntransform+second][node] = projected(first, second, node);</span>
+<span class="line" id="L339"><span class="ln">339</span>      }</span>
+<span class="line" id="L340"><span class="ln">340</span>    }</span>
+<span class="line" id="L341"><span class="ln">341</span>  }</span>
+<span class="line" id="L342"><span class="ln">342</span></span>
+<span class="line" id="L343"><span class="ln">343</span>  // One call groups the observables by probe, integrates every angular</span>
+<span class="line" id="L344"><span class="ln">344</span>  // block over the radial nodes and overwrites both triangles of result.</span>
+<span class="line" id="L345"><span class="ln">345</span>  connected_matrix_cov(nobs, nbin, nnode, probes.memptr(), windows,</span>
+<span class="line" id="L346"><span class="ln">346</span>      matter, measure.memptr(), result);</span>
+<span class="line" id="L347"><span class="ln">347</span></span>
+<span class="line" id="L348"><span class="ln">348</span>  // Copy back by (row, column) and release the C workspaces.</span>
+<span class="line" id="L349"><span class="ln">349</span>  for (int row=0; row&lt;nobs*nbin; row++) {</span>
+<span class="line" id="L350"><span class="ln">350</span>    for (int col=0; col&lt;nobs*nbin; col++) {</span>
+<span class="line" id="L351"><span class="ln">351</span>      output(row, col) = result[row][col];</span>
+<span class="line" id="L352"><span class="ln">352</span>    }</span>
+<span class="line" id="L353"><span class="ln">353</span>  }</span>
+<span class="line" id="L354"><span class="ln">354</span>  free(windows);</span>
+<span class="line" id="L355"><span class="ln">355</span>  free(matter);</span>
+<span class="line" id="L356"><span class="ln">356</span>  free(result);</span>
+<span class="line" id="L357"><span class="ln">357</span>  return output;</span>
+<span class="line" id="L358"><span class="ln">358</span>}</span>
+<span class="line" id="L359"><span class="ln">359</span></span>
+<span class="line" id="L360"><span class="ln">360</span>} // namespace cosmolike_interface</span></pre></details>
+</section>
+<section class='def' id='def-cosmolike_interface__gaussian_matrix_cpp'><h3><span class='kind'>function</span>cosmolike_interface::gaussian_matrix_cpp</h3>
+<p class='muted'>lines 62–224 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.cpp#L62-L224'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Assemble Cov(AB,CD) from the Wick pairings AC*BD and AD*BC.
+spectra(ell,A,B) includes all internal field crosses, even those absent
+from the observable list. Each observable specifies the fields measured
+together. A bin operator converts its harmonic spectrum into the chosen
+angular statistic or Fourier bandpower. For observables r=AB and s=CD
+in bins i and j, the shared C assembler gaussian_matrix_cov computes
+Cov[(r,i),(s,j)] = sum_ell K_i(ell) G_AB,CD(ell) K_j(ell),
+G_AB,CD(ell)     = [(C_AC+N_AC)(C_BD+N_BD) + (C_AD+N_AD)(C_BC+N_BC)]
+/ [(2 ell+1) fsky],   fsky = area_sr/(4 pi).
+N_AC equals noise(A) only when A and C are the same catalog: different
+catalogs have independent white noise. K_i is the bin-i row of the
+observable&#x27;s probe operator; Fourier bands have a single probe row.
+Real-space spectra must use the convention of the spin operators: each
+source leg of a core C_ell carries sqrt((ell-1)(ell+2)/(ell(ell+1))),
+as observed_spectra applies in Python. Fourier bands average the core
+C_ell directly, and white noise never takes this factor.
+Real-space noise has an infinite multipole tail: integrate the signal
+and mixed terms, then add the exact pure-noise pair-count expression.
+Fourier bands instead keep all noise terms in their finite harmonic sum.
+With b_spectra, xi+/xi- blocks also add the BB Wick term (signal and
+mixed noise), with sign +1 for equal and -1 for different xi estimators:
+xi+ measures EE+BB and xi- measures EE-BB.
+The result is an arma::Mat [nobs*nbin,nobs*nbin], bin varying fastest
+inside each observable; C writes both triangles from one number. The
+estimators are dimensionless, and so is their covariance. All inputs
+are const Armadillo copies made by the binding, so the caller&#x27;s NumPy
+arrays, in any memory order or slice, are never modified.
+Public arrays use Armadillo axes. The short C workspace copies below
+follow cosmo2D_wrapper.cpp: C requires contiguous multipole rows, whereas
+Armadillo stores columns contiguously. No pointer vectors describe user
+arrays. The shared C assembler retains SIMD arithmetic and sum order;
+complete independent observable blocks share an OpenMP team.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d'>malloc2d</a> <span class='muted'>(cosmolike/basics.c)</span> ×4</li>
+<li><a href='../../../files/cosmolike/covariances/assembly_cov.c.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(cosmolike/covariances/assembly_cov.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-cosmolike_interface__covariance_gaussian_fourier_cpp'>cosmolike_interface::covariance_gaussian_fourier_cpp</a></li>
+<li><a href='#def-cosmolike_interface__covariance_gaussian_real_cpp'>cosmolike_interface::covariance_gaussian_real_cpp</a></li>
+</ul>
+<details><summary>External calls (14)</summary><p><code>arma::any</code> ×2, <code>b_spectra</code>, <code>critical</code> ×7, <code>exit</code> ×7, <code>free</code> ×4, <code>is_empty</code> ×3, <code>is_finite</code> ×5, <code>layout</code> ×4, <code>memptr</code> ×3, <code>operators</code>, <code>output</code> ×2, <code>rows</code> ×6, <code>spectra</code>, <code>std::isfinite</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L62"><span class="ln">62</span>static arma::Mat&lt;double&gt; gaussian_matrix_cpp(</span>
+<span class="line" id="L63"><span class="ln">63</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // (ell, field, field), signal only</span>
+<span class="line" id="L64"><span class="ln">64</span>    const arma::Col&lt;double&gt;&amp; noise,      // (field), white-noise powers, sr</span>
+<span class="line" id="L65"><span class="ln">65</span>    const arma::Mat&lt;int&gt;&amp; rows,          // real (probe,A,B); Fourier (A,B)</span>
+<span class="line" id="L66"><span class="ln">66</span>    const arma::Cube&lt;double&gt;&amp; operators, // (probe, bin, ell)</span>
+<span class="line" id="L67"><span class="ln">67</span>    const int ell_min,                   // first consecutive multipole</span>
+<span class="line" id="L68"><span class="ln">68</span>    const double area_sr,                // survey solid angle, sr</span>
+<span class="line" id="L69"><span class="ln">69</span>    const arma::Col&lt;double&gt;&amp; pair_area,  // (bin), real-space pair area, sr^2</span>
+<span class="line" id="L70"><span class="ln">70</span>    const bool realspace,                // true adds pair-count pure noise</span>
+<span class="line" id="L71"><span class="ln">71</span>    const arma::Cube&lt;double&gt;&amp; b_spectra   // optional BB, empty omits it</span>
+<span class="line" id="L72"><span class="ln">72</span>  )</span>
+<span class="line" id="L73"><span class="ln">73</span>{</span>
+<span class="line" id="L74"><span class="ln">74</span>  // --- 1. CHECK THE PHYSICAL AXES BEFORE ENTERING C ---</span>
+<span class="line" id="L75"><span class="ln">75</span></span>
+<span class="line" id="L76"><span class="ln">76</span>  // The C assembler trusts its sizes and row pointers: a wrong field ID</span>
+<span class="line" id="L77"><span class="ln">77</span>  // would read outside the spectra. These checks catch that first, print</span>
+<span class="line" id="L78"><span class="ln">78</span>  // through the shared logger and end the process, like every validation</span>
+<span class="line" id="L79"><span class="ln">79</span>  // in this module.</span>
+<span class="line" id="L80"><span class="ln">80</span>  if (spectra.is_empty()</span>
+<span class="line" id="L81"><span class="ln">81</span>      || spectra.n_cols != spectra.n_slices</span>
+<span class="line" id="L82"><span class="ln">82</span>      || noise.n_elem != spectra.n_cols</span>
+<span class="line" id="L83"><span class="ln">83</span>      || rows.n_rows &lt; 1</span>
+<span class="line" id="L84"><span class="ln">84</span>      || rows.n_cols != (realspace ? 3 : 2)</span>
+<span class="line" id="L85"><span class="ln">85</span>      || operators.n_rows != (realspace ? 4 : 1)</span>
+<span class="line" id="L86"><span class="ln">86</span>      || operators.n_cols &lt; 1</span>
+<span class="line" id="L87"><span class="ln">87</span>      || operators.n_slices != spectra.n_rows) {</span>
+<span class="line" id="L88"><span class="ln">88</span>    critical(&quot;{}: inconsistent spectra, fields or bin axes&quot;,</span>
+<span class="line" id="L89"><span class="ln">89</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L90"><span class="ln">90</span>    exit(1);</span>
+<span class="line" id="L91"><span class="ln">91</span>  }</span>
+<span class="line" id="L92"><span class="ln">92</span>  if (ell_min &lt; (realspace ? 2 : 0)</span>
+<span class="line" id="L93"><span class="ln">93</span>      || !std::isfinite(area_sr)</span>
+<span class="line" id="L94"><span class="ln">94</span>      || area_sr &lt;= 0.0</span>
+<span class="line" id="L95"><span class="ln">95</span>      || area_sr &gt; 4.0*M_PI) {</span>
+<span class="line" id="L96"><span class="ln">96</span>    critical(&quot;{}: invalid ell_min or survey area&quot;, &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L97"><span class="ln">97</span>    exit(1);</span>
+<span class="line" id="L98"><span class="ln">98</span>  }</span>
+<span class="line" id="L99"><span class="ln">99</span>  if (!spectra.is_finite()</span>
+<span class="line" id="L100"><span class="ln">100</span>      || !noise.is_finite()</span>
+<span class="line" id="L101"><span class="ln">101</span>      || !operators.is_finite()</span>
+<span class="line" id="L102"><span class="ln">102</span>      || !pair_area.is_finite()</span>
+<span class="line" id="L103"><span class="ln">103</span>      || arma::any(noise &lt; 0.0)) {</span>
+<span class="line" id="L104"><span class="ln">104</span>    critical(&quot;{}: need finite inputs and nonnegative noise&quot;,</span>
+<span class="line" id="L105"><span class="ln">105</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L106"><span class="ln">106</span>    exit(1);</span>
+<span class="line" id="L107"><span class="ln">107</span>  }</span>
+<span class="line" id="L108"><span class="ln">108</span>  if (realspace</span>
+<span class="line" id="L109"><span class="ln">109</span>      &amp;&amp; (pair_area.n_elem != operators.n_cols</span>
+<span class="line" id="L110"><span class="ln">110</span>          || arma::any(pair_area &lt;= 0.0))) {</span>
+<span class="line" id="L111"><span class="ln">111</span>    critical(&quot;{}: need one positive pair area per angular bin&quot;,</span>
+<span class="line" id="L112"><span class="ln">112</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L113"><span class="ln">113</span>    exit(1);</span>
+<span class="line" id="L114"><span class="ln">114</span>  }</span>
+<span class="line" id="L115"><span class="ln">115</span></span>
+<span class="line" id="L116"><span class="ln">116</span>  const int nell = spectra.n_rows;   // integer multipoles</span>
+<span class="line" id="L117"><span class="ln">117</span>  const int nobs = rows.n_rows;      // measured field pairs</span>
+<span class="line" id="L118"><span class="ln">118</span>  const int nbin = operators.n_cols; // bins within each observable</span>
+<span class="line" id="L119"><span class="ln">119</span>  const int offset = realspace ? 1 : 0; // first field column in rows</span>
+<span class="line" id="L120"><span class="ln">120</span>  const int ndata = nobs*nbin;       // dimension of the covariance</span>
+<span class="line" id="L121"><span class="ln">121</span></span>
+<span class="line" id="L122"><span class="ln">122</span>  // Each observable names its probe (real space only) and two fields. An</span>
+<span class="line" id="L123"><span class="ln">123</span>  // ID outside the field axis would select a spectrum row that is absent.</span>
+<span class="line" id="L124"><span class="ln">124</span>  for (int observable=0; observable&lt;nobs; observable++) {</span>
+<span class="line" id="L125"><span class="ln">125</span>    if (realspace</span>
+<span class="line" id="L126"><span class="ln">126</span>        &amp;&amp; (rows(observable, 0) &lt; XI_PLUS_COV</span>
+<span class="line" id="L127"><span class="ln">127</span>            || rows(observable, 0) &gt; W_THETA_COV)) {</span>
+<span class="line" id="L128"><span class="ln">128</span>      critical(&quot;{}: real-space probe IDs must lie in 0..3&quot;,</span>
+<span class="line" id="L129"><span class="ln">129</span>        &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L130"><span class="ln">130</span>      exit(1);</span>
+<span class="line" id="L131"><span class="ln">131</span>    }</span>
+<span class="line" id="L132"><span class="ln">132</span>    for (int leg=0; leg&lt;2; leg++) {</span>
+<span class="line" id="L133"><span class="ln">133</span>      const int field = rows(observable, offset+leg);</span>
+<span class="line" id="L134"><span class="ln">134</span>      if (field &lt; 0</span>
+<span class="line" id="L135"><span class="ln">135</span>          || field &gt;= (int) noise.n_elem) {</span>
+<span class="line" id="L136"><span class="ln">136</span>        critical(&quot;{}: observable field ID exceeds spectra&quot;,</span>
+<span class="line" id="L137"><span class="ln">137</span>          &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L138"><span class="ln">138</span>        exit(1);</span>
+<span class="line" id="L139"><span class="ln">139</span>      }</span>
+<span class="line" id="L140"><span class="ln">140</span>    }</span>
+<span class="line" id="L141"><span class="ln">141</span>  }</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>  if (!b_spectra.is_empty()</span>
+<span class="line" id="L144"><span class="ln">144</span>      &amp;&amp; (b_spectra.n_rows != spectra.n_rows</span>
+<span class="line" id="L145"><span class="ln">145</span>          || b_spectra.n_cols != spectra.n_cols</span>
+<span class="line" id="L146"><span class="ln">146</span>          || b_spectra.n_slices != spectra.n_slices</span>
+<span class="line" id="L147"><span class="ln">147</span>          || !b_spectra.is_finite())) {</span>
+<span class="line" id="L148"><span class="ln">148</span>    critical(&quot;{}: b_spectra must be finite and match spectra&quot;,</span>
+<span class="line" id="L149"><span class="ln">149</span>      &quot;gaussian_matrix_cpp&quot;);</span>
+<span class="line" id="L150"><span class="ln">150</span>    exit(1);</span>
+<span class="line" id="L151"><span class="ln">151</span>  }</span>
+<span class="line" id="L152"><span class="ln">152</span></span>
+<span class="line" id="L153"><span class="ln">153</span>  // --- 2. COPY NOTEBOOK AXES TO THE SHARED C ROW LAYOUT ---</span>
+<span class="line" id="L154"><span class="ln">154</span></span>
+<span class="line" id="L155"><span class="ln">155</span>  // Armadillo stores columns contiguously; C sums contiguous ell rows.</span>
+<span class="line" id="L156"><span class="ln">156</span>  // These copies preserve physical axes and keep pointer bookkeeping out</span>
+<span class="line" id="L157"><span class="ln">157</span>  // of the notebook API. The C assembler owns every mathematical loop.</span>
+<span class="line" id="L158"><span class="ln">158</span>  // malloc2d returns one padded block holding its row pointers and rows,</span>
+<span class="line" id="L159"><span class="ln">159</span>  // so one free releases each workspace.</span>
+<span class="line" id="L160"><span class="ln">160</span>  arma::Mat&lt;double&gt; output(ndata, ndata);</span>
+<span class="line" id="L161"><span class="ln">161</span>  const int nfield = noise.n_elem; // catalogs in each spectrum axis</span>
+<span class="line" id="L162"><span class="ln">162</span>  const int nprobe = realspace ? 4 : 1; // operator roles</span>
+<span class="line" id="L163"><span class="ln">163</span>  double** power = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(nfield*nfield, nell);</span>
+<span class="line" id="L164"><span class="ln">164</span>  double** b_power = nullptr;</span>
+<span class="line" id="L165"><span class="ln">165</span>  if (!b_spectra.is_empty()) {</span>
+<span class="line" id="L166"><span class="ln">166</span>    b_power = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(nfield*nfield, nell);</span>
+<span class="line" id="L167"><span class="ln">167</span>  }</span>
+<span class="line" id="L168"><span class="ln">168</span>  double** kernels = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(nprobe*nbin, nell);</span>
+<span class="line" id="L169"><span class="ln">169</span>  double** result = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(ndata, ndata);</span>
+<span class="line" id="L170"><span class="ln">170</span></span>
+<span class="line" id="L171"><span class="ln">171</span>  // C reads the observables as one flat int array [nobs][3]. Armadillo</span>
+<span class="line" id="L172"><span class="ln">172</span>  // stores a 3 x nobs matrix column by column, so each observable&#x27;s</span>
+<span class="line" id="L173"><span class="ln">173</span>  // (probe,A,B) triple is contiguous and layout.memptr() is that array.</span>
+<span class="line" id="L174"><span class="ln">174</span>  arma::Mat&lt;int&gt; layout(3, nobs); // column-major triples, flat (probe,A,B)</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>  // Row A*nfield+B of power holds C_AB at every multipole; the optional</span>
+<span class="line" id="L177"><span class="ln">177</span>  // BB rows use the same field-pair index.</span>
+<span class="line" id="L178"><span class="ln">178</span>  for (int first=0; first&lt;nfield; first++) {</span>
+<span class="line" id="L179"><span class="ln">179</span>    for (int second=0; second&lt;nfield; second++) {</span>
+<span class="line" id="L180"><span class="ln">180</span>      for (int ell=0; ell&lt;nell; ell++) {</span>
+<span class="line" id="L181"><span class="ln">181</span>        power[first*nfield+second][ell] = spectra(ell, first, second);</span>
+<span class="line" id="L182"><span class="ln">182</span>        if (b_power != nullptr) {</span>
+<span class="line" id="L183"><span class="ln">183</span>          b_power[first*nfield+second][ell] = b_spectra(ell, first, second);</span>
+<span class="line" id="L184"><span class="ln">184</span>        }</span>
+<span class="line" id="L185"><span class="ln">185</span>      }</span>
+<span class="line" id="L186"><span class="ln">186</span>    }</span>
+<span class="line" id="L187"><span class="ln">187</span>  }</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>  // Row probe*nbin+bin of kernels holds that operator row at every ell.</span>
+<span class="line" id="L190"><span class="ln">190</span>  for (int probe=0; probe&lt;nprobe; probe++) {</span>
+<span class="line" id="L191"><span class="ln">191</span>    for (int bin=0; bin&lt;nbin; bin++) {</span>
+<span class="line" id="L192"><span class="ln">192</span>      for (int ell=0; ell&lt;nell; ell++) {</span>
+<span class="line" id="L193"><span class="ln">193</span>        kernels[probe*nbin+bin][ell] = operators(probe, bin, ell);</span>
+<span class="line" id="L194"><span class="ln">194</span>      }</span>
+<span class="line" id="L195"><span class="ln">195</span>    }</span>
+<span class="line" id="L196"><span class="ln">196</span>  }</span>
+<span class="line" id="L197"><span class="ln">197</span></span>
+<span class="line" id="L198"><span class="ln">198</span>  // Fourier rows carry no probe column; their single operator role is 0.</span>
+<span class="line" id="L199"><span class="ln">199</span>  for (int row=0; row&lt;nobs; row++) {</span>
+<span class="line" id="L200"><span class="ln">200</span>    layout(0, row) = realspace ? rows(row, 0) : 0;</span>
+<span class="line" id="L201"><span class="ln">201</span>    layout(1, row) = rows(row, offset);</span>
+<span class="line" id="L202"><span class="ln">202</span>    layout(2, row) = rows(row, offset+1);</span>
+<span class="line" id="L203"><span class="ln">203</span>  }</span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span>  // One call projects every observable block, adds real-space pure noise</span>
+<span class="line" id="L206"><span class="ln">206</span>  // and overwrites both triangles of result. Fourier needs no pair areas.</span>
+<span class="line" id="L207"><span class="ln">207</span>  <a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-gaussian_matrix_cov" title="gaussian_matrix_cov in cosmolike/covariances/assembly_cov.c">gaussian_matrix_cov</a>(nell, nfield, nobs, nbin, layout.memptr(), power,</span>
+<span class="line" id="L208"><span class="ln">208</span>      b_power, noise.memptr(), kernels, ell_min, area_sr,</span>
+<span class="line" id="L209"><span class="ln">209</span>      realspace ? pair_area.memptr() : nullptr, realspace, result);</span>
+<span class="line" id="L210"><span class="ln">210</span></span>
+<span class="line" id="L211"><span class="ln">211</span>  // Copy back by (row, column).</span>
+<span class="line" id="L212"><span class="ln">212</span>  for (int row=0; row&lt;ndata; row++) {</span>
+<span class="line" id="L213"><span class="ln">213</span>    for (int col=0; col&lt;ndata; col++) {</span>
+<span class="line" id="L214"><span class="ln">214</span>      output(row, col) = result[row][col];</span>
+<span class="line" id="L215"><span class="ln">215</span>    }</span>
+<span class="line" id="L216"><span class="ln">216</span>  }</span>
+<span class="line" id="L217"><span class="ln">217</span></span>
+<span class="line" id="L218"><span class="ln">218</span>  // free(nullptr) does nothing, so the optional BB workspace needs no test.</span>
+<span class="line" id="L219"><span class="ln">219</span>  free(power);</span>
+<span class="line" id="L220"><span class="ln">220</span>  free(b_power);</span>
+<span class="line" id="L221"><span class="ln">221</span>  free(kernels);</span>
+<span class="line" id="L222"><span class="ln">222</span>  free(result);</span>
+<span class="line" id="L223"><span class="ln">223</span>  return output;</span>
+<span class="line" id="L224"><span class="ln">224</span>}</span></pre></details>
+</section>
+<section class='def' id='def-cosmolike_interface__covariance_gaussian_real_cpp'><h3><span class='kind'>function</span>cosmolike_interface::covariance_gaussian_real_cpp</h3>
+<p class='muted'>lines 229–242 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.cpp#L229-L242'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Separate typed entry points keep the notebook&#x27;s real-space cube and
+Fourier band matrix distinct. The Fourier helper adds a single common
+operator role solely for the shared Gaussian calculation above.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-cosmolike_interface__gaussian_matrix_cpp'>cosmolike_interface::gaussian_matrix_cpp</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/python_components_cov.cpp.html#def-cosmolike_interface__bind_covariance_wrappers'>cosmolike_interface::bind_covariance_wrappers</a> <span class='muted'>(cosmolike/covariances/python_components_cov.cpp)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L229"><span class="ln">229</span>arma::Mat&lt;double&gt; covariance_gaussian_real_cpp(</span>
+<span class="line" id="L230"><span class="ln">230</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // [nell,nfield,nfield], signal</span>
+<span class="line" id="L231"><span class="ln">231</span>    const arma::Col&lt;double&gt;&amp; noise,      // [nfield], white noise, sr</span>
+<span class="line" id="L232"><span class="ln">232</span>    const arma::Mat&lt;int&gt;&amp; rows,          // [nobs,3], (probe,A,B)</span>
+<span class="line" id="L233"><span class="ln">233</span>    const arma::Cube&lt;double&gt;&amp; operators, // [4,nbin,nell], probe kernels</span>
+<span class="line" id="L234"><span class="ln">234</span>    const int ell_min,                   // first multipole, &gt;= 2</span>
+<span class="line" id="L235"><span class="ln">235</span>    const double area_sr,                // survey solid angle, sr</span>
+<span class="line" id="L236"><span class="ln">236</span>    const arma::Col&lt;double&gt;&amp; pair_area_sr2, // [nbin], ordered pairs, sr^2</span>
+<span class="line" id="L237"><span class="ln">237</span>    const arma::Cube&lt;double&gt;&amp; b_spectra  // like spectra, BB; empty: E only</span>
+<span class="line" id="L238"><span class="ln">238</span>  )</span>
+<span class="line" id="L239"><span class="ln">239</span>{</span>
+<span class="line" id="L240"><span class="ln">240</span>  return <a href="#def-cosmolike_interface__gaussian_matrix_cpp" title="cosmolike_interface::gaussian_matrix_cpp in cosmolike/covariances/covariance_wrapper_cov.cpp">gaussian_matrix_cpp</a>(spectra, noise, rows, operators, ell_min,</span>
+<span class="line" id="L241"><span class="ln">241</span>                             area_sr, pair_area_sr2, true, b_spectra);</span>
+<span class="line" id="L242"><span class="ln">242</span>}</span></pre></details>
+</section>
+<section class='def' id='def-cosmolike_interface__covariance_gaussian_fourier_cpp'><h3><span class='kind'>function</span>cosmolike_interface::covariance_gaussian_fourier_cpp</h3>
+<p class='muted'>lines 244–266 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.cpp#L244-L266'>GitHub</a></p>
+<pre>arma::Mat&lt;double&gt; covariance_gaussian_fourier_cpp( const arma::Cube&lt;double&gt;&amp; spectra, // [nell,nfield,nfield], signal const arma::Col&lt;double&gt;&amp; noise, // [nfield], white noise, sr const arma::Mat&lt;int&gt;&amp; pairs, // [nobs,2], (A,B) const arma::Mat&lt;double&gt;&amp; operators, // [nband,nell], band weights const i</pre>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-cosmolike_interface__gaussian_matrix_cpp'>cosmolike_interface::gaussian_matrix_cpp</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/python_components_cov.cpp.html#def-cosmolike_interface__bind_covariance_wrappers'>cosmolike_interface::bind_covariance_wrappers</a> <span class='muted'>(cosmolike/covariances/python_components_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>arma::Cube</code>, <code>kernels</code> ×2, <code>operators</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L244"><span class="ln">244</span>arma::Mat&lt;double&gt; covariance_gaussian_fourier_cpp(</span>
+<span class="line" id="L245"><span class="ln">245</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // [nell,nfield,nfield], signal</span>
+<span class="line" id="L246"><span class="ln">246</span>    const arma::Col&lt;double&gt;&amp; noise,      // [nfield], white noise, sr</span>
+<span class="line" id="L247"><span class="ln">247</span>    const arma::Mat&lt;int&gt;&amp; pairs,         // [nobs,2], (A,B)</span>
+<span class="line" id="L248"><span class="ln">248</span>    const arma::Mat&lt;double&gt;&amp; operators,  // [nband,nell], band weights</span>
+<span class="line" id="L249"><span class="ln">249</span>    const int ell_min,                   // first multipole, &gt;= 0</span>
+<span class="line" id="L250"><span class="ln">250</span>    const double area_sr                 // survey solid angle, sr</span>
+<span class="line" id="L251"><span class="ln">251</span>  )</span>
+<span class="line" id="L252"><span class="ln">252</span>{</span>
+<span class="line" id="L253"><span class="ln">253</span>  // Add a probe axis of length one, kernels(0,band,ell) =</span>
+<span class="line" id="L254"><span class="ln">254</span>  // operators(band,ell): every Fourier observable uses the same bands.</span>
+<span class="line" id="L255"><span class="ln">255</span>  arma::Cube&lt;double&gt; kernels(1, operators.n_rows, operators.n_cols);</span>
+<span class="line" id="L256"><span class="ln">256</span>  for (arma::uword bin=0; bin&lt;operators.n_rows; bin++) {</span>
+<span class="line" id="L257"><span class="ln">257</span>    for (arma::uword ell=0; ell&lt;operators.n_cols; ell++) {</span>
+<span class="line" id="L258"><span class="ln">258</span>      kernels(0, bin, ell) = operators(bin, ell);</span>
+<span class="line" id="L259"><span class="ln">259</span>    }</span>
+<span class="line" id="L260"><span class="ln">260</span>  }</span>
+<span class="line" id="L261"><span class="ln">261</span></span>
+<span class="line" id="L262"><span class="ln">262</span>  // Fourier noise stays in the harmonic sum, so no pair areas are needed.</span>
+<span class="line" id="L263"><span class="ln">263</span>  const arma::Col&lt;double&gt; unused;</span>
+<span class="line" id="L264"><span class="ln">264</span>  return <a href="#def-cosmolike_interface__gaussian_matrix_cpp" title="cosmolike_interface::gaussian_matrix_cpp in cosmolike/covariances/covariance_wrapper_cov.cpp">gaussian_matrix_cpp</a>(spectra, noise, pairs, kernels, ell_min,</span>
+<span class="line" id="L265"><span class="ln">265</span>                             area_sr, unused, false, arma::Cube&lt;double&gt;());</span>
+<span class="line" id="L266"><span class="ln">266</span>}</span></pre></details>
+</section>
+<section class='def' id='def-cosmolike_interface__covariance_project_connected_cpp'><h3><span class='kind'>function</span>cosmolike_interface::covariance_project_connected_cpp</h3>
+<p class='muted'>lines 290–358 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.cpp#L290-L358'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Project the connected matter trispectrum through catalog windows.
+For an observable r measuring fields A,B, pair_window(r,node)=W_A W_B.
+projected(p*nbin+i,q*nbin+j,node) already contains both angular transforms
+of the matter trispectrum. The remaining integral is
+C[(r,i),(s,j)] = sum_node W_r W_s projected measure.
+Group observables by probe because catalog pairs with the same probes
+share this transformed matter function. A task handles one pair of
+angular bins and all its catalog pairs. The C projection retains its
+ordered radial sum and SIMD arithmetic; Armadillo gives the notebook
+explicit observable, angular-bin and radial-node axes.
+Units: W_A W_B in (c/H0)^-2, the transformed trispectrum in (c/H0)^9
+and measure = dchi/(area f_K^6) in (c/H0)^-5 per sr, so the result, an
+arma::Mat [nobs*nbin,nobs*nbin] with bin inside observable, is
+dimensionless. C reads only the upper triangle i &lt;= j of the combined
+(probe,bin) index of projected and writes both triangles of the result.
+Inputs are const Armadillo copies; the caller&#x27;s arrays are untouched.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d'>malloc2d</a> <span class='muted'>(cosmolike/basics.c)</span> ×3</li>
+<li><a href='../../../files/cosmolike/covariances/assembly_cov.c.html#def-connected_matrix_cov'>connected_matrix_cov</a> <span class='muted'>(cosmolike/covariances/assembly_cov.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/python_components_cov.cpp.html#def-cosmolike_interface__bind_covariance_wrappers'>cosmolike_interface::bind_covariance_wrappers</a> <span class='muted'>(cosmolike/covariances/python_components_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (10)</summary><p><code>arma::any</code> ×2, <code>critical</code> ×2, <code>exit</code> ×2, <code>free</code> ×3, <code>is_empty</code> ×2, <code>is_finite</code> ×3, <code>memptr</code> ×2, <code>output</code> ×2, <code>pair_window</code>, <code>projected</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L290"><span class="ln">290</span>arma::Mat&lt;double&gt; covariance_project_connected_cpp(</span>
+<span class="line" id="L291"><span class="ln">291</span>    const arma::Col&lt;int&gt;&amp; probes,        // (observable), xi+,xi-,gamma_t,w</span>
+<span class="line" id="L292"><span class="ln">292</span>    const arma::Mat&lt;double&gt;&amp; pair_window,// (observable,node), W_A W_B</span>
+<span class="line" id="L293"><span class="ln">293</span>    const arma::Cube&lt;double&gt;&amp; projected, // (4*bin,4*bin,node), transformed T</span>
+<span class="line" id="L294"><span class="ln">294</span>    const arma::Col&lt;double&gt;&amp; measure     // (node), dchi/(area*f_K^6)</span>
+<span class="line" id="L295"><span class="ln">295</span>  )</span>
+<span class="line" id="L296"><span class="ln">296</span>{</span>
+<span class="line" id="L297"><span class="ln">297</span>  if (probes.is_empty()</span>
+<span class="line" id="L298"><span class="ln">298</span>      || measure.is_empty()</span>
+<span class="line" id="L299"><span class="ln">299</span>      || pair_window.n_rows != probes.n_elem</span>
+<span class="line" id="L300"><span class="ln">300</span>      || pair_window.n_cols != measure.n_elem</span>
+<span class="line" id="L301"><span class="ln">301</span>      || projected.n_rows &lt; 4</span>
+<span class="line" id="L302"><span class="ln">302</span>      || projected.n_rows%4 != 0</span>
+<span class="line" id="L303"><span class="ln">303</span>      || projected.n_cols != projected.n_rows</span>
+<span class="line" id="L304"><span class="ln">304</span>      || projected.n_slices != measure.n_elem</span>
+<span class="line" id="L305"><span class="ln">305</span>      || !pair_window.is_finite()</span>
+<span class="line" id="L306"><span class="ln">306</span>      || !projected.is_finite()</span>
+<span class="line" id="L307"><span class="ln">307</span>      || !measure.is_finite()) {</span>
+<span class="line" id="L308"><span class="ln">308</span>    critical(&quot;{}: inconsistent connected projection axes&quot;,</span>
+<span class="line" id="L309"><span class="ln">309</span>      &quot;covariance_project_connected_cpp&quot;);</span>
+<span class="line" id="L310"><span class="ln">310</span>    exit(1);</span>
+<span class="line" id="L311"><span class="ln">311</span>  }</span>
+<span class="line" id="L312"><span class="ln">312</span>  if (arma::any(probes &lt; XI_PLUS_COV)</span>
+<span class="line" id="L313"><span class="ln">313</span>      || arma::any(probes &gt; W_THETA_COV)) {</span>
+<span class="line" id="L314"><span class="ln">314</span>    critical(&quot;{}: connected probe IDs must lie in 0..3&quot;,</span>
+<span class="line" id="L315"><span class="ln">315</span>      &quot;covariance_project_connected_cpp&quot;);</span>
+<span class="line" id="L316"><span class="ln">316</span>    exit(1);</span>
+<span class="line" id="L317"><span class="ln">317</span>  }</span>
+<span class="line" id="L318"><span class="ln">318</span></span>
+<span class="line" id="L319"><span class="ln">319</span>  const int nobs = probes.n_elem;   // measured catalog pairs</span>
+<span class="line" id="L320"><span class="ln">320</span>  const int nnode = measure.n_elem; // common radial quadrature</span>
+<span class="line" id="L321"><span class="ln">321</span>  const int nbin = projected.n_rows/4; // angular bins per statistic</span>
+<span class="line" id="L322"><span class="ln">322</span>  arma::Mat&lt;double&gt; output(nobs*nbin, nobs*nbin);</span>
+<span class="line" id="L323"><span class="ln">323</span>  const int ntransform = 4*nbin; // combined probe and angular-bin axis</span>
+<span class="line" id="L324"><span class="ln">324</span>  double** windows = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(nobs, nnode);</span>
+<span class="line" id="L325"><span class="ln">325</span>  double** matter = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(ntransform*ntransform, nnode);</span>
+<span class="line" id="L326"><span class="ln">326</span>  double** result = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(nobs*nbin, nobs*nbin);</span>
+<span class="line" id="L327"><span class="ln">327</span></span>
+<span class="line" id="L328"><span class="ln">328</span>  // Copy by physical indices. C expects the radial node to vary fastest;</span>
+<span class="line" id="L329"><span class="ln">329</span>  // its assembler supplies probe grouping, integration and parallel work.</span>
+<span class="line" id="L330"><span class="ln">330</span>  for (int row=0; row&lt;nobs; row++) {</span>
+<span class="line" id="L331"><span class="ln">331</span>    for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L332"><span class="ln">332</span>      windows[row][node] = pair_window(row, node);</span>
+<span class="line" id="L333"><span class="ln">333</span>    }</span>
+<span class="line" id="L334"><span class="ln">334</span>  }</span>
+<span class="line" id="L335"><span class="ln">335</span>  for (int first=0; first&lt;ntransform; first++) {</span>
+<span class="line" id="L336"><span class="ln">336</span>    for (int second=0; second&lt;ntransform; second++) {</span>
+<span class="line" id="L337"><span class="ln">337</span>      for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L338"><span class="ln">338</span>        matter[first*ntransform+second][node] = projected(first, second, node);</span>
+<span class="line" id="L339"><span class="ln">339</span>      }</span>
+<span class="line" id="L340"><span class="ln">340</span>    }</span>
+<span class="line" id="L341"><span class="ln">341</span>  }</span>
+<span class="line" id="L342"><span class="ln">342</span></span>
+<span class="line" id="L343"><span class="ln">343</span>  // One call groups the observables by probe, integrates every angular</span>
+<span class="line" id="L344"><span class="ln">344</span>  // block over the radial nodes and overwrites both triangles of result.</span>
+<span class="line" id="L345"><span class="ln">345</span>  <a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-connected_matrix_cov" title="connected_matrix_cov in cosmolike/covariances/assembly_cov.c">connected_matrix_cov</a>(nobs, nbin, nnode, probes.memptr(), windows,</span>
+<span class="line" id="L346"><span class="ln">346</span>      matter, measure.memptr(), result);</span>
+<span class="line" id="L347"><span class="ln">347</span></span>
+<span class="line" id="L348"><span class="ln">348</span>  // Copy back by (row, column) and release the C workspaces.</span>
+<span class="line" id="L349"><span class="ln">349</span>  for (int row=0; row&lt;nobs*nbin; row++) {</span>
+<span class="line" id="L350"><span class="ln">350</span>    for (int col=0; col&lt;nobs*nbin; col++) {</span>
+<span class="line" id="L351"><span class="ln">351</span>      output(row, col) = result[row][col];</span>
+<span class="line" id="L352"><span class="ln">352</span>    }</span>
+<span class="line" id="L353"><span class="ln">353</span>  }</span>
+<span class="line" id="L354"><span class="ln">354</span>  free(windows);</span>
+<span class="line" id="L355"><span class="ln">355</span>  free(matter);</span>
+<span class="line" id="L356"><span class="ln">356</span>  free(result);</span>
+<span class="line" id="L357"><span class="ln">357</span>  return output;</span>
+<span class="line" id="L358"><span class="ln">358</span>}</span></pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_is_finite'><summary>Python version (pycosmolike): _is_finite</summary><pre class='doc'>Armadillo&#x27;s `.is_finite()`: true when every element is finite (an empty object is finite).
+
+Not a translation of a C++ function: Armadillo&#x27;s member, written once for its uses below.</pre><pre class='src'><span class="ln">51</span>def _is_finite(x: np.ndarray) -&gt; bool:
+<span class="ln">52</span>    &quot;&quot;&quot;Armadillo&#x27;s `.is_finite()`: true when every element is finite (an empty object is finite).
+<span class="ln">53</span>
+<span class="ln">54</span>    Not a translation of a C++ function: Armadillo&#x27;s member, written once for its uses below.
+<span class="ln">55</span>    &quot;&quot;&quot;
+<span class="ln">56</span>    return bool(np.all(np.isfinite(x)))</pre></details>
+<details class='py' id='py-gaussian_matrix_cpp'><summary>Python version (pycosmolike): gaussian_matrix_cpp</summary><pre class='doc'>The Gaussian matrix of every measured catalog pair, real space or Fourier bands: the checks, the copies into
+C&#x27;s row layout, one call of gaussian_matrix_cov, and the copy back.
+
+Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::gaussian_matrix_cpp (3ab49b0)
+
+Parameters:
+    spectra: (ell, field, field), signal only.
+    noise: (field), the white-noise powers, sr.
+    rows: int, real space (probe, A, B), Fourier (A, B), one row per observable.
+    operators: (probe, bin, ell).
+    ell_min: the first consecutive multipole.
+    area_sr: the survey solid angle, sr.
+    pair_area: (bin), the real-space pair areas, sr^2.
+    realspace: True adds the pair-count pure noise.
+    b_spectra: the optional BB spectra; an empty array omits them.
+Returns: the matrix [nobs*nbin, nobs*nbin].</pre><pre class='src'><span class="ln">99</span>def gaussian_matrix_cpp(spectra: np.ndarray, noise: np.ndarray, rows: np.ndarray, operators: np.ndarray,
+<span class="ln">100</span>                        ell_min: int, area_sr: float, pair_area: np.ndarray, realspace: bool,
+<span class="ln">101</span>                        b_spectra: np.ndarray) -&gt; np.ndarray:
+<span class="ln">102</span>    &quot;&quot;&quot;The Gaussian matrix of every measured catalog pair, real space or Fourier bands: the checks, the copies into
+<span class="ln">103</span>    C&#x27;s row layout, one call of gaussian_matrix_cov, and the copy back.
+<span class="ln">104</span>
+<span class="ln">105</span>    Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::gaussian_matrix_cpp (3ab49b0)
+<span class="ln">106</span>
+<span class="ln">107</span>    Parameters:
+<span class="ln">108</span>        spectra: (ell, field, field), signal only.
+<span class="ln">109</span>        noise: (field), the white-noise powers, sr.
+<span class="ln">110</span>        rows: int, real space (probe, A, B), Fourier (A, B), one row per observable.
+<span class="ln">111</span>        operators: (probe, bin, ell).
+<span class="ln">112</span>        ell_min: the first consecutive multipole.
+<span class="ln">113</span>        area_sr: the survey solid angle, sr.
+<span class="ln">114</span>        pair_area: (bin), the real-space pair areas, sr^2.
+<span class="ln">115</span>        realspace: True adds the pair-count pure noise.
+<span class="ln">116</span>        b_spectra: the optional BB spectra; an empty array omits them.
+<span class="ln">117</span>    Returns: the matrix [nobs*nbin, nobs*nbin].
+<span class="ln">118</span>    &quot;&quot;&quot;
+<span class="ln">119</span>    # --- 1. CHECK THE PHYSICAL AXES BEFORE ENTERING C ---
+<span class="ln">120</span>
+<span class="ln">121</span>    # The C assembler trusts its sizes and row pointers: a wrong field ID
+<span class="ln">122</span>    # would read outside the spectra. These checks catch that first, print
+<span class="ln">123</span>    # through the shared logger and end the process, like every validation
+<span class="ln">124</span>    # in this module.
+<span class="ln">125</span>    # The axes (C lines 76-91).
+<span class="ln">126</span>    if (spectra.size == 0
+<span class="ln">127</span>            or spectra.shape[1] != spectra.shape[2]
+<span class="ln">128</span>            or noise.size != spectra.shape[1]
+<span class="ln">129</span>            or rows.shape[0] &lt; 1
+<span class="ln">130</span>            or rows.shape[1] != (3 if realspace else 2)
+<span class="ln">131</span>            or operators.shape[0] != (4 if realspace else 1)
+<span class="ln">132</span>            or operators.shape[1] &lt; 1
+<span class="ln">133</span>            or operators.shape[2] != spectra.shape[0]):
+<span class="ln">134</span>        log.spdlog_critical(&quot;{}: inconsistent spectra, fields or bin axes&quot;,
+<span class="ln">135</span>                            &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">136</span>        raise SystemExit(1)
+<span class="ln">137</span>
+<span class="ln">138</span>    # The first multipole and the area (C lines 92-98).
+<span class="ln">139</span>    if (ell_min &lt; (2 if realspace else 0)
+<span class="ln">140</span>            or not math.isfinite(area_sr)
+<span class="ln">141</span>            or area_sr &lt;= 0.0
+<span class="ln">142</span>            or area_sr &gt; 4.0*math.pi):
+<span class="ln">143</span>        log.spdlog_critical(&quot;{}: invalid ell_min or survey area&quot;, &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">144</span>        raise SystemExit(1)
+<span class="ln">145</span>
+<span class="ln">146</span>    # Finite inputs, nonnegative noise (C lines 99-107).
+<span class="ln">147</span>    if (not _is_finite(spectra)
+<span class="ln">148</span>            or not _is_finite(noise)
+<span class="ln">149</span>            or not _is_finite(operators)
+<span class="ln">150</span>            or not _is_finite(pair_area)
+<span class="ln">151</span>            or np.any(noise &lt; 0.0)):
+<span class="ln">152</span>        log.spdlog_critical(&quot;{}: need finite inputs and nonnegative noise&quot;,
+<span class="ln">153</span>                            &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">154</span>        raise SystemExit(1)
+<span class="ln">155</span>
+<span class="ln">156</span>    # One positive pair area per real-space bin (C lines 108-114).
+<span class="ln">157</span>    if (realspace
+<span class="ln">158</span>            and (pair_area.size != operators.shape[1]
+<span class="ln">159</span>                 or np.any(pair_area &lt;= 0.0))):
+<span class="ln">160</span>        log.spdlog_critical(&quot;{}: need one positive pair area per angular bin&quot;,
+<span class="ln">161</span>                            &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">162</span>        raise SystemExit(1)
+<span class="ln">163</span>
+<span class="ln">164</span>    # The sizes (C lines 116-120).
+<span class="ln">165</span>    nell = int(spectra.shape[0])    # integer multipoles
+<span class="ln">166</span>    nobs = int(rows.shape[0])       # measured field pairs
+<span class="ln">167</span>    nbin = int(operators.shape[1])  # bins within each observable
+<span class="ln">168</span>    offset = 1 if realspace else 0  # first field column in rows
+<span class="ln">169</span>    ndata = nobs*nbin               # dimension of the covariance
+<span class="ln">170</span>
+<span class="ln">171</span>    # Each observable names its probe (real space only) and two fields. An
+<span class="ln">172</span>    # ID outside the field axis would select a spectrum row that is absent.
+<span class="ln">173</span>    # The probe and field IDs (C lines 122-141).
+<span class="ln">174</span>    for observable in range(nobs):
+<span class="ln">175</span>        if (realspace
+<span class="ln">176</span>                and (rows[observable, 0] &lt; gaussian_cov.XI_PLUS_COV
+<span class="ln">177</span>                     or rows[observable, 0] &gt; gaussian_cov.W_THETA_COV)):
+<span class="ln">178</span>            log.spdlog_critical(&quot;{}: real-space probe IDs must lie in 0..3&quot;,
+<span class="ln">179</span>                                &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">180</span>            raise SystemExit(1)
+<span class="ln">181</span>        for leg in range(2):
+<span class="ln">182</span>            field = int(rows[observable, offset+leg])
+<span class="ln">183</span>            if (field &lt; 0
+<span class="ln">184</span>                    or field &gt;= int(noise.size)):
+<span class="ln">185</span>                log.spdlog_critical(&quot;{}: observable field ID exceeds spectra&quot;,
+<span class="ln">186</span>                                    &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">187</span>                raise SystemExit(1)
+<span class="ln">188</span>
+<span class="ln">189</span>    # The optional BB spectra match the E spectra (C lines 143-151).
+<span class="ln">190</span>    if (not b_spectra.size == 0
+<span class="ln">191</span>            and (b_spectra.shape[0] != spectra.shape[0]
+<span class="ln">192</span>                 or b_spectra.shape[1] != spectra.shape[1]
+<span class="ln">193</span>                 or b_spectra.shape[2] != spectra.shape[2]
+<span class="ln">194</span>                 or not _is_finite(b_spectra))):
+<span class="ln">195</span>        log.spdlog_critical(&quot;{}: b_spectra must be finite and match spectra&quot;,
+<span class="ln">196</span>                            &quot;gaussian_matrix_cpp&quot;)
+<span class="ln">197</span>        raise SystemExit(1)
+<span class="ln">198</span>
+<span class="ln">199</span>    # --- 2. COPY NOTEBOOK AXES TO THE SHARED C ROW LAYOUT ---
+<span class="ln">200</span>
+<span class="ln">201</span>    # Armadillo stores columns contiguously; C sums contiguous ell rows.
+<span class="ln">202</span>    # These copies preserve physical axes and keep pointer bookkeeping out
+<span class="ln">203</span>    # of the notebook API. The C assembler owns every mathematical loop.
+<span class="ln">204</span>    # malloc2d returns one padded block holding its row pointers and rows,
+<span class="ln">205</span>    # so one free releases each workspace.
+<span class="ln">206</span>    # The workspaces (C lines 155-169).
+<span class="ln">207</span>    output = np.zeros((ndata, ndata))
+<span class="ln">208</span>    nfield = int(noise.size)       # catalogs in each spectrum axis
+<span class="ln">209</span>    nprobe = 4 if realspace else 1  # operator roles
+<span class="ln">210</span>    power = basics.malloc2d(nfield*nfield, nell)
+<span class="ln">211</span>    b_power = None
+<span class="ln">212</span>    if not b_spectra.size == 0:
+<span class="ln">213</span>        b_power = basics.malloc2d(nfield*nfield, nell)
+<span class="ln">214</span>    kernels = basics.malloc2d(nprobe*nbin, nell)
+<span class="ln">215</span>    result = basics.malloc2d(ndata, ndata)
+<span class="ln">216</span>
+<span class="ln">217</span>    # C reads the observables as one flat int array [nobs][3]. Armadillo
+<span class="ln">218</span>    # stores a 3 x nobs matrix column by column, so each observable&#x27;s
+<span class="ln">219</span>    # (probe,A,B) triple is contiguous and layout.memptr() is that array.
+<span class="ln">220</span>    # (C lines 171-174.)
+<span class="ln">221</span>    layout = np.zeros((3, nobs), dtype=np.int32, order=&quot;F&quot;)  # column-major triples, flat (probe,A,B)
+<span class="ln">222</span>
+<span class="ln">223</span>    # Row A*nfield+B of power holds C_AB at every multipole; the optional
+<span class="ln">224</span>    # BB rows use the same field-pair index.
+<span class="ln">225</span>    # (C lines 176-187.)
+<span class="ln">226</span>    for first in range(nfield):
+<span class="ln">227</span>        for second in range(nfield):
+<span class="ln">228</span>            for ell in range(nell):
+<span class="ln">229</span>                power[first*nfield+second][ell] = spectra[ell, first, second]
+<span class="ln">230</span>                if b_power is not None:
+<span class="ln">231</span>                    b_power[first*nfield+second][ell] = b_spectra[ell, first, second]
+<span class="ln">232</span>
+<span class="ln">233</span>    # Row probe*nbin+bin of kernels holds that operator row at every ell.
+<span class="ln">234</span>    # (C lines 189-196.)
+<span class="ln">235</span>    for probe in range(nprobe):
+<span class="ln">236</span>        for bin in range(nbin):
+<span class="ln">237</span>            for ell in range(nell):
+<span class="ln">238</span>                kernels[probe*nbin+bin][ell] = operators[probe, bin, ell]
+<span class="ln">239</span>
+<span class="ln">240</span>    # Fourier rows carry no probe column; their single operator role is 0.
+<span class="ln">241</span>    # (C lines 198-203.)
+<span class="ln">242</span>    for row in range(nobs):
+<span class="ln">243</span>        layout[0, row] = rows[row, 0] if realspace else 0
+<span class="ln">244</span>        layout[1, row] = rows[row, offset]
+<span class="ln">245</span>        layout[2, row] = rows[row, offset+1]
+<span class="ln">246</span>
+<span class="ln">247</span>    # One call projects every observable block, adds real-space pure noise
+<span class="ln">248</span>    # and overwrites both triangles of result. Fourier needs no pair areas.
+<span class="ln">249</span>    # (C lines 205-209); layout.memptr() is the column-major storage, a flat view; realspace passes as int.
+<span class="ln">250</span>    assembly_cov.gaussian_matrix_cov(nell, nfield, nobs, nbin, layout.reshape(-1, order=&quot;F&quot;), power,
+<span class="ln">251</span>                                     b_power, noise, kernels, ell_min, area_sr,
+<span class="ln">252</span>                                     pair_area if realspace else None, int(realspace), result)
+<span class="ln">253</span>
+<span class="ln">254</span>    # Copy back by (row, column).
+<span class="ln">255</span>    # (C lines 211-216.)
+<span class="ln">256</span>    for row in range(ndata):
+<span class="ln">257</span>        for col in range(ndata):
+<span class="ln">258</span>            output[row, col] = result[row][col]
+<span class="ln">259</span>
+<span class="ln">260</span>    # free(nullptr) does nothing, so the optional BB workspace needs no test.
+<span class="ln">261</span>    # (C lines 218-223.)
+<span class="ln">262</span>    # free(power): nothing in Python
+<span class="ln">263</span>    power = None
+<span class="ln">264</span>    # free(b_power): nothing in Python
+<span class="ln">265</span>    b_power = None
+<span class="ln">266</span>    # free(kernels): nothing in Python
+<span class="ln">267</span>    kernels = None
+<span class="ln">268</span>    # free(result): nothing in Python
+<span class="ln">269</span>    result = None
+<span class="ln">270</span>    return output</pre></details>
+<details class='py' id='py-covariance_gaussian_real_cpp'><summary>Python version (pycosmolike): covariance_gaussian_real_cpp</summary><pre class='doc'>The complete real-space Gaussian matrix, with pair-count pure noise and optional B modes.
+
+Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::covariance_gaussian_real_cpp
+(3ab49b0)
+
+Header (lines 209-211): arma::Mat [nobs*nbin,nobs*nbin], bin inside observable, both triangles filled; spectra
+carry the spin-operator convention on source legs; noise does not.
+
+Parameters:
+    spectra: [nell, nfield, nfield], signal.
+    noise: [nfield], white noise, sr.
+    rows: int [nobs, 3], (probe, A, B).
+    operators: [4, nbin, nell], the probe kernels.
+    ell_min: the first multipole, &gt;= 2.
+    area_sr: the survey solid angle, sr.
+    pair_area_sr2: [nbin], the ordered pairs, sr^2.
+    b_spectra: like spectra, BB; empty: E only.
+Returns: the matrix [nobs*nbin, nobs*nbin].</pre><pre class='src'><span class="ln">276</span>def covariance_gaussian_real_cpp(spectra: np.ndarray, noise: np.ndarray, rows: np.ndarray, operators: np.ndarray,
+<span class="ln">277</span>                                 ell_min: int, area_sr: float, pair_area_sr2: np.ndarray,
+<span class="ln">278</span>                                 b_spectra: np.ndarray) -&gt; np.ndarray:
+<span class="ln">279</span>    &quot;&quot;&quot;The complete real-space Gaussian matrix, with pair-count pure noise and optional B modes.
+<span class="ln">280</span>
+<span class="ln">281</span>    Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::covariance_gaussian_real_cpp
+<span class="ln">282</span>    (3ab49b0)
+<span class="ln">283</span>
+<span class="ln">284</span>    Header (lines 209-211): arma::Mat [nobs*nbin,nobs*nbin], bin inside observable, both triangles filled; spectra
+<span class="ln">285</span>    carry the spin-operator convention on source legs; noise does not.
+<span class="ln">286</span>
+<span class="ln">287</span>    Parameters:
+<span class="ln">288</span>        spectra: [nell, nfield, nfield], signal.
+<span class="ln">289</span>        noise: [nfield], white noise, sr.
+<span class="ln">290</span>        rows: int [nobs, 3], (probe, A, B).
+<span class="ln">291</span>        operators: [4, nbin, nell], the probe kernels.
+<span class="ln">292</span>        ell_min: the first multipole, &gt;= 2.
+<span class="ln">293</span>        area_sr: the survey solid angle, sr.
+<span class="ln">294</span>        pair_area_sr2: [nbin], the ordered pairs, sr^2.
+<span class="ln">295</span>        b_spectra: like spectra, BB; empty: E only.
+<span class="ln">296</span>    Returns: the matrix [nobs*nbin, nobs*nbin].
+<span class="ln">297</span>    &quot;&quot;&quot;
+<span class="ln">298</span>    # (C lines 240-241.)
+<span class="ln">299</span>    return gaussian_matrix_cpp(spectra, noise, rows, operators, ell_min,
+<span class="ln">300</span>                               area_sr, pair_area_sr2, True, b_spectra)</pre></details>
+<details class='py' id='py-covariance_gaussian_fourier_cpp'><summary>Python version (pycosmolike): covariance_gaussian_fourier_cpp</summary><pre class='doc'>The complete Fourier-band Gaussian matrix, all noise in the harmonic sum.
+
+Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::covariance_gaussian_fourier_cpp
+(3ab49b0)
+
+Header (lines 223-225): arma::Mat [nobs*nband,nobs*nband], band inside observable; bands average the core
+C_ell directly.
+
+Parameters:
+    spectra: [nell, nfield, nfield], signal.
+    noise: [nfield], white noise, sr.
+    pairs: int [nobs, 2], (A, B).
+    operators: [nband, nell], the band weights.
+    ell_min: the first multipole, &gt;= 0.
+    area_sr: the survey solid angle, sr.
+Returns: the matrix [nobs*nband, nobs*nband].</pre><pre class='src'><span class="ln">303</span>def covariance_gaussian_fourier_cpp(spectra: np.ndarray, noise: np.ndarray, pairs: np.ndarray, operators: np.ndarray,
+<span class="ln">304</span>                                    ell_min: int, area_sr: float) -&gt; np.ndarray:
+<span class="ln">305</span>    &quot;&quot;&quot;The complete Fourier-band Gaussian matrix, all noise in the harmonic sum.
+<span class="ln">306</span>
+<span class="ln">307</span>    Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::covariance_gaussian_fourier_cpp
+<span class="ln">308</span>    (3ab49b0)
+<span class="ln">309</span>
+<span class="ln">310</span>    Header (lines 223-225): arma::Mat [nobs*nband,nobs*nband], band inside observable; bands average the core
+<span class="ln">311</span>    C_ell directly.
+<span class="ln">312</span>
+<span class="ln">313</span>    Parameters:
+<span class="ln">314</span>        spectra: [nell, nfield, nfield], signal.
+<span class="ln">315</span>        noise: [nfield], white noise, sr.
+<span class="ln">316</span>        pairs: int [nobs, 2], (A, B).
+<span class="ln">317</span>        operators: [nband, nell], the band weights.
+<span class="ln">318</span>        ell_min: the first multipole, &gt;= 0.
+<span class="ln">319</span>        area_sr: the survey solid angle, sr.
+<span class="ln">320</span>    Returns: the matrix [nobs*nband, nobs*nband].
+<span class="ln">321</span>    &quot;&quot;&quot;
+<span class="ln">322</span>    # Add a probe axis of length one, kernels(0,band,ell) =
+<span class="ln">323</span>    # operators(band,ell): every Fourier observable uses the same bands.
+<span class="ln">324</span>    # (C lines 253-260.)
+<span class="ln">325</span>    kernels = np.zeros((1, operators.shape[0], operators.shape[1]))
+<span class="ln">326</span>    for bin in range(operators.shape[0]):
+<span class="ln">327</span>        for ell in range(operators.shape[1]):
+<span class="ln">328</span>            kernels[0, bin, ell] = operators[bin, ell]
+<span class="ln">329</span>
+<span class="ln">330</span>    # Fourier noise stays in the harmonic sum, so no pair areas are needed.
+<span class="ln">331</span>    # (C lines 262-265); empty Armadillo objects are arrays of size 0.
+<span class="ln">332</span>    unused = np.zeros(0)
+<span class="ln">333</span>    return gaussian_matrix_cpp(spectra, noise, pairs, kernels, ell_min,
+<span class="ln">334</span>                               area_sr, unused, False, np.zeros((0, 0, 0)))</pre></details>
+<details class='py' id='py-covariance_project_connected_cpp'><summary>Python version (pycosmolike): covariance_project_connected_cpp</summary><pre class='doc'>The connected (cNG) matrix from angularly transformed matter trispectra: the checks, the copies into C&#x27;s
+row layout, one call of connected_matrix_cov, and the copy back.
+
+Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::covariance_project_connected_cpp
+(3ab49b0)
+
+Parameters:
+    probes: int (observable), xi+, xi-, gamma_t, w as 0..3.
+    pair_window: (observable, node), W_A W_B.
+    projected: (4*bin, 4*bin, node), the transformed T.
+    measure: (node), dchi/(area*f_K^6).
+Returns: the dimensionless matrix [nobs*nbin, nobs*nbin].</pre><pre class='src'><span class="ln">359</span>def covariance_project_connected_cpp(probes: np.ndarray, pair_window: np.ndarray, projected: np.ndarray,
+<span class="ln">360</span>                                     measure: np.ndarray) -&gt; np.ndarray:
+<span class="ln">361</span>    &quot;&quot;&quot;The connected (cNG) matrix from angularly transformed matter trispectra: the checks, the copies into C&#x27;s
+<span class="ln">362</span>    row layout, one call of connected_matrix_cov, and the copy back.
+<span class="ln">363</span>
+<span class="ln">364</span>    Translates: cosmolike/covariances/covariance_wrapper_cov.cpp#cosmolike_interface::covariance_project_connected_cpp
+<span class="ln">365</span>    (3ab49b0)
+<span class="ln">366</span>
+<span class="ln">367</span>    Parameters:
+<span class="ln">368</span>        probes: int (observable), xi+, xi-, gamma_t, w as 0..3.
+<span class="ln">369</span>        pair_window: (observable, node), W_A W_B.
+<span class="ln">370</span>        projected: (4*bin, 4*bin, node), the transformed T.
+<span class="ln">371</span>        measure: (node), dchi/(area*f_K^6).
+<span class="ln">372</span>    Returns: the dimensionless matrix [nobs*nbin, nobs*nbin].
+<span class="ln">373</span>    &quot;&quot;&quot;
+<span class="ln">374</span>    # The axes and finite values (C lines 297-311).
+<span class="ln">375</span>    if (probes.size == 0
+<span class="ln">376</span>            or measure.size == 0
+<span class="ln">377</span>            or pair_window.shape[0] != probes.size
+<span class="ln">378</span>            or pair_window.shape[1] != measure.size
+<span class="ln">379</span>            or projected.shape[0] &lt; 4
+<span class="ln">380</span>            or projected.shape[0] % 4 != 0
+<span class="ln">381</span>            or projected.shape[1] != projected.shape[0]
+<span class="ln">382</span>            or projected.shape[2] != measure.size
+<span class="ln">383</span>            or not _is_finite(pair_window)
+<span class="ln">384</span>            or not _is_finite(projected)
+<span class="ln">385</span>            or not _is_finite(measure)):
+<span class="ln">386</span>        log.spdlog_critical(&quot;{}: inconsistent connected projection axes&quot;,
+<span class="ln">387</span>                            &quot;covariance_project_connected_cpp&quot;)
+<span class="ln">388</span>        raise SystemExit(1)
+<span class="ln">389</span>    # The probe IDs (C lines 312-317).
+<span class="ln">390</span>    if (np.any(probes &lt; gaussian_cov.XI_PLUS_COV)
+<span class="ln">391</span>            or np.any(probes &gt; gaussian_cov.W_THETA_COV)):
+<span class="ln">392</span>        log.spdlog_critical(&quot;{}: connected probe IDs must lie in 0..3&quot;,
+<span class="ln">393</span>                            &quot;covariance_project_connected_cpp&quot;)
+<span class="ln">394</span>        raise SystemExit(1)
+<span class="ln">395</span>
+<span class="ln">396</span>    # The sizes and the workspaces (C lines 319-326).
+<span class="ln">397</span>    nobs = int(probes.size)              # measured catalog pairs
+<span class="ln">398</span>    nnode = int(measure.size)            # common radial quadrature
+<span class="ln">399</span>    nbin = int(projected.shape[0])//4    # angular bins per statistic
+<span class="ln">400</span>    output = np.zeros((nobs*nbin, nobs*nbin))
+<span class="ln">401</span>    ntransform = 4*nbin  # combined probe and angular-bin axis
+<span class="ln">402</span>    windows = basics.malloc2d(nobs, nnode)
+<span class="ln">403</span>    matter = basics.malloc2d(ntransform*ntransform, nnode)
+<span class="ln">404</span>    result = basics.malloc2d(nobs*nbin, nobs*nbin)
+<span class="ln">405</span>
+<span class="ln">406</span>    # Copy by physical indices. C expects the radial node to vary fastest;
+<span class="ln">407</span>    # its assembler supplies probe grouping, integration and parallel work.
+<span class="ln">408</span>    # (C lines 328-341.)
+<span class="ln">409</span>    for row in range(nobs):
+<span class="ln">410</span>        for node in range(nnode):
+<span class="ln">411</span>            windows[row][node] = pair_window[row, node]
+<span class="ln">412</span>    for first in range(ntransform):
+<span class="ln">413</span>        for second in range(ntransform):
+<span class="ln">414</span>            for node in range(nnode):
+<span class="ln">415</span>                matter[first*ntransform+second][node] = projected[first, second, node]
+<span class="ln">416</span>
+<span class="ln">417</span>    # One call groups the observables by probe, integrates every angular
+<span class="ln">418</span>    # block over the radial nodes and overwrites both triangles of result.
+<span class="ln">419</span>    # (C lines 343-346.)
+<span class="ln">420</span>    assembly_cov.connected_matrix_cov(nobs, nbin, nnode, probes, windows,
+<span class="ln">421</span>                                      matter, measure, result)
+<span class="ln">422</span>
+<span class="ln">423</span>    # Copy back by (row, column) and release the C workspaces.
+<span class="ln">424</span>    # (C lines 348-357.)
+<span class="ln">425</span>    for row in range(nobs*nbin):
+<span class="ln">426</span>        for col in range(nobs*nbin):
+<span class="ln">427</span>            output[row, col] = result[row][col]
+<span class="ln">428</span>    # free(windows): nothing in Python
+<span class="ln">429</span>    windows = None
+<span class="ln">430</span>    # free(matter): nothing in Python
+<span class="ln">431</span>    matter = None
+<span class="ln">432</span>    # free(result): nothing in Python
+<span class="ln">433</span>    result = None
+<span class="ln">434</span>    return output</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings (question 1 covers shear noise).</p>
+<p>No change.</p></div></details>
+</main></body></html>

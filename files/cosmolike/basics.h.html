@@ -1,0 +1,172 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/basics.h · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/basics.h</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/basics.h</h1>
+<p class='muted'>740 lines · 3 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/basics.h'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: with its source file's, <code>cosmolike/basics.py</code>.</p>
+<details class='vars' id='terms'><summary>Terms on this page (1)</summary><p><a href='../../glossary.html#term-ntable-photoz-interpolation-type' data-def='the midpoint path&#x27;s interpolant (0 cubic spline, 1 linear, 2+ Steffen); whether the $n(z)$ file&#x27;s $z$ column holds left edges (0, &lt;code&gt;Z_LOW&lt;/code&gt;) or sample points (1, &lt;code&gt;Z_MID&lt;/code&gt;); fine-grid nodes per histogram cell (structs.h:160–164)'>Ntable.photoz_interpolation_type</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The header of CosmoLike's utility library, <a href="../../files/cosmolike/basics.c.html">cosmolike/basics.c</a>: allocators of aligned multi-dimensional arrays, interpolation and spline helpers, SIMD sums, the bin-averaged Legendre data of real-space projections, $n(z)$ histogram helpers, and the FFTLog kernels. Almost every C file of the core includes it, and it includes <a href="../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>, so including <code>basics.h</code> also brings in the global structures. Each declaration carries a comment block that describes its contract; the definitions, and their notes, are in <a href="../../files/cosmolike/basics.c.html">cosmolike/basics.c</a>.</p>
+<p><strong>What it declares</strong> (defined in <a href="../../files/cosmolike/basics.c.html">cosmolike/basics.c</a>):</p>
+<ul>
+<li><strong>Allocators</strong>, one aligned block each: <a href="../../files/cosmolike/basics.c.html#def-malloc1d"><code>malloc1d</code></a>, <a href="../../files/cosmolike/basics.c.html#def-malloc2d"><code>malloc2d</code></a>, <a href="../../files/cosmolike/basics.c.html#def-malloc3d"><code>malloc3d</code></a>, <a href="../../files/cosmolike/basics.c.html#def-malloc4d"><code>malloc4d</code></a>, their <code>int</code>, complex, FFTW-plan, and pointer variants, and <a href="../../files/cosmolike/basics.c.html#def-calloc1d"><code>calloc1d</code></a>; the zeroing functions <a href="../../files/cosmolike/basics.c.html#def-zero2d"><code>zero2d</code></a>, <code>zero3d</code>, <code>zero4d</code>.</li>
+<li><strong>GSL wrappers:</strong> <a href="../../files/cosmolike/basics.c.html#def-malloc_gsl_interp"><code>malloc_gsl_interp</code></a> and <a href="../../files/cosmolike/basics.c.html#def-malloc_gsl_spline"><code>malloc_gsl_spline</code></a> (the interpolation type from <a class='term' href='../../glossary.html#term-ntable-photoz-interpolation-type'><code>Ntable.photoz_interpolation_type</code></a>), <a href="../../files/cosmolike/basics.c.html#def-malloc_gslint_glfixed"><code>malloc_gslint_glfixed</code></a>.</li>
+<li><strong>Interpolation:</strong> <a href="../../files/cosmolike/basics.c.html#def-interpol1d"><code>interpol1d</code></a>, <a href="../../files/cosmolike/basics.c.html#def-interpol2d"><code>interpol2d</code></a>, <a href="../../files/cosmolike/basics.c.html#def-detect_uniform_segments"><code>detect_uniform_segments</code></a> (direct indexing into piecewise-uniform grids), <a href="../../files/cosmolike/basics.c.html#def-spline_coeffs_uniform"><code>spline_coeffs_uniform</code></a> (the natural cubic spline on a uniform grid, "the house machinery" of the comment at line 645), <a href="../../files/cosmolike/basics.c.html#def-spline2d_upsample_uniform"><code>spline2d_upsample_uniform</code></a>, <a href="../../files/cosmolike/basics.c.html#def-akima_upsample_uniform"><code>akima_upsample_uniform</code></a>.</li>
+<li><strong>$n(z)$ histograms:</strong> <a href="../../files/cosmolike/basics.c.html#def-histogram_bin_edge"><code>histogram_bin_edge</code></a>, <a href="../../files/cosmolike/basics.c.html#def-histogram_upsample_uniform"><code>histogram_upsample_uniform</code></a>.</li>
+<li><strong>Real-space projections:</strong> <a href="../../files/cosmolike/basics.c.html#def-set_bin_average"><code>set_bin_average</code></a>, which returns a <a href="#def-bin_avg"><code>bin_avg</code></a>.</li>
+<li><strong>FFTLog:</strong> <a href="../../files/cosmolike/basics.c.html#def-hankel_kernel_FT"><code>hankel_kernel_FT</code></a>, <a href="../../files/cosmolike/basics.c.html#def-hankel_kernel_FT_3D"><code>hankel_kernel_FT_3D</code></a>, <a href="../../files/cosmolike/basics.c.html#def-cdgamma"><code>cdgamma</code></a>.</li>
+<li><strong>Others:</strong> <a href="../../files/cosmolike/basics.c.html#def-simd_array_sum"><code>simd_array_sum</code></a>, <a href="../../files/cosmolike/basics.c.html#def-simd_horizontal_sum"><code>simd_horizontal_sum</code></a>, <a href="../../files/cosmolike/basics.c.html#def-line_count"><code>line_count</code></a>, <code>fmin</code>, <code>fmax</code>.</li>
+</ul>
+<p><strong>The array layout.</strong> The comment block at lines 182–207 is the contract every caller of the allocators relies on: Each allocator makes one <code>posix_memalign</code> call and returns a single block, pointer tables first, then the data, so one <code>free</code> releases it all (rows are never freed separately). Rows of the last index start on 64-byte boundaries and are padded to multiples of 8 doubles, so a row of $n_y$ doubles occupies $8\lceil n_y/8\rceil$; the padding is never initialized and must not be read, and a flat <code>memset</code> or <code>memcpy</code> over a 2D or higher block is wrong (the example of lines 488–503: A flat <code>memset</code> of a <code>malloc3d(11, 100, 100)</code> block leaves its last 4,400 doubles uninitialized). This is why the zeroing functions go row by row, and why the developers' working notes list flat zeroing among the codebase's past bugs (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/pitfalls.md"><code>references/pitfalls.md</code></a>).</p>
+<p><strong>Inline code.</strong></p>
+<ul>
+<li><code>LERP(arr, b, dr)</code>: linear interpolation $a_b + \delta r\,(a_{b+1}-a_b)$ between two adjacent elements.</li>
+<li><code>cosmo_sincos</code>: <code>sincos</code> on Linux, <code>__sincos</code> on macOS.</li>
+<li><code>RESTRICT</code>: <code>restrict</code> in C, <code>__restrict__</code> in C++.</li>
+<li><a href="#def-fdiff"><code>fdiff</code></a> and <a href="#def-fdiff2"><code>fdiff2</code></a>: the comparisons behind every cache key (below).</li>
+</ul></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong><code>interpol2d</code> outside the table</strong> (unit slope in $y$, 0 outside $x$). Log the calls that land outside the table during a Roman data vector; if any, replace the unit slope by the table's own edge slope and compare, a change above 0.1% showing that the extrapolation matters.</li>
+<li><strong>The <code>fdiff</code> tolerance</strong> ($10^{-13}$ relative). Differentiate the data vector numerically with steps from $10^{-3}$ down to $10^{-14}$ in one parameter; the derivative should be stable down to the steps actually used, and a step below the tolerance should be seen to give 0.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-bin_avg'>bin_avg</a> <span class='muted'>struct · Precomputed Legendre polynomial data at the edges of a single angular</span></li>
+<li><a href='#def-fdiff2'>fdiff2</a> <span class='muted'>function</span></li>
+<li><a href='#def-fdiff'>fdiff</a> <span class='muted'>function</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-bin_avg'><h3><span class='kind'>struct</span>bin_avg</h3>
+<p class='muted'>lines 92–102 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/basics.h#L92-L102'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Precomputed Legendre polynomial data at the edges of a single angular
+bin, returned by set_bin_average().
+Stores the cosines of the bin edges (xmin, xmax) together with the
+Legendre polynomial P_l and its derivative dP_l/dx evaluated at each
+edge, for use in the bin-averaged angular power spectrum projection.</pre></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L92"><span class="ln">92</span>typedef struct</span>
+<span class="line" id="L93"><span class="ln">93</span>{</span>
+<span class="line" id="L94"><span class="ln">94</span>  double xmin;   // cos(theta_min) - lower theta edge, numerically the</span>
+<span class="line" id="L95"><span class="ln">95</span>                 // larger cosine (the names track the theta edges)</span>
+<span class="line" id="L96"><span class="ln">96</span>  double xmax;   // cos(theta_max) - upper theta edge, numerically the</span>
+<span class="line" id="L97"><span class="ln">97</span>                 // smaller cosine</span>
+<span class="line" id="L98"><span class="ln">98</span>  double Pmin;   // P_l(xmin)</span>
+<span class="line" id="L99"><span class="ln">99</span>  double Pmax;   // P_l(xmax)</span>
+<span class="line" id="L100"><span class="ln">100</span>  double dPmin;  // dP_l/dx evaluated at xmin</span>
+<span class="line" id="L101"><span class="ln">101</span>  double dPmax;  // dP_l/dx evaluated at xmax</span>
+<span class="line" id="L102"><span class="ln">102</span>} bin_avg;</span></pre></details>
+</section>
+<section class='def' id='def-fdiff2'><h3><span class='kind'>function</span>fdiff2</h3>
+<p class='muted'>lines 388–391 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/basics.h#L388-L391'>GitHub</a></p>
+<pre>static inline int fdiff2(const uint64_t a, const uint64_t b)</pre>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/basics.c.html#def-set_bin_average'>set_bin_average</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_cl_tomo_core'>C_cl_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber'>C_gg_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_nl_lin_nointerp_ells'>C_gg_tomo_limber_nl_lin_nointerp_ells</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber'>C_gk_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×7</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_nointerp_ells'>C_gk_tomo_limber_nointerp_ells</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber'>C_gs_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×12</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_limber_nl_lin_nointerp_ells'>C_gs_tomo_limber_nl_lin_nointerp_ells</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_kk_limber'>C_kk_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_kk_limber_nointerp'>C_kk_limber_nointerp</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ks_tomo_limber'>C_ks_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ks_tomo_limber_nointerp_ells'>C_ks_tomo_limber_nointerp_ells</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ss_tomo_limber'>C_ss_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_ss_tomo_limber_nointerp_ells'>C_ss_tomo_limber_nointerp_ells</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-w_gammat_tomo'>w_gammat_tomo</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×9</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-w_gg_tomo'>w_gg_tomo</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×7</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-w_gk_tomo'>w_gk_tomo</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-w_ks_tomo'>w_ks_tomo</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×7</li>
+<li><a href='../../files/cosmolike/cosmo2D.c.html#def-xi_pm_tomo'>xi_pm_tomo</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cluster_nonlimber_core'>C_cluster_nonlimber_core</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-keys_changed'>keys_changed</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-legendre_kernel_cluster'>legendre_kernel_cluster</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-limber_gl_table_cluster'>limber_gl_table_cluster</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-limber_table_cluster_update'>limber_table_cluster_update</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-real_space_cluster_update'>real_space_cluster_update</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dC_ks_dlnk_tomo_limber'>dC_ks_dlnk_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dC_ss_dlnk_tomo_limber'>dC_ss_dlnk_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dlnC_ks_dlnk_tomo_limber'>dlnC_ks_dlnk_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dlnC_ss_dlnk_tomo_limber'>dlnC_ss_dlnk_tomo_limber</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dlnw_ks_dlnk_tomo'>dlnw_ks_dlnk_tomo</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×7</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dlnw_ks_dlnk_tomo_nointerp'>dlnw_ks_dlnk_tomo_nointerp</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dlnxi_dlnk_pm_tomo'>dlnxi_dlnk_pm_tomo</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/cosmo2D_scuts.c.html#def-dlnxi_dlnk_pm_tomo_nointerp'>dlnxi_dlnk_pm_tomo_nointerp</a> <span class='muted'>(cosmolike/cosmo2D_scuts.c)</span></li>
+<li><a href='../../files/cosmolike/cosmo3D.c.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(cosmolike/cosmo3D.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/halo.c.html#def-bias_norm'>bias_norm</a> <span class='muted'>(cosmolike/halo.c)</span> ×3</li>
+<li><a href='../../files/cosmolike/halo.c.html#def-hod_tables'>hod_tables</a> <span class='muted'>(cosmolike/halo.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/halo.c.html#def-ia_tables'>ia_tables</a> <span class='muted'>(cosmolike/halo.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/halo.c.html#def-nfw_table'>nfw_table</a> <span class='muted'>(cosmolike/halo.c)</span></li>
+<li><a href='../../files/cosmolike/halo.c.html#def-p_gg'>p_gg</a> <span class='muted'>(cosmolike/halo.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/halo.c.html#def-p_gm'>p_gm</a> <span class='muted'>(cosmolike/halo.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/halo.c.html#def-tinker_alpha'>tinker_alpha</a> <span class='muted'>(cosmolike/halo.c)</span></li>
+<li><a href='../../files/cosmolike/halo_cluster.c.html#def-cluster_keys_differ'>cluster_keys_differ</a> <span class='muted'>(cosmolike/halo_cluster.c)</span> ×6</li>
+<li><a href='../../files/cosmolike/halo_cluster.c.html#def-cluster_mass_tables'>cluster_mass_tables</a> <span class='muted'>(cosmolike/halo_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/halo_cluster.c.html#def-cluster_nfw_table'>cluster_nfw_table</a> <span class='muted'>(cosmolike/halo_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/halo_cluster.c.html#def-cluster_p1h_table'>cluster_p1h_table</a> <span class='muted'>(cosmolike/halo_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/pt_cfastpt.c.html#def-get_FPT_IA'>get_FPT_IA</a> <span class='muted'>(cosmolike/pt_cfastpt.c)</span> ×4</li>
+<li><a href='../../files/cosmolike/pt_cfastpt.c.html#def-get_FPT_bias'>get_FPT_bias</a> <span class='muted'>(cosmolike/pt_cfastpt.c)</span> ×4</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-N_ggl'>N_ggl</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-ZL'>ZL</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-ZS'>ZS</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g2_tomo'>g2_tomo</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> ×5</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g_cmb'>g_cmb</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g_lens'>g_lens</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> ×5</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-g_tomo'>g_tomo</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> ×5</li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-nz_histogram_akima'>nz_histogram_akima</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-test_zoverlap'>test_zoverlap</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline.c.html#def-zmean_source'>zmean_source</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/redshift_spline_cluster.c.html#def-cluster_kernel_tables'>cluster_kernel_tables</a> <span class='muted'>(cosmolike/redshift_spline_cluster.c)</span> ×8</li>
+<li><a href='../../files/cosmolike/redshift_spline_cluster.c.html#def-cluster_pair_maps'>cluster_pair_maps</a> <span class='muted'>(cosmolike/redshift_spline_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/redshift_spline_cluster.c.html#def-selection_kernel_table'>selection_kernel_table</a> <span class='muted'>(cosmolike/redshift_spline_cluster.c)</span> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L388"><span class="ln">388</span>static inline int fdiff2(const uint64_t a, const uint64_t b)</span>
+<span class="line" id="L389"><span class="ln">389</span>{</span>
+<span class="line" id="L390"><span class="ln">390</span>  return (a == b) ? 0 : 1;</span>
+<span class="line" id="L391"><span class="ln">391</span>}</span></pre></details>
+</section>
+<section class='def' id='def-fdiff'><h3><span class='kind'>function</span>fdiff</h3>
+<p class='muted'>lines 393–396 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/basics.h#L393-L396'>GitHub</a></p>
+<pre>static inline int fdiff(const double a, const double b)</pre>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_binning_real_space'>cosmolike_interface::init_binning_real_space</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_IA_PS'>cosmolike_interface::set_IA_PS</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×5</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_bias_PS'>cosmolike_interface::set_bias_PS</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×6</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_cosmological_parameters'>cosmolike_interface::set_cosmological_parameters</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×4</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_distances'>cosmolike_interface::set_distances</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_growth'>cosmolike_interface::set_growth</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_lens_sample'>cosmolike_interface::set_lens_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_linear_power_spectrum'>cosmolike_interface::set_linear_power_spectrum</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×3</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_linear_power_spectrum_cb'>cosmolike_interface::set_linear_power_spectrum_cb</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×3</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_non_linear_power_spectrum'>cosmolike_interface::set_non_linear_power_spectrum</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×3</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_IA'>cosmolike_interface::set_nuisance_IA</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×8</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_clustering_photoz'>cosmolike_interface::set_nuisance_clustering_photoz</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_clustering_photoz_stretch'>cosmolike_interface::set_nuisance_clustering_photoz_stretch</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_linear_bias'>cosmolike_interface::set_nuisance_linear_bias</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_magnification_bias'>cosmolike_interface::set_nuisance_magnification_bias</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_nonlinear_bias'>cosmolike_interface::set_nuisance_nonlinear_bias</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_nonlocal_bias'>cosmolike_interface::set_nuisance_nonlocal_bias</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_shear_photoz'>cosmolike_interface::set_nuisance_shear_photoz</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_source_sample'>cosmolike_interface::set_source_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface_cluster.cpp.html#def-cosmolike_interface__init_cluster_model'>cosmolike_interface::init_cluster_model</a> <span class='muted'>(cosmolike/generic_interface_cluster.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface_cluster.cpp.html#def-cosmolike_interface__init_cluster_richness_bins'>cosmolike_interface::init_cluster_richness_bins</a> <span class='muted'>(cosmolike/generic_interface_cluster.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface_cluster.cpp.html#def-cosmolike_interface__set_cluster_area'>cosmolike_interface::set_cluster_area</a> <span class='muted'>(cosmolike/generic_interface_cluster.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/generic_interface_cluster.cpp.html#def-cosmolike_interface__set_cluster_zdist'>cosmolike_interface::set_cluster_zdist</a> <span class='muted'>(cosmolike/generic_interface_cluster.cpp)</span> ×4</li>
+<li><a href='../../files/cosmolike/generic_interface_cluster.cpp.html#def-cosmolike_interface__set_nuisance_cluster_mor'>cosmolike_interface::set_nuisance_cluster_mor</a> <span class='muted'>(cosmolike/generic_interface_cluster.cpp)</span></li>
+<li><a href='../../files/cosmolike/generic_interface_cluster.cpp.html#def-cosmolike_interface__set_nuisance_cluster_selection'>cosmolike_interface::set_nuisance_cluster_selection</a> <span class='muted'>(cosmolike/generic_interface_cluster.cpp)</span></li>
+<li><a href='../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_hod_cpp'>cosmolike_interface::set_nuisance_hod_cpp</a> <span class='muted'>(cosmolike/halo_wrapper.cpp)</span> ×2</li>
+<li><a href='../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_ia_halo_cpp'>cosmolike_interface::set_nuisance_ia_halo_cpp</a> <span class='muted'>(cosmolike/halo_wrapper.cpp)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>fabs</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L393"><span class="ln">393</span>static inline int fdiff(const double a, const double b)</span>
+<span class="line" id="L394"><span class="ln">394</span>{</span>
+<span class="line" id="L395"><span class="ln">395</span>  return (fabs(a-b) &lt; 1.0e-13 * fabs(a+b) || fabs(a-b) &lt; 2.0e-38) ? 0 : 1;</span>
+<span class="line" id="L396"><span class="ln">396</span>}</span></pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings. Checked: <code>fdiff</code> (<a href="#L395">line 395</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/basics.h#L395' title='these lines on GitHub'>↗</a>), the <code>interpol2d</code> extrapolation (comment and <code>basics.c</code>), the includes before the guard, the line references 182–207 and 488–503, the inline macros.</p>
+<p>No change.</p></div></details>
+</main><script src='../../terms.js' defer></script></body></html>

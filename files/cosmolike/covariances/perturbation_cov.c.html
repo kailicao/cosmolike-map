@@ -1,0 +1,1098 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/perturbation_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/perturbation_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/perturbation_cov.c</h1>
+<p class='muted'>548 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/perturbation_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/perturbation_cov.py</code>, 646 lines, shown under each definition it translates.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file computes the three angular averages of tree-level perturbation theory that the halo-model trispectrum needs: the mean linear power at the internal momentum, and the tree bispectrum and trispectrum of the covariance configuration $(\mathbf k,-\mathbf k,\mathbf q,-\mathbf q)$, averaged over the angle between $\mathbf k$ and $\mathbf q$ in the plane transverse to the line of sight. They enter the two-, three-, and four-halo parts of the connected non-Gaussian covariance, $T_\mathrm{m}^{4\mathrm h+3\mathrm h+2\mathrm h}$ of Krause &amp; Eifler (2017, Eq. A4). The function is stateless: The caller supplies the power samples, angles, and weights (the code's comments; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L643-L647">643–647</a>, "Gravitational mode coupling").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> pairs of wavenumbers $(K,Q)$ with their linear powers $P_K$, $P_Q$; at each angular node the quantity $1+\cos\theta$ and its weight; and $P_s$, the linear power at $s=|\mathbf k+\mathbf q|$ for every pair and node. All at one scale factor, in one length unit.</li>
+<li><strong>Who calls it:</strong> <a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-tree_averages_logk_cov"><code>tree_averages_logk_cov</code></a>, which prepares the inputs on a log-$k$ grid from the core's linear power; the production interface <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_tree_averages"><code>covariance_tree_averages</code></a>; and the notebook wrapper <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_tree_averages_cpp"><code>covariance_tree_averages_cpp</code></a>. The averages are combined with the halo moments of <a href="../../../files/cosmolike/covariances/halo_cov.c.html">cosmolike/covariances/halo_cov.c</a> into trispectrum terms by <a href="../../../files/cosmolike/covariances/non_gaussian_cov.c.html">cosmolike/covariances/non_gaussian_cov.c</a>.</li>
+<li><strong>What it calls:</strong> only SIMDe intrinsics and <code>log_fatal</code>.</li>
+<li><strong>Output:</strong> three caller-owned rows, in $\mathrm{length}^3$, $\mathrm{length}^6$, and $\mathrm{length}^9$.</li>
+</ul>
+<p><strong>The method.</strong> With $\mu=\cos\theta$, $c=1+\mu$, and $\langle F\rangle=\int_0^\pi F\,d\theta/\pi$ (the planar measure, not the three-dimensional $d\mu/2$; so $\langle F_2(\mathbf k,\mathbf q)\rangle = 6/7$, not $17/21$), the code computes</p>
+<p>$$\langle P\rangle=\langle P_s\rangle,\qquad \langle B\rangle=\tfrac{12}{7}P_KP_Q+2\langle P_sG\rangle,\qquad \langle T\rangle=12\,\bar F_3(K,Q)\,P_K^2P_Q+12\,\bar F_3(Q,K)\,P_Q^2P_K+8\langle P_sG^2\rangle,$$</p>
+<p>where $G=F_2(\mathbf k+\mathbf q,-\mathbf q)P_Q+F_2(\mathbf k+\mathbf q,-\mathbf k)P_K$ is the combined $F_2$ bracket and $\bar F_3(K,Q)=\langle F_3(\mathbf k,-\mathbf k,\mathbf q)\rangle$. The comment derives the multiplicities: 24 cubic-leg contractions give the two 12s, and the two exchange channels with internal momenta $\mathbf k\pm\mathbf q$ give $4P\,G^2$ each, equal under the planar average. The channel with zero internal momentum, $\mathbf k+(-\mathbf k)$, is left out: It becomes the super-sample term (<a href="../../../files/cosmolike/covariances/ssc_cov.c.html">cosmolike/covariances/ssc_cov.c</a>).</p>
+<p><em>The stable bracket.</em> Each $F_2$ term alone diverges as $s\to0$ near $\mathbf k=-\mathbf q$, while their sum is finite. The code uses the combined form (the comment cites "study report 10, Section 2.4")</p>
+<p>$$G=-\frac{P_K+P_Q}{28}-\frac{\mu}{2}\left(\frac{KP_Q}{Q}+\frac{QP_K}{K}\right)+\frac{\frac27\left[(Q+K\mu)^2P_Q+(K+Q\mu)^2P_K\right]-\frac14(Q^2-K^2)(P_Q-P_K)}{s^2},$$</p>
+<p>with $s^2=(K-Q)^2+2KQc$, $Q+K\mu=(Q-K)+Kc$, and $K+Q\mu=Qc-(Q-K)$, so no two nearly equal squares are subtracted; the caller supplies $c$ as $2\sin^2\frac{\pi-\theta}{2}$, accurate near $\theta=\pi$. On the diagonal ($K=Q$, $P_K=P_Q$), $G\to13P_K/14$ as $c\to0$, that is as $\theta\to\pi$ (the comment); elsewhere on the diagonal $G=\frac{3}{14}P_K-\frac57\mu P_K$.</p>
+<p><em>The $F_3$ average</em> (<a href="#def-paired_f3_cov"><code>paired_f3_cov</code></a>) is analytic, with $r=Q/K$:</p>
+<p>$$\bar F_3(K,Q)=\begin{cases}-r^2(9-r^2)/126, &amp; r\le1,\\ -(21r^2-12+7/r^2)/252, &amp; r&gt;1,\end{cases}$$</p>
+<p>both branches giving $-4/63$ at $r=1$ (from the Bernardeau et al. (2002) recursion, symmetrized, as the comment says).</p>
+<p><strong>Design.</strong> The inputs are validated: positive finite $K$, $Q$; $0&lt;c\le2$; positive weights summing to 1 within $10^{-10}$. $P_K$, $P_Q$, and $P_s$ are not checked (the comment leaves them to the caller). Each OpenMP iteration takes two pairs, one per SIMD lane, each summed over the nodes in increasing order, so the result does not depend on the thread count; an odd last pair is duplicated for the reads and written once. The integrator does not choose its angular resolution: The comment asks for a graded rule where $P_s$ peaks near $\theta=\pi$ (the developers' working notes measured $3.68\times10^{-7}$ with a uniform 128-node rule at $K=1$, $Q=1.0001$).</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>"Study report 10".</strong> The comments derive $G$ and $\bar F_3$ in "study report 10, Sections 2.3–2.4", which is not in the repository. Where is it kept?</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>The angular rule in production</strong> (<a href="../../../files/cosmolike/covariances/spectra_cov.c.html#def-tree_averages_logk_cov"><code>tree_averages_logk_cov</code></a>). Recompute the Roman covariance with the angular rule refined (twice the nodes); its elements, and the $\chi^2$ of a fixed residual, should change by less than 1%.</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-paired_f3_cov'>paired_f3_cov</a> <span class='muted'>function · Analytic planar average of the EdS kernel F3(k,-k,q).</span></li>
+<li><a href='#def-tree_averages_cov'>tree_averages_cov</a> <span class='muted'>function · Integrate the three perturbative averages used by the halo trispectrum.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-paired_f3_cov'><h3><span class='kind'>function</span>paired_f3_cov</h3>
+<p class='muted'>lines 60–76 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/perturbation_cov.c#L60-L76'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$\bar F_3$ as above, for <code>paired</code> $=K$ (the mode that occurs twice) and <code>other</code> $=Q$; not symmetric in its arguments. Static to the file; no power included.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Analytic planar average of the EdS kernel F3(k,-k,q).
+F3 is the cubic density response to three linear modes. Starting from
+the n=3 recursion of Bernardeau et al. (2002), astro-ph/0112551,
+Eqs. 43-45, symmetrize over all six argument orders. The result is a
+sum of three cyclic terms; each singles out one leg and pairs the other
+two. In F3(k,-k,q) the term that pairs (k,-k) contributes zero: if the
+pair&#x27;s sum e tends to zero, its quadratic kernels F2 and G2 vanish like
+e^2 while the mode-coupling factors diverge at most like 1/e, so the
+term vanishes like e. The other two cyclic terms remain.
+Put k = K(1,0), q = Q(cos theta, sin theta) and r = Q/K. The remaining
+terms are rational functions of cos theta. After partial fractions,
+only planar averages over dtheta/pi are needed:
+&lt;cos theta&gt; = &lt;cos^3 theta&gt; = 0,   &lt;cos^2 theta&gt; = 1/2,
+&lt;1/(1+r^2-2 r cos theta)&gt; = 1/|1-r^2|.
+The absolute value is why the result has one branch for r &lt;= 1 and
+another for r &gt;= 1 (study report 10, Section 2.3-2.4):
+&lt;F3(k,-k,q)&gt; = -r^2 (9-r^2)/126            for r &lt;= 1,
+= -(21 r^2 - 12 + 7/r^2)/252  for r &gt;= 1.
+paired is |k|, other is |q|. Exchanging them changes which mode occurs
+twice in F3; this function is therefore not symmetric in its arguments.
+Both branches meet at -4/63 when the magnitudes coincide. They approach
+-r^2/14 for small r and -r^2/12 for large r, where r=other/paired.
+The caller validates positive finite wavenumbers. No power is included.</pre></details>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-tree_averages_cov'>tree_averages_cov</a> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L60"><span class="ln">60</span>static double paired_f3_cov(</span>
+<span class="line" id="L61"><span class="ln">61</span>    const double paired, // magnitude of k and -k</span>
+<span class="line" id="L62"><span class="ln">62</span>    const double other   // magnitude of the third mode</span>
+<span class="line" id="L63"><span class="ln">63</span>  )</span>
+<span class="line" id="L64"><span class="ln">64</span>{</span>
+<span class="line" id="L65"><span class="ln">65</span>  // r = other/paired and r^2, the only combination the average depends on.</span>
+<span class="line" id="L66"><span class="ln">66</span>  const double ratio = other/paired;</span>
+<span class="line" id="L67"><span class="ln">67</span>  const double ratio2 = ratio*ratio;</span>
+<span class="line" id="L68"><span class="ln">68</span></span>
+<span class="line" id="L69"><span class="ln">69</span>  // Branch r &lt;= 1. Both branches give -4/63 at r = 1, so which one owns</span>
+<span class="line" id="L70"><span class="ln">70</span>  // exactly r = 1 does not change the result.</span>
+<span class="line" id="L71"><span class="ln">71</span>  if (ratio &lt;= 1.0) {</span>
+<span class="line" id="L72"><span class="ln">72</span>    return -ratio2*(9.0-ratio2)/126.0;</span>
+<span class="line" id="L73"><span class="ln">73</span>  }</span>
+<span class="line" id="L74"><span class="ln">74</span>  // Branch r &gt; 1, where |1-r^2| = r^2-1.</span>
+<span class="line" id="L75"><span class="ln">75</span>  return -(21.0*ratio2-12.0+7.0/ratio2)/252.0;</span>
+<span class="line" id="L76"><span class="ln">76</span>}</span></pre></details>
+<details class='py' id='py-paired_f3_cov'><summary>Python version (pycosmolike): paired_f3_cov</summary><pre class='doc'>The planar average &lt;F3(k,-k,q)&gt; of the EdS kernel, analytic in r = other/paired. paired is |k|, other is
+|q|; exchanging them changes which mode occurs twice in F3, so the function is not symmetric in its arguments.
+
+Translates: cosmolike/covariances/perturbation_cov.c#paired_f3_cov (3ab49b0)
+
+Parameters:
+    paired: magnitude of k and -k.
+    other: magnitude of the third mode.
+Returns: &lt;F3(k,-k,q)&gt;, dimensionless.</pre><pre class='src'><span class="ln">70</span>def paired_f3_cov(paired: float, other: float) -&gt; float:
+<span class="ln">71</span>    &quot;&quot;&quot;The planar average &lt;F3(k,-k,q)&gt; of the EdS kernel, analytic in r = other/paired. paired is |k|, other is
+<span class="ln">72</span>    |q|; exchanging them changes which mode occurs twice in F3, so the function is not symmetric in its arguments.
+<span class="ln">73</span>
+<span class="ln">74</span>    Translates: cosmolike/covariances/perturbation_cov.c#paired_f3_cov (3ab49b0)
+<span class="ln">75</span>
+<span class="ln">76</span>    Parameters:
+<span class="ln">77</span>        paired: magnitude of k and -k.
+<span class="ln">78</span>        other: magnitude of the third mode.
+<span class="ln">79</span>    Returns: &lt;F3(k,-k,q)&gt;, dimensionless.
+<span class="ln">80</span>    &quot;&quot;&quot;
+<span class="ln">81</span>    # Question (see the page, question 1): &quot;study report 10&quot; is not in the repository.
+<span class="ln">82</span>
+<span class="ln">83</span>    # r = other/paired and r^2, the only combination the average depends on (C lines 65-67).
+<span class="ln">84</span>    ratio = other/paired
+<span class="ln">85</span>    ratio2 = ratio*ratio
+<span class="ln">86</span>
+<span class="ln">87</span>    # Branch r &lt;= 1. Both branches give -4/63 at r = 1, so which one owns
+<span class="ln">88</span>    # exactly r = 1 does not change the result (C lines 69-73).
+<span class="ln">89</span>    if ratio &lt;= 1.0:
+<span class="ln">90</span>        return -ratio2*(9.0-ratio2)/126.0
+<span class="ln">91</span>    # Branch r &gt; 1, where |1-r^2| = r^2-1 (C lines 74-75).
+<span class="ln">92</span>    return -(21.0*ratio2-12.0+7.0/ratio2)/252.0</pre></details>
+</section>
+<section class='def' id='def-tree_averages_cov'><h3><span class='kind'>function</span>tree_averages_cov</h3>
+<p class='muted'>lines 151–548 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/perturbation_cov.c#L151-L548'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>The three averages $\langle P\rangle$, $\langle B\rangle$, $\langle T\rangle$ for <code>npair</code> pairs over <code>nangle</code> nodes (equations above): the angle-independent pieces of $G$ once per pair, then one pass over the nodes accumulating $w P_s$, $wP_sG$, and $wP_sG^2$, then the analytic $F_2$ and $F_3$ terms. Rows may be padded; outputs must not overlap inputs or each other.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Integrate the three perturbative averages used by the halo trispectrum.
+Let K=|k|, Q=|q|, mu=cos(theta), s=|k+q| and P_X=P_lin(X,a), at one
+common scale factor. The 3D EdS kernels are averaged in the transverse
+plane, using &lt;F&gt; = integral_0^pi dtheta F / pi. Under Limber every 3D
+wavevector lies in the plane perpendicular to the line of sight
+(k = ell/f_K, with ell the 2D multipole vector), and the covariance of
+two narrow ell bins averages over the angle between them in that plane.
+The integrand depends on cos(theta) only, so the half circle 0..pi gives
+the full-circle average. This is not the 3D solid-angle measure dmu/2.
+In particular &lt;F2(k,q)&gt; = 6/7, not 17/21.
+Combining the two F2 terms with the shared internal momentum gives
+G = F2(k+q,-q) P_Q + F2(k+q,-k) P_K.
+Each term separately contains ratios such as (s.q)/s^2 that grow without
+bound as s -&gt; 0 near k=-q; their sum stays finite because
+s.k + s.q = s^2. Combine them algebraically before evaluation (study
+report 10, Section 2.4):
+G = -(P_K+P_Q)/28 - mu (K P_Q/Q + Q P_K/K)/2
++ { (2/7)[(Q+K mu)^2 P_Q + (K+Q mu)^2 P_K]
+- (Q^2-K^2)(P_Q-P_K)/4 } / s^2.
+Near theta = pi, 1+cos(theta) computed from cos(theta) loses its
+relative accuracy, so the caller supplies c = 1+mu = 2 sin^2((pi-theta)/2)
+directly. Then s^2=(K-Q)^2+2 K Q c, Q+K mu=(Q-K)+K c, and K+Q mu =
+Q c-(Q-K). None subtracts two nearly equal squared magnitudes; Q-K
+itself is exact in floating point when K and Q are within a factor of
+two (Sterbenz lemma). On the exact diagonal (K=Q, P_K=P_Q) G approaches
+13 P_K/14 as c tends to zero.
+Quadrature nodes exclude c=0, so no zero denominator is evaluated.
+The Wick contractions reduce to
+AvgP = &lt;P_s&gt;,
+AvgB = (12/7) P_K P_Q + 2 &lt;P_s G&gt;,
+AvgT = 12 &lt;F3(k,-k,q)&gt; P_K^2 P_Q
++12 &lt;F3(q,-q,k)&gt; P_Q^2 P_K + 8 &lt;P_s G^2&gt;.
+In AvgB, 12/7 = 2 &lt;F2(k,q)&gt;. In AvgT, the four choices of the cubic leg
+times its 3! contractions give 24 terms: the cubic leg q or -q gives
+F3(k,-k,q) P_K^2 P_Q (equal by parity) and the leg k or -k gives
+F3(q,-q,k) P_Q^2 P_K, hence 12 each. The 8 combines the two nonzero
+exchange channels, with internal momenta k+q and k-q, each contributing
+4 P G^2; the planar average makes them equal, because k-q is k+q at the
+angle pi-theta. The exactly zero internal-momentum channel k+(-k)=0
+becomes the super-sample (beat-coupling) term once the survey window is
+kept, so it is reserved for SSC, not evaluated and then repaired. See
+Takada &amp; Hu (2013), arXiv:1302.6994, Section III; the independent
+reference enumerates all Wick diagrams and uses the Bernardeau
+recursion rather than these reduced formulas.
+Inputs and units:
+k[0/1] - positive K,Q, both in the same inverse-length unit
+pk[0/1] - finite, nonnegative P_K,P_Q, in length^3
+corner - 1+cos(theta); compute as 2 sin^2((pi-theta)/2) near pi
+weight - positive dtheta/pi weights, summing to one
+ps - finite, nonnegative P_s, from the same P_lin and scale factor
+average - caller-owned rows AvgP,AvgB,AvgT, in length^3,^6,^9
+npair and nangle describe the physical sizes; row strides may be padded.
+Power samples, angle nodes and halo moments are prepared by the caller.
+A graded angular rule is needed when P_s is sharply peaked near pi;
+this integrator does not silently choose or increase its resolution.
+No allocation, table lookup or static cache occurs here. Each worker
+owns two pair outputs. Each SIMD lane accumulates one pair in increasing
+angular-node order, so thread count does not reorder any sum. Inputs
+cannot overlap output; output rows must not overlap one another.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-paired_f3_cov'>paired_f3_cov</a> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__covariance_tree_averages'>cosmolike_interface::covariance_tree_averages</a> <span class='muted'>(cosmolike/covariances/components_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_tree_averages_cpp'>cosmolike_interface::covariance_tree_averages_cpp</a> <span class='muted'>(cosmolike/covariances/components_wrapper_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/spectra_cov.c.html#def-tree_averages_logk_cov'>tree_averages_logk_cov</a> <span class='muted'>(cosmolike/covariances/spectra_cov.c)</span></li>
+</ul>
+<details><summary>External calls (15)</summary><p><code>exit</code> ×4, <code>fabs</code>, <code>isfinite</code> ×3, <code>log_fatal</code> ×4, <code>simde_mm_add_pd</code> ×6, <code>simde_mm_div_pd</code> ×3, <code>simde_mm_fmadd_pd</code> ×4, <code>simde_mm_fmsub_pd</code>, <code>simde_mm_fnmadd_pd</code>, <code>simde_mm_mul_pd</code> ×17, <code>simde_mm_set1_pd</code> ×8, <code>simde_mm_set_pd</code> ×5, <code>simde_mm_setzero_pd</code> ×3, <code>simde_mm_storeu_pd</code> ×3, <code>simde_mm_sub_pd</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L151"><span class="ln">151</span>void tree_averages_cov(</span>
+<span class="line" id="L152"><span class="ln">152</span>    const int npair,                 // number of K,Q pairs</span>
+<span class="line" id="L153"><span class="ln">153</span>    const int nangle,                // number of angular nodes</span>
+<span class="line" id="L154"><span class="ln">154</span>    const double* const* k,         // two rows of wavenumbers</span>
+<span class="line" id="L155"><span class="ln">155</span>    const double* const* pk,        // power at those wavenumbers</span>
+<span class="line" id="L156"><span class="ln">156</span>    const double* corner,           // stable 1+cos(theta)</span>
+<span class="line" id="L157"><span class="ln">157</span>    const double* weight,           // dtheta/pi quadrature weights</span>
+<span class="line" id="L158"><span class="ln">158</span>    const double* const* ps,        // P at each internal momentum</span>
+<span class="line" id="L159"><span class="ln">159</span>    double* const* average           // three output averages</span>
+<span class="line" id="L160"><span class="ln">160</span>  )</span>
+<span class="line" id="L161"><span class="ln">161</span>{</span>
+<span class="line" id="L162"><span class="ln">162</span>  if (npair &lt; 1</span>
+<span class="line" id="L163"><span class="ln">163</span>      || nangle &lt; 1) {</span>
+<span class="line" id="L164"><span class="ln">164</span>    log_fatal(&quot;tree_averages_cov needs positive pair and angle counts&quot;);</span>
+<span class="line" id="L165"><span class="ln">165</span>    exit(1);</span>
+<span class="line" id="L166"><span class="ln">166</span>  }</span>
+<span class="line" id="L167"><span class="ln">167</span></span>
+<span class="line" id="L168"><span class="ln">168</span>  // A planar angular average uses normalized dtheta/pi weights. Verify</span>
+<span class="line" id="L169"><span class="ln">169</span>  // their normalization separately from the allowed range of each node.</span>
+<span class="line" id="L170"><span class="ln">170</span>  double normalization = 0.0;</span>
+<span class="line" id="L171"><span class="ln">171</span>  for (int node=0; node&lt;nangle; node++) {</span>
+<span class="line" id="L172"><span class="ln">172</span>    if (!isfinite(corner[node])</span>
+<span class="line" id="L173"><span class="ln">173</span>        || corner[node] &lt;= 0.0</span>
+<span class="line" id="L174"><span class="ln">174</span>        || corner[node] &gt; 2.0</span>
+<span class="line" id="L175"><span class="ln">175</span>        || !isfinite(weight[node])</span>
+<span class="line" id="L176"><span class="ln">176</span>        || weight[node] &lt;= 0.0) {</span>
+<span class="line" id="L177"><span class="ln">177</span>      log_fatal(&quot;tree_averages_cov: invalid angle or weight at node %d&quot;,</span>
+<span class="line" id="L178"><span class="ln">178</span>                node);</span>
+<span class="line" id="L179"><span class="ln">179</span>      exit(1);</span>
+<span class="line" id="L180"><span class="ln">180</span>    }</span>
+<span class="line" id="L181"><span class="ln">181</span>    normalization += weight[node];</span>
+<span class="line" id="L182"><span class="ln">182</span>  }</span>
+<span class="line" id="L183"><span class="ln">183</span></span>
+<span class="line" id="L184"><span class="ln">184</span>  if (fabs(normalization-1.0) &gt; 1.e-10) {</span>
+<span class="line" id="L185"><span class="ln">185</span>    log_fatal(&quot;tree_averages_cov needs weights summing to 1, got %g&quot;,</span>
+<span class="line" id="L186"><span class="ln">186</span>              normalization);</span>
+<span class="line" id="L187"><span class="ln">187</span>    exit(1);</span>
+<span class="line" id="L188"><span class="ln">188</span>  }</span>
+<span class="line" id="L189"><span class="ln">189</span></span>
+<span class="line" id="L190"><span class="ln">190</span>  // The stable formulas below divide by K and Q, so neither may vanish.</span>
+<span class="line" id="L191"><span class="ln">191</span>  for (int pair=0; pair&lt;npair; pair++) {</span>
+<span class="line" id="L192"><span class="ln">192</span>    for (int role=0; role&lt;2; role++) {</span>
+<span class="line" id="L193"><span class="ln">193</span>      if (!isfinite(k[role][pair])</span>
+<span class="line" id="L194"><span class="ln">194</span>          || k[role][pair] &lt;= 0.0) {</span>
+<span class="line" id="L195"><span class="ln">195</span>        log_fatal(&quot;tree_averages_cov: invalid k in role %d, pair %d&quot;,</span>
+<span class="line" id="L196"><span class="ln">196</span>                  role, pair);</span>
+<span class="line" id="L197"><span class="ln">197</span>        exit(1);</span>
+<span class="line" id="L198"><span class="ln">198</span>      }</span>
+<span class="line" id="L199"><span class="ln">199</span>    }</span>
+<span class="line" id="L200"><span class="ln">200</span>  }</span>
+<span class="line" id="L201"><span class="ln">201</span></span>
+<span class="line" id="L202"><span class="ln">202</span>  // Fixing K and Q does not fix the internal mode |k+q|: it also depends</span>
+<span class="line" id="L203"><span class="ln">203</span>  // on the angle between the two vectors. The covariance needs an average</span>
+<span class="line" id="L204"><span class="ln">204</span>  // over that angle. All nontrivial angular dependence enters through</span>
+<span class="line" id="L205"><span class="ln">205</span>  // P_s, P_s*G and P_s*G^2, so accumulate those three integrals together.</span>
+<span class="line" id="L206"><span class="ln">206</span>  // The remaining F2/F3 contributions are analytic and are added afterward.</span>
+<span class="line" id="L207"><span class="ln">207</span>  // Each worker treats two (K,Q) pairs. SIMD shares the angle samples but</span>
+<span class="line" id="L208"><span class="ln">208</span>  // keeps one pair&#x27;s complete integrals in each lane; adding lanes would</span>
+<span class="line" id="L209"><span class="ln">209</span>  // mix two different choices of the external wavenumbers.</span>
+<span class="line" id="L210"><span class="ln">210</span>  // One iteration of this loop handles pairs pair and pair+1; the static</span>
+<span class="line" id="L211"><span class="ln">211</span>  // schedule gives each thread a contiguous block of such pairs.</span>
+<span class="line" id="L212"><span class="ln">212</span>  #pragma omp parallel for schedule(static)</span>
+<span class="line" id="L213"><span class="ln">213</span>  for (int pair=0; pair&lt;npair; pair+=2) {</span>
+<span class="line" id="L214"><span class="ln">214</span>    // --- 1. PACK TWO INDEPENDENT WAVENUMBER PAIRS ---</span>
+<span class="line" id="L215"><span class="ln">215</span></span>
+<span class="line" id="L216"><span class="ln">216</span>    // scalar: K = k[0][j], Q = k[1][j], PK = pk[0][j] and PQ = pk[1][j],</span>
+<span class="line" id="L217"><span class="ln">217</span>    // for j = pair in lane 0 and j = next in lane 1.</span>
+<span class="line" id="L218"><span class="ln">218</span></span>
+<span class="line" id="L219"><span class="ln">219</span>    // An odd final pair is duplicated for safe reads. Only the genuine</span>
+<span class="line" id="L220"><span class="ln">220</span>    // pair&#x27;s result is written in the output loop below.</span>
+<span class="line" id="L221"><span class="ln">221</span>    const int next = pair+1 &lt; npair ? pair+1 : pair;</span>
+<span class="line" id="L222"><span class="ln">222</span></span>
+<span class="line" id="L223"><span class="ln">223</span>    // vk = [k[0][pair], k[0][next]] = [K of pair, K of next]. set_pd takes</span>
+<span class="line" id="L224"><span class="ln">224</span>    // the high lane first: lane 0 gets K for pair and lane 1 gets K for</span>
+<span class="line" id="L225"><span class="ln">225</span>    // next. A lane is a whole pair, not one of K and Q.</span>
+<span class="line" id="L226"><span class="ln">226</span>    const v2d vk = simde_mm_set_pd(k[0][next], k[0][pair]);</span>
+<span class="line" id="L227"><span class="ln">227</span></span>
+<span class="line" id="L228"><span class="ln">228</span>    // vq = [k[1][pair], k[1][next]]: Q for pair/next in lanes 0/1. The</span>
+<span class="line" id="L229"><span class="ln">229</span>    // reversed set_pd argument order keeps these Q values matched to the</span>
+<span class="line" id="L230"><span class="ln">230</span>    // K values above.</span>
+<span class="line" id="L231"><span class="ln">231</span>    const v2d vq = simde_mm_set_pd(k[1][next], k[1][pair]);</span>
+<span class="line" id="L232"><span class="ln">232</span></span>
+<span class="line" id="L233"><span class="ln">233</span>    // vpk = [pk[0][pair], pk[0][next]]: P_K in pair/next order; set_pd</span>
+<span class="line" id="L234"><span class="ln">234</span>    // assigns its last argument to lane 0. These are powers, with units of</span>
+<span class="line" id="L235"><span class="ln">235</span>    // length cubed.</span>
+<span class="line" id="L236"><span class="ln">236</span>    const v2d vpk = simde_mm_set_pd(pk[0][next], pk[0][pair]);</span>
+<span class="line" id="L237"><span class="ln">237</span></span>
+<span class="line" id="L238"><span class="ln">238</span>    // vpq = [pk[1][pair], pk[1][next]]: P_Q with pair in lane 0 and next in</span>
+<span class="line" id="L239"><span class="ln">239</span>    // lane 1, again supplying the high-lane value as the first set_pd</span>
+<span class="line" id="L240"><span class="ln">240</span>    // argument.</span>
+<span class="line" id="L241"><span class="ln">241</span>    const v2d vpq = simde_mm_set_pd(pk[1][next], pk[1][pair]);</span>
+<span class="line" id="L242"><span class="ln">242</span></span>
+<span class="line" id="L243"><span class="ln">243</span>    // Rows of P_s = P_lin(|k+q|) over the angular nodes, one per pair.</span>
+<span class="line" id="L244"><span class="ln">244</span>    // restrict promises the compiler that nothing writes to these rows</span>
+<span class="line" id="L245"><span class="ln">245</span>    // while they are read. Both may point to the same row at an odd</span>
+<span class="line" id="L246"><span class="ln">246</span>    // endpoint; that is allowed because both only read.</span>
+<span class="line" id="L247"><span class="ln">247</span>    const double* restrict power0 = ps[pair];</span>
+<span class="line" id="L248"><span class="ln">248</span>    const double* restrict power1 = ps[next];</span>
+<span class="line" id="L249"><span class="ln">249</span></span>
+<span class="line" id="L250"><span class="ln">250</span>    // --- 2. PRECOMPUTE THE ANGLE-INDEPENDENT PARTS OF G ---</span>
+<span class="line" id="L251"><span class="ln">251</span></span>
+<span class="line" id="L252"><span class="ln">252</span>    // scalar: for each pair j=pair (lane 0), next (lane 1), where</span>
+<span class="line" id="L253"><span class="ln">253</span>    // K=k[0][j], Q=k[1][j], PK=pk[0][j] and PQ=pk[1][j]:</span>
+<span class="line" id="L254"><span class="ln">254</span>    //   diff = Q-K;</span>
+<span class="line" id="L255"><span class="ln">255</span>    //   diff2 = diff*diff;</span>
+<span class="line" id="L256"><span class="ln">256</span>    //   twoKQ = 2*(K*Q);</span>
+<span class="line" id="L257"><span class="ln">257</span>    //   base = (-1.0/28.0)*(PK+PQ);</span>
+<span class="line" id="L258"><span class="ln">258</span>    //   slope = 0.5*((K*PQ)/Q+(Q*PK)/K);</span>
+<span class="line" id="L259"><span class="ln">259</span>    //   correction = 0.25*((diff*(Q+K))*(PQ-PK));</span>
+<span class="line" id="L260"><span class="ln">260</span>    // These pieces of the combined perturbation kernel are independent</span>
+<span class="line" id="L261"><span class="ln">261</span>    // of angle. Computing them once avoids repeating work at every</span>
+<span class="line" id="L262"><span class="ln">262</span>    // quadrature node. Each SIMD lane holds all pieces for one pair.</span>
+<span class="line" id="L263"><span class="ln">263</span></span>
+<span class="line" id="L264"><span class="ln">264</span>    // vhalf = [0.5, 0.5]: set1 copies 1/2 into both lanes, for the</span>
+<span class="line" id="L265"><span class="ln">265</span>    // coefficient of cos(theta) in G.</span>
+<span class="line" id="L266"><span class="ln">266</span>    const v2d vhalf = simde_mm_set1_pd(0.5);</span>
+<span class="line" id="L267"><span class="ln">267</span></span>
+<span class="line" id="L268"><span class="ln">268</span>    // vtwo_sevenths = [2/7, 2/7], for G&#x27;s squared-projection numerator.</span>
+<span class="line" id="L269"><span class="ln">269</span>    // 2.0/7.0 is one rounded double, the same at every angle.</span>
+<span class="line" id="L270"><span class="ln">270</span>    const v2d vtwo_sevenths = simde_mm_set1_pd(2.0/7.0);</span>
+<span class="line" id="L271"><span class="ln">271</span></span>
+<span class="line" id="L272"><span class="ln">272</span>    // scalar: diff = Q-K; diff2 = diff*diff; twoKQ = 2*(K*Q)</span>
+<span class="line" id="L273"><span class="ln">273</span></span>
+<span class="line" id="L274"><span class="ln">274</span>    // diff = Q-K in each pair. Subtracting the magnitudes themselves is</span>
+<span class="line" id="L275"><span class="ln">275</span>    // exact when they are within a factor of two, so this remains</span>
+<span class="line" id="L276"><span class="ln">276</span>    // accurate near equal K,Q.</span>
+<span class="line" id="L277"><span class="ln">277</span>    const v2d vdiff = simde_mm_sub_pd(vq, vk);</span>
+<span class="line" id="L278"><span class="ln">278</span></span>
+<span class="line" id="L279"><span class="ln">279</span>    // diff2 = (Q-K)^2 for the stable |k+q|^2 expression below.</span>
+<span class="line" id="L280"><span class="ln">280</span>    const v2d vdiff2 = simde_mm_mul_pd(vdiff, vdiff);</span>
+<span class="line" id="L281"><span class="ln">281</span></span>
+<span class="line" id="L282"><span class="ln">282</span>    // vtwo = [2, 2]: set1 copies 2 to both lanes for the 2*K*Q term in</span>
+<span class="line" id="L283"><span class="ln">283</span>    // |k+q|^2.</span>
+<span class="line" id="L284"><span class="ln">284</span>    const v2d vtwo = simde_mm_set1_pd(2.0);</span>
+<span class="line" id="L285"><span class="ln">285</span></span>
+<span class="line" id="L286"><span class="ln">286</span>    // K*Q, formed separately within each pair, not across lanes.</span>
+<span class="line" id="L287"><span class="ln">287</span>    const v2d vkq = simde_mm_mul_pd(vk, vq);</span>
+<span class="line" id="L288"><span class="ln">288</span></span>
+<span class="line" id="L289"><span class="ln">289</span>    // twoKQ = 2*(K*Q), the coefficient of c = 1+cos(theta) in |k+q|^2.</span>
+<span class="line" id="L290"><span class="ln">290</span>    const v2d vtwokq = simde_mm_mul_pd(vtwo, vkq);</span>
+<span class="line" id="L291"><span class="ln">291</span></span>
+<span class="line" id="L292"><span class="ln">292</span>    // scalar: base = (-1.0/28.0)*(PK+PQ)</span>
+<span class="line" id="L293"><span class="ln">293</span></span>
+<span class="line" id="L294"><span class="ln">294</span>    // vminus_one_28 = [-1/28, -1/28]: set1 copies the constant</span>
+<span class="line" id="L295"><span class="ln">295</span>    // multiplying P_K+P_Q into both lanes.</span>
+<span class="line" id="L296"><span class="ln">296</span>    const v2d vminus_one_28 = simde_mm_set1_pd(-1.0/28.0);</span>
+<span class="line" id="L297"><span class="ln">297</span></span>
+<span class="line" id="L298"><span class="ln">298</span>    // P_K+P_Q within each pair, for G&#x27;s constant contribution.</span>
+<span class="line" id="L299"><span class="ln">299</span>    const v2d vpower_sum = simde_mm_add_pd(vpk, vpq);</span>
+<span class="line" id="L300"><span class="ln">300</span></span>
+<span class="line" id="L301"><span class="ln">301</span>    // base = -(P_K+P_Q)/28, formed separately in the two lanes.</span>
+<span class="line" id="L302"><span class="ln">302</span>    const v2d vbase = simde_mm_mul_pd(vminus_one_28, vpower_sum);</span>
+<span class="line" id="L303"><span class="ln">303</span></span>
+<span class="line" id="L304"><span class="ln">304</span>    // scalar: slope = 0.5*((K*PQ)/Q+(Q*PK)/K)</span>
+<span class="line" id="L305"><span class="ln">305</span>    // The coefficient of -mu is (K*P_Q/Q + Q*P_K/K)/2. Keep its</span>
+<span class="line" id="L306"><span class="ln">306</span>    // multiplication and division order explicit to preserve rounding.</span>
+<span class="line" id="L307"><span class="ln">307</span></span>
+<span class="line" id="L308"><span class="ln">308</span>    // K*P_Q within each pair, the numerator of the first ratio.</span>
+<span class="line" id="L309"><span class="ln">309</span>    const v2d vk_pq = simde_mm_mul_pd(vk, vpq);</span>
+<span class="line" id="L310"><span class="ln">310</span></span>
+<span class="line" id="L311"><span class="ln">311</span>    // (K*P_Q)/Q: that numerator divided by its own Q in each lane.</span>
+<span class="line" id="L312"><span class="ln">312</span>    const v2d vk_pq_over_q = simde_mm_div_pd(vk_pq, vq);</span>
+<span class="line" id="L313"><span class="ln">313</span></span>
+<span class="line" id="L314"><span class="ln">314</span>    // Q*P_K within each pair, the numerator of the second ratio.</span>
+<span class="line" id="L315"><span class="ln">315</span>    const v2d vq_pk = simde_mm_mul_pd(vq, vpk);</span>
+<span class="line" id="L316"><span class="ln">316</span></span>
+<span class="line" id="L317"><span class="ln">317</span>    // (Q*P_K)/K: divided by the matching K in each lane.</span>
+<span class="line" id="L318"><span class="ln">318</span>    const v2d vq_pk_over_k = simde_mm_div_pd(vq_pk, vk);</span>
+<span class="line" id="L319"><span class="ln">319</span></span>
+<span class="line" id="L320"><span class="ln">320</span>    // K*P_Q/Q + Q*P_K/K for each pair; no sum between independent lanes.</span>
+<span class="line" id="L321"><span class="ln">321</span>    const v2d vratio_sum = simde_mm_add_pd(vk_pq_over_q, vq_pk_over_k);</span>
+<span class="line" id="L322"><span class="ln">322</span></span>
+<span class="line" id="L323"><span class="ln">323</span>    // slope = 0.5*ratio_sum, G&#x27;s -mu coefficient in each lane.</span>
+<span class="line" id="L324"><span class="ln">324</span>    const v2d vslope = simde_mm_mul_pd(vhalf, vratio_sum);</span>
+<span class="line" id="L325"><span class="ln">325</span></span>
+<span class="line" id="L326"><span class="ln">326</span>    // scalar: correction = 0.25*((diff*(Q+K))*(PQ-PK))</span>
+<span class="line" id="L327"><span class="ln">327</span>    // The remaining correction is (Q^2-K^2)*(P_Q-P_K)/4.</span>
+<span class="line" id="L328"><span class="ln">328</span></span>
+<span class="line" id="L329"><span class="ln">329</span>    // P_Q-P_K: the two external powers subtracted within each pair.</span>
+<span class="line" id="L330"><span class="ln">330</span>    const v2d vpower_diff = simde_mm_sub_pd(vpq, vpk);</span>
+<span class="line" id="L331"><span class="ln">331</span></span>
+<span class="line" id="L332"><span class="ln">332</span>    // Q+K in each lane, for the difference-of-squares identity.</span>
+<span class="line" id="L333"><span class="ln">333</span>    const v2d vsum_kq = simde_mm_add_pd(vq, vk);</span>
+<span class="line" id="L334"><span class="ln">334</span></span>
+<span class="line" id="L335"><span class="ln">335</span>    // (Q-K)*(Q+K) = Q^2-K^2 avoids subtracting nearly equal squared</span>
+<span class="line" id="L336"><span class="ln">336</span>    // magnitudes.</span>
+<span class="line" id="L337"><span class="ln">337</span>    const v2d vsquare_diff = simde_mm_mul_pd(vdiff, vsum_kq);</span>
+<span class="line" id="L338"><span class="ln">338</span></span>
+<span class="line" id="L339"><span class="ln">339</span>    // vquarter = [1/4, 1/4]: set1 copies the common factor into both pair</span>
+<span class="line" id="L340"><span class="ln">340</span>    // lanes.</span>
+<span class="line" id="L341"><span class="ln">341</span>    const v2d vquarter = simde_mm_set1_pd(0.25);</span>
+<span class="line" id="L342"><span class="ln">342</span></span>
+<span class="line" id="L343"><span class="ln">343</span>    // (Q^2-K^2)*(P_Q-P_K): the squared-magnitude difference times the</span>
+<span class="line" id="L344"><span class="ln">344</span>    // power difference.</span>
+<span class="line" id="L345"><span class="ln">345</span>    const v2d vcorrection_product = simde_mm_mul_pd(vsquare_diff, vpower_diff);</span>
+<span class="line" id="L346"><span class="ln">346</span></span>
+<span class="line" id="L347"><span class="ln">347</span>    // correction = 0.25*product, separately in each lane.</span>
+<span class="line" id="L348"><span class="ln">348</span>    const v2d vcorrection = simde_mm_mul_pd(vquarter, vcorrection_product);</span>
+<span class="line" id="L349"><span class="ln">349</span></span>
+<span class="line" id="L350"><span class="ln">350</span>    // --- 3. INTEGRATE P_s, P_s*G AND P_s*G^2 OVER ANGLE ---</span>
+<span class="line" id="L351"><span class="ln">351</span></span>
+<span class="line" id="L352"><span class="ln">352</span>    // scalar: integrand and updates for one pair j at angle node n,</span>
+<span class="line" id="L353"><span class="ln">353</span>    // starting from sumP = sumB = sumT = 0:</span>
+<span class="line" id="L354"><span class="ln">354</span>    //   c = corner[n];</span>
+<span class="line" id="L355"><span class="ln">355</span>    //   mu = c-1;</span>
+<span class="line" id="L356"><span class="ln">356</span>    //   s2 = fma(twoKQ, c, diff2);</span>
+<span class="line" id="L357"><span class="ln">357</span>    //   projectionQ = fma(K, c, diff);</span>
+<span class="line" id="L358"><span class="ln">358</span>    //   projectionK = Q*c-diff;</span>
+<span class="line" id="L359"><span class="ln">359</span>    //   numerator = (2.0/7.0)*(PQ*(projectionQ*projectionQ)</span>
+<span class="line" id="L360"><span class="ln">360</span>    //                          +PK*(projectionK*projectionK))-correction;</span>
+<span class="line" id="L361"><span class="ln">361</span>    //   G = fma(-mu, slope, base)+numerator/s2;</span>
+<span class="line" id="L362"><span class="ln">362</span>    //   weightedP = weight[n]*ps[j][n];</span>
+<span class="line" id="L363"><span class="ln">363</span>    //   sumP += weightedP;</span>
+<span class="line" id="L364"><span class="ln">364</span>    //   sumB = fma(weightedP, G, sumB);</span>
+<span class="line" id="L365"><span class="ln">365</span>    //   sumT = fma(weightedP, G*G, sumT);</span>
+<span class="line" id="L366"><span class="ln">366</span>    // The numerator line is one fused fma(2.0/7.0, ..., -correction) on</span>
+<span class="line" id="L367"><span class="ln">367</span>    // x86 with FMA; on ARM64 the product is rounded before the subtraction</span>
+<span class="line" id="L368"><span class="ln">368</span>    // (see fmsub below). These updates integrate three powers of the</span>
+<span class="line" id="L369"><span class="ln">369</span>    // coupling kernel, 1, G and G^2, weighted by P_s. SIMD follows the</span>
+<span class="line" id="L370"><span class="ln">370</span>    // same angular order for two pairs; no term multiplies values from</span>
+<span class="line" id="L371"><span class="ln">371</span>    // different pairs.</span>
+<span class="line" id="L372"><span class="ln">372</span></span>
+<span class="line" id="L373"><span class="ln">373</span>    // vsum_p = [0, 0]: both pairs&#x27; P_s integrals start at zero (setzero</span>
+<span class="line" id="L374"><span class="ln">374</span>    // sets every lane to 0.0).</span>
+<span class="line" id="L375"><span class="ln">375</span>    v2d vsum_p = simde_mm_setzero_pd();</span>
+<span class="line" id="L376"><span class="ln">376</span></span>
+<span class="line" id="L377"><span class="ln">377</span>    // vsum_b = [0, 0]: both pairs&#x27; P_s*G integrals start at zero.</span>
+<span class="line" id="L378"><span class="ln">378</span>    v2d vsum_b = simde_mm_setzero_pd();</span>
+<span class="line" id="L379"><span class="ln">379</span></span>
+<span class="line" id="L380"><span class="ln">380</span>    // vsum_t = [0, 0]: both pairs&#x27; P_s*G^2 integrals start at zero.</span>
+<span class="line" id="L381"><span class="ln">381</span>    v2d vsum_t = simde_mm_setzero_pd();</span>
+<span class="line" id="L382"><span class="ln">382</span></span>
+<span class="line" id="L383"><span class="ln">383</span>    // Nearly opposite vectors with K close to Q give a very small internal</span>
+<span class="line" id="L384"><span class="ln">384</span>    // magnitude s. Compute s^2 from (K-Q)^2+2*K*Q*(1+cos(theta)) to avoid</span>
+<span class="line" id="L385"><span class="ln">385</span>    // subtracting large, nearly equal squared magnitudes. The combined G</span>
+<span class="line" id="L386"><span class="ln">386</span>    // below likewise cancels its large terms algebraically before division.</span>
+<span class="line" id="L387"><span class="ln">387</span>    // At each angle, its quadrature weight turns P_s, P_s*G and P_s*G^2</span>
+<span class="line" id="L388"><span class="ln">388</span>    // into contributions to the three averages. SIMD updates both pairs,</span>
+<span class="line" id="L389"><span class="ln">389</span>    // each in its own lane, visiting the angles in the same fixed order.</span>
+<span class="line" id="L390"><span class="ln">390</span>    // One iteration is one angle theta_n, shared by the two pairs.</span>
+<span class="line" id="L391"><span class="ln">391</span>    for (int node=0; node&lt;nangle; node++) {</span>
+<span class="line" id="L392"><span class="ln">392</span>      // vc = [c, c] with c = corner[node] = 1+cos(theta): both pairs use</span>
+<span class="line" id="L393"><span class="ln">393</span>      // this same angle, so set1 copies c to both lanes.</span>
+<span class="line" id="L394"><span class="ln">394</span>      const v2d vc = simde_mm_set1_pd(corner[node]);</span>
+<span class="line" id="L395"><span class="ln">395</span></span>
+<span class="line" id="L396"><span class="ln">396</span>      // vmu = [mu, mu] with mu = cos(theta) = c-1, computed in scalar code</span>
+<span class="line" id="L397"><span class="ln">397</span>      // and copied to both lanes for G&#x27;s regular term.</span>
+<span class="line" id="L398"><span class="ln">398</span>      const v2d vmu = simde_mm_set1_pd(corner[node]-1.0);</span>
+<span class="line" id="L399"><span class="ln">399</span></span>
+<span class="line" id="L400"><span class="ln">400</span>      // scalar: s2 = fma(twoKQ, c, diff2)</span>
+<span class="line" id="L401"><span class="ln">401</span>      // s^2 = 2*K*Q*c+(Q-K)^2, separately for each pair. fmadd computes</span>
+<span class="line" id="L402"><span class="ln">402</span>      // vtwokq*vc + vdiff2, product and addition fused into one</span>
+<span class="line" id="L403"><span class="ln">403</span>      // native-FMA rounding.</span>
+<span class="line" id="L404"><span class="ln">404</span>      const v2d vs2 = simde_mm_fmadd_pd(vtwokq, vc, vdiff2);</span>
+<span class="line" id="L405"><span class="ln">405</span></span>
+<span class="line" id="L406"><span class="ln">406</span>      // Numerator of the final fraction in G: two squared projections</span>
+<span class="line" id="L407"><span class="ln">407</span>      // weighted by power, followed by the finite power-difference term.</span>
+<span class="line" id="L408"><span class="ln">408</span></span>
+<span class="line" id="L409"><span class="ln">409</span>      // scalar: projectionQ = fma(K, c, diff)</span>
+<span class="line" id="L410"><span class="ln">410</span>      // Q+K*mu = K*c+(Q-K) per lane. fmadd computes vk*vc + vdiff and</span>
+<span class="line" id="L411"><span class="ln">411</span>      // retains one rounding on native FMA hardware, even when this</span>
+<span class="line" id="L412"><span class="ln">412</span>      // projection is very small.</span>
+<span class="line" id="L413"><span class="ln">413</span>      const v2d vproj_q = simde_mm_fmadd_pd(vk, vc, vdiff);</span>
+<span class="line" id="L414"><span class="ln">414</span></span>
+<span class="line" id="L415"><span class="ln">415</span>      // scalar: projectionK = Q*c-diff</span>
+<span class="line" id="L416"><span class="ln">416</span>      // Q*c in each pair. Keep its rounding separate from subtraction.</span>
+<span class="line" id="L417"><span class="ln">417</span>      const v2d vqc = simde_mm_mul_pd(vq, vc);</span>
+<span class="line" id="L418"><span class="ln">418</span></span>
+<span class="line" id="L419"><span class="ln">419</span>      // K+Q*mu = Q*c-(Q-K), independently in each lane.</span>
+<span class="line" id="L420"><span class="ln">420</span>      const v2d vproj_k = simde_mm_sub_pd(vqc, vdiff);</span>
+<span class="line" id="L421"><span class="ln">421</span></span>
+<span class="line" id="L422"><span class="ln">422</span>      // scalar: PQ*(projectionQ*projectionQ)+PK*(projectionK*projectionK)</span>
+<span class="line" id="L423"><span class="ln">423</span></span>
+<span class="line" id="L424"><span class="ln">424</span>      // (Q+K*mu)^2, separately for each pair.</span>
+<span class="line" id="L425"><span class="ln">425</span>      const v2d vproj_q2 = simde_mm_mul_pd(vproj_q, vproj_q);</span>
+<span class="line" id="L426"><span class="ln">426</span></span>
+<span class="line" id="L427"><span class="ln">427</span>      // P_Q*(Q+K*mu)^2: that squared projection weighted by the pair&#x27;s own</span>
+<span class="line" id="L428"><span class="ln">428</span>      // P_Q.</span>
+<span class="line" id="L429"><span class="ln">429</span>      const v2d vterm_q = simde_mm_mul_pd(vpq, vproj_q2);</span>
+<span class="line" id="L430"><span class="ln">430</span></span>
+<span class="line" id="L431"><span class="ln">431</span>      // (K+Q*mu)^2, separately for each pair.</span>
+<span class="line" id="L432"><span class="ln">432</span>      const v2d vproj_k2 = simde_mm_mul_pd(vproj_k, vproj_k);</span>
+<span class="line" id="L433"><span class="ln">433</span></span>
+<span class="line" id="L434"><span class="ln">434</span>      // P_K*(K+Q*mu)^2: weighted by the matching P_K.</span>
+<span class="line" id="L435"><span class="ln">435</span>      const v2d vterm_k = simde_mm_mul_pd(vpk, vproj_k2);</span>
+<span class="line" id="L436"><span class="ln">436</span></span>
+<span class="line" id="L437"><span class="ln">437</span>      // projection_sum: the two power-weighted squared projections added</span>
+<span class="line" id="L438"><span class="ln">438</span>      // within each pair.</span>
+<span class="line" id="L439"><span class="ln">439</span>      const v2d vprojection_sum = simde_mm_add_pd(vterm_q, vterm_k);</span>
+<span class="line" id="L440"><span class="ln">440</span></span>
+<span class="line" id="L441"><span class="ln">441</span>      // scalar: numerator = (2.0/7.0)*projection_sum-correction</span>
+<span class="line" id="L442"><span class="ln">442</span>      // fmsub computes vtwo_sevenths*vprojection_sum - vcorrection, product</span>
+<span class="line" id="L443"><span class="ln">443</span>      // minus its third argument, in each lane. On x86 with FMA this is</span>
+<span class="line" id="L444"><span class="ln">444</span>      // one fused rounding, fma(2.0/7.0, projection_sum, -correction). On</span>
+<span class="line" id="L445"><span class="ln">445</span>      // ARM64 SIMDe&#x27;s portable form is a multiply then a subtraction, which</span>
+<span class="line" id="L446"><span class="ln">446</span>      // clang rounds separately: the product is rounded first.</span>
+<span class="line" id="L447"><span class="ln">447</span>      const v2d vnumerator = simde_mm_fmsub_pd(vtwo_sevenths,</span>
+<span class="line" id="L448"><span class="ln">448</span>                                             vprojection_sum, vcorrection);</span>
+<span class="line" id="L449"><span class="ln">449</span></span>
+<span class="line" id="L450"><span class="ln">450</span>      // scalar: G = fma(-mu, slope, base)+numerator/s2</span>
+<span class="line" id="L451"><span class="ln">451</span></span>
+<span class="line" id="L452"><span class="ln">452</span>      // regular = base-mu*slope. fnmadd negates the product vmu*vslope</span>
+<span class="line" id="L453"><span class="ln">453</span>      // before adding its third argument, vbase, fused into one native-FMA</span>
+<span class="line" id="L454"><span class="ln">454</span>      // rounding per lane.</span>
+<span class="line" id="L455"><span class="ln">455</span>      const v2d vregular = simde_mm_fnmadd_pd(vmu, vslope, vbase);</span>
+<span class="line" id="L456"><span class="ln">456</span></span>
+<span class="line" id="L457"><span class="ln">457</span>      // numerator/s^2: each numerator divided by the matching internal</span>
+<span class="line" id="L458"><span class="ln">458</span>      // magnitude squared, which is positive because every c &gt; 0.</span>
+<span class="line" id="L459"><span class="ln">459</span>      const v2d vfraction = simde_mm_div_pd(vnumerator, vs2);</span>
+<span class="line" id="L460"><span class="ln">460</span></span>
+<span class="line" id="L461"><span class="ln">461</span>      // G = regular + fraction, completed separately for each pair.</span>
+<span class="line" id="L462"><span class="ln">462</span>      const v2d vg = simde_mm_add_pd(vregular, vfraction);</span>
+<span class="line" id="L463"><span class="ln">463</span></span>
+<span class="line" id="L464"><span class="ln">464</span>      // scalar: weightedP = weight[n]*ps[j][n]</span>
+<span class="line" id="L465"><span class="ln">465</span></span>
+<span class="line" id="L466"><span class="ln">466</span>      // One read of P_s serves all three averages. The two vector lanes</span>
+<span class="line" id="L467"><span class="ln">467</span>      // are different K,Q pairs; no horizontal reduction is needed.</span>
+<span class="line" id="L468"><span class="ln">468</span>      // vps = [power0[node], power1[node]] = [P_s(pair), P_s(next)]:</span>
+<span class="line" id="L469"><span class="ln">469</span>      // set_pd takes lane 1 first. The internal magnitude |k+q| differs</span>
+<span class="line" id="L470"><span class="ln">470</span>      // between pairs, so the two lanes read different rows.</span>
+<span class="line" id="L471"><span class="ln">471</span>      const v2d vps = simde_mm_set_pd(power1[node], power0[node]);</span>
+<span class="line" id="L472"><span class="ln">472</span></span>
+<span class="line" id="L473"><span class="ln">473</span>      // vw = [weight[node], weight[node]]: set1 copies this node&#x27;s</span>
+<span class="line" id="L474"><span class="ln">474</span>      // dtheta/pi weight to both pair lanes.</span>
+<span class="line" id="L475"><span class="ln">475</span>      const v2d vw = simde_mm_set1_pd(weight[node]);</span>
+<span class="line" id="L476"><span class="ln">476</span></span>
+<span class="line" id="L477"><span class="ln">477</span>      // weightedP = weight*P_s, the common angle weight times each pair&#x27;s</span>
+<span class="line" id="L478"><span class="ln">478</span>      // own P_s.</span>
+<span class="line" id="L479"><span class="ln">479</span>      const v2d vweighted_p = simde_mm_mul_pd(vw, vps);</span>
+<span class="line" id="L480"><span class="ln">480</span></span>
+<span class="line" id="L481"><span class="ln">481</span>      // G^2 within each lane, for the connected four-point term.</span>
+<span class="line" id="L482"><span class="ln">482</span>      const v2d vg2 = simde_mm_mul_pd(vg, vg);</span>
+<span class="line" id="L483"><span class="ln">483</span></span>
+<span class="line" id="L484"><span class="ln">484</span>      // scalar: sumP += weightedP; sumB = fma(weightedP, G, sumB);</span>
+<span class="line" id="L485"><span class="ln">485</span>      //         sumT = fma(weightedP, G*G, sumT)</span>
+<span class="line" id="L486"><span class="ln">486</span></span>
+<span class="line" id="L487"><span class="ln">487</span>      // sumP += weightedP: the weighted P_s added to its own pair&#x27;s AvgP</span>
+<span class="line" id="L488"><span class="ln">488</span>      // sum, lane by lane.</span>
+<span class="line" id="L489"><span class="ln">489</span>      vsum_p = simde_mm_add_pd(vsum_p, vweighted_p);</span>
+<span class="line" id="L490"><span class="ln">490</span></span>
+<span class="line" id="L491"><span class="ln">491</span>      // sumB = fma(weightedP, G, sumB): weighted P_s times G added to each</span>
+<span class="line" id="L492"><span class="ln">492</span>      // pair&#x27;s bispectrum integral. fmadd computes vweighted_p*vg + vsum_b</span>
+<span class="line" id="L493"><span class="ln">493</span>      // with one native-FMA rounding in each lane.</span>
+<span class="line" id="L494"><span class="ln">494</span>      vsum_b = simde_mm_fmadd_pd(vweighted_p, vg, vsum_b);</span>
+<span class="line" id="L495"><span class="ln">495</span></span>
+<span class="line" id="L496"><span class="ln">496</span>      // sumT = fma(weightedP, G*G, sumT): weighted P_s times G^2 added to</span>
+<span class="line" id="L497"><span class="ln">497</span>      // each pair&#x27;s trispectrum integral, again one fused native-FMA</span>
+<span class="line" id="L498"><span class="ln">498</span>      // rounding per lane without mixing pairs.</span>
+<span class="line" id="L499"><span class="ln">499</span>      vsum_t = simde_mm_fmadd_pd(vweighted_p, vg2, vsum_t);</span>
+<span class="line" id="L500"><span class="ln">500</span>    }</span>
+<span class="line" id="L501"><span class="ln">501</span></span>
+<span class="line" id="L502"><span class="ln">502</span>    // --- 4. COMPLETE THE ANALYTIC PARTS AND WRITE VALID PAIRS ---</span>
+<span class="line" id="L503"><span class="ln">503</span></span>
+<span class="line" id="L504"><span class="ln">504</span>    // scalar: sums[r][lane] = the angular integral r (P_s, P_s*G or</span>
+<span class="line" id="L505"><span class="ln">505</span>    // P_s*G^2) of pair+lane, then the AvgP/AvgB/AvgT formulas.</span>
+<span class="line" id="L506"><span class="ln">506</span>    // Add the angle-independent F2 and F3 contributions after integration.</span>
+<span class="line" id="L507"><span class="ln">507</span>    // A duplicated final lane supplies an odd pair count without padding.</span>
+<span class="line" id="L508"><span class="ln">508</span>    double sums[3][2];</span>
+<span class="line" id="L509"><span class="ln">509</span></span>
+<span class="line" id="L510"><span class="ln">510</span>    // sums[0][0..1] = AvgP subtotals for pair/next: storeu writes lane 0</span>
+<span class="line" id="L511"><span class="ln">511</span>    // to sums[0][0] and lane 1 to sums[0][1]. storeu does not require</span>
+<span class="line" id="L512"><span class="ln">512</span>    // special vector alignment for this ordinary stack array.</span>
+<span class="line" id="L513"><span class="ln">513</span>    simde_mm_storeu_pd(sums[0], vsum_p);</span>
+<span class="line" id="L514"><span class="ln">514</span></span>
+<span class="line" id="L515"><span class="ln">515</span>    // sums[1][0..1] = the two P_s*G integrals, in the same lane order.</span>
+<span class="line" id="L516"><span class="ln">516</span>    // storeu needs two valid doubles, but no vector-aligned address.</span>
+<span class="line" id="L517"><span class="ln">517</span>    simde_mm_storeu_pd(sums[1], vsum_b);</span>
+<span class="line" id="L518"><span class="ln">518</span></span>
+<span class="line" id="L519"><span class="ln">519</span>    // sums[2][0..1] = the two P_s*G^2 integrals. storeu likewise accepts</span>
+<span class="line" id="L520"><span class="ln">520</span>    // the ordinary array address without extra alignment.</span>
+<span class="line" id="L521"><span class="ln">521</span>    simde_mm_storeu_pd(sums[2], vsum_t);</span>
+<span class="line" id="L522"><span class="ln">522</span></span>
+<span class="line" id="L523"><span class="ln">523</span>    // For each valid pair lane, add the angle-independent F2/F3 pieces</span>
+<span class="line" id="L524"><span class="ln">524</span>    // and write all three averages. An odd final pair leaves a duplicate</span>
+<span class="line" id="L525"><span class="ln">525</span>    // lane whose result is deliberately not written.</span>
+<span class="line" id="L526"><span class="ln">526</span>    for (int lane=0; lane&lt;2; lane++) {</span>
+<span class="line" id="L527"><span class="ln">527</span>      const int index = pair+lane;</span>
+<span class="line" id="L528"><span class="ln">528</span>      if (index &lt; npair) {</span>
+<span class="line" id="L529"><span class="ln">529</span>        // p and q here are P_K and P_Q, not the wavenumber magnitudes.</span>
+<span class="line" id="L530"><span class="ln">530</span>        // first = &lt;F3(k,-k,q)&gt; = F3bar(K,Q) and second = &lt;F3(q,-q,k)&gt; =</span>
+<span class="line" id="L531"><span class="ln">531</span>        // F3bar(Q,K): the paired magnitude is paired_f3_cov&#x27;s first</span>
+<span class="line" id="L532"><span class="ln">532</span>        // argument.</span>
+<span class="line" id="L533"><span class="ln">533</span>        const double p = pk[0][index];</span>
+<span class="line" id="L534"><span class="ln">534</span>        const double q = pk[1][index];</span>
+<span class="line" id="L535"><span class="ln">535</span>        const double first = <a href="#def-paired_f3_cov" title="paired_f3_cov in cosmolike/covariances/perturbation_cov.c">paired_f3_cov</a>(k[0][index], k[1][index]);</span>
+<span class="line" id="L536"><span class="ln">536</span>        const double second = <a href="#def-paired_f3_cov" title="paired_f3_cov in cosmolike/covariances/perturbation_cov.c">paired_f3_cov</a>(k[1][index], k[0][index]);</span>
+<span class="line" id="L537"><span class="ln">537</span></span>
+<span class="line" id="L538"><span class="ln">538</span>        // Restore the angle-independent terms and their Wick multiplicities</span>
+<span class="line" id="L539"><span class="ln">539</span>        // from the scalar AvgP/AvgB/AvgT equations in the function header:</span>
+<span class="line" id="L540"><span class="ln">540</span>        // (12/7) p q = 2 &lt;F2(k,q)&gt; P_K P_Q, and 12 per paired F3 term.</span>
+<span class="line" id="L541"><span class="ln">541</span>        average[0][index] = sums[0][lane];</span>
+<span class="line" id="L542"><span class="ln">542</span>        average[1][index] = (12.0/7.0)*p*q+2.0*sums[1][lane];</span>
+<span class="line" id="L543"><span class="ln">543</span>        average[2][index] = 12.0*first*p*p*q+12.0*second*q*q*p</span>
+<span class="line" id="L544"><span class="ln">544</span>                            +8.0*sums[2][lane];</span>
+<span class="line" id="L545"><span class="ln">545</span>      }</span>
+<span class="line" id="L546"><span class="ln">546</span>    }</span>
+<span class="line" id="L547"><span class="ln">547</span>  }</span>
+<span class="line" id="L548"><span class="ln">548</span>}</span></pre></details>
+<details class='py' id='py-tree_averages_cov'><summary>Python version (pycosmolike): tree_averages_cov</summary><pre class='doc'>The planar tree-level averages &lt;P_s&gt;, &lt;B_tree&gt; and &lt;T_tree&gt; for npair supplied (K,Q) pairs over nangle
+angular nodes (header lines 8-22): average[0] = &lt;P_s&gt;, average[1] = (12/7) P_K P_Q + 2 &lt;P_s G&gt;, average[2] =
+12 F3bar(K,Q) P_K^2 P_Q + 12 F3bar(Q,K) P_Q^2 P_K + 8 &lt;P_s G^2&gt;, in length^3, length^6 and length^9.
+Zero-internal-momentum SSC channels are excluded analytically.
+
+Translates: cosmolike/covariances/perturbation_cov.c#tree_averages_cov (3ab49b0)
+
+Parameters:
+    npair: number of supplied K,Q combinations.
+    nangle: common angular quadrature size.
+    k: [2][npair], positive K,Q, both in the same inverse-length unit.
+    pk: [2][npair], finite, nonnegative P_K,P_Q, in length^3.
+    corner: [nangle], 0 &lt; 1+cos(theta) &lt;= 2; computed as 2 sin^2((pi-theta)/2) near pi.
+    weight: [nangle], positive dtheta/pi weights, summing to one.
+    ps: [npair][nangle], finite, nonnegative P_s = P_lin(|k+q|), from the same P_lin and scale factor.
+    average: [3][npair], caller-owned rows AvgP, AvgB, AvgT, overwritten.
+Returns: nothing; the result is written into average.</pre><pre class='src'><span class="ln">170</span>def tree_averages_cov(npair: int, nangle: int, k: np.ndarray, pk: np.ndarray, corner: np.ndarray,
+<span class="ln">171</span>                      weight: np.ndarray, ps: np.ndarray, average: np.ndarray) -&gt; None:
+<span class="ln">172</span>    &quot;&quot;&quot;The planar tree-level averages &lt;P_s&gt;, &lt;B_tree&gt; and &lt;T_tree&gt; for npair supplied (K,Q) pairs over nangle
+<span class="ln">173</span>    angular nodes (header lines 8-22): average[0] = &lt;P_s&gt;, average[1] = (12/7) P_K P_Q + 2 &lt;P_s G&gt;, average[2] =
+<span class="ln">174</span>    12 F3bar(K,Q) P_K^2 P_Q + 12 F3bar(Q,K) P_Q^2 P_K + 8 &lt;P_s G^2&gt;, in length^3, length^6 and length^9.
+<span class="ln">175</span>    Zero-internal-momentum SSC channels are excluded analytically.
+<span class="ln">176</span>
+<span class="ln">177</span>    Translates: cosmolike/covariances/perturbation_cov.c#tree_averages_cov (3ab49b0)
+<span class="ln">178</span>
+<span class="ln">179</span>    Parameters:
+<span class="ln">180</span>        npair: number of supplied K,Q combinations.
+<span class="ln">181</span>        nangle: common angular quadrature size.
+<span class="ln">182</span>        k: [2][npair], positive K,Q, both in the same inverse-length unit.
+<span class="ln">183</span>        pk: [2][npair], finite, nonnegative P_K,P_Q, in length^3.
+<span class="ln">184</span>        corner: [nangle], 0 &lt; 1+cos(theta) &lt;= 2; computed as 2 sin^2((pi-theta)/2) near pi.
+<span class="ln">185</span>        weight: [nangle], positive dtheta/pi weights, summing to one.
+<span class="ln">186</span>        ps: [npair][nangle], finite, nonnegative P_s = P_lin(|k+q|), from the same P_lin and scale factor.
+<span class="ln">187</span>        average: [3][npair], caller-owned rows AvgP, AvgB, AvgT, overwritten.
+<span class="ln">188</span>    Returns: nothing; the result is written into average.
+<span class="ln">189</span>    &quot;&quot;&quot;
+<span class="ln">190</span>    # Invalid counts stop the program (C lines 162-166).
+<span class="ln">191</span>    if (npair &lt; 1
+<span class="ln">192</span>            or nangle &lt; 1):
+<span class="ln">193</span>        log.log_fatal(&quot;tree_averages_cov needs positive pair and angle counts&quot;)
+<span class="ln">194</span>        raise SystemExit(1)
+<span class="ln">195</span>
+<span class="ln">196</span>    # A planar angular average uses normalized dtheta/pi weights. Verify
+<span class="ln">197</span>    # their normalization separately from the allowed range of each node
+<span class="ln">198</span>    # (C lines 168-182).
+<span class="ln">199</span>    normalization = 0.0
+<span class="ln">200</span>    for node in range(nangle):
+<span class="ln">201</span>        if (not math.isfinite(corner[node])
+<span class="ln">202</span>                or corner[node] &lt;= 0.0
+<span class="ln">203</span>                or corner[node] &gt; 2.0
+<span class="ln">204</span>                or not math.isfinite(weight[node])
+<span class="ln">205</span>                or weight[node] &lt;= 0.0):
+<span class="ln">206</span>            log.log_fatal(&quot;tree_averages_cov: invalid angle or weight at node %d&quot;,
+<span class="ln">207</span>                          node)
+<span class="ln">208</span>            raise SystemExit(1)
+<span class="ln">209</span>        normalization += weight[node]
+<span class="ln">210</span>
+<span class="ln">211</span>    # (C lines 184-188.)
+<span class="ln">212</span>    if math.fabs(normalization-1.0) &gt; 1.e-10:
+<span class="ln">213</span>        log.log_fatal(&quot;tree_averages_cov needs weights summing to 1, got %g&quot;,
+<span class="ln">214</span>                      normalization)
+<span class="ln">215</span>        raise SystemExit(1)
+<span class="ln">216</span>
+<span class="ln">217</span>    # The stable formulas below divide by K and Q, so neither may vanish
+<span class="ln">218</span>    # (C lines 190-200).
+<span class="ln">219</span>    for pair in range(npair):
+<span class="ln">220</span>        for role in range(2):
+<span class="ln">221</span>            if (not math.isfinite(k[role][pair])
+<span class="ln">222</span>                    or k[role][pair] &lt;= 0.0):
+<span class="ln">223</span>                log.log_fatal(&quot;tree_averages_cov: invalid k in role %d, pair %d&quot;,
+<span class="ln">224</span>                              role, pair)
+<span class="ln">225</span>                raise SystemExit(1)
+<span class="ln">226</span>
+<span class="ln">227</span>    # Fixing K and Q does not fix the internal mode |k+q|: it also depends
+<span class="ln">228</span>    # on the angle between the two vectors. The covariance needs an average
+<span class="ln">229</span>    # over that angle. All nontrivial angular dependence enters through
+<span class="ln">230</span>    # P_s, P_s*G and P_s*G^2, so accumulate those three integrals together.
+<span class="ln">231</span>    # The remaining F2/F3 contributions are analytic and are added afterward.
+<span class="ln">232</span>    # Each worker treats two (K,Q) pairs. SIMD shares the angle samples but
+<span class="ln">233</span>    # keeps one pair&#x27;s complete integrals in each lane; adding lanes would
+<span class="ln">234</span>    # mix two different choices of the external wavenumbers.
+<span class="ln">235</span>    if accel.USE_NUMBA:  # the Numba kernel of the loop below (accel.py)
+<span class="ln">236</span>        out = np.empty((3, npair))
+<span class="ln">237</span>        _tree_averages_cov_nb(np.asarray(k[0][:npair], dtype=np.float64), np.asarray(k[1][:npair], dtype=np.float64),
+<span class="ln">238</span>                              np.asarray(pk[0][:npair], dtype=np.float64), np.asarray(pk[1][:npair], dtype=np.float64),
+<span class="ln">239</span>                              np.asarray(corner[:nangle], dtype=np.float64),
+<span class="ln">240</span>                              np.asarray(weight[:nangle], dtype=np.float64),
+<span class="ln">241</span>                              accel.rows_2d(ps, npair, nangle), out)
+<span class="ln">242</span>        for role in range(3):
+<span class="ln">243</span>            for index in range(npair):
+<span class="ln">244</span>                average[role][index] = out[role, index]
+<span class="ln">245</span>        return
+<span class="ln">246</span>
+<span class="ln">247</span>    # One iteration of this loop handles pairs pair and pair+1; the static
+<span class="ln">248</span>    # schedule gives each thread a contiguous block of such pairs.
+<span class="ln">249</span>    # OpenMP: parallel for over pair, schedule(static) (C line 212)
+<span class="ln">250</span>    for pair in range(0, npair, 2):
+<span class="ln">251</span>        # --- 1. PACK TWO INDEPENDENT WAVENUMBER PAIRS ---
+<span class="ln">252</span>
+<span class="ln">253</span>        # scalar: K = k[0][j], Q = k[1][j], PK = pk[0][j] and PQ = pk[1][j],
+<span class="ln">254</span>        # for j = pair in lane 0 and j = next in lane 1.
+<span class="ln">255</span>
+<span class="ln">256</span>        # An odd final pair is duplicated for safe reads. Only the genuine
+<span class="ln">257</span>        # pair&#x27;s result is written in the output loop below (C lines 219-221).
+<span class="ln">258</span>        next = pair+1 if pair+1 &lt; npair else pair  # the C&#x27;s name, which hides Python&#x27;s next() here
+<span class="ln">259</span>
+<span class="ln">260</span>        # vk = [k[0][pair], k[0][next]] = [K of pair, K of next]. set_pd takes
+<span class="ln">261</span>        # the high lane first: lane 0 gets K for pair and lane 1 gets K for
+<span class="ln">262</span>        # next. A lane is a whole pair, not one of K and Q (C lines 223-226).
+<span class="ln">263</span>        vk: v2d = simde.simde_mm_set_pd(k[0][next], k[0][pair])
+<span class="ln">264</span>
+<span class="ln">265</span>        # vq = [k[1][pair], k[1][next]]: Q for pair/next in lanes 0/1. The
+<span class="ln">266</span>        # reversed set_pd argument order keeps these Q values matched to the
+<span class="ln">267</span>        # K values above (C lines 228-231).
+<span class="ln">268</span>        vq: v2d = simde.simde_mm_set_pd(k[1][next], k[1][pair])
+<span class="ln">269</span>
+<span class="ln">270</span>        # vpk = [pk[0][pair], pk[0][next]]: P_K in pair/next order; set_pd
+<span class="ln">271</span>        # assigns its last argument to lane 0. These are powers, with units of
+<span class="ln">272</span>        # length cubed (C lines 233-236).
+<span class="ln">273</span>        vpk: v2d = simde.simde_mm_set_pd(pk[0][next], pk[0][pair])
+<span class="ln">274</span>
+<span class="ln">275</span>        # vpq = [pk[1][pair], pk[1][next]]: P_Q with pair in lane 0 and next in
+<span class="ln">276</span>        # lane 1, again supplying the high-lane value as the first set_pd
+<span class="ln">277</span>        # argument (C lines 238-241).
+<span class="ln">278</span>        vpq: v2d = simde.simde_mm_set_pd(pk[1][next], pk[1][pair])
+<span class="ln">279</span>
+<span class="ln">280</span>        # Rows of P_s = P_lin(|k+q|) over the angular nodes, one per pair.
+<span class="ln">281</span>        # restrict promises the compiler that nothing writes to these rows
+<span class="ln">282</span>        # while they are read. Both may point to the same row at an odd
+<span class="ln">283</span>        # endpoint; that is allowed because both only read (C lines 243-248).
+<span class="ln">284</span>        power0 = ps[pair]
+<span class="ln">285</span>        power1 = ps[next]
+<span class="ln">286</span>
+<span class="ln">287</span>        # --- 2. PRECOMPUTE THE ANGLE-INDEPENDENT PARTS OF G ---
+<span class="ln">288</span>
+<span class="ln">289</span>        # scalar: for each pair j=pair (lane 0), next (lane 1), where
+<span class="ln">290</span>        # K=k[0][j], Q=k[1][j], PK=pk[0][j] and PQ=pk[1][j]:
+<span class="ln">291</span>        #   diff = Q-K;
+<span class="ln">292</span>        #   diff2 = diff*diff;
+<span class="ln">293</span>        #   twoKQ = 2*(K*Q);
+<span class="ln">294</span>        #   base = (-1.0/28.0)*(PK+PQ);
+<span class="ln">295</span>        #   slope = 0.5*((K*PQ)/Q+(Q*PK)/K);
+<span class="ln">296</span>        #   correction = 0.25*((diff*(Q+K))*(PQ-PK));
+<span class="ln">297</span>        # These pieces of the combined perturbation kernel are independent
+<span class="ln">298</span>        # of angle. Computing them once avoids repeating work at every
+<span class="ln">299</span>        # quadrature node. Each SIMD lane holds all pieces for one pair.
+<span class="ln">300</span>
+<span class="ln">301</span>        # vhalf = [0.5, 0.5]: set1 copies 1/2 into both lanes, for the
+<span class="ln">302</span>        # coefficient of cos(theta) in G (C lines 264-266).
+<span class="ln">303</span>        vhalf: v2d = simde.simde_mm_set1_pd(0.5)
+<span class="ln">304</span>
+<span class="ln">305</span>        # vtwo_sevenths = [2/7, 2/7], for G&#x27;s squared-projection numerator.
+<span class="ln">306</span>        # 2.0/7.0 is one rounded double, the same at every angle (C lines 268-270).
+<span class="ln">307</span>        vtwo_sevenths: v2d = simde.simde_mm_set1_pd(2.0/7.0)
+<span class="ln">308</span>
+<span class="ln">309</span>        # scalar: diff = Q-K; diff2 = diff*diff; twoKQ = 2*(K*Q)
+<span class="ln">310</span>
+<span class="ln">311</span>        # diff = Q-K in each pair. Subtracting the magnitudes themselves is
+<span class="ln">312</span>        # exact when they are within a factor of two, so this remains
+<span class="ln">313</span>        # accurate near equal K,Q (C lines 274-277).
+<span class="ln">314</span>        vdiff: v2d = simde.simde_mm_sub_pd(vq, vk)
+<span class="ln">315</span>
+<span class="ln">316</span>        # diff2 = (Q-K)^2 for the stable |k+q|^2 expression below (C lines 279-280).
+<span class="ln">317</span>        vdiff2: v2d = simde.simde_mm_mul_pd(vdiff, vdiff)
+<span class="ln">318</span>
+<span class="ln">319</span>        # vtwo = [2, 2]: set1 copies 2 to both lanes for the 2*K*Q term in
+<span class="ln">320</span>        # |k+q|^2 (C lines 282-284).
+<span class="ln">321</span>        vtwo: v2d = simde.simde_mm_set1_pd(2.0)
+<span class="ln">322</span>
+<span class="ln">323</span>        # K*Q, formed separately within each pair, not across lanes (C lines 286-287).
+<span class="ln">324</span>        vkq: v2d = simde.simde_mm_mul_pd(vk, vq)
+<span class="ln">325</span>
+<span class="ln">326</span>        # twoKQ = 2*(K*Q), the coefficient of c = 1+cos(theta) in |k+q|^2 (C lines 289-290).
+<span class="ln">327</span>        vtwokq: v2d = simde.simde_mm_mul_pd(vtwo, vkq)
+<span class="ln">328</span>
+<span class="ln">329</span>        # scalar: base = (-1.0/28.0)*(PK+PQ)
+<span class="ln">330</span>
+<span class="ln">331</span>        # vminus_one_28 = [-1/28, -1/28]: set1 copies the constant
+<span class="ln">332</span>        # multiplying P_K+P_Q into both lanes (C lines 294-296).
+<span class="ln">333</span>        vminus_one_28: v2d = simde.simde_mm_set1_pd(-1.0/28.0)
+<span class="ln">334</span>
+<span class="ln">335</span>        # P_K+P_Q within each pair, for G&#x27;s constant contribution (C lines 298-299).
+<span class="ln">336</span>        vpower_sum: v2d = simde.simde_mm_add_pd(vpk, vpq)
+<span class="ln">337</span>
+<span class="ln">338</span>        # base = -(P_K+P_Q)/28, formed separately in the two lanes (C lines 301-302).
+<span class="ln">339</span>        vbase: v2d = simde.simde_mm_mul_pd(vminus_one_28, vpower_sum)
+<span class="ln">340</span>
+<span class="ln">341</span>        # scalar: slope = 0.5*((K*PQ)/Q+(Q*PK)/K)
+<span class="ln">342</span>        # The coefficient of -mu is (K*P_Q/Q + Q*P_K/K)/2. Keep its
+<span class="ln">343</span>        # multiplication and division order explicit to preserve rounding.
+<span class="ln">344</span>
+<span class="ln">345</span>        # K*P_Q within each pair, the numerator of the first ratio (C lines 308-309).
+<span class="ln">346</span>        vk_pq: v2d = simde.simde_mm_mul_pd(vk, vpq)
+<span class="ln">347</span>
+<span class="ln">348</span>        # (K*P_Q)/Q: that numerator divided by its own Q in each lane (C lines 311-312).
+<span class="ln">349</span>        vk_pq_over_q: v2d = simde.simde_mm_div_pd(vk_pq, vq)
+<span class="ln">350</span>
+<span class="ln">351</span>        # Q*P_K within each pair, the numerator of the second ratio (C lines 314-315).
+<span class="ln">352</span>        vq_pk: v2d = simde.simde_mm_mul_pd(vq, vpk)
+<span class="ln">353</span>
+<span class="ln">354</span>        # (Q*P_K)/K: divided by the matching K in each lane (C lines 317-318).
+<span class="ln">355</span>        vq_pk_over_k: v2d = simde.simde_mm_div_pd(vq_pk, vk)
+<span class="ln">356</span>
+<span class="ln">357</span>        # K*P_Q/Q + Q*P_K/K for each pair; no sum between independent lanes (C lines 320-321).
+<span class="ln">358</span>        vratio_sum: v2d = simde.simde_mm_add_pd(vk_pq_over_q, vq_pk_over_k)
+<span class="ln">359</span>
+<span class="ln">360</span>        # slope = 0.5*ratio_sum, G&#x27;s -mu coefficient in each lane (C lines 323-324).
+<span class="ln">361</span>        vslope: v2d = simde.simde_mm_mul_pd(vhalf, vratio_sum)
+<span class="ln">362</span>
+<span class="ln">363</span>        # scalar: correction = 0.25*((diff*(Q+K))*(PQ-PK))
+<span class="ln">364</span>        # The remaining correction is (Q^2-K^2)*(P_Q-P_K)/4.
+<span class="ln">365</span>
+<span class="ln">366</span>        # P_Q-P_K: the two external powers subtracted within each pair (C lines 329-330).
+<span class="ln">367</span>        vpower_diff: v2d = simde.simde_mm_sub_pd(vpq, vpk)
+<span class="ln">368</span>
+<span class="ln">369</span>        # Q+K in each lane, for the difference-of-squares identity (C lines 332-333).
+<span class="ln">370</span>        vsum_kq: v2d = simde.simde_mm_add_pd(vq, vk)
+<span class="ln">371</span>
+<span class="ln">372</span>        # (Q-K)*(Q+K) = Q^2-K^2 avoids subtracting nearly equal squared
+<span class="ln">373</span>        # magnitudes (C lines 335-337).
+<span class="ln">374</span>        vsquare_diff: v2d = simde.simde_mm_mul_pd(vdiff, vsum_kq)
+<span class="ln">375</span>
+<span class="ln">376</span>        # vquarter = [1/4, 1/4]: set1 copies the common factor into both pair
+<span class="ln">377</span>        # lanes (C lines 339-341).
+<span class="ln">378</span>        vquarter: v2d = simde.simde_mm_set1_pd(0.25)
+<span class="ln">379</span>
+<span class="ln">380</span>        # (Q^2-K^2)*(P_Q-P_K): the squared-magnitude difference times the
+<span class="ln">381</span>        # power difference (C lines 343-345).
+<span class="ln">382</span>        vcorrection_product: v2d = simde.simde_mm_mul_pd(vsquare_diff, vpower_diff)
+<span class="ln">383</span>
+<span class="ln">384</span>        # correction = 0.25*product, separately in each lane (C lines 347-348).
+<span class="ln">385</span>        vcorrection: v2d = simde.simde_mm_mul_pd(vquarter, vcorrection_product)
+<span class="ln">386</span>
+<span class="ln">387</span>        # --- 3. INTEGRATE P_s, P_s*G AND P_s*G^2 OVER ANGLE ---
+<span class="ln">388</span>
+<span class="ln">389</span>        # scalar: integrand and updates for one pair j at angle node n,
+<span class="ln">390</span>        # starting from sumP = sumB = sumT = 0:
+<span class="ln">391</span>        #   c = corner[n];
+<span class="ln">392</span>        #   mu = c-1;
+<span class="ln">393</span>        #   s2 = fma(twoKQ, c, diff2);
+<span class="ln">394</span>        #   projectionQ = fma(K, c, diff);
+<span class="ln">395</span>        #   projectionK = Q*c-diff;
+<span class="ln">396</span>        #   numerator = (2.0/7.0)*(PQ*(projectionQ*projectionQ)
+<span class="ln">397</span>        #                          +PK*(projectionK*projectionK))-correction;
+<span class="ln">398</span>        #   G = fma(-mu, slope, base)+numerator/s2;
+<span class="ln">399</span>        #   weightedP = weight[n]*ps[j][n];
+<span class="ln">400</span>        #   sumP += weightedP;
+<span class="ln">401</span>        #   sumB = fma(weightedP, G, sumB);
+<span class="ln">402</span>        #   sumT = fma(weightedP, G*G, sumT);
+<span class="ln">403</span>        # The numerator line is one fused fma(2.0/7.0, ..., -correction) on
+<span class="ln">404</span>        # x86 with FMA; on ARM64 the product is rounded before the subtraction
+<span class="ln">405</span>        # (see fmsub below). These updates integrate three powers of the
+<span class="ln">406</span>        # coupling kernel, 1, G and G^2, weighted by P_s. SIMD follows the
+<span class="ln">407</span>        # same angular order for two pairs; no term multiplies values from
+<span class="ln">408</span>        # different pairs.
+<span class="ln">409</span>
+<span class="ln">410</span>        # vsum_p = [0, 0]: both pairs&#x27; P_s integrals start at zero (setzero
+<span class="ln">411</span>        # sets every lane to 0.0) (C lines 373-375).
+<span class="ln">412</span>        vsum_p: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">413</span>
+<span class="ln">414</span>        # vsum_b = [0, 0]: both pairs&#x27; P_s*G integrals start at zero (C lines 377-378).
+<span class="ln">415</span>        vsum_b: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">416</span>
+<span class="ln">417</span>        # vsum_t = [0, 0]: both pairs&#x27; P_s*G^2 integrals start at zero (C lines 380-381).
+<span class="ln">418</span>        vsum_t: v2d = simde.simde_mm_setzero_pd()
+<span class="ln">419</span>
+<span class="ln">420</span>        # Nearly opposite vectors with K close to Q give a very small internal
+<span class="ln">421</span>        # magnitude s. Compute s^2 from (K-Q)^2+2*K*Q*(1+cos(theta)) to avoid
+<span class="ln">422</span>        # subtracting large, nearly equal squared magnitudes. The combined G
+<span class="ln">423</span>        # below likewise cancels its large terms algebraically before division.
+<span class="ln">424</span>        # At each angle, its quadrature weight turns P_s, P_s*G and P_s*G^2
+<span class="ln">425</span>        # into contributions to the three averages. SIMD updates both pairs,
+<span class="ln">426</span>        # each in its own lane, visiting the angles in the same fixed order.
+<span class="ln">427</span>        # One iteration is one angle theta_n, shared by the two pairs (C lines 383-391).
+<span class="ln">428</span>        for node in range(nangle):
+<span class="ln">429</span>            # vc = [c, c] with c = corner[node] = 1+cos(theta): both pairs use
+<span class="ln">430</span>            # this same angle, so set1 copies c to both lanes (C lines 392-394).
+<span class="ln">431</span>            vc: v2d = simde.simde_mm_set1_pd(corner[node])
+<span class="ln">432</span>
+<span class="ln">433</span>            # vmu = [mu, mu] with mu = cos(theta) = c-1, computed in scalar code
+<span class="ln">434</span>            # and copied to both lanes for G&#x27;s regular term (C lines 396-398).
+<span class="ln">435</span>            vmu: v2d = simde.simde_mm_set1_pd(corner[node]-1.0)
+<span class="ln">436</span>
+<span class="ln">437</span>            # scalar: s2 = fma(twoKQ, c, diff2)
+<span class="ln">438</span>            # s^2 = 2*K*Q*c+(Q-K)^2, separately for each pair. fmadd computes
+<span class="ln">439</span>            # vtwokq*vc + vdiff2, product and addition fused into one
+<span class="ln">440</span>            # native-FMA rounding (C lines 400-404).
+<span class="ln">441</span>            vs2: v2d = simde.simde_mm_fmadd_pd(vtwokq, vc, vdiff2)
+<span class="ln">442</span>
+<span class="ln">443</span>            # Numerator of the final fraction in G: two squared projections
+<span class="ln">444</span>            # weighted by power, followed by the finite power-difference term.
+<span class="ln">445</span>
+<span class="ln">446</span>            # scalar: projectionQ = fma(K, c, diff)
+<span class="ln">447</span>            # Q+K*mu = K*c+(Q-K) per lane. fmadd computes vk*vc + vdiff and
+<span class="ln">448</span>            # retains one rounding on native FMA hardware, even when this
+<span class="ln">449</span>            # projection is very small (C lines 409-413).
+<span class="ln">450</span>            vproj_q: v2d = simde.simde_mm_fmadd_pd(vk, vc, vdiff)
+<span class="ln">451</span>
+<span class="ln">452</span>            # scalar: projectionK = Q*c-diff
+<span class="ln">453</span>            # Q*c in each pair. Keep its rounding separate from subtraction (C lines 415-417).
+<span class="ln">454</span>            vqc: v2d = simde.simde_mm_mul_pd(vq, vc)
+<span class="ln">455</span>
+<span class="ln">456</span>            # K+Q*mu = Q*c-(Q-K), independently in each lane (C lines 419-420).
+<span class="ln">457</span>            vproj_k: v2d = simde.simde_mm_sub_pd(vqc, vdiff)
+<span class="ln">458</span>
+<span class="ln">459</span>            # scalar: PQ*(projectionQ*projectionQ)+PK*(projectionK*projectionK)
+<span class="ln">460</span>
+<span class="ln">461</span>            # (Q+K*mu)^2, separately for each pair (C lines 424-425).
+<span class="ln">462</span>            vproj_q2: v2d = simde.simde_mm_mul_pd(vproj_q, vproj_q)
+<span class="ln">463</span>
+<span class="ln">464</span>            # P_Q*(Q+K*mu)^2: that squared projection weighted by the pair&#x27;s own
+<span class="ln">465</span>            # P_Q (C lines 427-429).
+<span class="ln">466</span>            vterm_q: v2d = simde.simde_mm_mul_pd(vpq, vproj_q2)
+<span class="ln">467</span>
+<span class="ln">468</span>            # (K+Q*mu)^2, separately for each pair (C lines 431-432).
+<span class="ln">469</span>            vproj_k2: v2d = simde.simde_mm_mul_pd(vproj_k, vproj_k)
+<span class="ln">470</span>
+<span class="ln">471</span>            # P_K*(K+Q*mu)^2: weighted by the matching P_K (C lines 434-435).
+<span class="ln">472</span>            vterm_k: v2d = simde.simde_mm_mul_pd(vpk, vproj_k2)
+<span class="ln">473</span>
+<span class="ln">474</span>            # projection_sum: the two power-weighted squared projections added
+<span class="ln">475</span>            # within each pair (C lines 437-439).
+<span class="ln">476</span>            vprojection_sum: v2d = simde.simde_mm_add_pd(vterm_q, vterm_k)
+<span class="ln">477</span>
+<span class="ln">478</span>            # scalar: numerator = (2.0/7.0)*projection_sum-correction
+<span class="ln">479</span>            # fmsub computes vtwo_sevenths*vprojection_sum - vcorrection, product
+<span class="ln">480</span>            # minus its third argument, in each lane. On x86 with FMA this is
+<span class="ln">481</span>            # one fused rounding, fma(2.0/7.0, projection_sum, -correction). On
+<span class="ln">482</span>            # ARM64 SIMDe&#x27;s portable form is a multiply then a subtraction, which
+<span class="ln">483</span>            # clang rounds separately: the product is rounded first (C lines 441-448).
+<span class="ln">484</span>            vnumerator: v2d = simde.simde_mm_fmsub_pd(vtwo_sevenths,
+<span class="ln">485</span>                                                      vprojection_sum, vcorrection)
+<span class="ln">486</span>
+<span class="ln">487</span>            # scalar: G = fma(-mu, slope, base)+numerator/s2
+<span class="ln">488</span>
+<span class="ln">489</span>            # regular = base-mu*slope. fnmadd negates the product vmu*vslope
+<span class="ln">490</span>            # before adding its third argument, vbase, fused into one native-FMA
+<span class="ln">491</span>            # rounding per lane (C lines 452-455).
+<span class="ln">492</span>            vregular: v2d = simde.simde_mm_fnmadd_pd(vmu, vslope, vbase)
+<span class="ln">493</span>
+<span class="ln">494</span>            # numerator/s^2: each numerator divided by the matching internal
+<span class="ln">495</span>            # magnitude squared, which is positive because every c &gt; 0 (C lines 457-459).
+<span class="ln">496</span>            vfraction: v2d = simde.simde_mm_div_pd(vnumerator, vs2)
+<span class="ln">497</span>
+<span class="ln">498</span>            # G = regular + fraction, completed separately for each pair (C lines 461-462).
+<span class="ln">499</span>            vg: v2d = simde.simde_mm_add_pd(vregular, vfraction)
+<span class="ln">500</span>
+<span class="ln">501</span>            # scalar: weightedP = weight[n]*ps[j][n]
+<span class="ln">502</span>
+<span class="ln">503</span>            # One read of P_s serves all three averages. The two vector lanes
+<span class="ln">504</span>            # are different K,Q pairs; no horizontal reduction is needed.
+<span class="ln">505</span>            # vps = [power0[node], power1[node]] = [P_s(pair), P_s(next)]:
+<span class="ln">506</span>            # set_pd takes lane 1 first. The internal magnitude |k+q| differs
+<span class="ln">507</span>            # between pairs, so the two lanes read different rows (C lines 466-471).
+<span class="ln">508</span>            vps: v2d = simde.simde_mm_set_pd(power1[node], power0[node])
+<span class="ln">509</span>
+<span class="ln">510</span>            # vw = [weight[node], weight[node]]: set1 copies this node&#x27;s
+<span class="ln">511</span>            # dtheta/pi weight to both pair lanes (C lines 473-475).
+<span class="ln">512</span>            vw: v2d = simde.simde_mm_set1_pd(weight[node])
+<span class="ln">513</span>
+<span class="ln">514</span>            # weightedP = weight*P_s, the common angle weight times each pair&#x27;s
+<span class="ln">515</span>            # own P_s (C lines 477-479).
+<span class="ln">516</span>            vweighted_p: v2d = simde.simde_mm_mul_pd(vw, vps)
+<span class="ln">517</span>
+<span class="ln">518</span>            # G^2 within each lane, for the connected four-point term (C lines 481-482).
+<span class="ln">519</span>            vg2: v2d = simde.simde_mm_mul_pd(vg, vg)
+<span class="ln">520</span>
+<span class="ln">521</span>            # scalar: sumP += weightedP; sumB = fma(weightedP, G, sumB);
+<span class="ln">522</span>            #         sumT = fma(weightedP, G*G, sumT)
+<span class="ln">523</span>
+<span class="ln">524</span>            # sumP += weightedP: the weighted P_s added to its own pair&#x27;s AvgP
+<span class="ln">525</span>            # sum, lane by lane (C lines 487-489).
+<span class="ln">526</span>            vsum_p = simde.simde_mm_add_pd(vsum_p, vweighted_p)
+<span class="ln">527</span>
+<span class="ln">528</span>            # sumB = fma(weightedP, G, sumB): weighted P_s times G added to each
+<span class="ln">529</span>            # pair&#x27;s bispectrum integral. fmadd computes vweighted_p*vg + vsum_b
+<span class="ln">530</span>            # with one native-FMA rounding in each lane (C lines 491-494).
+<span class="ln">531</span>            vsum_b = simde.simde_mm_fmadd_pd(vweighted_p, vg, vsum_b)
+<span class="ln">532</span>
+<span class="ln">533</span>            # sumT = fma(weightedP, G*G, sumT): weighted P_s times G^2 added to
+<span class="ln">534</span>            # each pair&#x27;s trispectrum integral, again one fused native-FMA
+<span class="ln">535</span>            # rounding per lane without mixing pairs (C lines 496-499).
+<span class="ln">536</span>            vsum_t = simde.simde_mm_fmadd_pd(vweighted_p, vg2, vsum_t)
+<span class="ln">537</span>
+<span class="ln">538</span>        # --- 4. COMPLETE THE ANALYTIC PARTS AND WRITE VALID PAIRS ---
+<span class="ln">539</span>
+<span class="ln">540</span>        # scalar: sums[r][lane] = the angular integral r (P_s, P_s*G or
+<span class="ln">541</span>        # P_s*G^2) of pair+lane, then the AvgP/AvgB/AvgT formulas.
+<span class="ln">542</span>        # Add the angle-independent F2 and F3 contributions after integration.
+<span class="ln">543</span>        # A duplicated final lane supplies an odd pair count without padding (C lines 504-508).
+<span class="ln">544</span>        sums = np.zeros((3, 2))
+<span class="ln">545</span>
+<span class="ln">546</span>        # sums[0][0..1] = AvgP subtotals for pair/next: storeu writes lane 0
+<span class="ln">547</span>        # to sums[0][0] and lane 1 to sums[0][1]. storeu does not require
+<span class="ln">548</span>        # special vector alignment for this ordinary stack array (C lines 510-513).
+<span class="ln">549</span>        simde.simde_mm_storeu_pd(sums[0], vsum_p)
+<span class="ln">550</span>
+<span class="ln">551</span>        # sums[1][0..1] = the two P_s*G integrals, in the same lane order.
+<span class="ln">552</span>        # storeu needs two valid doubles, but no vector-aligned address (C lines 515-517).
+<span class="ln">553</span>        simde.simde_mm_storeu_pd(sums[1], vsum_b)
+<span class="ln">554</span>
+<span class="ln">555</span>        # sums[2][0..1] = the two P_s*G^2 integrals. storeu likewise accepts
+<span class="ln">556</span>        # the ordinary array address without extra alignment (C lines 519-521).
+<span class="ln">557</span>        simde.simde_mm_storeu_pd(sums[2], vsum_t)
+<span class="ln">558</span>
+<span class="ln">559</span>        # For each valid pair lane, add the angle-independent F2/F3 pieces
+<span class="ln">560</span>        # and write all three averages. An odd final pair leaves a duplicate
+<span class="ln">561</span>        # lane whose result is deliberately not written (C lines 523-546).
+<span class="ln">562</span>        for lane in range(2):
+<span class="ln">563</span>            index = pair+lane
+<span class="ln">564</span>            if index &lt; npair:
+<span class="ln">565</span>                # p and q here are P_K and P_Q, not the wavenumber magnitudes.
+<span class="ln">566</span>                # first = &lt;F3(k,-k,q)&gt; = F3bar(K,Q) and second = &lt;F3(q,-q,k)&gt; =
+<span class="ln">567</span>                # F3bar(Q,K): the paired magnitude is paired_f3_cov&#x27;s first
+<span class="ln">568</span>                # argument.
+<span class="ln">569</span>                p = pk[0][index]
+<span class="ln">570</span>                q = pk[1][index]
+<span class="ln">571</span>                first = <a href="#def-paired_f3_cov" title="paired_f3_cov in cosmolike/covariances/perturbation_cov.c">paired_f3_cov</a>(k[0][index], k[1][index])
+<span class="ln">572</span>                second = <a href="#def-paired_f3_cov" title="paired_f3_cov in cosmolike/covariances/perturbation_cov.c">paired_f3_cov</a>(k[1][index], k[0][index])
+<span class="ln">573</span>
+<span class="ln">574</span>                # Restore the angle-independent terms and their Wick multiplicities
+<span class="ln">575</span>                # from the scalar AvgP/AvgB/AvgT equations in the function header:
+<span class="ln">576</span>                # (12/7) p q = 2 &lt;F2(k,q)&gt; P_K P_Q, and 12 per paired F3 term.
+<span class="ln">577</span>                average[0][index] = sums[0][lane]
+<span class="ln">578</span>                average[1][index] = (12.0/7.0)*p*q+2.0*sums[1][lane]
+<span class="ln">579</span>                average[2][index] = (12.0*first*p*p*q+12.0*second*q*q*p
+<span class="ln">580</span>                                     + 8.0*sums[2][lane])</pre></details>
+</section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_paired_f3_cov_nb'><summary>Python version (pycosmolike): _paired_f3_cov_nb</summary><pre class='doc'>Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and operations.</pre><pre class='src'><span class="ln">96</span>def _paired_f3_cov_nb(paired, other):
+<span class="ln">97</span>    &quot;&quot;&quot;Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and operations.&quot;&quot;&quot;
+<span class="ln">98</span>    ratio = other/paired
+<span class="ln">99</span>    ratio2 = ratio*ratio
+<span class="ln">100</span>    if ratio &lt;= 1.0:
+<span class="ln">101</span>        return -ratio2*(9.0-ratio2)/126.0
+<span class="ln">102</span>    return -(21.0*ratio2-12.0+7.0/ratio2)/252.0</pre></details>
+<details class='py' id='py-_tree_averages_cov_nb'><summary>Python version (pycosmolike): _tree_averages_cov_nb</summary><pre class='doc'>Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane of the plain loop
+(the angle-independent pieces of G, the angular sums of P_s, P_s G and P_s G^2 with the same fused
+multiply-adds, fmsub as fma(2/7, sum, -correction) and fnmadd as fma(-mu, slope, base)), then the analytic F2/F3
+terms, in the plain loop&#x27;s operations and order.
+
+Parameters: k0, k1 [npair], K and Q; pk0, pk1 [npair], P_K and P_Q; corner, weight [nangle]; ps [npair][nangle];
+    average [3][npair], written.
+Returns: nothing.</pre><pre class='src'><span class="ln">584</span>def _tree_averages_cov_nb(k0, k1, pk0, pk1, corner, weight, ps, average):
+<span class="ln">585</span>    &quot;&quot;&quot;Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane of the plain loop
+<span class="ln">586</span>    (the angle-independent pieces of G, the angular sums of P_s, P_s G and P_s G^2 with the same fused
+<span class="ln">587</span>    multiply-adds, fmsub as fma(2/7, sum, -correction) and fnmadd as fma(-mu, slope, base)), then the analytic F2/F3
+<span class="ln">588</span>    terms, in the plain loop&#x27;s operations and order.
+<span class="ln">589</span>
+<span class="ln">590</span>    Parameters: k0, k1 [npair], K and Q; pk0, pk1 [npair], P_K and P_Q; corner, weight [nangle]; ps [npair][nangle];
+<span class="ln">591</span>        average [3][npair], written.
+<span class="ln">592</span>    Returns: nothing.
+<span class="ln">593</span>    &quot;&quot;&quot;
+<span class="ln">594</span>    npair = k0.shape[0]
+<span class="ln">595</span>    nangle = corner.shape[0]
+<span class="ln">596</span>    for pair in range(npair):
+<span class="ln">597</span>        K = k0[pair]
+<span class="ln">598</span>        Q = k1[pair]
+<span class="ln">599</span>        PK = pk0[pair]
+<span class="ln">600</span>        PQ = pk1[pair]
+<span class="ln">601</span>        diff = Q-K
+<span class="ln">602</span>        diff2 = diff*diff
+<span class="ln">603</span>        kq = K*Q
+<span class="ln">604</span>        twokq = 2.0*kq
+<span class="ln">605</span>        power_sum = PK+PQ
+<span class="ln">606</span>        base = (-1.0/28.0)*power_sum
+<span class="ln">607</span>        k_pq_over_q = (K*PQ)/Q
+<span class="ln">608</span>        q_pk_over_k = (Q*PK)/K
+<span class="ln">609</span>        ratio_sum = k_pq_over_q+q_pk_over_k
+<span class="ln">610</span>        slope = 0.5*ratio_sum
+<span class="ln">611</span>        power_diff = PQ-PK
+<span class="ln">612</span>        sum_kq = Q+K
+<span class="ln">613</span>        square_diff = diff*sum_kq
+<span class="ln">614</span>        correction_product = square_diff*power_diff
+<span class="ln">615</span>        correction = 0.25*correction_product
+<span class="ln">616</span>        sum_p = 0.0
+<span class="ln">617</span>        sum_b = 0.0
+<span class="ln">618</span>        sum_t = 0.0
+<span class="ln">619</span>        row = ps[pair]
+<span class="ln">620</span>        for node in range(nangle):
+<span class="ln">621</span>            c = corner[node]
+<span class="ln">622</span>            mu = corner[node]-1.0
+<span class="ln">623</span>            s2 = accel.fma(twokq, c, diff2)
+<span class="ln">624</span>            proj_q = accel.fma(K, c, diff)
+<span class="ln">625</span>            qc = Q*c
+<span class="ln">626</span>            proj_k = qc-diff
+<span class="ln">627</span>            term_q = PQ*(proj_q*proj_q)
+<span class="ln">628</span>            term_k = PK*(proj_k*proj_k)
+<span class="ln">629</span>            projection_sum = term_q+term_k
+<span class="ln">630</span>            numerator = accel.fma(2.0/7.0, projection_sum, -correction)
+<span class="ln">631</span>            regular = accel.fma(-mu, slope, base)
+<span class="ln">632</span>            fraction = numerator/s2
+<span class="ln">633</span>            g = regular+fraction
+<span class="ln">634</span>            weighted_p = weight[node]*row[node]
+<span class="ln">635</span>            g2 = g*g
+<span class="ln">636</span>            sum_p = sum_p+weighted_p
+<span class="ln">637</span>            sum_b = accel.fma(weighted_p, g, sum_b)
+<span class="ln">638</span>            sum_t = accel.fma(weighted_p, g2, sum_t)
+<span class="ln">639</span>        p = PK
+<span class="ln">640</span>        q = PQ
+<span class="ln">641</span>        first = _paired_f3_cov_nb(K, Q)
+<span class="ln">642</span>        second = _paired_f3_cov_nb(Q, K)
+<span class="ln">643</span>        average[0, pair] = sum_p
+<span class="ln">644</span>        average[1, pair] = (12.0/7.0)*p*q+2.0*sum_b
+<span class="ln">645</span>        average[2, pair] = (12.0*first*p*p*q+12.0*second*q*q*p
+<span class="ln">646</span>                            + 8.0*sum_t)</pre></details>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: $\langle F_2\rangle=6/7$ under the planar measure (against $17/21$ for $d\mu/2$), the two branches of $\bar F_3$ and their limits (<a href="#L49-L75">lines 49–75</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/perturbation_cov.c#L49-L75' title='these lines on GitHub'>↗</a>), the $\frac{12}{7}$ and the multiplicities (lines 117–121), the Bernardeau et al. (2002) citation (line 33).</p>
+<ol>
+<li><strong>Corrected (incomplete):</strong> "On the diagonal $K=Q$, $G\to13P_K/14$." The comment (lines 110–111) gives this limit as $c\to0$ with $P_K=P_Q$; at other angles on the diagonal $G=\frac3{14}P_K-\frac57\mu P_K$ (from the page's own formula). <strong>Fix:</strong> State the limit's condition.</li>
+</ol>
+<p>Revised: the limit's condition added, with the diagonal's general value.</p></div></details>
+</main></body></html>

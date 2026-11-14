@@ -1,0 +1,646 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/halo_cluster_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/halo_cluster_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/halo_cluster_cov.c</h1>
+<p class='muted'>340 lines · 1 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cluster_cov.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/halo_cluster_cov.py</code>, 355 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (4)</summary><p><a href='../../../glossary.html#term-cluster-hmf-alpha-mode' data-def='amplitude of the Tinker et al. (2010) multiplicity, 0 = fixed 0.368 (DES), 1 = normalized by $\int b f\,d\nu = 1$; set by &lt;code&gt;init_cluster_hmf_alpha_mode&lt;/code&gt; (structs_cluster.h:51–59)'>cluster.hmf_alpha_mode</a>, <a href='../../../glossary.html#term-cluster-richness' data-def='the observed-richness bin edges $[\lambda_\mathrm{min}, \lambda_\mathrm{max})$ (Krause &amp;amp; Eifler 2017: $\lambda_\alpha$); set by &lt;code&gt;init_cluster_richness_bins&lt;/code&gt; (structs_cluster.h:118–119)'>cluster.richness_nbin</a>, <a href='../../../glossary.html#term-cosmology-omega-m' data-def='total matter density $\Omega_m$, massive neutrinos included; set by &lt;code&gt;set_cosmological_parameters&lt;/code&gt; (structs.h:182)'>cosmology.Omega_m</a>, <a href='../../../glossary.html#term-cosmology-rho-crit' data-def='critical density $\rho_\mathrm{cr} = 3H_0^2/8\pi G = 7.4775\times10^{21}\,(M_\odot/h)/(c/H_0)^3$ (structs.h:188; structs.c:96)'>cosmology.rho_crit</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> This file samples the core's halo model and richness selection on a mass and wavenumber grid that the covariance chooses, independently of the data vector's tables, and returns them with their mass axis kept, so that <a href="../../../files/cosmolike/covariances/moments_cluster_cov.c.html">cosmolike/covariances/moments_cluster_cov.c</a> can integrate the selected moments, or Python can inspect them (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L977-L989">977–989</a>, "Selected halo mass integrals").</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> scale factors, wavenumbers, $\ln M$ nodes, and their weights from the caller; the core's readers $\sigma^2_\mathrm{cb}$ (<a href="../../../files/cosmolike/cosmo3D.c.html#def-sigma2"><code>sigma2</code></a>), <a href="../../../files/cosmolike/halo.c.html#def-dlognudlogm"><code>dlognudlogm</code></a>, <a href="../../../files/cosmolike/halo.c.html#def-fnu"><code>fnu</code></a>, <a href="../../../files/cosmolike/halo.c.html#def-hb1nu"><code>hb1nu</code></a>, <a href="../../../files/cosmolike/halo.c.html#def-conc"><code>conc</code></a>, <a href="../../../files/cosmolike/halo.c.html#def-u_nfw_c"><code>u_nfw_c</code></a>, and the richness selection <a href="../../../files/cosmolike/halo_cluster.c.html#def-prob_richness_bin_given_m"><code>prob_richness_bin_given_m</code></a>; <a class='term' href='../../../glossary.html#term-cosmology-rho-crit'><code>cosmology.rho_crit</code></a>, <a class='term' href='../../../glossary.html#term-cosmology-omega-m'><code>cosmology.Omega_m</code></a>, <a class='term' href='../../../glossary.html#term-cluster-richness'><code>cluster.richness_nbin</code></a>, and <a class='term' href='../../../glossary.html#term-cluster-hmf-alpha-mode'><code>cluster.hmf_alpha_mode</code></a>.</li>
+<li><strong>Who calls it:</strong> the production binding <a href="../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html#def-cosmolike_interface__covariance_cluster_halo_samples"><code>covariance_cluster_halo_samples</code></a> and the notebook wrapper <a href="../../../files/cosmolike/covariances/cluster_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_cluster_halo_samples_cpp"><code>covariance_cluster_halo_samples_cpp</code></a> (Python name <code>covariance_cluster_halo_samples</code>), which check the massless, NFW, lognormal, <code>selection_model = 0</code>, and <code>HMF_TINKER_2010</code> requirements first.</li>
+<li><strong>Output:</strong> <code>weight[na][richness][mass]</code> in $(c/H_0)^{-3}$, <code>bias[na][mass]</code>, <code>profile[na][k][mass]</code> in $(c/H_0)^3$; passed to <code>covariance_cluster_moments</code>.</li>
+</ul>
+<p><strong>The method.</strong> At each scale factor and mass node,
+$$\nu = \frac{1.686}{\sigma_\mathrm{cb}(M,a)},\qquad dn_\mathrm{sel} = d\ln M\;\frac{\bar\rho_\mathrm m}{M}\,f(\nu)\,A(a)\,\nu\,\frac{d\ln\nu}{d\ln M}\;S_\lambda(M,z),\qquad p(k|M) = \frac{M}{\bar\rho_\mathrm m}\,u_\mathrm{NFW}(k|M),$$
+with $\bar\rho_\mathrm m$ = <code>cosmology.rho_crit*cosmology.Omega_m</code> (equal to $\bar\rho_\mathrm{cb}$ for the required massless neutrinos), $S_\lambda = P(\mathrm{bin}|M,z)$ entered once (a halo's membership indicator obeys $I^2 = I$), and $u = 1$ at $k = 0$, where <code>u_nfw_c</code> would give NaN. The Tinker et al. (2010) multiplicity $f(\nu) = \alpha\,[1+(\beta\nu)^{-2\phi}]\,\nu^{2\eta}e^{-\gamma\nu^2/2}$ has its amplitude set by <code>cluster.hmf_alpha_mode</code>: Normalized mode (<code>CLUSTER_HMF_ALPHA_NORMALIZED</code>) uses the core's $\alpha(a)$ from $\int b\,f\,d\nu = 1$, so $A = 1$; fixed mode (<code>CLUSTER_HMF_ALPHA_FIXED</code>, the DES convention) uses $\alpha = 0.368$ at every redshift, by the factor
+$$A(a) = \frac{0.368\,[1+\beta^{-2\phi}]\,e^{-\gamma/2}}{f(1,a)},\qquad \beta = 0.589\,a^{-0.2},\ \gamma = 0.864\,a^{0.01},\ \phi = -0.729\,a^{0.08},$$
+evaluated at $\nu = 1$ with $a$ held at 0.25 beyond $z = 3$. Since both modes share $\beta$, $\gamma$, $\phi$, and $\eta$, the two $f(\nu)$ differ only by this constant per scale factor.</p>
+<p><strong>Design.</strong> The core readers that build lazy tables are each called once on the calling thread before the parallel loops (an unsupported model also stops there); the loops then only read. Abundance, bias, and concentration are computed once per $(a, M)$ and shared by every richness bin and every $k$; two adjacent mass nodes per SIMD register; no sum across workers. The developers' working notes record agreement with scalar references (weights to $5\times10^{-14}$, profiles to $3\times10^{-15}$, bias bitwise), bitwise results on 1 to 8 threads, and a finite-difference check of the SSC shell response.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong>$\bar\rho_\mathrm m$ against $\bar\rho_\mathrm{cb}$.</strong> The abundance uses <code>rho_crit*Omega_m</code>, while <a href="../../../files/cosmolike/covariances/halo_cov.c.html">cosmolike/covariances/halo_cov.c</a> uses $\bar\rho_\mathrm{cb}$ from <code>omega_halo_field</code>. They agree only for massless neutrinos, which the binding requires; is a massive-neutrino cluster covariance planned, and which density should the profile then use?</li>
+</ol></div>
+<h2 id='tests'>Tests to run</h2>
+<div class='notes'><ol>
+<li><strong>Tinker coefficients written twice.</strong> Evaluate the fixed-mode factor against the ratio taken from <a href="../../../files/cosmolike/halo.c.html">cosmolike/halo.c</a>'s <code>fnu</code> over $\nu$ and $z$; they should agree to rounding.</li>
+<li><strong>The selection response to $\delta_b$</strong> (the super-sample terms). Add a selection response proportional to $b_{s1}-1$ to the cluster terms of the super-sample covariance, with $b_{s1}$ at the values of the priors of To et al. (2025, arXiv:2503.13631, Eq. 23), and compare the cluster parameter errors with and without it; a change below 5% of the errors means holding the selection fixed is acceptable. To et al. model the environment only as an extra bias, not as a response to $\delta_b$ (Section II.4).</li>
+</ol></div>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-halo_samples_cluster_cov'>halo_samples_cluster_cov</a> <span class='muted'>function · Prepare selected halo measures for cluster covariance mass integrals.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-halo_samples_cluster_cov'><h3><span class='kind'>function</span>halo_samples_cluster_cov</h3>
+<p class='muted'>lines 101–340 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cluster_cov.c#L101-L340'>GitHub</a></p>
+<pre></pre>
+<details open><summary>Comments before it</summary><pre class='doc'>Prepare selected halo measures for cluster covariance mass integrals.
+A richness catalog selects a halo with probability S_lambda(M,z).
+Its expected abundance in a logarithmic mass interval is
+dn_selected = dlnM (rho_cb/M) f(nu,a) nu (dlnnu/dlnM) S_lambda,
+nu = 1.686/sigma_cb(M,a).
+A matter-density leg contributes p(k|M)=(M/rho_m) u_NFW(k|M), the
+halo&#x27;s mass-weighted Fourier profile (p in moments_cluster_cov.c).
+Multiplying dn_selected by p, b_h*p or several p factors gives the
+selected moments used by cluster lensing, count cross covariance and
+SSC. For example, an overdensity changes the abundance by b_h times
+that overdensity. Its one-profile response therefore contains
+integral dn_selected b_h p, whereas the mean uses integral dn_selected p.
+The downstream moment integrator forms both from these same samples.
+This entry point requires massless neutrinos, so rho_cb=rho_m. It reads
+sigma_cb, the linear halo bias, concentration and NFW profile through
+public core functions. The initialized lognormal richness relation
+supplies S_lambda; no new fit or mass-observable convention is chosen.
+The selection is fixed at given M,z under a background perturbation.
+An environmental selection response needs extra physics, not a change
+to the quadrature weights. Photo-z membership is also a separate input.
+See Tinker et al. (2010), arXiv:1001.3162, Eq. 6 (bias), Eq. 7
+(normalization) and Eqs. 8--12 (multiplicity), and To et al. (2021),
+arXiv:2008.10757, Eqs. 20--21.
+The HMF amplitude alpha follows the initialized cluster convention
+(cluster.hmf_alpha_mode). The Tinker multiplicity is
+f(nu) = alpha [1 + (beta nu)^(-2 phi)] nu^(2 eta) exp(-gamma nu^2/2).
+In fixed mode (CLUSTER_HMF_ALPHA_FIXED, the DES convention) alpha =
+0.368, the z = 0 value of Table 4, at every redshift. In normalized mode
+(CLUSTER_HMF_ALPHA_NORMALIZED) alpha(a) is the value that halo.c&#x27;s fnu
+uses, set at each redshift by Eq. 7, integral b(nu) f(nu) dnu = 1
+(0.3684 at z = 0, falling with z). Both modes share beta, gamma, phi and
+eta, so the two f(nu) differ only by the constant factor 0.368/alpha(a)
+at each scale factor. That factor is evaluated once per scale factor at
+nu=1, and every mass then uses the public fnu reader times it. No
+duplicate mass-dependent fit is needed. This identity holds only for
+the Tinker et al. (2010) fit in halo.c&#x27;s fnu; the binding requires
+HMF_TINKER_2010. The amplitude changes the abundance and its moments,
+but not abundance-weighted averages such as the selected bias.
+There is no low-mass completion for an observed cluster catalog.
+The caller supplies the mass quadrature, keeping covariance resolution
+independent of data-vector tables. Results retain the mass axis so the
+existing selected-moment integrator can be checked or reused directly.
+Calculation:
+1. Warm lazy core readers serially; prepare mass-only quantities.
+2. Read abundance, halo bias and concentration once at each (a,M).
+Apply richness selection once to the abundance, using two mass lanes.
+3. Reuse concentration for all k; multiply each NFW value by its halo
+volume with SIMDe. All three independent indices are OpenMP work.
+No worker performs a shared reduction or initializes a core table.
+Parameters (core units: M in Msun/h, lengths in c/H0):
+na       - number of scale factors (states), &gt;= 1
+a        - [na] scale factors, limits.a_min &lt;= a &lt; 1
+nk       - number of wavenumbers per state, &gt;= 1
+k        - [na][nk] wavenumbers in (c/H0)^-1, k &gt;= 0
+nmass    - number of mass quadrature nodes, &gt;= 1
+lnm      - [nmass] ln(M/[Msun/h]) inside the core sigma mass range
+dlnm     - [nmass] positive quadrature weights in ln M
+Outputs (caller-owned; every entry is written):
+weight   - [na][cluster.richness_nbin][nmass] selected dn =
+dlnM (dn/dlnM) S_lambda, in (c/H0)^-3
+bias     - [na][nmass] linear halo bias b_h(nu), dimensionless
+profile  - [na][nk][nmass] p(k|M) = (M/rho_m) u_NFW(k|M), in
+(c/H0)^3
+Cache ownership: the core variance, alpha(a) and NFW tables are owned
+by the core and only warmed here. Two scratch arrays, work and
+amplitude, are allocated and freed within the call.</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/basics.c.html#def-fmax'>fmax</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc1d'>malloc1d</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/basics.c.html#def-malloc2d'>malloc2d</a> <span class='muted'>(cosmolike/basics.c)</span></li>
+<li><a href='../../../files/cosmolike/cosmo3D.c.html#def-sigma2'>sigma2</a> <span class='muted'>(cosmolike/cosmo3D.c)</span> ×2</li>
+<li><a href='../../../files/cosmolike/halo.c.html#def-conc'>conc</a> <span class='muted'>(cosmolike/halo.c)</span> ×2</li>
+<li><a href='../../../files/cosmolike/halo.c.html#def-dlognudlogm'>dlognudlogm</a> <span class='muted'>(cosmolike/halo.c)</span> ×2</li>
+<li><a href='../../../files/cosmolike/halo.c.html#def-fnu'>fnu</a> <span class='muted'>(cosmolike/halo.c)</span> ×3</li>
+<li><a href='../../../files/cosmolike/halo.c.html#def-hb1nu'>hb1nu</a> <span class='muted'>(cosmolike/halo.c)</span> ×2</li>
+<li><a href='../../../files/cosmolike/halo.c.html#def-u_nfw_c'>u_nfw_c</a> <span class='muted'>(cosmolike/halo.c)</span> ×3</li>
+<li><a href='../../../files/cosmolike/halo_cluster.c.html#def-prob_richness_bin_given_m'>prob_richness_bin_given_m</a> <span class='muted'>(cosmolike/halo_cluster.c)</span> ×3</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html#def-cosmolike_interface__covariance_cluster_halo_samples'>cosmolike_interface::covariance_cluster_halo_samples</a> <span class='muted'>(cosmolike/covariances/cluster_interface_cov.cpp)</span></li>
+<li><a href='../../../files/cosmolike/covariances/cluster_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_cluster_halo_samples_cpp'>cosmolike_interface::covariance_cluster_halo_samples_cpp</a> <span class='muted'>(cosmolike/covariances/cluster_wrapper_cov.cpp)</span></li>
+</ul>
+<details><summary>External calls (8)</summary><p><code>exp</code> ×3, <code>free</code> ×2, <code>pow</code> ×4, <code>simde_mm_loadu_pd</code> ×2, <code>simde_mm_mul_pd</code> ×2, <code>simde_mm_set_pd</code> ×2, <code>simde_mm_storeu_pd</code> ×2, <code>sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L101"><span class="ln">101</span>void halo_samples_cluster_cov(</span>
+<span class="line" id="L102"><span class="ln">102</span>    const int na,                      // independent scale factors</span>
+<span class="line" id="L103"><span class="ln">103</span>    const double* a,                   // scale factors</span>
+<span class="line" id="L104"><span class="ln">104</span>    const int nk,                      // wavenumbers per scale factor</span>
+<span class="line" id="L105"><span class="ln">105</span>    const double* const* k,            // wavenumber rows</span>
+<span class="line" id="L106"><span class="ln">106</span>    const int nmass,                   // logarithmic mass nodes</span>
+<span class="line" id="L107"><span class="ln">107</span>    const double* lnm,                 // logarithmic masses</span>
+<span class="line" id="L108"><span class="ln">108</span>    const double* dlnm,                // positive integration measures</span>
+<span class="line" id="L109"><span class="ln">109</span>    double** const* weight,            // selected abundance measures</span>
+<span class="line" id="L110"><span class="ln">110</span>    double* const* bias,               // linear halo bias</span>
+<span class="line" id="L111"><span class="ln">111</span>    double** const* profile            // volume-weighted profiles</span>
+<span class="line" id="L112"><span class="ln">112</span>  )</span>
+<span class="line" id="L113"><span class="ln">113</span>{</span>
+<span class="line" id="L114"><span class="ln">114</span>  // --- 1. SERIAL READER WARMUP AND SHARED MASS QUANTITIES ---</span>
+<span class="line" id="L115"><span class="ln">115</span></span>
+<span class="line" id="L116"><span class="ln">116</span>  // rho_m = rho_crit Omega_m, in (Msun/h) per (c/H0)^3; massless</span>
+<span class="line" id="L117"><span class="ln">117</span>  // neutrinos make it the rho_cb of the mass function as well. first_mass</span>
+<span class="line" id="L118"><span class="ln">118</span>  // is only a valid sample point for the warm calls below.</span>
+<span class="line" id="L119"><span class="ln">119</span>  const double rho = cosmology.rho_crit*cosmology.Omega_m;</span>
+<span class="line" id="L120"><span class="ln">120</span>  const double first_mass = exp(lnm[0]);</span>
+<span class="line" id="L121"><span class="ln">121</span>  const int nrichness = cluster.richness_nbin;</span>
+<span class="line" id="L122"><span class="ln">122</span></span>
+<span class="line" id="L123"><span class="ln">123</span>  // Several core readers build a lazy table on their first call, or after</span>
+<span class="line" id="L124"><span class="ln">124</span>  // a change of the settings that table depends on, and that build is not</span>
+<span class="line" id="L125"><span class="ln">125</span>  // thread-safe. Each call below runs on this single thread, before any</span>
+<span class="line" id="L126"><span class="ln">126</span>  // OpenMP region, so the parallel loops only read finished tables. The</span>
+<span class="line" id="L127"><span class="ln">127</span>  // returned values are discarded.</span>
+<span class="line" id="L128"><span class="ln">128</span>  //   sigma2      builds the cold variance and mass-slope table shared by</span>
+<span class="line" id="L129"><span class="ln">129</span>  //               sigma2, dlognudlogm and conc (conc reads it at a and at</span>
+<span class="line" id="L130"><span class="ln">130</span>  //               a = 1);</span>
+<span class="line" id="L131"><span class="ln">131</span>  //   dlognudlogm reads that same table;</span>
+<span class="line" id="L132"><span class="ln">132</span>  //   fnu         builds the alpha(a) table of Tinker Eq. 7;</span>
+<span class="line" id="L133"><span class="ln">133</span>  //   hb1nu       has no table; the call checks the halo-bias model once;</span>
+<span class="line" id="L134"><span class="ln">134</span>  //   u_nfw_c     builds the NFW f, G table, which depends on neither mass</span>
+<span class="line" id="L135"><span class="ln">135</span>  //               nor concentration; its argument conc(first_mass, a[0])</span>
+<span class="line" id="L136"><span class="ln">136</span>  //               checks the concentration model once;</span>
+<span class="line" id="L137"><span class="ln">137</span>  //   prob_richness_bin_given_m has no table; the call validates the</span>
+<span class="line" id="L138"><span class="ln">138</span>  //               lognormal richness model once.</span>
+<span class="line" id="L139"><span class="ln">139</span>  // An unsupported model setting therefore stops here, on one thread.</span>
+<span class="line" id="L140"><span class="ln">140</span>  (void) <a href="../../../files/cosmolike/cosmo3D.c.html#def-sigma2" title="sigma2 in cosmolike/cosmo3D.c">sigma2</a>(first_mass, a[0]);</span>
+<span class="line" id="L141"><span class="ln">141</span>  (void) <a href="../../../files/cosmolike/halo.c.html#def-dlognudlogm" title="dlognudlogm in cosmolike/halo.c">dlognudlogm</a>(first_mass, a[0]);</span>
+<span class="line" id="L142"><span class="ln">142</span>  (void) <a href="../../../files/cosmolike/halo.c.html#def-fnu" title="fnu in cosmolike/halo.c">fnu</a>(1.0, a[0]);</span>
+<span class="line" id="L143"><span class="ln">143</span>  (void) <a href="../../../files/cosmolike/halo.c.html#def-hb1nu" title="hb1nu in cosmolike/halo.c">hb1nu</a>(1.0, a[0]);</span>
+<span class="line" id="L144"><span class="ln">144</span>  (void) <a href="../../../files/cosmolike/halo.c.html#def-u_nfw_c" title="u_nfw_c in cosmolike/halo.c">u_nfw_c</a>(<a href="../../../files/cosmolike/halo.c.html#def-conc" title="conc in cosmolike/halo.c">conc</a>(first_mass, a[0]), 1.0, first_mass, a[0]);</span>
+<span class="line" id="L145"><span class="ln">145</span>  (void) <a href="../../../files/cosmolike/halo_cluster.c.html#def-prob_richness_bin_given_m" title="prob_richness_bin_given_m in cosmolike/halo_cluster.c">prob_richness_bin_given_m</a>(lnm[0], 1.0/a[0]-1.0, 0);</span>
+<span class="line" id="L146"><span class="ln">146</span></span>
+<span class="line" id="L147"><span class="ln">147</span>  // The first two rows hold M and M/rho_m; row 2+state holds c(M,a) of</span>
+<span class="line" id="L148"><span class="ln">148</span>  // that state, filled in stage 2. One allocation owns their common mass</span>
+<span class="line" id="L149"><span class="ln">149</span>  // axis and call lifetime.</span>
+<span class="line" id="L150"><span class="ln">150</span>  double** work = (double**) <a href="../../../files/cosmolike/basics.c.html#def-malloc2d" title="malloc2d in cosmolike/basics.c">malloc2d</a>(2+na, nmass);</span>
+<span class="line" id="L151"><span class="ln">151</span>  for (int node=0; node&lt;nmass; node++) {</span>
+<span class="line" id="L152"><span class="ln">152</span>    work[0][node] = exp(lnm[node]);</span>
+<span class="line" id="L153"><span class="ln">153</span>    work[1][node] = work[0][node]/rho;</span>
+<span class="line" id="L154"><span class="ln">154</span>  }</span>
+<span class="line" id="L155"><span class="ln">155</span></span>
+<span class="line" id="L156"><span class="ln">156</span>  // Only the fixed-amplitude convention needs a correction to fnu. At</span>
+<span class="line" id="L157"><span class="ln">157</span>  // nu=1 every power of nu is one, so eta drops out and</span>
+<span class="line" id="L158"><span class="ln">158</span>  //</span>
+<span class="line" id="L159"><span class="ln">159</span>  //   f(1) = alpha [1 + beta^(-2 phi)] exp(-gamma/2).</span>
+<span class="line" id="L160"><span class="ln">160</span>  //</span>
+<span class="line" id="L161"><span class="ln">161</span>  // beta, gamma and phi follow Tinker&#x27;s redshift evolution (Eqs. 9--12)</span>
+<span class="line" id="L162"><span class="ln">162</span>  // at aa = max(a, 0.25): the fit is held at its z = 3 values beyond its</span>
+<span class="line" id="L163"><span class="ln">163</span>  // fitted range, as in halo.c. fixed is f(1) with alpha = 0.368, and</span>
+<span class="line" id="L164"><span class="ln">164</span>  // fnu(1, a) is f(1) with halo.c&#x27;s alpha(a), so their ratio is</span>
+<span class="line" id="L165"><span class="ln">165</span>  // 0.368/alpha(a). In normalized mode the factor stays 1.</span>
+<span class="line" id="L166"><span class="ln">166</span>  double* amplitude = (double*) <a href="../../../files/cosmolike/basics.c.html#def-malloc1d" title="malloc1d in cosmolike/basics.c">malloc1d</a>(na);</span>
+<span class="line" id="L167"><span class="ln">167</span>  for (int state=0; state&lt;na; state++) {</span>
+<span class="line" id="L168"><span class="ln">168</span>    amplitude[state] = 1.0;</span>
+<span class="line" id="L169"><span class="ln">169</span>    if (cluster.hmf_alpha_mode == CLUSTER_HMF_ALPHA_FIXED) {</span>
+<span class="line" id="L170"><span class="ln">170</span>      const double aa = <a href="../../../files/cosmolike/basics.c.html#def-fmax" title="fmax in cosmolike/basics.c">fmax</a>(a[state], 0.25);</span>
+<span class="line" id="L171"><span class="ln">171</span>      const double beta = 0.589*pow(aa, -0.2);</span>
+<span class="line" id="L172"><span class="ln">172</span>      const double gamma = 0.864*pow(aa, 0.01);</span>
+<span class="line" id="L173"><span class="ln">173</span>      const double phi = -0.729*pow(aa, 0.08);</span>
+<span class="line" id="L174"><span class="ln">174</span>      const double fixed = 0.368*(1.0+pow(beta, -2.0*phi))*exp(-gamma/2.0);</span>
+<span class="line" id="L175"><span class="ln">175</span>      amplitude[state] = fixed/<a href="../../../files/cosmolike/halo.c.html#def-fnu" title="fnu in cosmolike/halo.c">fnu</a>(1.0, a[state]);</span>
+<span class="line" id="L176"><span class="ln">176</span>    }</span>
+<span class="line" id="L177"><span class="ln">177</span>  }</span>
+<span class="line" id="L178"><span class="ln">178</span></span>
+<span class="line" id="L179"><span class="ln">179</span>  // --- 2. SELECTED ABUNDANCE, BIAS AND CONCENTRATION ---</span>
+<span class="line" id="L180"><span class="ln">180</span></span>
+<span class="line" id="L181"><span class="ln">181</span>  // The expensive halo quantities depend on a and M but not k. Every</span>
+<span class="line" id="L182"><span class="ln">182</span>  // richness category reuses them. One iteration handles two adjacent</span>
+<span class="line" id="L183"><span class="ln">183</span>  // mass nodes, node and node+1, at one scale factor: it reads their</span>
+<span class="line" id="L184"><span class="ln">184</span>  // unselected abundance, bias and concentration, then multiplies the</span>
+<span class="line" id="L185"><span class="ln">185</span>  // abundance by each richness category&#x27;s probability, with SIMD lane 0</span>
+<span class="line" id="L186"><span class="ln">186</span>  // holding node and lane 1 node+1. node advances by two; when nmass is</span>
+<span class="line" id="L187"><span class="ln">187</span>  // odd the last iteration has count = 1 and uses the scalar branch.</span>
+<span class="line" id="L188"><span class="ln">188</span>  // Every iteration writes distinct entries, so collapsing state and mass</span>
+<span class="line" id="L189"><span class="ln">189</span>  // pairs keeps (nmass+1)/2 independent items per state even when na=1.</span>
+<span class="line" id="L190"><span class="ln">190</span>  #pragma omp parallel for collapse(2) schedule(static)</span>
+<span class="line" id="L191"><span class="ln">191</span>  for (int state=0; state&lt;na; state++) {</span>
+<span class="line" id="L192"><span class="ln">192</span>    for (int node=0; node&lt;nmass; node+=2) {</span>
+<span class="line" id="L193"><span class="ln">193</span>      const double* restrict mass = work[0];</span>
+<span class="line" id="L194"><span class="ln">194</span>      const double* restrict volume = work[1];</span>
+<span class="line" id="L195"><span class="ln">195</span>      double* restrict concentration = work[2+state];</span>
+<span class="line" id="L196"><span class="ln">196</span>      double* restrict halo_bias = bias[state];</span>
+<span class="line" id="L197"><span class="ln">197</span>      double number[2] = {0.0, 0.0}; // dn before the richness selection</span>
+<span class="line" id="L198"><span class="ln">198</span>      const int count = node+1 &lt; nmass ? 2 : 1;</span>
+<span class="line" id="L199"><span class="ln">199</span></span>
+<span class="line" id="L200"><span class="ln">200</span>      // Scalar public readers supply each mass&#x27;s fit values. They read</span>
+<span class="line" id="L201"><span class="ln">201</span>      // already-warmed tables; the independent weights use SIMD below.</span>
+<span class="line" id="L202"><span class="ln">202</span>      // nu = delta_c/sigma_cb(M,a) with delta_c = 1.686, and the</span>
+<span class="line" id="L203"><span class="ln">203</span>      // unselected abundance of this mass node is</span>
+<span class="line" id="L204"><span class="ln">204</span>      //   number = dlnM (rho_m/M) f(nu) amplitude nu dln nu/dln M,</span>
+<span class="line" id="L205"><span class="ln">205</span>      // where fnu(nu, a)*amplitude is f(nu) in the chosen alpha mode.</span>
+<span class="line" id="L206"><span class="ln">206</span>      // hb1nu gives the linear bias b_h(nu) and conc the concentration,</span>
+<span class="line" id="L207"><span class="ln">207</span>      // stored for the profile stage.</span>
+<span class="line" id="L208"><span class="ln">208</span>      for (int lane=0; lane&lt;count; lane++) {</span>
+<span class="line" id="L209"><span class="ln">209</span>        const int index = node+lane;</span>
+<span class="line" id="L210"><span class="ln">210</span>        const double nu = 1.686/sqrt(<a href="../../../files/cosmolike/cosmo3D.c.html#def-sigma2" title="sigma2 in cosmolike/cosmo3D.c">sigma2</a>(mass[index], a[state]));</span>
+<span class="line" id="L211"><span class="ln">211</span>        number[lane] = dlnm[index]/volume[index]*<a href="../../../files/cosmolike/halo.c.html#def-fnu" title="fnu in cosmolike/halo.c">fnu</a>(nu, a[state])</span>
+<span class="line" id="L212"><span class="ln">212</span>                       *amplitude[state]*nu</span>
+<span class="line" id="L213"><span class="ln">213</span>                       *<a href="../../../files/cosmolike/halo.c.html#def-dlognudlogm" title="dlognudlogm in cosmolike/halo.c">dlognudlogm</a>(mass[index], a[state]);</span>
+<span class="line" id="L214"><span class="ln">214</span>        halo_bias[index] = <a href="../../../files/cosmolike/halo.c.html#def-hb1nu" title="hb1nu in cosmolike/halo.c">hb1nu</a>(nu, a[state]);</span>
+<span class="line" id="L215"><span class="ln">215</span>        concentration[index] = <a href="../../../files/cosmolike/halo.c.html#def-conc" title="conc in cosmolike/halo.c">conc</a>(mass[index], a[state]);</span>
+<span class="line" id="L216"><span class="ln">216</span>      }</span>
+<span class="line" id="L217"><span class="ln">217</span></span>
+<span class="line" id="L218"><span class="ln">218</span>      // Assigning a halo to a richness category multiplies its number</span>
+<span class="line" id="L219"><span class="ln">219</span>      // measure by one probability, S_lambda = P(bin|M, z) at z = 1/a-1.</span>
+<span class="line" id="L220"><span class="ln">220</span>      // Do not square this probability when several later covariance</span>
+<span class="line" id="L221"><span class="ln">221</span>      // legs belong to that same halo: its membership indicator obeys</span>
+<span class="line" id="L222"><span class="ln">222</span>      // I^2 = I.</span>
+<span class="line" id="L223"><span class="ln">223</span>      for (int bin=0; bin&lt;nrichness; bin++) {</span>
+<span class="line" id="L224"><span class="ln">224</span>        double* restrict selected = weight[state][bin];</span>
+<span class="line" id="L225"><span class="ln">225</span>        const double first = <a href="../../../files/cosmolike/halo_cluster.c.html#def-prob_richness_bin_given_m" title="prob_richness_bin_given_m in cosmolike/halo_cluster.c">prob_richness_bin_given_m</a>(</span>
+<span class="line" id="L226"><span class="ln">226</span>            lnm[node], 1.0/a[state]-1.0, bin);</span>
+<span class="line" id="L227"><span class="ln">227</span>        if (count == 2) {</span>
+<span class="line" id="L228"><span class="ln">228</span>          const double second = <a href="../../../files/cosmolike/halo_cluster.c.html#def-prob_richness_bin_given_m" title="prob_richness_bin_given_m in cosmolike/halo_cluster.c">prob_richness_bin_given_m</a>(</span>
+<span class="line" id="L229"><span class="ln">229</span>              lnm[node+1], 1.0/a[state]-1.0, bin);</span>
+<span class="line" id="L230"><span class="ln">230</span></span>
+<span class="line" id="L231"><span class="ln">231</span>          // scalar: for the two adjacent mass samples,</span>
+<span class="line" id="L232"><span class="ln">232</span>          //   selected[node] = number[0]*first;</span>
+<span class="line" id="L233"><span class="ln">233</span>          //   selected[node+1] = number[1]*second;</span>
+<span class="line" id="L234"><span class="ln">234</span>          // Each membership probability selects objects from its own mass</span>
+<span class="line" id="L235"><span class="ln">235</span>          // interval. SIMD performs these two multiplications together;</span>
+<span class="line" id="L236"><span class="ln">236</span>          // it does not combine probabilities from different masses.</span>
+<span class="line" id="L237"><span class="ln">237</span>          // loadu puts number[0], the unselected dn of mass node, in lane</span>
+<span class="line" id="L238"><span class="ln">238</span>          // 0 and number[1], that of node+1, in lane 1. The two-element</span>
+<span class="line" id="L239"><span class="ln">239</span>          // stack array needs no alignment.</span>
+<span class="line" id="L240"><span class="ln">240</span>          const v2d vnumber = simde_mm_loadu_pd(number);</span>
+<span class="line" id="L241"><span class="ln">241</span></span>
+<span class="line" id="L242"><span class="ln">242</span>          // set_pd(high, low) lists the high lane first: lane 0 gets</span>
+<span class="line" id="L243"><span class="ln">243</span>          // first = P(bin|M_node) and lane 1 second = P(bin|M_node+1),</span>
+<span class="line" id="L244"><span class="ln">244</span>          // each probability next to its own mass&#x27;s number measure.</span>
+<span class="line" id="L245"><span class="ln">245</span>          const v2d vselection = simde_mm_set_pd(second, first);</span>
+<span class="line" id="L246"><span class="ln">246</span></span>
+<span class="line" id="L247"><span class="ln">247</span>          // mul_pd, lane by lane: dn S_lambda, each mass&#x27;s abundance times</span>
+<span class="line" id="L248"><span class="ln">248</span>          // its own category probability, rounded once.</span>
+<span class="line" id="L249"><span class="ln">249</span>          const v2d vweight = simde_mm_mul_pd(vnumber, vselection);</span>
+<span class="line" id="L250"><span class="ln">250</span></span>
+<span class="line" id="L251"><span class="ln">251</span>          // storeu writes lane 0 to selected[node] and lane 1 to</span>
+<span class="line" id="L252"><span class="ln">252</span>          // selected[node+1]. The output need not have a vector-aligned</span>
+<span class="line" id="L253"><span class="ln">253</span>          // address; both elements exist because count == 2.</span>
+<span class="line" id="L254"><span class="ln">254</span>          simde_mm_storeu_pd(selected+node, vweight);</span>
+<span class="line" id="L255"><span class="ln">255</span>        } else {</span>
+<span class="line" id="L256"><span class="ln">256</span>          // A final unpaired mass node (odd nmass): the same single</span>
+<span class="line" id="L257"><span class="ln">257</span>          // multiplication.</span>
+<span class="line" id="L258"><span class="ln">258</span>          selected[node] = number[0]*first;</span>
+<span class="line" id="L259"><span class="ln">259</span>        }</span>
+<span class="line" id="L260"><span class="ln">260</span>      }</span>
+<span class="line" id="L261"><span class="ln">261</span>    }</span>
+<span class="line" id="L262"><span class="ln">262</span>  }</span>
+<span class="line" id="L263"><span class="ln">263</span></span>
+<span class="line" id="L264"><span class="ln">264</span>  // --- 3. MASS-WEIGHTED PROFILES SHARED BY ALL RICHNESS CATEGORIES ---</span>
+<span class="line" id="L265"><span class="ln">265</span></span>
+<span class="line" id="L266"><span class="ln">266</span>  // A profile sample depends on a, k and M. The matter leg of one halo is</span>
+<span class="line" id="L267"><span class="ln">267</span>  // p(k|M) = (M/rho_m) u(k|M): its mass in units of the mean density (a</span>
+<span class="line" id="L268"><span class="ln">268</span>  // volume) times its normalized Fourier profile. One iteration fills two</span>
+<span class="line" id="L269"><span class="ln">269</span>  // adjacent mass nodes, node (SIMD lane 0) and node+1 (lane 1), at one</span>
+<span class="line" id="L270"><span class="ln">270</span>  // (a, k); an odd final node uses the scalar branch. Distribute all</span>
+<span class="line" id="L271"><span class="ln">271</span>  // three axes so small batches can use eight or ten workers, while</span>
+<span class="line" id="L272"><span class="ln">272</span>  // retaining contiguous pairs of masses. No integration or</span>
+<span class="line" id="L273"><span class="ln">273</span>  // thread-dependent summation occurs.</span>
+<span class="line" id="L274"><span class="ln">274</span>  #pragma omp parallel for collapse(3) schedule(static)</span>
+<span class="line" id="L275"><span class="ln">275</span>  for (int state=0; state&lt;na; state++) {</span>
+<span class="line" id="L276"><span class="ln">276</span>    for (int mode=0; mode&lt;nk; mode++) {</span>
+<span class="line" id="L277"><span class="ln">277</span>      for (int node=0; node&lt;nmass; node+=2) {</span>
+<span class="line" id="L278"><span class="ln">278</span>        const double* restrict mass = work[0];</span>
+<span class="line" id="L279"><span class="ln">279</span>        const double* restrict volume = work[1];</span>
+<span class="line" id="L280"><span class="ln">280</span>        const double* restrict concentration = work[2+state];</span>
+<span class="line" id="L281"><span class="ln">281</span>        double* restrict output = profile[state][mode];</span>
+<span class="line" id="L282"><span class="ln">282</span></span>
+<span class="line" id="L283"><span class="ln">283</span>        // At k=0 the Fourier phase exp(i k.r) is one at every radius, so</span>
+<span class="line" id="L284"><span class="ln">284</span>        // u(0|M) is the mass inside r_Delta divided by M: exactly one for</span>
+<span class="line" id="L285"><span class="ln">285</span>        // the truncated NFW profile, and the sample is M/rho_m. u_nfw_c is</span>
+<span class="line" id="L286"><span class="ln">286</span>        // read only for positive k: it takes ln(k r_s), which diverges at</span>
+<span class="line" id="L287"><span class="ln">287</span>        // k = 0 and would give NaN there.</span>
+<span class="line" id="L288"><span class="ln">288</span>        if (k[state][mode] == 0.0) {</span>
+<span class="line" id="L289"><span class="ln">289</span>          output[node] = volume[node];</span>
+<span class="line" id="L290"><span class="ln">290</span>          if (node+1 &lt; nmass) {</span>
+<span class="line" id="L291"><span class="ln">291</span>            output[node+1] = volume[node+1];</span>
+<span class="line" id="L292"><span class="ln">292</span>          }</span>
+<span class="line" id="L293"><span class="ln">293</span>          continue;</span>
+<span class="line" id="L294"><span class="ln">294</span>        }</span>
+<span class="line" id="L295"><span class="ln">295</span></span>
+<span class="line" id="L296"><span class="ln">296</span>        // u_nfw_c returns the normalized NFW transform u(k|M) of each</span>
+<span class="line" id="L297"><span class="ln">297</span>        // mass at this k, using the concentration stored in stage 2.</span>
+<span class="line" id="L298"><span class="ln">298</span>        const double first = <a href="../../../files/cosmolike/halo.c.html#def-u_nfw_c" title="u_nfw_c in cosmolike/halo.c">u_nfw_c</a>(concentration[node], k[state][mode],</span>
+<span class="line" id="L299"><span class="ln">299</span>                                     mass[node], a[state]);</span>
+<span class="line" id="L300"><span class="ln">300</span>        if (node+1 &lt; nmass) {</span>
+<span class="line" id="L301"><span class="ln">301</span>          const double second = <a href="../../../files/cosmolike/halo.c.html#def-u_nfw_c" title="u_nfw_c in cosmolike/halo.c">u_nfw_c</a>(concentration[node+1],</span>
+<span class="line" id="L302"><span class="ln">302</span>              k[state][mode], mass[node+1], a[state]);</span>
+<span class="line" id="L303"><span class="ln">303</span></span>
+<span class="line" id="L304"><span class="ln">304</span>          // scalar: for the two adjacent mass samples,</span>
+<span class="line" id="L305"><span class="ln">305</span>          //   output[node] = volume[node]*first;</span>
+<span class="line" id="L306"><span class="ln">306</span>          //   output[node+1] = volume[node+1]*second;</span>
+<span class="line" id="L307"><span class="ln">307</span>          // Here volume=M/rho and first/second are normalized NFW profiles</span>
+<span class="line" id="L308"><span class="ln">308</span>          // at those masses. Each product is one halo&#x27;s density factor.</span>
+<span class="line" id="L309"><span class="ln">309</span>          // SIMD evaluates both products with one mass in each lane.</span>
+<span class="line" id="L310"><span class="ln">310</span>          // loadu puts volume[node] = M_node/rho_m in lane 0 and</span>
+<span class="line" id="L311"><span class="ln">311</span>          // volume[node+1] in lane 1. These halo volumes convert the</span>
+<span class="line" id="L312"><span class="ln">312</span>          // normalized u into a density leg. No alignment is required, and</span>
+<span class="line" id="L313"><span class="ln">313</span>          // both elements exist because node+1 &lt; nmass.</span>
+<span class="line" id="L314"><span class="ln">314</span>          const v2d vvolume = simde_mm_loadu_pd(volume+node);</span>
+<span class="line" id="L315"><span class="ln">315</span></span>
+<span class="line" id="L316"><span class="ln">316</span>          // set_pd(high, low) takes the high lane first: lane 0 gets first</span>
+<span class="line" id="L317"><span class="ln">317</span>          // = u(k|M_node) and lane 1 second = u(k|M_node+1), matching the</span>
+<span class="line" id="L318"><span class="ln">318</span>          // volumes.</span>
+<span class="line" id="L319"><span class="ln">319</span>          const v2d vprofile = simde_mm_set_pd(second, first);</span>
+<span class="line" id="L320"><span class="ln">320</span></span>
+<span class="line" id="L321"><span class="ln">321</span>          // mul_pd, lane by lane: each lane becomes its own</span>
+<span class="line" id="L322"><span class="ln">322</span>          // (M/rho)*u(k|M), with units L^3, rounded once.</span>
+<span class="line" id="L323"><span class="ln">323</span>          const v2d vweighted = simde_mm_mul_pd(vvolume, vprofile);</span>
+<span class="line" id="L324"><span class="ln">324</span></span>
+<span class="line" id="L325"><span class="ln">325</span>          // storeu writes lane 0 to output[node] and lane 1 to</span>
+<span class="line" id="L326"><span class="ln">326</span>          // output[node+1] in the caller-owned mass row, without an</span>
+<span class="line" id="L327"><span class="ln">327</span>          // alignment requirement.</span>
+<span class="line" id="L328"><span class="ln">328</span>          simde_mm_storeu_pd(output+node, vweighted);</span>
+<span class="line" id="L329"><span class="ln">329</span>        } else {</span>
+<span class="line" id="L330"><span class="ln">330</span>          // A final unpaired mass node (odd nmass): the same single</span>
+<span class="line" id="L331"><span class="ln">331</span>          // multiplication.</span>
+<span class="line" id="L332"><span class="ln">332</span>          output[node] = volume[node]*first;</span>
+<span class="line" id="L333"><span class="ln">333</span>        }</span>
+<span class="line" id="L334"><span class="ln">334</span>      }</span>
+<span class="line" id="L335"><span class="ln">335</span>    }</span>
+<span class="line" id="L336"><span class="ln">336</span>  }</span>
+<span class="line" id="L337"><span class="ln">337</span></span>
+<span class="line" id="L338"><span class="ln">338</span>  free(amplitude);</span>
+<span class="line" id="L339"><span class="ln">339</span>  free(work);</span>
+<span class="line" id="L340"><span class="ln">340</span>}</span></pre></details>
+<details class='py' id='py-halo_samples_cluster_cov'><summary>Python version (pycosmolike): halo_samples_cluster_cov</summary><pre class='doc'>Sample the initialized lognormal richness model on supplied mass nodes: the selected weight dlnM (dn/dlnM)
+P(richness bin|M,z) (one probability factor), the linear halo bias b_h(M,a), and the profile (M/rho_m)
+u_NFW(k|M). The caller validates sizes, domains and initialized massless/NFW state, including the Tinker et al.
+(2010) mass function (HMF_TINKER_2010) that the fixed-alpha mode assumes. Outputs own disjoint storage; all
+calls enter serially, outside OpenMP. No radial/photo-z selection or catalog normalization is included (header
+lines 8-17).
+
+Translates: cosmolike/covariances/halo_cluster_cov.c#halo_samples_cluster_cov (3ab49b0)
+
+Parameters (core units: M in Msun/h, lengths in c/H0):
+    na: number of scale factors (states), &gt;= 1.
+    a: [na] scale factors, limits.a_min &lt;= a &lt; 1.
+    nk: number of wavenumbers per state, &gt;= 1.
+    k: [na][nk] wavenumbers in (c/H0)^-1, k &gt;= 0.
+    nmass: number of mass quadrature nodes, &gt;= 1.
+    lnm: [nmass] ln(M/[Msun/h]) inside the core sigma mass range.
+    dlnm: [nmass] positive quadrature weights in ln M.
+    weight: output (caller-owned; every entry is written), [na][cluster.richness_nbin][nmass] selected dn =
+        dlnM (dn/dlnM) S_lambda, in (c/H0)^-3.
+    bias: output, [na][nmass] linear halo bias b_h(nu), dimensionless.
+    profile: output, [na][nk][nmass] p(k|M) = (M/rho_m) u_NFW(k|M), in (c/H0)^3.
+Returns: nothing; the three outputs are written in place.</pre><pre class='src'><span class="ln">94</span>def halo_samples_cluster_cov(na: int, a: np.ndarray, nk: int, k: np.ndarray, nmass: int, lnm: np.ndarray,
+<span class="ln">95</span>                             dlnm: np.ndarray, weight: np.ndarray, bias: np.ndarray, profile: np.ndarray) -&gt; None:
+<span class="ln">96</span>    &quot;&quot;&quot;Sample the initialized lognormal richness model on supplied mass nodes: the selected weight dlnM (dn/dlnM)
+<span class="ln">97</span>    P(richness bin|M,z) (one probability factor), the linear halo bias b_h(M,a), and the profile (M/rho_m)
+<span class="ln">98</span>    u_NFW(k|M). The caller validates sizes, domains and initialized massless/NFW state, including the Tinker et al.
+<span class="ln">99</span>    (2010) mass function (HMF_TINKER_2010) that the fixed-alpha mode assumes. Outputs own disjoint storage; all
+<span class="ln">100</span>    calls enter serially, outside OpenMP. No radial/photo-z selection or catalog normalization is included (header
+<span class="ln">101</span>    lines 8-17).
+<span class="ln">102</span>
+<span class="ln">103</span>    Translates: cosmolike/covariances/halo_cluster_cov.c#halo_samples_cluster_cov (3ab49b0)
+<span class="ln">104</span>
+<span class="ln">105</span>    Parameters (core units: M in Msun/h, lengths in c/H0):
+<span class="ln">106</span>        na: number of scale factors (states), &gt;= 1.
+<span class="ln">107</span>        a: [na] scale factors, limits.a_min &lt;= a &lt; 1.
+<span class="ln">108</span>        nk: number of wavenumbers per state, &gt;= 1.
+<span class="ln">109</span>        k: [na][nk] wavenumbers in (c/H0)^-1, k &gt;= 0.
+<span class="ln">110</span>        nmass: number of mass quadrature nodes, &gt;= 1.
+<span class="ln">111</span>        lnm: [nmass] ln(M/[Msun/h]) inside the core sigma mass range.
+<span class="ln">112</span>        dlnm: [nmass] positive quadrature weights in ln M.
+<span class="ln">113</span>        weight: output (caller-owned; every entry is written), [na][cluster.richness_nbin][nmass] selected dn =
+<span class="ln">114</span>            dlnM (dn/dlnM) S_lambda, in (c/H0)^-3.
+<span class="ln">115</span>        bias: output, [na][nmass] linear halo bias b_h(nu), dimensionless.
+<span class="ln">116</span>        profile: output, [na][nk][nmass] p(k|M) = (M/rho_m) u_NFW(k|M), in (c/H0)^3.
+<span class="ln">117</span>    Returns: nothing; the three outputs are written in place.
+<span class="ln">118</span>    &quot;&quot;&quot;
+<span class="ln">119</span>    # --- 1. SERIAL READER WARMUP AND SHARED MASS QUANTITIES ---
+<span class="ln">120</span>
+<span class="ln">121</span>    # rho_m = rho_crit Omega_m, in (Msun/h) per (c/H0)^3; massless
+<span class="ln">122</span>    # neutrinos make it the rho_cb of the mass function as well. first_mass
+<span class="ln">123</span>    # is only a valid sample point for the warm calls below.
+<span class="ln">124</span>    # (C lines 116-121.)
+<span class="ln">125</span>    # Question (see the page, question 1): rho_m against rho_cb.
+<span class="ln">126</span>    rho = structs.cosmology.rho_crit*structs.cosmology.Omega_m
+<span class="ln">127</span>    first_mass = math.exp(lnm[0])
+<span class="ln">128</span>    nrichness = structs_cluster.cluster.richness_nbin
+<span class="ln">129</span>
+<span class="ln">130</span>    # Several core readers build a lazy table on their first call, or after
+<span class="ln">131</span>    # a change of the settings that table depends on, and that build is not
+<span class="ln">132</span>    # thread-safe. Each call below runs on this single thread, before any
+<span class="ln">133</span>    # OpenMP region, so the parallel loops only read finished tables. The
+<span class="ln">134</span>    # returned values are discarded.
+<span class="ln">135</span>    #   sigma2      builds the cold variance and mass-slope table shared by
+<span class="ln">136</span>    #               sigma2, dlognudlogm and conc (conc reads it at a and at
+<span class="ln">137</span>    #               a = 1);
+<span class="ln">138</span>    #   dlognudlogm reads that same table;
+<span class="ln">139</span>    #   fnu         builds the alpha(a) table of Tinker Eq. 7;
+<span class="ln">140</span>    #   hb1nu       has no table; the call checks the halo-bias model once;
+<span class="ln">141</span>    #   u_nfw_c     builds the NFW f, G table, which depends on neither mass
+<span class="ln">142</span>    #               nor concentration; its argument conc(first_mass, a[0])
+<span class="ln">143</span>    #               checks the concentration model once;
+<span class="ln">144</span>    #   prob_richness_bin_given_m has no table; the call validates the
+<span class="ln">145</span>    #               lognormal richness model once.
+<span class="ln">146</span>    # An unsupported model setting therefore stops here, on one thread.
+<span class="ln">147</span>    # (C lines 123-145.)
+<span class="ln">148</span>    cosmo3D.sigma2(first_mass, a[0])
+<span class="ln">149</span>    halo.dlognudlogm(first_mass, a[0])
+<span class="ln">150</span>    halo.fnu(1.0, a[0])
+<span class="ln">151</span>    halo.hb1nu(1.0, a[0])
+<span class="ln">152</span>    halo.u_nfw_c(halo.conc(first_mass, a[0]), 1.0, first_mass, a[0])
+<span class="ln">153</span>    halo_cluster.prob_richness_bin_given_m(lnm[0], 1.0/a[0]-1.0, 0)
+<span class="ln">154</span>
+<span class="ln">155</span>    # The first two rows hold M and M/rho_m; row 2+state holds c(M,a) of
+<span class="ln">156</span>    # that state, filled in stage 2. One allocation owns their common mass
+<span class="ln">157</span>    # axis and call lifetime.
+<span class="ln">158</span>    # (C lines 147-154.)
+<span class="ln">159</span>    work = basics.malloc2d(2+na, nmass)
+<span class="ln">160</span>    for node in range(nmass):
+<span class="ln">161</span>        work[0, node] = math.exp(lnm[node])
+<span class="ln">162</span>        work[1, node] = work[0, node]/rho
+<span class="ln">163</span>
+<span class="ln">164</span>    # Only the fixed-amplitude convention needs a correction to fnu. At
+<span class="ln">165</span>    # nu=1 every power of nu is one, so eta drops out and
+<span class="ln">166</span>    #
+<span class="ln">167</span>    #   f(1) = alpha [1 + beta^(-2 phi)] exp(-gamma/2).
+<span class="ln">168</span>    #
+<span class="ln">169</span>    # beta, gamma and phi follow Tinker&#x27;s redshift evolution (Eqs. 9--12)
+<span class="ln">170</span>    # at aa = max(a, 0.25): the fit is held at its z = 3 values beyond its
+<span class="ln">171</span>    # fitted range, as in halo.c. fixed is f(1) with alpha = 0.368, and
+<span class="ln">172</span>    # fnu(1, a) is f(1) with halo.c&#x27;s alpha(a), so their ratio is
+<span class="ln">173</span>    # 0.368/alpha(a). In normalized mode the factor stays 1.
+<span class="ln">174</span>    # (C lines 156-177.)
+<span class="ln">175</span>    # Question (see the page, test 1): the Tinker coefficients are written twice.
+<span class="ln">176</span>    amplitude = basics.malloc1d(na)
+<span class="ln">177</span>    for state in range(na):
+<span class="ln">178</span>        amplitude[state] = 1.0
+<span class="ln">179</span>        if structs_cluster.cluster.hmf_alpha_mode == structs_cluster.CLUSTER_HMF_ALPHA_FIXED:
+<span class="ln">180</span>            aa = max(a[state], 0.25)
+<span class="ln">181</span>            beta = 0.589*math.pow(aa, -0.2)
+<span class="ln">182</span>            gamma = 0.864*math.pow(aa, 0.01)
+<span class="ln">183</span>            phi = -0.729*math.pow(aa, 0.08)
+<span class="ln">184</span>            fixed = 0.368*(1.0+math.pow(beta, -2.0*phi))*math.exp(-gamma/2.0)
+<span class="ln">185</span>            amplitude[state] = fixed/halo.fnu(1.0, a[state])
+<span class="ln">186</span>
+<span class="ln">187</span>    # --- 2. SELECTED ABUNDANCE, BIAS AND CONCENTRATION ---
+<span class="ln">188</span>
+<span class="ln">189</span>    # The expensive halo quantities depend on a and M but not k. Every
+<span class="ln">190</span>    # richness category reuses them. One iteration handles two adjacent
+<span class="ln">191</span>    # mass nodes, node and node+1, at one scale factor: it reads their
+<span class="ln">192</span>    # unselected abundance, bias and concentration, then multiplies the
+<span class="ln">193</span>    # abundance by each richness category&#x27;s probability, with SIMD lane 0
+<span class="ln">194</span>    # holding node and lane 1 node+1. node advances by two; when nmass is
+<span class="ln">195</span>    # odd the last iteration has count = 1 and uses the scalar branch.
+<span class="ln">196</span>    # Every iteration writes distinct entries, so collapsing state and mass
+<span class="ln">197</span>    # pairs keeps (nmass+1)/2 independent items per state even when na=1.
+<span class="ln">198</span>    # (C lines 181-198.)
+<span class="ln">199</span>    # OpenMP: parallel for collapse(2) over (state, node), schedule(static) (C line 190)
+<span class="ln">200</span>    for state in range(na):
+<span class="ln">201</span>        for node in range(0, nmass, 2):
+<span class="ln">202</span>            mass = work[0]
+<span class="ln">203</span>            volume = work[1]
+<span class="ln">204</span>            concentration = work[2+state]
+<span class="ln">205</span>            halo_bias = bias[state]
+<span class="ln">206</span>            number = np.array([0.0, 0.0])  # dn before the richness selection
+<span class="ln">207</span>            count = 2 if node+1 &lt; nmass else 1
+<span class="ln">208</span>
+<span class="ln">209</span>            # Scalar public readers supply each mass&#x27;s fit values. They read
+<span class="ln">210</span>            # already-warmed tables; the independent weights use SIMD below.
+<span class="ln">211</span>            # nu = delta_c/sigma_cb(M,a) with delta_c = 1.686, and the
+<span class="ln">212</span>            # unselected abundance of this mass node is
+<span class="ln">213</span>            #   number = dlnM (rho_m/M) f(nu) amplitude nu dln nu/dln M,
+<span class="ln">214</span>            # where fnu(nu, a)*amplitude is f(nu) in the chosen alpha mode.
+<span class="ln">215</span>            # hb1nu gives the linear bias b_h(nu) and conc the concentration,
+<span class="ln">216</span>            # stored for the profile stage.
+<span class="ln">217</span>            # (C lines 200-216.)
+<span class="ln">218</span>            for lane in range(count):
+<span class="ln">219</span>                index = node+lane
+<span class="ln">220</span>                nu = 1.686/math.sqrt(cosmo3D.sigma2(mass[index], a[state]))
+<span class="ln">221</span>                number[lane] = dlnm[index]/volume[index]*halo.fnu(nu, a[state]) \
+<span class="ln">222</span>                    * amplitude[state]*nu \
+<span class="ln">223</span>                    * halo.dlognudlogm(mass[index], a[state])
+<span class="ln">224</span>                halo_bias[index] = halo.hb1nu(nu, a[state])
+<span class="ln">225</span>                concentration[index] = halo.conc(mass[index], a[state])
+<span class="ln">226</span>
+<span class="ln">227</span>            # Assigning a halo to a richness category multiplies its number
+<span class="ln">228</span>            # measure by one probability, S_lambda = P(bin|M, z) at z = 1/a-1.
+<span class="ln">229</span>            # Do not square this probability when several later covariance
+<span class="ln">230</span>            # legs belong to that same halo: its membership indicator obeys
+<span class="ln">231</span>            # I^2 = I.
+<span class="ln">232</span>            # (C lines 218-226.)
+<span class="ln">233</span>            for bin in range(nrichness):
+<span class="ln">234</span>                selected = weight[state][bin]
+<span class="ln">235</span>                first = halo_cluster.prob_richness_bin_given_m(
+<span class="ln">236</span>                    lnm[node], 1.0/a[state]-1.0, bin)
+<span class="ln">237</span>                if count == 2:
+<span class="ln">238</span>                    second = halo_cluster.prob_richness_bin_given_m(
+<span class="ln">239</span>                        lnm[node+1], 1.0/a[state]-1.0, bin)
+<span class="ln">240</span>
+<span class="ln">241</span>                    # scalar: for the two adjacent mass samples,
+<span class="ln">242</span>                    #   selected[node] = number[0]*first;
+<span class="ln">243</span>                    #   selected[node+1] = number[1]*second;
+<span class="ln">244</span>                    # Each membership probability selects objects from its own mass
+<span class="ln">245</span>                    # interval. SIMD performs these two multiplications together;
+<span class="ln">246</span>                    # it does not combine probabilities from different masses.
+<span class="ln">247</span>                    # loadu puts number[0], the unselected dn of mass node, in lane
+<span class="ln">248</span>                    # 0 and number[1], that of node+1, in lane 1. The two-element
+<span class="ln">249</span>                    # stack array needs no alignment.
+<span class="ln">250</span>                    # (C lines 231-240.)
+<span class="ln">251</span>                    vnumber: v2d = simde.simde_mm_loadu_pd(number)
+<span class="ln">252</span>
+<span class="ln">253</span>                    # set_pd(high, low) lists the high lane first: lane 0 gets
+<span class="ln">254</span>                    # first = P(bin|M_node) and lane 1 second = P(bin|M_node+1),
+<span class="ln">255</span>                    # each probability next to its own mass&#x27;s number measure.
+<span class="ln">256</span>                    # (C lines 242-245.)
+<span class="ln">257</span>                    vselection: v2d = simde.simde_mm_set_pd(second, first)
+<span class="ln">258</span>
+<span class="ln">259</span>                    # mul_pd, lane by lane: dn S_lambda, each mass&#x27;s abundance times
+<span class="ln">260</span>                    # its own category probability, rounded once.
+<span class="ln">261</span>                    # (C lines 247-249.)
+<span class="ln">262</span>                    vweight: v2d = simde.simde_mm_mul_pd(vnumber, vselection)
+<span class="ln">263</span>
+<span class="ln">264</span>                    # storeu writes lane 0 to selected[node] and lane 1 to
+<span class="ln">265</span>                    # selected[node+1]. The output need not have a vector-aligned
+<span class="ln">266</span>                    # address; both elements exist because count == 2.
+<span class="ln">267</span>                    # (C lines 251-254.)
+<span class="ln">268</span>                    simde.simde_mm_storeu_pd(selected[node:], vweight)
+<span class="ln">269</span>                else:
+<span class="ln">270</span>                    # A final unpaired mass node (odd nmass): the same single
+<span class="ln">271</span>                    # multiplication.
+<span class="ln">272</span>                    # (C lines 255-259.)
+<span class="ln">273</span>                    selected[node] = number[0]*first
+<span class="ln">274</span>
+<span class="ln">275</span>    # --- 3. MASS-WEIGHTED PROFILES SHARED BY ALL RICHNESS CATEGORIES ---
+<span class="ln">276</span>
+<span class="ln">277</span>    # A profile sample depends on a, k and M. The matter leg of one halo is
+<span class="ln">278</span>    # p(k|M) = (M/rho_m) u(k|M): its mass in units of the mean density (a
+<span class="ln">279</span>    # volume) times its normalized Fourier profile. One iteration fills two
+<span class="ln">280</span>    # adjacent mass nodes, node (SIMD lane 0) and node+1 (lane 1), at one
+<span class="ln">281</span>    # (a, k); an odd final node uses the scalar branch. Distribute all
+<span class="ln">282</span>    # three axes so small batches can use eight or ten workers, while
+<span class="ln">283</span>    # retaining contiguous pairs of masses. No integration or
+<span class="ln">284</span>    # thread-dependent summation occurs.
+<span class="ln">285</span>    # (C lines 266-281.)
+<span class="ln">286</span>    # OpenMP: parallel for collapse(3) over (state, mode, node), schedule(static) (C line 274)
+<span class="ln">287</span>    for state in range(na):
+<span class="ln">288</span>        for mode in range(nk):
+<span class="ln">289</span>            for node in range(0, nmass, 2):
+<span class="ln">290</span>                mass = work[0]
+<span class="ln">291</span>                volume = work[1]
+<span class="ln">292</span>                concentration = work[2+state]
+<span class="ln">293</span>                output = profile[state][mode]
+<span class="ln">294</span>
+<span class="ln">295</span>                # At k=0 the Fourier phase exp(i k.r) is one at every radius, so
+<span class="ln">296</span>                # u(0|M) is the mass inside r_Delta divided by M: exactly one for
+<span class="ln">297</span>                # the truncated NFW profile, and the sample is M/rho_m. u_nfw_c is
+<span class="ln">298</span>                # read only for positive k: it takes ln(k r_s), which diverges at
+<span class="ln">299</span>                # k = 0 and would give NaN there.
+<span class="ln">300</span>                # (C lines 283-294.)
+<span class="ln">301</span>                if k[state][mode] == 0.0:
+<span class="ln">302</span>                    output[node] = volume[node]
+<span class="ln">303</span>                    if node+1 &lt; nmass:
+<span class="ln">304</span>                        output[node+1] = volume[node+1]
+<span class="ln">305</span>                    continue
+<span class="ln">306</span>
+<span class="ln">307</span>                # u_nfw_c returns the normalized NFW transform u(k|M) of each
+<span class="ln">308</span>                # mass at this k, using the concentration stored in stage 2.
+<span class="ln">309</span>                # (C lines 296-299.)
+<span class="ln">310</span>                first = halo.u_nfw_c(concentration[node], k[state][mode],
+<span class="ln">311</span>                                     mass[node], a[state])
+<span class="ln">312</span>                if node+1 &lt; nmass:
+<span class="ln">313</span>                    second = halo.u_nfw_c(concentration[node+1],
+<span class="ln">314</span>                                          k[state][mode], mass[node+1], a[state])
+<span class="ln">315</span>
+<span class="ln">316</span>                    # scalar: for the two adjacent mass samples,
+<span class="ln">317</span>                    #   output[node] = volume[node]*first;
+<span class="ln">318</span>                    #   output[node+1] = volume[node+1]*second;
+<span class="ln">319</span>                    # Here volume=M/rho and first/second are normalized NFW profiles
+<span class="ln">320</span>                    # at those masses. Each product is one halo&#x27;s density factor.
+<span class="ln">321</span>                    # SIMD evaluates both products with one mass in each lane.
+<span class="ln">322</span>                    # loadu puts volume[node] = M_node/rho_m in lane 0 and
+<span class="ln">323</span>                    # volume[node+1] in lane 1. These halo volumes convert the
+<span class="ln">324</span>                    # normalized u into a density leg. No alignment is required, and
+<span class="ln">325</span>                    # both elements exist because node+1 &lt; nmass.
+<span class="ln">326</span>                    # (C lines 300-314.)
+<span class="ln">327</span>                    vvolume: v2d = simde.simde_mm_loadu_pd(volume[node:])
+<span class="ln">328</span>
+<span class="ln">329</span>                    # set_pd(high, low) takes the high lane first: lane 0 gets first
+<span class="ln">330</span>                    # = u(k|M_node) and lane 1 second = u(k|M_node+1), matching the
+<span class="ln">331</span>                    # volumes.
+<span class="ln">332</span>                    # (C lines 316-319.)
+<span class="ln">333</span>                    vprofile: v2d = simde.simde_mm_set_pd(second, first)
+<span class="ln">334</span>
+<span class="ln">335</span>                    # mul_pd, lane by lane: each lane becomes its own
+<span class="ln">336</span>                    # (M/rho)*u(k|M), with units L^3, rounded once.
+<span class="ln">337</span>                    # (C lines 321-323.)
+<span class="ln">338</span>                    vweighted: v2d = simde.simde_mm_mul_pd(vvolume, vprofile)
+<span class="ln">339</span>
+<span class="ln">340</span>                    # storeu writes lane 0 to output[node] and lane 1 to
+<span class="ln">341</span>                    # output[node+1] in the caller-owned mass row, without an
+<span class="ln">342</span>                    # alignment requirement.
+<span class="ln">343</span>                    # (C lines 325-328.)
+<span class="ln">344</span>                    simde.simde_mm_storeu_pd(output[node:], vweighted)
+<span class="ln">345</span>                else:
+<span class="ln">346</span>                    # A final unpaired mass node (odd nmass): the same single
+<span class="ln">347</span>                    # multiplication.
+<span class="ln">348</span>                    # (C lines 329-333.)
+<span class="ln">349</span>                    output[node] = volume[node]*first
+<span class="ln">350</span>
+<span class="ln">351</span>    # (C lines 338-339.)
+<span class="ln">352</span>    # free(amplitude): nothing in Python
+<span class="ln">353</span>    amplitude = None  # noqa: F841
+<span class="ln">354</span>    # free(work): nothing in Python
+<span class="ln">355</span>    work = None  # noqa: F841</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the fixed-mode factor and its scalings (<a href="#L162-L173">lines 162–173</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cluster_cov.c#L162-L173' title='these lines on GitHub'>↗</a>) against <code>cosmolike/halo.c</code> (lines 466–468).</p>
+<p>No findings.</p>
+<p>No change.</p></div></details>
+</main><script src='../../../terms.js' defer></script></body></html>

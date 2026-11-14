@@ -1,0 +1,1475 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><strong>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</strong><a href='https://github.com/CosmoLike/cocoa-cosmolike-core/tree/3ab49b0/'>source on GitHub</a><a class='gl-link' href='glossary.html'>Glossary</a></header><div class='page home'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#overview'>Overview</a></li><li><a href='#the-chains'>The chains</a></li><li><a href='#files-by-topic'>Files by topic</a></li><li><a href='#a-reading-path'>A reading path</a></li><li><a href='#credit-and-references'>Credit and references</a></li><li><a href='#files'>Files</a></li><li><a href='#most-called'>Most widely called</a></li><li><a href='#readme'>README</a></li></ol></nav><main class='textcol'>
+<h1>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</h1>
+<p class='muted'>118 source files · 87,433 lines · 997 definitions. Generated from the code by <code>codemap.py</code>; nothing was run. Each file has a page; each function, class or method a section, with links to what it calls and from what calls it.</p>
+<p><a href='glossary.html'>Glossary</a>: the code's 82 terms, by topic, each with its source; every page lists the ones it uses.</p><h2 id='overview'>Overview</h2>
+<div class='notes'><p>This site maps CosmoLike as the Roman real-space 3x2pt analysis uses it: the core, <code>cocoa-cosmolike-core</code> at commit <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/commit/3ab49b0"><code>3ab49b0</code></a> (C and C++, with the C version of FAST-PT, after McEwen et al. 2016 and Fang et al. 2017), and, under <code>roman_real/</code>, the Roman project's Python likelihoods, its compiled module's bindings, and its covariance runner (<code>cocoa_roman_real</code> at <code>0559522</code>). One page per source file explains what it does, how it fits, its method in the papers' notation (Krause &amp; Eifler 2017; Fang et al. 2020a, b), and the questions it leaves for the developers. CosmoLike is by Elisabeth Krause, Tim Eifler, and collaborators, and its CoCoA version, mapped here, is developed by Vivian Miranda and collaborators (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core">cocoa-cosmolike-core</a>, <a href="https://github.com/CosmoLike/cocoa_roman_real">cocoa_roman_real</a>, both under the MIT License). It is Kaili Cao's working material toward a Python version of CosmoLike. The pages are drafted with AI assistance from the code, its comments, and the repositories' READMEs, cited first where they say the same, and from the developers' working notes for what only they hold (the core's <code>.claude/skills/cosmolike-dev/</code>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/tree/3ab49b0/.claude/skills/cosmolike-dev">on GitHub</a>, cited on the pages by file name); they are not CosmoLike's official documentation.</p>
+<p><strong>Where it stands (Nov 13, 2026).</strong> Every file has its explanation, and every page has been through one round of review and revision (its findings folded at the end of each page, and on the <a href="reviews.html">reviews page</a>). Open questions, tests to run, and suspected bugs are listed on each page, the bugs gathered on the <a href="bugs.html">suspected bugs page</a>; none has been checked with CosmoLike's developers. The pages list 40 suspected bugs. Two could affect results in some configurations, neither measured: the frequency window of <code>J_abl</code> in <a href="files/cfastpt/cfastpt.c.html">cfastpt/cfastpt.c</a>, which appears to be applied in reverse and reaches results only when some lens bin has a nonzero $b_2$ (the Roman parameter files fix every $b_2$ at 0), and in <a href="files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a> the prefactors of the RSD kernel, expected to be small, and inherited from the core's earliest commit (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/commit/69e5aeb">69e5aeb</a>, Nov 13, 2020). Nine known limitations that the code's comments or the developers' working notes already state are listed apart, after the bugs. The global structures' fields the pages name are in the <a href="glossary.html">glossary</a>. Since Nov 13, 2026, each page also shows, under every C function, its Python translation in the code's current structure (pycosmolike's <code>legacy</code> package), and the site has a draft of a new design (<a href="design/overview.html">A new design</a>). The translation's first differential tests, on the inputs of the Roman data challenge, agree with the C: the Fourier-space spectra bit for bit with an unoptimized build of the C, the real-space data vector and the covariance to differences comparable with those between the C's own builds; pycosmolike's <code>tests/results.md</code> gives the comparisons.</p></div>
+<h2 id='the-chains'>The chains</h2>
+<div class='notes'><p><strong>A data vector</strong>, from Cobaya to the core. The likelihood (<a href="files/roman_real/likelihood/_cosmolike_prototype_base.py.html">roman_real/likelihood/_cosmolike_prototype_base.py</a>, with one thin subclass per probe set, such as <a href="files/roman_real/likelihood/combo_3x2pt.py.html">roman_real/likelihood/combo_3x2pt.py</a>) reads its YAML settings and, at each point of the chain, passes the cosmology and the nuisance parameters through the compiled module built by <a href="files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>. The module's functions are those of <a href="files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a> (and the classes of <a href="files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a>), which set the global structures (<a href="files/cosmolike/structs.h.html">cosmolike/structs.h</a>) and call the C core: <a href="files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a> computes each probe's angular power spectra and real-space two-point functions, from the radial weights of <a href="files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a> (built on the redshift distributions of <a href="files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>), the matter power spectrum and background of <a href="files/cosmolike/cosmo3D.c.html">cosmolike/cosmo3D.c</a>, the galaxy bias of <a href="files/cosmolike/bias.c.html">cosmolike/bias.c</a>, the intrinsic alignments of <a href="files/cosmolike/IA.c.html">cosmolike/IA.c</a>, the one-loop spectra of <a href="files/cosmolike/pt_cfastpt.c.html">cosmolike/pt_cfastpt.c</a> (through <a href="files/cfastpt/cfastpt.c.html">cfastpt/cfastpt.c</a>), and the halo model of <a href="files/cosmolike/halo.c.html">cosmolike/halo.c</a>; <a href="files/cosmolike/basics.c.html">cosmolike/basics.c</a> holds the shared tools. The data vector, masked, comes back to Python, which computes its $\chi^2$ by a separate call (<code>compute_chi2</code>, which calls <code>IP::get_chi2</code> of <a href="files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a>; <a href="files/roman_real/likelihood/_cosmolike_prototype_base.py.html">roman_real/likelihood/_cosmolike_prototype_base.py</a>, <code>compute_logp</code>).</p>
+<p><strong>A covariance.</strong> The runner <a href="files/roman_real/covariance/compute_covariance.py.html">roman_real/covariance/compute_covariance.py</a>, with the survey adapter <a href="files/roman_real/covariance/roman_real_covariance.py.html">roman_real/covariance/roman_real_covariance.py</a>, goes through the core's shared Python layer, <code>cosmolike_notebook_utils/covariance/</code> (its <code>command_line.run_covariance</code> and <code>forecast</code> modules; not mapped on this site), which calls the production bindings of <a href="files/cosmolike/covariances/production_interface_cov.cpp.html">cosmolike/covariances/production_interface_cov.cpp</a> and <a href="files/cosmolike/covariances/matrix_interface_cov.cpp.html">cosmolike/covariances/matrix_interface_cov.cpp</a>. The Gaussian part comes from the blocks of <a href="files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a>, with the spectra of <a href="files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a> (corrected beyond Limber by <a href="files/cosmolike/covariances/nonlimber_cov.c.html">cosmolike/covariances/nonlimber_cov.c</a> and <a href="files/cosmolike/covariances/fftlog_cov.c.html">cosmolike/covariances/fftlog_cov.c</a>) and the real-space or band-power operators of <a href="files/cosmolike/covariances/operators_cov.c.html">cosmolike/covariances/operators_cov.c</a>; the super-sample covariance from <a href="files/cosmolike/covariances/ssc_cov.c.html">cosmolike/covariances/ssc_cov.c</a>; the connected non-Gaussian part from <a href="files/cosmolike/covariances/non_gaussian_cov.c.html">cosmolike/covariances/non_gaussian_cov.c</a>, <a href="files/cosmolike/covariances/halo_cov.c.html">cosmolike/covariances/halo_cov.c</a>, and <a href="files/cosmolike/covariances/perturbation_cov.c.html">cosmolike/covariances/perturbation_cov.c</a>; <a href="files/cosmolike/covariances/assembly_cov.c.html">cosmolike/covariances/assembly_cov.c</a> puts the blocks into whole matrices.</p></div>
+<h2 id='files-by-topic'>Files by topic</h2>
+<div class='notes'><ul>
+<li><strong>Python and bindings:</strong> the Roman likelihoods (<code>roman_real/likelihood/</code>), the notebooks' helpers (<a href="files/roman_real/interface/cosmolike_roman_real_notebook_wrappers.py.html">roman_real/interface/cosmolike_roman_real_notebook_wrappers.py</a>), the module (<a href="files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>); the core's binding layers, <code>*_wrapper*.cpp</code> and the covariance's <code>*_interface_cov.cpp</code>.</li>
+<li><strong>The interface layer:</strong> <a href="files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a>, <a href="files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a>.</li>
+<li><strong>Background and matter:</strong> <a href="files/cosmolike/cosmo3D.c.html">cosmolike/cosmo3D.c</a>, <a href="files/cosmolike/baryons.c.html">cosmolike/baryons.c</a>, <a href="files/cosmolike/pt_cfastpt.c.html">cosmolike/pt_cfastpt.c</a>, and <code>cfastpt/</code>.</li>
+<li><strong>Tracers:</strong> <a href="files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>, <a href="files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a>, <a href="files/cosmolike/bias.c.html">cosmolike/bias.c</a>, <a href="files/cosmolike/IA.c.html">cosmolike/IA.c</a>, <a href="files/cosmolike/halo.c.html">cosmolike/halo.c</a>.</li>
+<li><strong>Two-point functions:</strong> <a href="files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a>, and the physical scale cuts of <a href="files/cosmolike/cosmo2D_scuts.c.html">cosmolike/cosmo2D_scuts.c</a>.</li>
+<li><strong>Covariances:</strong> <code>cosmolike/covariances/</code>.</li>
+<li><strong>Clusters</strong> (a DES analysis, whose Python project is not mapped here): the <code>*_cluster*</code> files.</li>
+<li><strong>Global state and tools:</strong> <a href="files/cosmolike/structs.h.html">cosmolike/structs.h</a>, <a href="files/cosmolike/structs.c.html">cosmolike/structs.c</a>, <a href="files/cosmolike/basics.c.html">cosmolike/basics.c</a>.</li>
+</ul></div>
+<h2 id='a-reading-path'>A reading path</h2>
+<div class='notes'><p>Start with <a href="files/cosmolike/structs.h.html">cosmolike/structs.h</a> (what the code keeps between calls), then <a href="files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a> and <a href="files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a> (how a point of the chain becomes a data vector), then <a href="files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a> with <a href="files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a> and <a href="files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a> (the projections), and <a href="files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a> for the covariance. The pages' "Bugs, by priority" sections are gathered on the <a href="bugs.html">page of suspected bugs</a>.</p></div>
+<h2 id='credit-and-references'>Credit and references</h2>
+<div class='notes'><p>CosmoLike is by Elisabeth Krause, Tim Eifler, and collaborators. In the histories of the two repositories mapped here, the commits are by Vivian Miranda and Jiachuan Xu (cocoa-cosmolike-core) and by Vivian Miranda, Haley Bowden, and Tim Eifler (cocoa_roman_real). <code>cfastpt/</code> is a C implementation of FAST-PT (McEwen et al. 2016) and its tensor extension (Fang et al. 2017). None of them has reviewed this site.</p>
+<ul>
+<li>Krause &amp; Eifler (2017), "CosmoLike – Cosmological Likelihood Analyses for Photometric Galaxy Surveys," arXiv:1601.05779.</li>
+<li>Fang, Krause, Eifler, &amp; MacCrann (2020a), "Beyond Limber: Efficient computation of angular power spectra for galaxy clustering and weak lensing," arXiv:1911.11947.</li>
+<li>Fang et al. (2020b), "2D-FFTLog: Efficient computation of real space covariance matrices for galaxy clustering and weak lensing," arXiv:2004.04833.</li>
+<li>McEwen et al. (2016), the FAST-PT algorithm, arXiv:1603.04826 (as the core's README cites it).</li>
+<li>Fang, Blazek, McEwen, &amp; Hirata (2017), "FAST-PT II: an algorithm to calculate convolution integrals of general tensor quantities in cosmological perturbation theory," arXiv:1609.05978.</li>
+<li>Kaili Cao, David H. Weinberg, Vivian Miranda, Nihar Dalal, Tim Eifler, Jiachuan Xu, Haley Bowden, and Katarina Marković (2026), "Fisher Forecasts for Cosmological Yields from 3×2pt Analysis of the Roman Space Telescope High Latitude Imaging Survey," ApJ, 1010, 21, arXiv:2601.00438.</li>
+</ul></div>
+<span id='files'></span><p><a href='reviews.html'>Reviews</a>: each group of pages reviewed, with the findings that concern no single page; each page's own are folded at its end.</p><p><a href='bugs.html'>Suspected bugs</a>: every page's suspected bugs, the ones that may give wrong results first.</p><div class='tree'><ul><li><strong>cfastpt/</strong><ul><li><a href='files/cfastpt/cfastpt.c.html'>cfastpt.c</a> <span class='muted'>1430 lines, 4 definitions · Python</span></li><li><a href='files/cfastpt/cfastpt.h.html'>cfastpt.h</a> <span class='muted'>46 lines, 1 definitions</span></li><li><a href='files/cfastpt/utils_cfastpt.c.html'>utils_cfastpt.c</a> <span class='muted'>300 lines, 4 definitions · Python</span></li><li><a href='files/cfastpt/utils_cfastpt.h.html'>utils_cfastpt.h</a> <span class='muted'>13 lines, 0 definitions</span></li><li><a href='files/cfastpt/utils_complex_cfastpt.c.html'>utils_complex_cfastpt.c</a> <span class='muted'>318 lines, 6 definitions · Python</span></li><li><a href='files/cfastpt/utils_complex_cfastpt.h.html'>utils_complex_cfastpt.h</a> <span class='muted'>23 lines, 0 definitions</span></li></ul></li><li><strong>cosmolike/</strong><ul><li><strong>covariances/</strong><ul><li><a href='files/cosmolike/covariances/assembly_cov.c.html'>assembly_cov.c</a> <span class='muted'>455 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/assembly_cov.h.html'>assembly_cov.h</a> <span class='muted'>52 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/cluster_interface_cov.cpp.html'>cluster_interface_cov.cpp</a> <span class='muted'>912 lines, 7 definitions · Python</span></li><li><a href='files/cosmolike/covariances/cluster_wrapper_cov.cpp.html'>cluster_wrapper_cov.cpp</a> <span class='muted'>730 lines, 6 definitions · Python</span></li><li><a href='files/cosmolike/covariances/cluster_wrapper_cov.hpp.html'>cluster_wrapper_cov.hpp</a> <span class='muted'>129 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/components_interface_cov.cpp.html'>components_interface_cov.cpp</a> <span class='muted'>1157 lines, 26 definitions · Python</span></li><li><a href='files/cosmolike/covariances/components_wrapper_cov.cpp.html'>components_wrapper_cov.cpp</a> <span class='muted'>1514 lines, 24 definitions · Python</span></li><li><a href='files/cosmolike/covariances/counts_cluster_cov.c.html'>counts_cluster_cov.c</a> <span class='muted'>237 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/covariances/counts_cluster_cov.h.html'>counts_cluster_cov.h</a> <span class='muted'>32 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/covariance_wrapper_cov.cpp.html'>covariance_wrapper_cov.cpp</a> <span class='muted'>360 lines, 5 definitions · Python</span></li><li><a href='files/cosmolike/covariances/covariance_wrapper_cov.hpp.html'>covariance_wrapper_cov.hpp</a> <span class='muted'>260 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/fftlog_cov.c.html'>fftlog_cov.c</a> <span class='muted'>562 lines, 4 definitions · Python</span></li><li><a href='files/cosmolike/covariances/fftlog_cov.h.html'>fftlog_cov.h</a> <span class='muted'>73 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/gaussian_cov.c.html'>gaussian_cov.c</a> <span class='muted'>622 lines, 4 definitions · Python</span></li><li><a href='files/cosmolike/covariances/gaussian_cov.h.html'>gaussian_cov.h</a> <span class='muted'>70 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/generic_interface_cluster_cov.cpp.html'>generic_interface_cluster_cov.cpp</a> <span class='muted'>244 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/generic_interface_cluster_cov.hpp.html'>generic_interface_cluster_cov.hpp</a> <span class='muted'>12 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/generic_interface_cov.cpp.html'>generic_interface_cov.cpp</a> <span class='muted'>111 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/generic_interface_cov.hpp.html'>generic_interface_cov.hpp</a> <span class='muted'>18 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/halo_cluster_cov.c.html'>halo_cluster_cov.c</a> <span class='muted'>340 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/covariances/halo_cluster_cov.h.html'>halo_cluster_cov.h</a> <span class='muted'>34 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/halo_cov.c.html'>halo_cov.c</a> <span class='muted'>825 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/halo_cov.h.html'>halo_cov.h</a> <span class='muted'>50 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/ia_cov.c.html'>ia_cov.c</a> <span class='muted'>392 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/covariances/ia_cov.h.html'>ia_cov.h</a> <span class='muted'>24 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/mask_cov.c.html'>mask_cov.c</a> <span class='muted'>253 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/covariances/mask_cov.h.html'>mask_cov.h</a> <span class='muted'>31 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/matrix_interface_cov.cpp.html'>matrix_interface_cov.cpp</a> <span class='muted'>452 lines, 4 definitions · Python</span></li><li><a href='files/cosmolike/covariances/moments_cluster_cov.c.html'>moments_cluster_cov.c</a> <span class='muted'>417 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/covariances/moments_cluster_cov.h.html'>moments_cluster_cov.h</a> <span class='muted'>42 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/non_gaussian_cov.c.html'>non_gaussian_cov.c</a> <span class='muted'>532 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/non_gaussian_cov.h.html'>non_gaussian_cov.h</a> <span class='muted'>46 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/nonlimber_cluster_cov.c.html'>nonlimber_cluster_cov.c</a> <span class='muted'>243 lines, 3 definitions · Python</span></li><li><a href='files/cosmolike/covariances/nonlimber_cluster_cov.h.html'>nonlimber_cluster_cov.h</a> <span class='muted'>40 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/nonlimber_cov.c.html'>nonlimber_cov.c</a> <span class='muted'>535 lines, 3 definitions · Python</span></li><li><a href='files/cosmolike/covariances/nonlimber_cov.h.html'>nonlimber_cov.h</a> <span class='muted'>79 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/notebook_bindings_cov.hpp.html'>notebook_bindings_cov.hpp</a> <span class='muted'>83 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/operators_cov.c.html'>operators_cov.c</a> <span class='muted'>692 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/operators_cov.h.html'>operators_cov.h</a> <span class='muted'>42 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/perturbation_cov.c.html'>perturbation_cov.c</a> <span class='muted'>548 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/perturbation_cov.h.html'>perturbation_cov.h</a> <span class='muted'>37 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/production_interface_cov.cpp.html'>production_interface_cov.cpp</a> <span class='muted'>405 lines, 3 definitions · Python</span></li><li><a href='files/cosmolike/covariances/production_interface_cov.hpp.html'>production_interface_cov.hpp</a> <span class='muted'>44 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/python_components_cov.cpp.html'>python_components_cov.cpp</a> <span class='muted'>512 lines, 3 definitions · Python</span></li><li><a href='files/cosmolike/covariances/spectra_cluster_cov.c.html'>spectra_cluster_cov.c</a> <span class='muted'>402 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/covariances/spectra_cluster_cov.h.html'>spectra_cluster_cov.h</a> <span class='muted'>38 lines, 0 definitions</span></li><li><a href='files/cosmolike/covariances/spectra_cov.c.html'>spectra_cov.c</a> <span class='muted'>1468 lines, 10 definitions · Python</span></li><li><a href='files/cosmolike/covariances/spectra_cov.h.html'>spectra_cov.h</a> <span class='muted'>122 lines, 1 definitions</span></li><li><a href='files/cosmolike/covariances/ssc_cov.c.html'>ssc_cov.c</a> <span class='muted'>396 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/covariances/ssc_cov.h.html'>ssc_cov.h</a> <span class='muted'>60 lines, 0 definitions</span></li></ul></li><li><a href='files/cosmolike/baryons.c.html'>baryons.c</a> <span class='muted'>10097 lines, 4 definitions · Python</span></li><li><a href='files/cosmolike/baryons.h.html'>baryons.h</a> <span class='muted'>62 lines, 1 definitions</span></li><li><a href='files/cosmolike/basics.c.html'>basics.c</a> <span class='muted'>1888 lines, 34 definitions · Python</span></li><li><a href='files/cosmolike/basics.h.html'>basics.h</a> <span class='muted'>740 lines, 3 definitions</span></li><li><a href='files/cosmolike/bias.c.html'>bias.c</a> <span class='muted'>210 lines, 6 definitions · Python</span></li><li><a href='files/cosmolike/bias.h.html'>bias.h</a> <span class='muted'>47 lines, 0 definitions</span></li><li><a href='files/cosmolike/cosmo2D.c.html'>cosmo2D.c</a> <span class='muted'>10113 lines, 75 definitions · Python</span></li><li><a href='files/cosmolike/cosmo2D.h.html'>cosmo2D.h</a> <span class='muted'>472 lines, 1 definitions</span></li><li><a href='files/cosmolike/cosmo2D_cluster.c.html'>cosmo2D_cluster.c</a> <span class='muted'>3569 lines, 66 definitions · Python</span></li><li><a href='files/cosmolike/cosmo2D_cluster.h.html'>cosmo2D_cluster.h</a> <span class='muted'>93 lines, 0 definitions</span></li><li><a href='files/cosmolike/cosmo2D_scuts.c.html'>cosmo2D_scuts.c</a> <span class='muted'>2561 lines, 16 definitions · Python</span></li><li><a href='files/cosmolike/cosmo2D_scuts.h.html'>cosmo2D_scuts.h</a> <span class='muted'>150 lines, 0 definitions</span></li><li><a href='files/cosmolike/cosmo2D_scuts_wrapper.cpp.html'>cosmo2D_scuts_wrapper.cpp</a> <span class='muted'>1298 lines, 26 definitions · Python</span></li><li><a href='files/cosmolike/cosmo2D_scuts_wrapper.hpp.html'>cosmo2D_scuts_wrapper.hpp</a> <span class='muted'>132 lines, 1 definitions</span></li><li><a href='files/cosmolike/cosmo2D_wrapper.cpp.html'>cosmo2D_wrapper.cpp</a> <span class='muted'>860 lines, 22 definitions · Python</span></li><li><a href='files/cosmolike/cosmo2D_wrapper.hpp.html'>cosmo2D_wrapper.hpp</a> <span class='muted'>172 lines, 2 definitions</span></li><li><a href='files/cosmolike/cosmo2D_wrapper_cluster.cpp.html'>cosmo2D_wrapper_cluster.cpp</a> <span class='muted'>1013 lines, 25 definitions · Python</span></li><li><a href='files/cosmolike/cosmo2D_wrapper_cluster.hpp.html'>cosmo2D_wrapper_cluster.hpp</a> <span class='muted'>149 lines, 1 definitions</span></li><li><a href='files/cosmolike/cosmo3D.c.html'>cosmo3D.c</a> <span class='muted'>2082 lines, 33 definitions · Python</span></li><li><a href='files/cosmolike/cosmo3D.h.html'>cosmo3D.h</a> <span class='muted'>98 lines, 2 definitions</span></li><li><a href='files/cosmolike/generic_interface.cpp.html'>generic_interface.cpp</a> <span class='muted'>5300 lines, 81 definitions · Python</span></li><li><a href='files/cosmolike/generic_interface.hpp.html'>generic_interface.hpp</a> <span class='muted'>1783 lines, 67 definitions</span></li><li><a href='files/cosmolike/generic_interface_cluster.cpp.html'>generic_interface_cluster.cpp</a> <span class='muted'>2031 lines, 39 definitions · Python</span></li><li><a href='files/cosmolike/generic_interface_cluster.hpp.html'>generic_interface_cluster.hpp</a> <span class='muted'>325 lines, 18 definitions</span></li><li><a href='files/cosmolike/halo.c.html'>halo.c</a> <span class='muted'>5492 lines, 56 definitions · Python</span></li><li><a href='files/cosmolike/halo.h.html'>halo.h</a> <span class='muted'>64 lines, 0 definitions</span></li><li><a href='files/cosmolike/halo_cluster.c.html'>halo_cluster.c</a> <span class='muted'>2697 lines, 38 definitions · Python</span></li><li><a href='files/cosmolike/halo_cluster.h.html'>halo_cluster.h</a> <span class='muted'>96 lines, 0 definitions</span></li><li><a href='files/cosmolike/halo_wrapper.cpp.html'>halo_wrapper.cpp</a> <span class='muted'>1174 lines, 30 definitions · Python</span></li><li><a href='files/cosmolike/halo_wrapper.hpp.html'>halo_wrapper.hpp</a> <span class='muted'>244 lines, 1 definitions</span></li><li><a href='files/cosmolike/halo_wrapper_cluster.cpp.html'>halo_wrapper_cluster.cpp</a> <span class='muted'>890 lines, 24 definitions · Python</span></li><li><a href='files/cosmolike/halo_wrapper_cluster.hpp.html'>halo_wrapper_cluster.hpp</a> <span class='muted'>185 lines, 1 definitions</span></li><li><a href='files/cosmolike/IA.c.html'>IA.c</a> <span class='muted'>512 lines, 13 definitions · Python</span></li><li><a href='files/cosmolike/IA.h.html'>IA.h</a> <span class='muted'>60 lines, 0 definitions</span></li><li><a href='files/cosmolike/pt_cfastpt.c.html'>pt_cfastpt.c</a> <span class='muted'>1132 lines, 4 definitions · Python</span></li><li><a href='files/cosmolike/pt_cfastpt.h.html'>pt_cfastpt.h</a> <span class='muted'>164 lines, 0 definitions</span></li><li><a href='files/cosmolike/radial_weights.c.html'>radial_weights.c</a> <span class='muted'>279 lines, 9 definitions · Python</span></li><li><a href='files/cosmolike/radial_weights.h.html'>radial_weights.h</a> <span class='muted'>35 lines, 0 definitions</span></li><li><a href='files/cosmolike/radial_weights_cluster.c.html'>radial_weights_cluster.c</a> <span class='muted'>103 lines, 2 definitions · Python</span></li><li><a href='files/cosmolike/radial_weights_cluster.h.html'>radial_weights_cluster.h</a> <span class='muted'>26 lines, 0 definitions</span></li><li><a href='files/cosmolike/redshift_spline.c.html'>redshift_spline.c</a> <span class='muted'>2696 lines, 33 definitions · Python</span></li><li><a href='files/cosmolike/redshift_spline.h.html'>redshift_spline.h</a> <span class='muted'>109 lines, 0 definitions</span></li><li><a href='files/cosmolike/redshift_spline_cluster.c.html'>redshift_spline_cluster.c</a> <span class='muted'>1317 lines, 22 definitions · Python</span></li><li><a href='files/cosmolike/redshift_spline_cluster.h.html'>redshift_spline_cluster.h</a> <span class='muted'>77 lines, 0 definitions</span></li><li><a href='files/cosmolike/structs.c.html'>structs.c</a> <span class='muted'>312 lines, 9 definitions · Python</span></li><li><a href='files/cosmolike/structs.h.html'>structs.h</a> <span class='muted'>614 lines, 11 definitions</span></li><li><a href='files/cosmolike/structs_cluster.c.html'>structs_cluster.c</a> <span class='muted'>81 lines, 1 definitions · Python</span></li><li><a href='files/cosmolike/structs_cluster.h.html'>structs_cluster.h</a> <span class='muted'>205 lines, 1 definitions</span></li><li><a href='files/cosmolike/tinker_emulator.c.html'>tinker_emulator.c</a> <span class='muted'>800 lines, 14 definitions · Python</span></li><li><a href='files/cosmolike/tinker_emulator.h.html'>tinker_emulator.h</a> <span class='muted'>32 lines, 1 definitions</span></li></ul></li><li><strong>roman_real/</strong><ul><li><strong>covariance/</strong><ul><li><a href='files/roman_real/covariance/compute_covariance.py.html'>compute_covariance.py</a> <span class='muted'>53 lines, 0 definitions</span></li><li><a href='files/roman_real/covariance/roman_real_covariance.py.html'>roman_real_covariance.py</a> <span class='muted'>156 lines, 3 definitions</span></li></ul></li><li><strong>interface/</strong><ul><li><a href='files/roman_real/interface/cosmolike_roman_real_interface.py.html'>cosmolike_roman_real_interface.py</a> <span class='muted'>21 lines, 1 definitions</span></li><li><a href='files/roman_real/interface/cosmolike_roman_real_notebook_wrappers.py.html'>cosmolike_roman_real_notebook_wrappers.py</a> <span class='muted'>1293 lines, 25 definitions</span></li><li><a href='files/roman_real/interface/interface.cpp.html'>interface.cpp</a> <span class='muted'>1070 lines, 2 definitions · Python</span></li></ul></li><li><strong>likelihood/</strong><ul><li><a href='files/roman_real/likelihood/__init__.py.html'>__init__.py</a> <span class='muted'>0 lines, 0 definitions</span></li><li><a href='files/roman_real/likelihood/_cosmolike_prototype_base.py.html'>_cosmolike_prototype_base.py</a> <span class='muted'>1218 lines, 15 definitions</span></li><li><a href='files/roman_real/likelihood/combo_2x2pt.py.html'>combo_2x2pt.py</a> <span class='muted'>24 lines, 2 definitions</span></li><li><a href='files/roman_real/likelihood/combo_3x2pt.py.html'>combo_3x2pt.py</a> <span class='muted'>24 lines, 2 definitions</span></li><li><a href='files/roman_real/likelihood/combo_xi_gg.py.html'>combo_xi_gg.py</a> <span class='muted'>24 lines, 2 definitions</span></li><li><a href='files/roman_real/likelihood/combo_xi_ggl.py.html'>combo_xi_ggl.py</a> <span class='muted'>24 lines, 2 definitions</span></li><li><a href='files/roman_real/likelihood/cosmic_shear.py.html'>cosmic_shear.py</a> <span class='muted'>21 lines, 2 definitions</span></li></ul></li></ul></li></ul></div>
+<h3 id='pages-notation'>The papers&#x27; notation</h3><p class='muted'>1 page.</p><ul><li><a href='notation/papers.html'>The papers&#x27; notation</a></li></ul>
+<h3 id='pages-design'>A new design</h3><p class='muted'>1 page.</p><ul><li><a href='design/overview.html'>A new design for CosmoLike in Python</a></li></ul>
+<h2 id='most-called'>Most widely called</h2><table><tr><th>Definition</th><th>File</th><th>Callers</th><th>Calls</th></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-malloc2d'>malloc2d</a></td><td>cosmolike/basics.c</td><td>117</td><td>203</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-malloc3d'>malloc3d</a></td><td>cosmolike/basics.c</td><td>67</td><td>120</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-malloc1d'>malloc1d</a></td><td>cosmolike/basics.c</td><td>64</td><td>118</td></tr>
+<tr><td><a href='files/cosmolike/basics.h.html#def-fdiff2'>fdiff2</a></td><td>cosmolike/basics.h</td><td>63</td><td>230</td></tr>
+<tr><td><a href='files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__RandomNumber__get'>cosmolike_interface::RandomNumber::get</a></td><td>cosmolike/generic_interface.hpp</td><td>52</td><td>66</td></tr>
+<tr><td><a href='files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__RandomNumber__get_instance'>cosmolike_interface::RandomNumber::get_instance</a></td><td>cosmolike/generic_interface.hpp</td><td>49</td><td>55</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-fmax'>fmax</a></td><td>cosmolike/basics.c</td><td>32</td><td>43</td></tr>
+<tr><td><a href='files/cosmolike/basics.h.html#def-fdiff'>fdiff</a></td><td>cosmolike/basics.h</td><td>27</td><td>65</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-malloc_gslint_glfixed'>malloc_gslint_glfixed</a></td><td>cosmolike/basics.c</td><td>25</td><td>26</td></tr>
+<tr><td><a href='files/cosmolike/halo_cluster.c.html#def-cluster_warmup'>cluster_warmup</a></td><td>cosmolike/halo_cluster.c</td><td>24</td><td>25</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-interpol1d'>interpol1d</a></td><td>cosmolike/basics.c</td><td>21</td><td>28</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-chi'>chi</a></td><td>cosmolike/cosmo3D.c</td><td>18</td><td>27</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-growfac'>growfac</a></td><td>cosmolike/cosmo3D.c</td><td>17</td><td>22</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-malloc4d'>malloc4d</a></td><td>cosmolike/basics.c</td><td>15</td><td>25</td></tr>
+<tr><td><a href='files/cosmolike/redshift_spline.c.html#def-Z1'>Z1</a></td><td>cosmolike/redshift_spline.c</td><td>15</td><td>25</td></tr>
+<tr><td><a href='files/cosmolike/redshift_spline.c.html#def-Z2'>Z2</a></td><td>cosmolike/redshift_spline.c</td><td>15</td><td>25</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-Pdelta'>Pdelta</a></td><td>cosmolike/cosmo3D.c</td><td>15</td><td>20</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-spline_coeffs_uniform'>spline_coeffs_uniform</a></td><td>cosmolike/basics.c</td><td>14</td><td>15</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-p_lin'>p_lin</a></td><td>cosmolike/cosmo3D.c</td><td>13</td><td>19</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-zero3d'>zero3d</a></td><td>cosmolike/basics.c</td><td>13</td><td>17</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-chi_all'>chi_all</a></td><td>cosmolike/cosmo3D.c</td><td>13</td><td>17</td></tr>
+<tr><td><a href='files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__input_rows_cov'>cosmolike_interface::input_rows_cov</a></td><td>cosmolike/covariances/components_interface_cov.cpp</td><td>12</td><td>22</td></tr>
+<tr><td><a href='files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__matrix_cov'>cosmolike_interface::matrix_cov</a></td><td>cosmolike/covariances/components_interface_cov.cpp</td><td>12</td><td>22</td></tr>
+<tr><td><a href='files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__matrix_cov'>cosmolike_interface::matrix_cov</a></td><td>cosmolike/covariances/components_wrapper_cov.cpp</td><td>12</td><td>22</td></tr>
+<tr><td><a href='files/roman_real/interface/cosmolike_roman_real_notebook_wrappers.py.html#def-_set_state'>_set_state</a></td><td>roman_real/interface/cosmolike_roman_real_notebook_wrappers.py</td><td>12</td><td>12</td></tr>
+<tr><td><a href='files/cosmolike/bias.c.html#def-gb1'>gb1</a></td><td>cosmolike/bias.c</td><td>11</td><td>19</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-sigma2'>sigma2</a></td><td>cosmolike/cosmo3D.c</td><td>11</td><td>18</td></tr>
+<tr><td><a href='files/cosmolike/redshift_spline.c.html#def-ZL'>ZL</a></td><td>cosmolike/redshift_spline.c</td><td>11</td><td>16</td></tr>
+<tr><td><a href='files/cosmolike/redshift_spline.c.html#def-ZS'>ZS</a></td><td>cosmolike/redshift_spline.c</td><td>11</td><td>16</td></tr>
+<tr><td><a href='files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz'>nz_lens_photoz</a></td><td>cosmolike/redshift_spline.c</td><td>11</td><td>16</td></tr>
+<tr><td><a href='files/cosmolike/cosmo2D_wrapper.hpp.html#def-cosmolike_interface__to_np4d'>cosmolike_interface::to_np4d</a></td><td>cosmolike/cosmo2D_wrapper.hpp</td><td>11</td><td>15</td></tr>
+<tr><td><a href='files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__vector_cov'>cosmolike_interface::vector_cov</a></td><td>cosmolike/covariances/components_interface_cov.cpp</td><td>11</td><td>15</td></tr>
+<tr><td><a href='files/cosmolike/halo.c.html#def-dlognudlogm'>dlognudlogm</a></td><td>cosmolike/halo.c</td><td>11</td><td>14</td></tr>
+<tr><td><a href='files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__output_rows_cov'>cosmolike_interface::output_rows_cov</a></td><td>cosmolike/covariances/components_interface_cov.cpp</td><td>11</td><td>12</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-a_chi'>a_chi</a></td><td>cosmolike/cosmo3D.c</td><td>10</td><td>23</td></tr>
+<tr><td><a href='files/cosmolike/bias.c.html#def-gbmag'>gbmag</a></td><td>cosmolike/bias.c</td><td>10</td><td>21</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-zero2d'>zero2d</a></td><td>cosmolike/basics.c</td><td>10</td><td>15</td></tr>
+<tr><td><a href='files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__vector_cov'>cosmolike_interface::vector_cov</a></td><td>cosmolike/covariances/components_wrapper_cov.cpp</td><td>10</td><td>14</td></tr>
+<tr><td><a href='files/cosmolike/basics.c.html#def-fmin'>fmin</a></td><td>cosmolike/basics.c</td><td>10</td><td>12</td></tr>
+<tr><td><a href='files/cosmolike/cosmo3D.c.html#def-piecewise_index'>piecewise_index</a></td><td>cosmolike/cosmo3D.c</td><td>10</td><td>10</td></tr>
+</table>
+<h2>External packages called</h2><p><code>exit</code> 977, <code>free</code> 596, <code>log_fatal</code> 479, <code>py::arg</code> 429, <code>critical</code> 398, <code>debug</code> 236, <code>data</code> 220, <code>log</code> 218, <code>none</code> 173, <code>def</code> 155, <code>size</code> 137, <code>exp</code> 129, <code>noconvert</code> 127, <code>cosmolike_roman_real_interface</code> 125, <code>shape</code> 119, <code>spdlog::critical</code> 99, <code>malloc</code> 94, <code>pow</code> 88, <code>result</code> 79, <code>fabs</code> 67, <code>int</code> 63, <code>numpy</code> 63, <code>simde_mm256_set1_pd</code> 60, <code>simde_mm_mul_pd</code> 60, <code>std::isfinite</code> 58, <code>memptr</code> 55, <code>simde_mm256_loadu_pd</code> 52, <code>isfinite</code> 46, <code>output</code> 46, <code>ndim</code> 44, <code>ceil</code> 42, <code>self</code> 42, <code>abs</code> 41, <code>k</code> 40, <code>clog</code> 39, <code>simde_mm_set1_pd</code> 39, <code>simde_mm256_mul_pd</code> 38, <code>simde_mm_loadu_pd</code> 37, <code>simde_mm_storeu_pd</code> 37, <code>dv</code> 37, <code>sqrt</code> 35, <code>simde_mm256_sub_pd</code> 35, <code>simde_mm_fmadd_pd</code> 35, <code>simde_mm_set_pd</code> 35, <code>std::isnan</code> 35, <code>mutable_data</code> 34, <code>input_table</code> 34, <code>start</code> 33, <code>lgamma</code> 32, <code>std::log</code> 31, <code>mask_</code> 31, <code>sin</code> 30, <code>constexpr</code> 30, <code>table</code> 27, <code>gsl_integration_glfixed_table_free</code> 26, <code>is_finite</code> 25, <code>py::overload_cast</code> 25, <code>ini</code> 24, <code>cov_masked_</code> 23, <code>sizes</code> 23</p>
+<h2 id='readme'>README</h2><h1>Table of contents</h1>
+<ol>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#likelihood">Running a likelihood example</a></li>
+<li><a href="#notebooks">Running the notebooks</a></li>
+<li><a href="#files">Finding the code</a></li>
+<li><a href="#covariance">Covariance calculations</a></li>
+<li><a href="#python">Shared Python tools</a></li>
+<li><a href="#tests">Running the tests</a></li>
+<li><a href="#appendix">Appendix</a></li>
+<li><a href="#prediction">FAQ: How is a data vector calculated?</a></li>
+<li><a href="#neutrinos">FAQ: How do halos use massive neutrinos?</a></li>
+<li><a href="#clusters">FAQ: What does the cluster code calculate?</a></li>
+<li><a href="#units">FAQ: Which units do the interfaces use?</a></li>
+<li><a href="#numerics">FAQ: How are accuracy and parallelism controlled?</a></li>
+<li><a href="#logk">FAQ: Why does the cNG read the power spectrum in log k?</a></li>
+<li><a href="#positivity">FAQ: What establishes a usable covariance?</a></li>
+</ol>
+<h1>Overview <a name="overview"></a></h1>
+<p>This repository contains the C calculations, C++ interfaces and shared
+Python tools used by <a href="https://github.com/CosmoLike/cocoa">Cocoa</a>'s
+CosmoLike projects. A project supplies its survey data, redshift bins,
+likelihood configuration and compiled Python interface. This repository
+supplies the calculations that those projects share.</p>
+<blockquote>
+<p>[!WARNING]
+<strong>CLI for production; notebook wrappers for exploration.</strong></p>
+<p>Run production and HPC calculations from YAML through the optimized
+<code>_interface</code> bindings. Notebook <code>_wrapper</code> APIs expose intermediate
+quantities for exploration; copying and rearranging their arrays adds
+overhead. Both routes call the same C kernels.</p>
+<p>Use project CLI entry points as the production performance baseline.
+The measured wrapper/CLI runtime ratio and its conditions are in
+<a href="https://github.com/CosmoLike/cocoa#overview">Cocoa's main README</a>.</p>
+</blockquote>
+<p>The principal observables are galaxy clustering, galaxy–galaxy lensing
+and cosmic shear, collectively called <strong>3x2pt</strong>. Galaxy clustering
+measures correlations of galaxy positions. Galaxy–galaxy lensing measures
+background-galaxy distortions around foreground galaxies. Cosmic shear
+measures correlations between the distortions of background galaxies.</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Angular spectrum</th>
+<th>Real-space statistic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Galaxy clustering</td>
+<td>$`C_\ell^{gg}`$</td>
+<td>$`w(\theta)`$</td>
+</tr>
+<tr>
+<td>Galaxy–galaxy lensing</td>
+<td>$`C_\ell^{g\gamma}`$</td>
+<td>$`\gamma_t(\theta)`$</td>
+</tr>
+<tr>
+<td>Cosmic shear</td>
+<td>$`C_\ell^{\gamma\gamma}`$</td>
+<td>$`\xi_+(\theta),\xi_-(\theta)`$</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>data vector</strong> collects these measurements across angular scales and
+redshift-bin pairs. Its theoretical prediction is their expected mean.
+A <strong>covariance matrix</strong> describes how their fluctuations are related.
+The likelihood uses a supplied covariance to compare the prediction with
+the data; constructing that covariance is a separate calculation.</p>
+<p>The core also contains CMB-lensing cross correlations, halo-occupation
+calculations, and a separate cluster sector. Which observables and model
+options are available in an analysis depends on the project's interface
+and likelihood. <a href="https://arxiv.org/abs/1601.05779">Krause &amp; Eifler</a>
+describe the CosmoLike multiprobe framework.</p>
+<blockquote>
+<p>[!NOTE]
+Each project provides a real/Fourier G+SSC+cNG notebook for its galaxy
+and shear fields. Gaussian spectra support non-Limber gg/gs and NLA/TATT,
+retaining every internal cross-bin spectrum. SSC/cNG keep their zero-IA
+Limber model. Forecasts use massless neutrinos and a spherical-cap
+footprint. Numerical and Fisher convergence remain to be established
+before inference. DES cluster also has a joint angular 6x2pt+N forecast
+with explicitly limited cluster cNG and count-cross approximations.
+DES×Planck covers galaxy–shear only; CMB covariance remains separate work.</p>
+</blockquote>
+<h1>Running a likelihood example <a name="likelihood"></a></h1>
+<p>We assume users have installed Cocoa and its LSST Y1 project using the
+<a href="https://github.com/CosmoLike/cocoa#required_packages_conda">Cocoa installation guide</a>,
+activated the Conda environment with <code>conda activate cocoa</code>, and opened
+Bash in <code>cocoa/Cocoa</code>. The core is compiled through each project; it is
+not a standalone likelihood executable.</p>
+<p><strong>Step :one:</strong>: activate Cocoa's private Python environment.</p>
+<pre class='hlb'><code>source start_cocoa.sh
+</code></pre>
+<p><strong>Step :two:</strong>: compile the LSST Y1 interface against this core.</p>
+<pre class='hlb'><code>source ./projects/lsst_y1/scripts/compile_lsst_y1.sh
+</code></pre>
+<p><strong>Step :three:</strong>: evaluate the LSST Y1 cosmic-shear likelihood.</p>
+<pre class='hlb'><code><span class='hc'>cobaya-run ./projects/lsst_y1/EXAMPLE_EVALUATE1.yaml</span>
+</code></pre>
+<p>The YAML file selects the cosmology, nuisance parameters, data, covariance
+and numerical settings. The evaluate sampler prints the likelihood result
+and writes its configured output. Other surveys have their own examples
+and compilation scripts; see the
+<a href="https://github.com/CosmoLike/cocoa/tree/main/Cocoa/projects">Cocoa project guide</a>.</p>
+<blockquote>
+<p>[!TIP]
+For the other LSST Y1 observables and sampler examples, see the
+<a href="https://github.com/CosmoLike/cocoa_lsst_y1">LSST Y1 project guide</a>.</p>
+</blockquote>
+<h1>Running the notebooks <a name="notebooks"></a></h1>
+<p>We assume users have installed Cocoa and LSST Y1, run <code>conda activate cocoa</code>,
+and are using Bash in <code>cocoa/Cocoa</code>.</p>
+<p><strong>Step :one:</strong>: activate Cocoa's private Python environment.</p>
+<pre class='hlb'><code>source start_cocoa.sh
+</code></pre>
+<p><strong>Step :two:</strong>: compile the interface for the chosen notebook.</p>
+<p>For the data-vector notebooks:</p>
+<pre class='hlb'><code>unset IGNORE_COSMOLIKE_LSST_Y1_CODE
+source ./projects/lsst_y1/scripts/compile_lsst_y1.sh
+</code></pre>
+<p>For <code>EXAMPLE_EVALUATE_COVARIANCE.ipynb</code>, enable covariance generation:</p>
+<pre class='hlb'><code>unset IGNORE_COSMOLIKE_LSST_Y1_CODE
+unset IGNORE_COSMOLIKE_LSST_Y1_COVARIANCE
+source ./projects/lsst_y1/scripts/compile_lsst_y1.sh
+</code></pre>
+<p><strong>Step :three:</strong>: start Jupyter.</p>
+<pre class='hlb'><code>jupyter notebook --no-browser --port=8888
+</code></pre>
+<p><strong>Step :four:</strong>: open the URL printed by Jupyter and choose a notebook.</p>
+<table>
+<thead>
+<tr>
+<th>Notebook in <code>projects/lsst_y1/</code></th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EXAMPLE_EVALUATE1.ipynb</code></td>
+<td>Calculate and inspect cosmic-shear predictions.</td>
+</tr>
+<tr>
+<td><code>EXAMPLE_EVALUATE2.ipynb</code></td>
+<td>Calculate and inspect the joint 3x2pt prediction.</td>
+</tr>
+<tr>
+<td><code>EXAMPLE_EVALUATE_COVARIANCE.ipynb</code></td>
+<td>Construct, refine and plot real/Fourier G, SSC, cNG and total covariances.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Step :five:</strong>: select <strong>Kernel → Restart Kernel and Run All Cells</strong>.</p>
+<p>The covariance notebook uses the project's five lens and five source
+redshift distributions and retains all 3x2pt measured rows. Its survey
+assumptions are explicit in
+<code>projects/lsst_y1/covariance/lsst_y1_covariance.py</code>; instructions are in
+that folder's <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/README.md"><code>README.md</code></a>. It does not overwrite the likelihood covariance.</p>
+<h1>Finding the code <a name="files"></a></h1>
+<p>Within a Cocoa installation this repository is located at
+<code>Cocoa/external_modules/code/cosmolike_core/</code>. Paths below are relative
+to this repository. The C headers describe the available calls; function
+comments define their inputs, units and equations.</p>
+<table>
+<thead>
+<tr>
+<th>Folder or file</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md">cosmolike/</a></td>
+<td>Source guide to data-vector physics, halo statistics, cluster extensions and C++ interfaces.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md">cosmolike/covariances/</a></td>
+<td>Covariance components with their own numerical grids and integrations.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cfastpt/">cfastpt/</a></td>
+<td>C implementation of FAST-PT mode-coupling integrals.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/">cosmolike_notebook_utils/</a></td>
+<td>Shared cosmology preparation, plotting, Fisher and covariance tools.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_hybrid_sampling.py">cocoa_hybrid_sampling.py</a></td>
+<td>Shared CPU/MPI hybrid minimization, profiles and Nautilus entry points, reading each project's evaluate YAML.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_testing.py">cocoa_testing.py</a></td>
+<td>Shared machinery for project reference checks, independent processes and repeatability tests.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/log.c/README.md">log.c/</a></td>
+<td>C logging library.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/dev_scripts/">dev_scripts/</a></td>
+<td>Source-comment and function-header checks.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/future_port_unfinished/">future_port_unfinished/</a></td>
+<td>Uncompiled matter/tSZ halo work and experimental analytic Fisher derivatives.</td>
+</tr>
+</tbody>
+</table>
+<h2>Data-vector C files</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="files/cosmolike/cosmo3D.c.html">cosmo3D.c</a></td>
+<td>Supplied power spectra, distances and growth; FFTLog mass variances and their mass derivatives.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/redshift_spline.c.html">redshift_spline.c</a></td>
+<td>Lens/source redshift distributions, photo-z changes and allowed tomographic pairs.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/radial_weights.c.html">radial_weights.c</a></td>
+<td>Galaxy-density and lensing weights along the line of sight.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/cosmo2D.c.html">cosmo2D.c</a></td>
+<td>Angular spectra, Limber and non-Limber projections, full-sky real-space transforms and angular-bin averages.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/bias.c.html">bias.c</a></td>
+<td>Galaxy-bias parameters and redshift dependence.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/IA.c.html">IA.c</a></td>
+<td>Intrinsic-alignment amplitudes and their redshift parameterizations.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/pt_cfastpt.c.html">pt_cfastpt.c</a></td>
+<td>Perturbation-theory and intrinsic-alignment tables built with the shared C FAST-PT engine.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/halo.c.html">halo.c</a></td>
+<td>Halo abundance, bias, concentration, profiles, galaxy occupation and halo-model intrinsic alignment.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/baryons.c.html">baryons.c</a></td>
+<td>Baryonic modifications of the matter power spectrum.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/cosmo2D_scuts.c.html">cosmo2D_scuts.c</a></td>
+<td>Responses to physical wavenumber, used to diagnose which scales contribute to a data-vector point.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/tinker_emulator.c.html">tinker_emulator.c</a></td>
+<td>Legacy mass-function and halo-bias emulator code; excluded from the current project builds.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/basics.c.html">basics.c</a></td>
+<td>Integration, interpolation, allocation and numerical utilities.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/structs.c.html">structs.c</a>, <a href="files/cosmolike/structs.h.html">structs.h</a></td>
+<td>Shared cosmological, survey, nuisance and numerical state.</td>
+</tr>
+</tbody>
+</table>
+<p>The cluster files are described <a href="#clusters">separately below</a>. Covariance
+C implementations live inside <code>cosmolike/covariances/</code> and end in <code>_cov.c</code>.
+Additional covariance cross-bin calculations belong there, so their
+requirements do not change data-vector pair selection or integration grids.</p>
+<h2>C++ interfaces: production and notebooks</h2>
+<p>We chose <strong>Armadillo</strong> to make the Python notebook API easy to develop
+and use: spectra, halo quantities and covariance components appear as
+arrays with clear physical axes. Armadillo is a C++ library for vectors,
+matrices and three-dimensional arrays called cubes.</p>
+<p>C++ serves as a thin connecting layer. <strong>pybind11</strong> exposes the notebook
+functions to Python, and <strong>CARMA</strong> converts between Armadillo and NumPy
+arrays. The numerical calculations remain in the shared C code.</p>
+<p>The C files own the numerical calculations. Two C++ layers expose those
+same calculations for different uses:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Intended use</th>
+<th>Array handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_interface</code></td>
+<td>Command-line runs and production likelihoods.</td>
+<td>Keep numerical work in C and avoid notebook conversions. The covariance production path borrows contiguous NumPy inputs directly.</td>
+</tr>
+<tr>
+<td><code>_wrapper</code></td>
+<td>Jupyter exploration and intermediate quantities.</td>
+<td>Accept and return named Armadillo vectors, matrices and cubes. Copies are acceptable when they make experimentation easier.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The wrappers are adapters, not a second numerical implementation.</strong>
+Integration, SIMD arithmetic, table building and matrix-assembly loops
+belong in the shared C code. A fix to a physical calculation must therefore
+reach both entry points without being implemented twice.</p>
+<p>For example, both covariance paths call <code>gaussian_matrix_cov</code>:</p>
+<pre class='hlb'><code>Command-line script -&gt; production _interface -&gt; shared covariance C
+Jupyter notebook    -&gt; Armadillo _wrapper    -&gt; shared covariance C
+</code></pre>
+<h3>Production interface</h3>
+<p><a href="files/cosmolike/generic_interface.cpp.html">generic_interface.cpp</a> installs
+cosmology and survey inputs, assembles data vectors and evaluates the
+likelihood. Loading a supplied likelihood covariance does not generate
+a new survey covariance.</p>
+<p>Covariance command-line scripts use the project's <code>ci.covariance</code>
+submodule. This path bypasses the Armadillo notebook wrappers. Inputs use
+contiguous NumPy storage; returned arrays own their values.</p>
+<table>
+<thead>
+<tr>
+<th>Covariance production source</th>
+<th>Boundary it exposes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="files/cosmolike/covariances/production_interface_cov.cpp.html">production_interface_cov.cpp</a></td>
+<td>Radial inputs and all-pairs angular spectra.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/components_interface_cov.cpp.html">components_interface_cov.cpp</a></td>
+<td>Halo, mask, transform and response components.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/matrix_interface_cov.cpp.html">matrix_interface_cov.cpp</a></td>
+<td>Gaussian matrices and connected projections through the shared C assemblers.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/cluster_interface_cov.cpp.html">cluster_interface_cov.cpp</a></td>
+<td>Selected-cluster quantities and count components.</td>
+</tr>
+</tbody>
+</table>
+<p>The shared Python survey workflow prepares inputs, calls these interfaces
+and combines G, SSC and cNG. Each project's
+<code>covariance/compute_covariance.py</code> runs that workflow with its
+<code>EXAMPLE_EVALUATE_COVARIANCE.yaml</code> and saves the components without Jupyter.
+Cobaya reads the YAML's familiar <code>theory</code>, <code>params</code>, <code>sampler: evaluate</code>
+and <code>output</code> blocks; the driver evaluates one specified cosmology.</p>
+<h3>Notebook wrappers</h3>
+<p>Wrappers expose individual calculation steps for inspection: spectra,
+halo moments, radial windows, integration operators and matrix components.
+Their C++ signatures document the physical axes and units.</p>
+<table>
+<thead>
+<tr>
+<th>Notebook wrapper</th>
+<th>Quantities to inspect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="files/cosmolike/cosmo2D_wrapper.cpp.html">cosmo2D_wrapper.cpp</a></td>
+<td>Angular spectra and real-space correlations.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/halo_wrapper.cpp.html">halo_wrapper.cpp</a></td>
+<td>Halo statistics and mass-dependent quantities.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/cosmo2D_scuts_wrapper.cpp.html">cosmo2D_scuts_wrapper.cpp</a></td>
+<td>Scale-response diagnostics.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/components_wrapper_cov.cpp.html">components_wrapper_cov.cpp</a></td>
+<td>Covariance spectra, windows, halo moments, masks and responses.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/covariance_wrapper_cov.cpp.html">covariance_wrapper_cov.cpp</a></td>
+<td>Armadillo access to the shared C matrix assemblers.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/cluster_wrapper_cov.cpp.html">cluster_wrapper_cov.cpp</a></td>
+<td>Count shells, cluster spectra and selected halo moments.</td>
+</tr>
+</tbody>
+</table>
+<p>The Python bindings convert notebook arrays to Armadillo without changing
+the caller's arrays or views. Outputs remain valid after later calls.
+This convenience costs copies; production covariance runs avoid them.</p>
+<h3>Project bindings and optional compilation</h3>
+<p>Each project registers its entry points in <code>interface/interface.cpp</code> and
+selects sources in <code>interface/MakefileCosmolike</code>. The project exposes both
+covariance paths only when covariance generation is enabled.</p>
+<p>The default <code>IGNORE_COSMOLIKE_&lt;PROJECT&gt;_COVARIANCE=1</code> omits covariance
+kernels and bindings. Unset the project's key and recompile to enable them;
+<code>ci.has_covariance</code> reports the compiled mode.</p>
+<p>Ordinary likelihoods still read and invert supplied covariance matrices
+in a build that omits covariance generation. See the
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md">covariance source guide</a> for the shared
+C calculations and their physical assumptions.</p>
+<h1>Covariance calculations <a name="covariance"></a></h1>
+<p>The calculation separates three contributions:</p>
+<pre class='hlb'><code>\mathcal C = \mathcal C^{\mathrm G}
+           + \mathcal C^{\mathrm{SSC}}
+           + \mathcal C^{\mathrm{cNG}}.
+</code></pre>
+<p>The Gaussian term describes fluctuations determined by two-point spectra,
+including galaxy shot noise and intrinsic shape noise. SSC, or
+<strong>super-sample covariance</strong>, describes how fluctuations larger than the
+survey change the structures observed inside it. The connected
+non-Gaussian term, cNG, describes the remaining connected four-point
+correlations. <a href="https://arxiv.org/abs/1302.6994">Takada &amp; Hu</a> explain the
+background-response description of SSC.</p>
+<p>The <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md">covariance physics guide</a> derives
+the equations, conventions and approximations for each component.</p>
+<table>
+<thead>
+<tr>
+<th>C source</th>
+<th>Calculation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="files/cosmolike/covariances/fftlog_cov.c.html">fftlog_cov.c</a>, <a href="files/cosmolike/covariances/nonlimber_cov.c.html">nonlimber_cov.c</a></td>
+<td>Shared-plan FFTLog and all-pairs Gaussian gg/gs non-Limber corrections.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/ia_cov.c.html">ia_cov.c</a></td>
+<td>Higher-order Gaussian TATT E and B spectra from core IA amplitudes and FAST-PT kernels.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/spectra_cov.c.html">spectra_cov.c</a></td>
+<td>Common radial windows, all lens/source Limber cross spectra, and the shifted-log linear-power reader of the cNG angle grid (<a href="#logk">why log k</a>).</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/operators_cov.c.html">operators_cov.c</a></td>
+<td>Full-sky, bin-averaged real-space transformations and multipole-band weights.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/gaussian_cov.c.html">gaussian_cov.c</a></td>
+<td>Gaussian spectrum pairings, rectangular matrix projection and analytic pair noise.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/assembly_cov.c.html">assembly_cov.c</a></td>
+<td>Complete Gaussian matrices and connected projections shared by production and notebook calls.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/mask_cov.c.html">mask_cov.c</a></td>
+<td>Angular pair area from the survey footprint.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/halo_cov.c.html">halo_cov.c</a></td>
+<td>Halo mass integrals needed for responses and four-point correlations.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/perturbation_cov.c.html">perturbation_cov.c</a></td>
+<td>Angular averages of gravitational mode-coupling terms.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/non_gaussian_cov.c.html">non_gaussian_cov.c</a></td>
+<td>Halo trispectrum contributions and matter-power responses.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/covariances/ssc_cov.c.html">ssc_cov.c</a></td>
+<td>Mask-dependent background variance and projected responses.</td>
+</tr>
+</tbody>
+</table>
+<p>A covariance between measured spectra AB and CD requires the crossed
+spectra AC, BD, AD and BC. Some of those spectra may be excluded from the
+data vector. Their absence from the list of measured observables does not
+make their contribution to the covariance zero.</p>
+<p>The LSST Y1 notebook combines these tools into real-space and Fourier
+G+SSC+cNG forecasts with full-sky angular-bin averages and spherical-cap
+pair noise. Gaussian gg/gs can use non-Limber spectra and NLA/TATT;
+SSC/cNG retain their zero-IA Limber model. The forecast specifies number
+densities and massless neutrinos explicitly. The cap is an example
+footprint, not a measured survey mask.</p>
+<p>Gaussian physics is selected separately from numerical accuracy:</p>
+<pre class='hlb'><code>settings = survey.configuration(
+    gaussian={<span class='hs'>&quot;</span><span class='hs'>nonlimber</span><span class='hs'>&quot;</span>: <span class='hk'>True</span>, <span class='hs'>&quot;</span><span class='hs'>ia</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>NLA</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>A1</span><span class='hs'>&quot;</span>: <span class='hn'>0.6</span>},
+)
+</code></pre>
+<p>The amplitude is an illustrative constant; a list supplies one value per
+source bin. TATT also accepts <code>A2</code> and <code>B_TA</code>. Its B modes enter real-space
+shear covariance with the appropriate xi+/xi- signs. The CLI uses the same
+mapping under <code>covariance.gaussian</code> in its Cobaya-style YAML.</p>
+<p>The joint selected-cluster forecast retains its separate Limber, zero-IA
+restriction. Its galaxy/shear-only adapter supports the new Gaussian options.</p>
+<p>The notebook's configuration cell exposes one covariance accuracy setting:</p>
+<pre class='hlb'><code>settings = survey.configuration(accuracy_boost=<span class='hn'>1</span>)
+</code></pre>
+<p>Here <code>survey</code> is the LSST Y1 adapter imported by the notebook.</p>
+<p>The supported boosts are 1, 2, 4 and 8. They refine multipole cutoffs and
+interpolation tables from the baseline in each project's
+<code>covariance/default.yaml</code>.</p>
+<p>A separate <code>integration_accuracy</code> selects
+fixed quadrature rules: levels 0/1/2/3/4/5/6/7 use
+96/128/256/512/1024/2048/4096/8192 nodes per panel. GSL supplies one
+Gauss–Legendre rule over each physical panel, generating the nodes and
+weights when a stored table is unavailable. The global boost leaves this rule
+unchanged. Wide angular bins use several panels to resolve oscillations.
+Neither setting reruns CAMB or changes the likelihood's YAML files.</p>
+<p>With <code>boosts = [1, 2]</code>, the notebook refines fixed physical inputs and
+plots changes in correlations, error bars and covariance entries. It also
+compares variance ratios across all matrix directions. The highest tested
+boost is a numerical comparison reference, not a guarantee of convergence.</p>
+<p>The DES cluster notebook also uses
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/covariance/forecast_cluster.py"><code>forecast_cluster.py</code></a>
+to assemble the angular cluster $`6\times2\mathrm{pt}+N`$ matrix, with
+absolute counts, all Gaussian and SSC cross blocks, and the same Y
+localization used by its mean model.</p>
+<p>Its cluster cNG treats clusters as
+linearly biased matter tracers; count cross covariance contains SSC only.
+Selected-cluster one-halo cNG and non-SSC count–spectrum terms are omitted
+and recorded in each output. The DES cluster running guide
+explains those limits, the known Y null rows, and the saved row positions.</p>
+<blockquote>
+<p>[!NOTE]
+The example computes all three covariance components. The shared
+assembler retains separate Gaussian, SSC and cNG model choices.
+Gaussian non-Limber/IA support does not extend those effects into SSC/cNG.
+Survey cutoff, interpolation and Figure-of-Merit checks remain separate.
+The combined matter halo-response and
+trispectrum helpers currently require massless neutrinos; the cb-aware
+halo statistics alone do not supply a massive-neutrino covariance model.</p>
+</blockquote>
+<h1>Shared Python tools <a name="python"></a></h1>
+<p>The project <code>EXAMPLE_EMUL2_MINIMIZE</code>, <code>PROFILE</code> and <code>NAUTILUS</code> scripts share
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_hybrid_sampling.py"><code>cocoa_hybrid_sampling.py</code></a>. Each loads the matching
+hybrid evaluate YAML; <code>--check</code> evaluates its fiducial without sampling.
+The annealed Emcee minimization and profiles include priors. Nautilus uses
+Cobaya's independent prior distributions and includes external prior factors
+once. MPI ranks own their models locally and exchange parameter arrays and
+scalar scores. See the <a href="https://github.com/CosmoLike/cocoa_lsst_y1#cobaya_base_code_examples_emul2">LSST Y1 hybrid examples</a>
+for CPU setup, output formats, convergence limits and multi-node launch steps.
+The <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/dev_scripts/hybrid_sampling_validation_20261007.json">validation record</a>
+covers all 16 project configurations and short serial/two-rank sampler checks;
+it does not establish full-chain convergence or multi-node scaling.</p>
+<p>The notebooks keep their survey inputs and initialization in their
+project. Reusable calculations live here. The shared package does not
+import a particular project's compiled module: the caller supplies an
+initialized interface or a data-vector function where needed.</p>
+<table>
+<thead>
+<tr>
+<th>File or package</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/camb_cosmology.py">camb_cosmology.py</a></td>
+<td>Run CAMB and prepare linear/nonlinear matter power, cb power, growth and distance tables for the interface.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/plot_datavectors.py">plot_datavectors.py</a></td>
+<td>Plot tomographic galaxy and shear predictions and baryonic changes.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/plot_datavectors_cluster.py">plot_datavectors_cluster.py</a></td>
+<td>Plot the cluster observables.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/plot_response.py">plot_response.py</a></td>
+<td>Show which physical wavenumbers contribute to a prediction.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/fisher.py">fisher.py</a></td>
+<td>Calculate numerical derivatives, Fisher matrices, priors, marginalized Figures of Merit and forecast contours.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/covariance/README.md">covariance/</a></td>
+<td>Prepare geometry and noise, assemble Gaussian blocks and halo inputs, construct dense interpolation tables and check covariance modes.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/plot_covariances.py">plot_covariances.py</a></td>
+<td>Plot split correlation matrices, component maps/histograms and angular standard deviations.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/covariance/reference/">covariance/reference/</a></td>
+<td>Independent numerical implementations used by the component tests.</td>
+</tr>
+</tbody>
+</table>
+<p>The covariance plots preserve negative correlations and visibly mask
+undefined ratios. They do not alter a matrix to make it appear positive.
+The split-triangle comparisons follow
+<a href="https://arxiv.org/abs/2012.08568">Friedrich et al., Fig. 6</a>; the component
+maps and histograms adapt
+<a href="https://arxiv.org/abs/1807.04266">Barreira, Krause &amp; Schmidt, Fig. 1</a>.</p>
+<h1>Running the tests <a name="tests"></a></h1>
+<p>Data-vector tests check predictions against stored references and test
+numerical refinement, parameter changes and repeatability. Covariance
+tests check the separate numerical components and notebook tools.</p>
+<h2>Data-vector tests</h2>
+<p>We assume users have run <code>conda activate cocoa</code>, use Bash in <code>cocoa/Cocoa</code>,
+and have compiled the LSST Y1 interface.</p>
+<p><strong>Step :one:</strong>: activate Cocoa's private Python environment.</p>
+<pre class='hlb'><code>source start_cocoa.sh
+</code></pre>
+<p><strong>Step :two:</strong>: run the data-vector tests.</p>
+<pre class='hlb'><code>python -m pytest projects/lsst_y1/tests/data_vector
+</code></pre>
+<p>Their explanations and reference-update procedure are in
+<code>projects/lsst_y1/tests/data_vector/README.md</code>. The stored inputs and
+reference vectors remain under <code>projects/lsst_y1/tests/frozen/</code>.</p>
+<h2>Covariance tests</h2>
+<p>We assume users have run <code>conda activate cocoa</code>, use Bash in <code>cocoa/Cocoa</code>,
+and have compiled LSST Y1 with the covariance sources.</p>
+<p><strong>Step :one:</strong>: activate Cocoa's private Python environment.</p>
+<pre class='hlb'><code>source start_cocoa.sh
+</code></pre>
+<p><strong>Step :two:</strong>: enable and compile covariance generation.</p>
+<pre class='hlb'><code>unset IGNORE_COSMOLIKE_LSST_Y1_CODE
+unset IGNORE_COSMOLIKE_LSST_Y1_COVARIANCE
+source ./projects/lsst_y1/scripts/compile_lsst_y1.sh
+</code></pre>
+<p><strong>Step :three:</strong>: run the covariance tests.</p>
+<pre class='hlb'><code>python -m pytest projects/lsst_y1/tests/covariance
+</code></pre>
+<p>The tests use the normal project extension and tracked independent Python
+references. Their file guide is
+<code>projects/lsst_y1/tests/covariance/README.md</code>. No developer-local library
+or external study directory is required.</p>
+<h3>The project forecast check <a name="cov_forecast_check"></a></h3>
+<p>Every other project's covariance sector runs one shared check,
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_covariance_testing.py">cocoa_covariance_testing.py</a>'s
+<code>check_project_forecast</code>, against its own galaxy/shear forecast adapter
+and compiled bindings, using the project's redshift files and catalog
+inputs with small numerical grids and a few measured rows:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project layout</td>
+<td>Verify the full angular and Fourier vector lengths from the measured row map.</td>
+</tr>
+<tr>
+<td>Accuracy refinement</td>
+<td>Keep measurement bins fixed while increasing quadrature resolution.</td>
+</tr>
+<tr>
+<td>Real-space components</td>
+<td>Check finite, symmetric G, SSC, cNG and total matrices for a measured subset.</td>
+</tr>
+<tr>
+<td>Fourier components</td>
+<td>Check the same properties for bandpowers.</td>
+</tr>
+<tr>
+<td>Thread repeatability</td>
+<td>Compare every component bitwise with one and eight OpenMP threads.</td>
+</tr>
+<tr>
+<td>Positive total</td>
+<td>Check variance positivity for every direction of the tested subset.</td>
+</tr>
+<tr>
+<td>Output archive</td>
+<td>Read arrays and resolved survey metadata without pickle.</td>
+</tr>
+</tbody>
+</table>
+<p>The independent algebra and projection references live once, in LSST
+Y1's covariance component suite; the per-project check covers that
+project's binding and inputs and does not duplicate those references.
+Use each project's covariance notebook for full matrices and numerical
+refinement: subset positivity alone does not establish full-matrix
+positivity or parameter-error convergence, and no stored covariance or
+reference value is replaced by the check. With the default
+data-vector-only build the sector reports skips; a skip in a
+deliberately disabled build is expected and is not a successful
+covariance check.</p>
+<p>A data-vector-only build reports skips for the optional covariance tests.
+Each project separates <code>tests/data_vector</code> from <code>tests/covariance</code>.
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_testing.py">cocoa_testing.py</a> supplies the data-vector test machinery;
+project <code>tests/cocoa_test_utils.py</code> files supply their configurations.
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_covariance_testing.py">cocoa_covariance_testing.py</a> checks each
+project's galaxy/shear forecast adapter with small measured subsets.
+The independent component references remain in LSST Y1's covariance tests.</p>
+<h2>The shared data-vector checks <a name="dv_checks"></a></h2>
+<p>Every project runs the same families of data-vector checks from the
+shared machinery; a project README documents only its configurations,
+test numbers, measured values and deviations, and links here for the
+mechanism. Surveys without a family's subject (no baryon block, no
+TATT examples) simply do not instantiate it.</p>
+<h3>The test-file naming convention <a name="dv_naming"></a></h3>
+<p>A test file's name means the same thing in every project, so a reader
+who knows one suite knows them all:</p>
+<table>
+<thead>
+<tr>
+<th>file</th>
+<th>meaning everywhere</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_exampleN.py</code></td>
+<td>the project's <code>EXAMPLE_EVALUATEN</code> configuration: the frozen-reference drift check and the race check, in NLA and in TATT (four tests). In the galaxy surveys <code>EXAMPLE1</code> is cosmic shear and <code>EXAMPLE2</code> is 3x2pt.</td>
+</tr>
+<tr>
+<td><code>test_exampleN_2x2pt.py</code></td>
+<td>the <code>EXAMPLEN</code> 3x2pt configuration reduced to galaxy clustering plus galaxy-galaxy lensing: the same four checks</td>
+</tr>
+<tr>
+<td><code>test_fastpt.py</code></td>
+<td>the frozen FAST-PT references and the <a href="#dv_fastpt">CFASTPT vs FAST-PT sweep</a></td>
+</tr>
+<tr>
+<td><code>test_nonlinear.py</code></td>
+<td>the <a href="#dv_halofit_ee2">Halofit vs EuclidEmulator2 checks</a></td>
+</tr>
+<tr>
+<td><code>test_ee2.py</code></td>
+<td>the <a href="#dv_ee2">EE2 race check, plus the modification pin where the project carries it</a></td>
+</tr>
+<tr>
+<td><code>test_accuracy.py</code></td>
+<td>the advisory <a href="#dv_accuracy">accuracy scans</a> and, where shipped, the opt-in <a href="#dv_nmodels">N-random-models check</a></td>
+</tr>
+<tr>
+<td><code>test_accuracy_baryons.py</code></td>
+<td>the <a href="#dv_baryons">baryonic-feedback accuracy checks</a> BF0-BF7</td>
+</tr>
+<tr>
+<td><code>test_baryons.py</code></td>
+<td>the <a href="#dv_baryons">baryonic-feedback drift tests</a> BD1-BD7</td>
+</tr>
+<tr>
+<td><code>test_photoz_conventions.py</code></td>
+<td>the <a href="#dv_photoz">photo-z convention checks</a></td>
+</tr>
+<tr>
+<td><code>test_nonlimber_ggl.py</code>, <code>test_nonlimber_gg.py</code></td>
+<td>the <a href="#dv_nonlimber">non-Limber checks</a></td>
+</tr>
+<tr>
+<td><code>test_cache_consistency.py</code></td>
+<td>the <a href="#dv_cache_ladder">sector-ladder cache check</a></td>
+</tr>
+<tr>
+<td><code>test_nz_cache_roundtrip.py</code></td>
+<td>the shared <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_nz_cache_testing.py">n(z) selection cache round trips</a></td>
+</tr>
+<tr>
+<td><code>test_scale_cut_diagnostics.py</code></td>
+<td>the notebook scale-cut diagnostics, where the project ships them</td>
+</tr>
+<tr>
+<td><code>test_emul2.py</code></td>
+<td>the hybrid-emulator advisories, where the project ships trained emulators</td>
+</tr>
+</tbody>
+</table>
+<p><code>test_exampleN.py</code> always tests the project's <code>EXAMPLE_EVALUATEN</code>
+configuration, and what <code>EXAMPLE_EVALUATEN</code> is follows one of two
+conventions:</p>
+<ul>
+<li><strong>Galaxy surveys</strong>: <code>EXAMPLE1</code> is cosmic shear, <code>EXAMPLE2</code> the
+  flagship 3x2pt (or 6x2pt) combination, and <code>test_example2_2x2pt.py</code>
+  its 2x2pt reduction. Further examples extend the list (DES Y3 adds
+  its DES-Y1 configurations as <code>EXAMPLE3</code>/<code>EXAMPLE4</code>).</li>
+<li><strong>Cluster surveys</strong>: the examples lead with the cluster flagships -
+  <code>EXAMPLE1</code> is the 4x2pt + N combination, <code>EXAMPLE2</code> the 6x2pt + N
+  one, <code>EXAMPLE3</code> cosmic shear and <code>EXAMPLE4</code> the galaxy 3x2pt, with
+  <code>test_example4_2x2pt.py</code> its 2x2pt reduction. A future cluster
+  project follows this layout and inherits this explanation.</li>
+</ul>
+<p>One documented deviation remains: DES Y6 consolidates its example
+checks in one <code>test_examples.py</code>. A project README names which
+convention it follows next to its roster.</p>
+<h3>Frozen references and the race check <a name="dv_frozen"></a></h3>
+<p>The standard configurations get four tests each: a chi2 drift check
+and a race-condition check, in both intrinsic-alignment models.</p>
+<table>
+<thead>
+<tr>
+<th>check</th>
+<th>pass limit</th>
+<th>a failure means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>drift</td>
+<td>the recomputed chi2 must stay within 0.2 of the value stored in <code>frozen/reference_chi2.json</code></td>
+<td>code or data changed the numbers</td>
+</tr>
+<tr>
+<td>race condition</td>
+<td>the fiducial evaluated on its own versus evaluated again after nine other cosmologies; the two must agree within 1e-4</td>
+<td>leftover state or an OpenMP race</td>
+</tr>
+</tbody>
+</table>
+<p>Everything the tests compare against lives under the project's
+<code>frozen/</code>: one snapshot of configurations, data and reference values,
+captured together when the references were generated and unchanged
+since. The tests read nothing from the live project folders - the
+frozen configuration modules write out every option and every
+parameter, including the ones that normally come from the default
+yaml files, so editing those files cannot change what the tests
+evaluate. A SHA-256 manifest (<code>tests/manifest_sha256.json</code>) pins
+every byte of the snapshot; each test verifies it first and refuses
+to run when a file under <code>frozen/</code> was edited, added or removed, naming the file.
+Maintainers refresh a snapshot only for a deliberate change, with
+<code>tests/generate_frozen_reference.py --overwrite</code> (it deletes and
+rebuilds <code>frozen/</code> from the current project and re-pins the
+manifest), reviewing the printed chi2 values before committing them;
+the <code>_meta</code> block of <code>frozen/reference_chi2.json</code> records when the
+current references were generated. Each project README lists what its
+snapshot holds.</p>
+<p>The TATT drift tests compare against synthetic data vectors generated
+at freeze time rather than the shipped survey vector: against the
+shipped vector the TATT chi2 sits away from its minimum, where it
+responds linearly to tiny numerical changes; at its own minimum the
+response is quadratic and the drift bounds stay meaningful. Each
+frozen TATT configuration therefore evaluates against its own
+generated vector, and the reference chi2 is zero by construction.</p>
+<h3>The zero-baseline mechanism <a name="dv_zero_baseline"></a></h3>
+<p>Several families need a comparison that no stored vector can supply.
+They all use the same construction: the default-settings model writes
+its own theory vector during evaluation, that vector becomes the data
+of a temporary dataset (so the default chi2 against it is zero by
+construction, and nothing new is stored in <code>frozen/</code>), and the
+alternative evaluation - pushed accuracy, another implementation,
+another random point - scores against it. The single reported number,
+delta chi2 = chi2(alternative) - 0, is then a pure response to what
+changed, with the full masked inverse covariance as the metric.</p>
+<h3>The CFASTPT vs FAST-PT sweep <a name="dv_fastpt"></a></h3>
+<p>Cosmolike computes the TATT perturbation-theory integrals with two
+implementations: cfastpt, the C code built into the interface
+(<code>IA_code: 0</code>, the reference), and the python FAST-PT package through
+the fastpt theory block (<code>IA_code: 1</code>). The sweep evaluates both at 30
+fixed points across the intrinsic-alignment prior (20 drawn across the
+prior plus a one-parameter-at-a-time family), cosmology at the
+fiducial, on each likelihood the project ships. At every point the
+cfastpt data vector is the fiducial, so the reported delta chi2 is
+zero for identical vectors and quadratic in their difference; the pass
+limit is 0.2. A second FAST-PT evaluation at doubled boosts repeats
+the measurement as an advisory, so the residual grid response of the
+defaults shows next to the pass quantity.</p>
+<p>The fastpt block computes on two grids: <code>accuracyboost</code> multiplies the
+density of the output table cosmolike reads with linear interpolation,
+and <code>internal_accuracyboost</code> the density of the internal grid the
+FFTLog convolutions run on, with a cubic spline in log k upsampling
+the terms from one grid onto the other. Both boosts are rebased so 1.0
+is the converged configuration; each project records its own
+convergence evidence.</p>
+<p>Two shared pytest options steer the sweep (registered by each
+project's conftest): <code>--high=1</code> applies the pushed camb/cosmolike
+settings of the accuracy checks to every sweep block, and <code>--mask</code>
+reruns the sweep under another scale-cut mask - each choice is a
+frozen TATT dataset variant differing only in its <code>mask_file</code> line,
+with <code>--mask=ones</code> keeping every data point (the strictest
+comparison) and the 0.2 pass rule unchanged. Under a non-frozen mask
+the sweep regenerates its baseline: the cfastpt fiducial vector under
+that mask becomes the data vector, keeping the zero baseline.</p>
+<h3>Halofit vs EuclidEmulator2 <a name="dv_halofit_ee2"></a></h3>
+<p>The likelihood can source the nonlinear matter power from CAMB's
+Takahashi halofit (<code>non_linear_emul: 2</code>) or from EuclidEmulator2
+(<code>non_linear_emul: 1</code>). The checks evaluate the project's data vectors
+with both sources at ten fixed cosmologies across the omegam/ns/As
+space (every other parameter at the frozen fiducial), reporting per
+cosmology the delta chi2 of the Halofit vector against the EE2 vector;
+the EE2 vector is that cosmology's fiducial, so the baseline is zero
+and no stored data vector enters the metric. The checks are advisory -
+no pass limit: the numbers say how much of the statistical error
+budget the Halofit-versus-emulator difference consumes under the
+chosen scale cuts. The <code>--mask</code> option applies.</p>
+<h3>The EE2 modification tests <a name="dv_ee2"></a></h3>
+<p>Cocoa pins a modified EuclidEmulator2 (OpenMP threading, a
+1,010-redshift capacity, the <code>get_boost2</code> API with a pre-built
+emulator, memory-leak fixes, and a bilinear interpolation with a
+border fix; see <code>external_modules/code/euclidemu2/README.md</code>). The
+physics test compiles the pre-modification build (commit <code>ff59f66</code>)
+at test time into a
+temporary prefix from the local clone (offline; <code>.local</code> untouched)
+and evaluates both builds at the ten shared cosmologies: the
+per-cosmology delta chi2 of the original against the modified build
+must stay below 0.2. The original lacks <code>get_boost2</code> and silently
+overflows beyond 101 redshifts, so its worker carries a compatibility
+adapter that leaves its numerics untouched. A second test is the race
+check with EE2 on, since EE2's compute is OpenMP-threaded.</p>
+<h3>Accuracy checks <a name="dv_accuracy"></a></h3>
+<p>An advisory family, no pass/fail: each check reports the delta chi2
+between a high-accuracy and a default evaluation - the numerical error
+of the default settings. A first scan changes one accuracy setting at
+a time, so a large delta can be attributed to the setting causing it;
+the remaining checks push every setting at once on each configuration
+the project ships. The settings and what they control:</p>
+<table>
+<thead>
+<tr>
+<th>setting</th>
+<th>what it controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accuracyboost</code> (cosmolike)</td>
+<td>sizes of cosmolike's internal lookup tables, including the dyadic z grid of the power-spectrum tables: every coarser grid's nodes are a subset of every finer grid's, so a higher boost tightens the same interpolation instead of moving the nodes</td>
+</tr>
+<tr>
+<td><code>integration_accuracy</code> (cosmolike)</td>
+<td>the quadrature level: each integral family selects a fixed Gauss-Legendre rule from its ladder. Since the native-GSL extension the ladders reach 8,192 nodes at level 7, and any higher level (projects push 10) selects the 8,192-node rule</td>
+</tr>
+<tr>
+<td><code>internal_accuracyboost</code> (cosmolike)</td>
+<td>density of the C-FAST-PT convolution grid relative to the output table the likelihood interpolates; the default 1 keeps the two grids equal (the exact single-grid path)</td>
+</tr>
+<tr>
+<td><code>lmax</code> (cosmolike)</td>
+<td>highest multipole of the internal harmonic-space tables transformed into the real-space correlation functions; arcminute scales need very high multipoles</td>
+</tr>
+<tr>
+<td><code>kmax_boltzmann</code> (cosmolike)</td>
+<td>the k cutoff of the power spectrum the likelihood requests from CAMB</td>
+</tr>
+<tr>
+<td><code>AccuracyBoost</code> (CAMB)</td>
+<td>CAMB's overall accuracy multiplier: denser sampling in every internal CAMB grid, the most expensive setting</td>
+</tr>
+<tr>
+<td><code>k_per_logint</code> (CAMB)</td>
+<td>k samples CAMB computes per logarithmic interval of the transfer functions</td>
+</tr>
+<tr>
+<td><code>kmax</code> (CAMB)</td>
+<td>highest k of CAMB's matter power spectrum; one physical cutoff with <code>kmax_boltzmann</code>, seen from the CAMB side</td>
+</tr>
+</tbody>
+</table>
+<p>When several settings move the chi2, settle them in cost order: raise
+cosmolike <code>accuracyboost</code> first (cheap), then CAMB <code>k_per_logint</code>, and
+CAMB <code>AccuracyBoost</code> last (expensive at run time, and able to
+masquerade for the cheap settings). <code>kmax_boltzmann</code> and CAMB <code>kmax</code>
+are one physical cutoff seen from two sides; move them together.
+High-accuracy evaluations take minutes.</p>
+<p>Advisory results recorded before the native quadrature extension
+(2026-10-15) pushed <code>integration_accuracy</code> into ladders whose largest
+rule was 1,024 nodes; the same pushed level now selects 8,192-node
+rules, so a re-measured delta can differ from a dated record even with
+nothing else changed. Each project's dated measurements state what was
+measured then; re-measure before quoting them as current.</p>
+<h3>The N-random-models check (opt-in) <a name="dv_nmodels"></a></h3>
+<p>This check repeats the accuracy measurement at N reproducible random
+points drawn across the prior: per point, draw, generate a synthetic
+data vector at that point with the default settings (the zero-baseline
+mechanism), and evaluate the high-accuracy chi2 against it. The draws
+are seeded, so every run draws exactly the same points and the numbers
+compare across reruns and machines. The report streams one block per
+model and ends with the min/median/max delta chi2; advisory, the
+deltas only have to be finite. Each model costs a default and a
+high-accuracy build-plus-evaluation, minutes per model, so the check
+is off by default: with <code>COCOA_ACCURACY_NMODELS</code> unset (or 0) it
+prints how to enable itself and passes.</p>
+<h3>Halo-model checks (opt-in) <a name="dv_halo_slow"></a></h3>
+<p>Every halo-model or HOD check in the fleet, in whichever sector it
+lives (a project's halo data-vector suite, a covariance halo-moment
+comparison), is gated behind one shared environment variable and
+skips with its reason unless it is set:</p>
+<pre class='hlb'><code><span class='hc'>COCOA_HALO_SLOW=1 python -m pytest &lt;the halo test file&gt;</span>
+</code></pre>
+<p>The gate exists because each such check costs dozens of full halo
+evaluations or mass integrations. The convention is fleet-wide: a new
+project adding halo tests gates them behind the same flag (the
+<code>pytest.mark.skipif</code> module mark for pytest-style files, or
+<code>@unittest.skipUnless</code> on the class for unittest-style files), so
+<code>COCOA_HALO_SLOW=1</code> always means "run the halo tier, everywhere".</p>
+<h3>Baryonic feedback: accuracy and drift <a name="dv_baryons"></a></h3>
+<p>Two complementary families cover every feedback method the <code>bfmt</code>
+theory block implements (SP(k) through three baryon-fraction
+relations, BCEmu, Flamingo, BACCOemu, and BCemu2025), at a fixed,
+measurable parameter point per method (the points live in the shared
+<code>BARYON_METHODS</code> table; for example, the BACCOemu point keeps the
+baryon density inside that emulator's training box, and the
+double-power-law point keeps the baryon fraction inside SP(k)'s
+calibrated band over the full redshift grid).</p>
+<p>The accuracy checks regenerate their vector on the fly per run (the
+zero-baseline mechanism) and report the default-versus-pushed delta
+chi2 with feedback on - a pure numerics response that can never see
+drift; a first check also runs the one-setting-at-a-time scan with
+one feedback method on, so a large delta names the setting causing
+it. The drift tests hold a vector frozen at freeze time
+(<code>generate_frozen_reference.py --baryons</code>) still, so they measure
+drift and nothing else: a chi2 above the tolerance means cosmolike or
+the <code>bfmt</code> block changed its prediction since the freeze.</p>
+<h3>Photo-z convention checks <a name="dv_photoz"></a></h3>
+<p>The likelihood exposes runtime knobs for how the n(z) table files
+become the smooth distributions the Limber integrals consume, declared
+in the likelihood yamls and defaulting to the historical behavior:
+<code>photoz_interpolation_type</code> (0 = cubic spline, 1 = linear, 2+ =
+Steffen monotone, which cannot overshoot below zero around a sharp
+feature) and <code>photoz_zmid_convention</code> (0 = the z column holds Z_LOW
+left bin edges, so the tabulated value belongs at the cell center
+z + dz/2; 1 = the column holds Z_MID sample points; the two readings
+differ by a rigid dz/2 shift of every distribution). The test
+evaluates the frozen fiducial under the default, each alternative,
+and the default again in one process, measuring every alternative
+against the default with delta chi2 = delta^T C^-1 delta under the
+masked inverse covariance. The assertions are a dead-flag floor on
+each alternative (a stale n(z) cache would give exactly zero), the
+frozen-reference check on the default, and a bit-identical round trip
+back to the default. The n(z) reconstruction switch has its own
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/README.md#nz_study">shared study</a> and a
+routine cache round-trip test
+(<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cocoa_nz_cache_testing.py">cocoa_nz_cache_testing.py</a>).</p>
+<h3>Non-Limber checks <a name="dv_nonlimber"></a></h3>
+<p>The likelihood yaml keys <code>adopt_limber_gs</code> and <code>adopt_limber_gg</code>
+choose how the galaxy-galaxy lensing and galaxy clustering spectra are
+computed: <code>0</code> takes the multipoles below 150 from the exact
+projection, computed with the split of Fang, Krause, Eifler &amp;
+MacCrann (arXiv:1911.11947) - an FFTLog integral of the linear power
+spectrum plus, in Limber, what linear theory misses - and <code>1</code> uses
+the Limber approximation at every multipole. Each test evaluates the
+frozen 3x2pt fiducial with the default, the other setting, and the
+default again in one process and reports
+delta chi2 = delta^T C^-1 delta of the non-Limber minus the Limber
+vector, with per-bin (clustering) or per-pair (lensing)
+contributions. The assertions are a dead-flag floor, that only the
+expected sector's entries change, a bit-identical round trip back to
+the default, agreement with the project's recorded measurement to 5%,
+and the frozen-reference check on the default evaluation. The lens
+distributions are narrow, so Limber fails at low multipoles for the
+clustering auto spectra; each project records its measured deltas.</p>
+<h3>The sector-ladder cache check <a name="dv_cache_ladder"></a></h3>
+<p>cosmolike caches every expensive stage behind its own key, and a
+partial-invalidation bug - one sector's update path leaving a stale
+static another sector consumes - produces wrong data vectors only in
+MIXED update sequences, which the per-point checks never exercise.
+The test walks a deterministic ladder in one process (cosmology-only
+steps, then IA-only, source-photo-z, lens-photo-z and
+shear-calibration steps), evaluating after every step, then scrambles
+every sector at once and returns to the ladder's final point: the
+pipeline must reproduce the recorded data vector and chi2 bit for
+bit, and a second instance walking the mirrored sector order must
+land on the same vector. The shear-calibration steps must equal the
+analytic (1+m_i)(1+m_j) block rescale to 1e-12, a no-op update must
+change nothing, and both intrinsic-alignment models run (the TATT
+ladder exercises the FAST-PT rebuild machinery).</p>
+<h1>Appendix <a name="appendix"></a></h1>
+<h2>FAQ: How is a data vector calculated? <a name="prediction"></a></h2>
+<p>The input cosmology supplies three-dimensional power spectra and the
+relation between redshift and distance. A power spectrum describes the
+variance of density fluctuations at each spatial wavenumber $`k`$;
+larger wavenumbers describe smaller structures.</p>
+<p>Redshift distributions specify where the selected galaxies lie. Lensing
+weights also account for all foreground matter that can distort a source.
+Combining these weights with the power spectrum gives angular spectra,
+where multipole $`\ell`$ labels angular scale.</p>
+<p>For example, the Limber approximation has the form</p>
+<pre class='hlb'><code>C_\ell^{AB} = \int d\chi\,
+\frac{W_A(\chi)W_B(\chi)}{f_K(\chi)^2}
+P\!\left(\frac{\ell+1/2}{f_K(\chi)},a(\chi)\right).
+</code></pre>
+<p>Here $`\chi`$ is radial comoving distance, $`f_K`$ is transverse comoving
+distance, $`W_A,W_B`$ are projection weights, and $`a=1/(1+z)`$ is scale
+factor. The weights and additional terms depend on the chosen observable,
+galaxy-bias and intrinsic-alignment model.</p>
+<p>The Limber approximation simplifies radial mode coupling. On large angular
+scales, the non-Limber galaxy and galaxy–shear calculations retain radial
+oscillations through spherical-Bessel transforms. Their FFTLog algorithm
+uses fast Fourier transforms on a logarithmic radial grid. A non-Limber
+data-vector implementation does not by itself provide all the crossed
+spectra required by a covariance.</p>
+<p>Angular spectra can be returned directly or transformed into angular-bin
+averages of the real-space correlations. The project then assembles their
+order, applies calibration and nuisance parameters, and selects the
+measurements retained by its likelihood mask.</p>
+<p>Intrinsic alignments describe coherent galaxy shapes generated by their
+environment. NLA uses the nonlinear alignment prescription; TATT adds
+tidal alignment and tidal torquing terms. The C FAST-PT implementation
+computes the required mode-coupling integrals, following the algorithm of
+<a href="https://arxiv.org/abs/1603.04826">McEwen et al.</a>. Model support and the
+choice between C FAST-PT and Python FAST-PT belong to the project.</p>
+<h2>FAQ: How do halos use massive neutrinos? <a name="neutrinos"></a></h2>
+<p>The core distinguishes total matter, denoted $`m`$, from cold dark matter
+plus baryons, denoted $`cb`$. Neutrino free streaming makes their power
+spectra and growth different. Halo abundance and bias use the cold-field
+prescription discussed by
+<a href="https://arxiv.org/abs/1311.1212">Castorina et al.</a>.</p>
+<p>For either field $`X`$, the linear mass variance is</p>
+<pre class='hlb'><code>\sigma_X^2(M,a) = \int d\ln k\,
+\frac{k^3 P_X^{\rm lin}(k,a)}{2\pi^2}
+W^2(kR_X),
+\qquad
+R_X = \left(\frac{3M}{4\pi\bar\rho_{X,0}}\right)^{1/3}.
+</code></pre>
+<p>$`W(x)=3(\sin x-x\cos x)/x^3`$ is the Fourier transform of a spherical
+top-hat: it averages the density inside a sphere. Thus $`\sigma_X^2`$
+measures the strength of fluctuations after smoothing on the scale
+containing mass $`M`$. The field choice affects both the power spectrum
+and the present-day mean density $`\bar\rho_{X,0}`$ used to assign that
+comoving smoothing radius.</p>
+<p><a href="files/cosmolike/cosmo3D.c.html">cosmo3D.c</a> evaluates both fields with FFTLog from
+the supplied evolving linear spectra and tabulates their mass slopes.
+FFTLog expands the spectrum on a logarithmic wavenumber grid, allowing
+the smoothings at many radii to be computed together.</p>
+<p>The calculation retains the redshift dependence of the spectrum rather
+than reconstructing every redshift from one present-day variance and a
+single growth factor.</p>
+<p>Halo peak heights, abundance, bias and halo-occupation mass integrals use
+$`\sigma_{cb}`$ and $`\bar\rho_{cb,0}=\rho_{\rm crit,0}(\Omega_m-\Omega_\nu)`$.
+The total-matter variance remains available for diagnostics. The former
+<code>halo_matter_field</code> YAML option and initializer are retired; halo
+statistics always use cb.</p>
+<p>In the notebook variance diagnostic, <code>field=0</code> selects total matter and
+<code>field=1</code> selects cb. This diagnostic choice does not change the field
+used internally by halo abundance or bias.</p>
+<p>The existing $`M_{200m}`$ profile-radius definition still refers to the
+total mean matter density. Total-matter lensing weights and supplied
+nonlinear matter spectra also retain their meaning. Using cb for halo
+statistics does not turn every matter spectrum in the likelihood into
+$`P_{cb}`$.</p>
+<p>Concentration is the ratio of a halo's outer radius to its profile scale
+radius; it describes how centrally concentrated the halo is. The
+prescription in <a href="files/cosmolike/halo.c.html">halo.c</a> uses</p>
+<pre class='hlb'><code>\nu = \frac{1.686}{\sigma_{cb}(M,a)},
+\qquad
+D_{cb}(M,a) = \frac{\sigma_{cb}(M,a)}{\sigma_{cb}(M,1)},
+\qquad
+c(M,a) = 9\,\nu^{-0.29}D_{cb}(M,a)^{1.15}.
+</code></pre>
+<p>The peak height $`\nu`$ compares the collapse threshold with the typical
+fluctuation on that mass scale. The same cold variance sets the peak
+height and its growth.</p>
+<p>This is the code's adopted extension of the
+<a href="https://arxiv.org/abs/1112.5479">Bhattacharya et al. concentration fit</a>,
+whose calibration did not include massive neutrinos. It is not a new
+simulation calibration of concentration in neutrino cosmologies.</p>
+<p>The cosmology interface therefore accepts <code>omegan2</code>, meaning
+$`\Omega_\nu h^2`$, and <code>lnP_linear_cb</code> on the same grid and in the same
+layout as <code>lnP_linear</code>. Halo calculations require a supplied cb table;
+an empty argument is not permission to substitute total-matter power.</p>
+<p>The shared CAMB helper supplies the table using CAMB's <code>delta_nonu</code> field.
+The EMUL2 likelihood path retains an approximate conversion from its
+matter spectrum; it should not be confused with a CAMB cb spectrum.</p>
+<h2>FAQ: What does the cluster code calculate? <a name="clusters"></a></h2>
+<p>The <code>des_cluster</code> project combines cluster counts with cluster lensing,
+cluster clustering, cluster–galaxy clustering and the galaxy/shear
+observables. Richness is an observed proxy for halo mass; the model
+integrates the mass–richness distribution over the selected bins.
+<a href="https://arxiv.org/abs/2503.13631">To et al.</a> describe the DES multiprobe
+cluster modeling framework. Implementing these observables does not
+transfer that paper's validation to an arbitrary survey configuration.</p>
+<table>
+<thead>
+<tr>
+<th>Cluster source</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="files/cosmolike/structs_cluster.c.html">structs_cluster.c</a>, <a href="files/cosmolike/structs_cluster.h.html">header</a></td>
+<td>Cluster state and defaults.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/redshift_spline_cluster.c.html">redshift_spline_cluster.c</a></td>
+<td>Cluster selection, redshift distributions and pair maps.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/radial_weights_cluster.c.html">radial_weights_cluster.c</a></td>
+<td>Cluster-density and magnification weights.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/halo_cluster.c.html">halo_cluster.c</a></td>
+<td>Mass–observable relation, abundance, bias and richness-bin halo terms.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/cosmo2D_cluster.c.html">cosmo2D_cluster.c</a></td>
+<td>Counts, angular spectra and real-space correlations.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/generic_interface_cluster.cpp.html">generic_interface_cluster.cpp</a></td>
+<td>Cluster configuration, joint data-vector assembly and supplied covariance handling.</td>
+</tr>
+<tr>
+<td><a href="files/cosmolike/cosmo2D_wrapper_cluster.cpp.html">cosmo2D_wrapper_cluster.cpp</a>, <a href="files/cosmolike/halo_wrapper_cluster.cpp.html">halo_wrapper_cluster.cpp</a></td>
+<td>Cluster arrays for Python notebooks.</td>
+</tr>
+</tbody>
+</table>
+<p>Cluster-specific state and extensions live in the <code>_cluster</code> files.
+They use shared cosmology and halo readers while keeping cluster sample
+selection separate from the ordinary galaxy/source code. The unfinished
+matter and thermal Sunyaev–Zel'dovich work in <code>future_port_unfinished/</code>
+is not part of the compiled cluster or 3x2pt prediction.</p>
+<h2>FAQ: Which units do the interfaces use? <a name="units"></a></h2>
+<p>The cosmology setter accepts astronomical units and converts them to the
+core's units. The covariance component calls expose the core units
+directly. Mixing these two conventions changes the physical scale being
+calculated even when the arrays have the correct shape.</p>
+<p>Here $`h=H_0/(100\,\mathrm{km}\,\mathrm{s}^{-1}\,\mathrm{Mpc}^{-1})`$
+is the dimensionless Hubble parameter, and $`c`$ is the speed of light.</p>
+<table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Cosmology input tables</th>
+<th>Core and covariance components</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wavenumber</td>
+<td><code>log10k_2D</code> is $`\log_{10}k`$ with $`k`$ in $`h/\mathrm{Mpc}`$.</td>
+<td>$`k`$ in $`(c/H_0)^{-1}`$.</td>
+</tr>
+<tr>
+<td>Power spectrum</td>
+<td><code>lnP_linear</code>, <code>lnP_nonlinear</code>, <code>lnP_linear_cb</code> are natural logarithms of power in $`(\mathrm{Mpc}/h)^3`$.</td>
+<td>Dimensional power in $`(c/H_0)^3`$, unless a call explicitly requests logarithms.</td>
+</tr>
+<tr>
+<td>Comoving distance</td>
+<td><code>chi</code> in $`\mathrm{Mpc}/h`$.</td>
+<td>Distance in $`c/H_0`$.</td>
+</tr>
+<tr>
+<td>Halo mass</td>
+<td>$`M_\odot/h`$ for halo queries.</td>
+<td>$`M_\odot/h`$.</td>
+</tr>
+<tr>
+<td>Angle and area</td>
+<td>Project inputs may use arcminutes and square degrees.</td>
+<td>Covariance angles in radians; areas in steradians.</td>
+</tr>
+<tr>
+<td>Number density</td>
+<td>Project inputs may use galaxies per square arcminute.</td>
+<td>Angular noise uses galaxies per steradian.</td>
+</tr>
+</tbody>
+</table>
+<p>Since $`c/H_0=2997.92458\,\mathrm{Mpc}/h`$, multiply a wavenumber in
+$`h/\mathrm{Mpc}`$ by 2997.92458 before a core covariance power call.
+The Python covariance helpers document each conversion and array layout.</p>
+<p>Power tables use the interface's flattened layout: a table indexed
+<code>[redshift, wavenumber]</code> is flattened in Fortran order. Growth uses its
+own redshift grid, <code>z_G</code>; it need not have the power table's redshift
+sampling. Use <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/camb_cosmology.py">camb_cosmology.py</a>
+and the project notebook to keep those inputs paired correctly.</p>
+<p>Covariance component bindings accept contiguous <code>float64</code> arrays;
+field and band indices use <code>int32</code>. Returned arrays own their data.
+<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/covariance/README.md">The Python covariance guide</a>
+defines field ordering, shapes, mask normalization and noise conventions.</p>
+<h2>FAQ: How are accuracy and parallelism controlled? <a name="numerics"></a></h2>
+<p>The project YAML files and notebooks expose data-vector accuracy settings.
+Covariance has its own <code>accuracy_boost</code> for tables/cutoffs and
+<code>integration_accuracy</code> for the native GSL quadrature rules. Its default
+<code>power_accuracyboost=8</code> prepares 11,993 wavenumber samples from 1,500 CAMB
+samples for all covariance components. A natural cubic spline fills those
+tables once; the C readers continue to use linear interpolation.</p>
+<p>The global boost multiplies this refinement and preserves existing nodes.
+Reinitialize the forecast after changing it, as the project notebooks do.
+The cosmology and CAMB settings stay fixed in these refinement comparisons.
+Numerical convergence and the validity of a physical approximation are
+separate questions.</p>
+<p>The code reuses expensive work across many outputs. FFTW plans are
+created serially and reused; independent transforms use separate worker
+buffers. Expensive functions can be sampled on a coarse grid, expanded
+with a cubic spline during table construction, and read by linear
+interpolation on the dense table. The dense lookup cannot recover a
+physical feature missing from the coarse samples.</p>
+<p>Power and growth readers use the supplied piecewise-uniform redshift
+grids with arithmetic indexing; the setters validate their grid metadata.
+SIMDe supplies portable vector operations, allowing one instruction to
+perform the same arithmetic on several independent values. These paths
+are enabled in the supported builds, including debug builds.</p>
+<p>CosmoLike's explicit OpenMP loops distribute independent work within a
+process. OpenBLAS stays at one thread, including normal and cluster
+covariance inversions. This prevents a matrix operation from launching
+another thread team inside the numerical calculation.</p>
+<p>The covariance C code does not call MPI. Independent process scheduling
+belongs to Python/Cobaya. A future covariance driver can assign matrix
+blocks to separate processes, each using OpenMP, but an automatic MPI
+covariance generator is not currently supplied.</p>
+<blockquote>
+<p>[!NOTE]
+The supported optimized build keeps strict floating-point arithmetic.
+<code>COSMOLIKE_AGGRESSIVE_MODE</code> is retired. Do not add <code>-ffast-math</code>,
+<code>-Ofast</code> or unsafe reassociation flags to the project Makefiles.
+<code>COSMOLIKE_DEBUG_MODE</code> remains available for diagnostics.</p>
+</blockquote>
+<p>The compiled interface holds mutable cosmology and survey state. Complete
+initialization before parallel evaluation; do not change that state from
+concurrent Python threads. Use separate processes for independent
+cosmologies and size the OpenMP team for the cores assigned to each process.
+Timing comparisons require a quiet machine and one calculation at a time.</p>
+<h2>FAQ: Why does the cNG read the power spectrum in log k? <a name="logk"></a></h2>
+<p>The cNG angle integrals evaluate the linear power at the internal
+momentum $`\lvert\mathbf{k}+\mathbf{q}\rvert`$ for every wavenumber
+pair and every angular node: at the baseline grids that is 15,852,480
+table reads per radial shell, the largest single cost of a covariance
+run.</p>
+<p>The standard reader (<code>p_lin_at_a</code>, <a href="files/cosmolike/cosmo3D.c.html">cosmo3D.c</a>)
+takes one <code>log10(k)</code> per sample to locate the table cell. That
+logarithm is the first link of each sample's dependency chain: its
+result is the table index, so the four table loads and the bilinear
+interpolation all wait for it, and out-of-order execution cannot hide
+the first link of a chain. The <code>exp</code> that returns from the stored
+$`\ln P`$ to $`P`$ sits at the chain's end, where its latency hides
+under the next sample's loads; removing it changes the cost by about
+one percent, so it stays.</p>
+<p>Under the Limber projection the internal-momentum grid is the same at
+every radial shell up to one factor: $`k = \mathrm{magnitude}/f_K`$,
+with the magnitude fixed in multipole units. The logarithm is
+therefore shift-invariant,</p>
+<pre class='hlb'><code>\log_{10}(k) = \log_{10}(\mathrm{magnitude}) - \log_{10}(f_K),
+</code></pre>
+<p>so <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/covariance/survey.py">survey.py</a> takes
+the table of logarithms once per run and each shell supplies one
+scalar shift to the reader <code>linear_power_logk_rows_cov</code>
+(<a href="files/cosmolike/covariances/spectra_cov.c.html">spectra_cov.c</a>). This also
+removes the per-shell division of the whole grid by $`f_K`$, which
+existed only to feed the reader.</p>
+<p>Measured on 2026-10-08 (Apple M2 Pro, 8 OpenMP threads): the
+per-sample <code>log10</code> was 46% of the read. The before/after construction-time
+ratios were <strong>1.65</strong> for LSST Y1 real space and <strong>1.44</strong> for the DES cluster
+joint covariance. These ratios describe the measured configurations.</p>
+<p>The shifted sum is not bitwise the logarithm of the quotient:
+$`\log_{10}(m) - \log_{10}(f_K)`$ and $`\log_{10}(m/f_K)`$ differ in
+the last bits, so cNG entries move by at most 5.0e-18 in absolute
+value. The Gaussian and SSC blocks do not pass through this reader
+and are bitwise unchanged.</p>
+<blockquote>
+<p>[!Warning]
+Do not route the internal-momentum read back through
+<code>covariance_power</code> with <code>k = magnitude/distance</code>: that restores the
+per-sample <code>log10</code> and the per-shell division of the full grid,
+30% to 40% of the construction time.</p>
+</blockquote>
+<h2>FAQ: What establishes a usable covariance? <a name="positivity"></a></h2>
+<p>For any coefficients $`v`$, the combination $`v^T\hat d`$ of measured data
+has variance $`v^T\mathcal C v`$. A valid covariance cannot give that
+combination a negative variance. Positive diagonal entries alone do not
+establish this: correlations between different blocks also matter.</p>
+<p>SSC is assembled from common response vectors with positive integration
+weights. Keeping their complete outer products preserves positive
+semidefiniteness. Deleting selected cross-lens entries while retaining
+correlations with shear can destroy it. Cross-bin terms must therefore
+be computed consistently, even when the corresponding spectra are not
+part of the data vector.</p>
+<p>Check the full Gaussian + SSC + cNG matrix and the submatrix selected for
+the likelihood. An invertible total covariance must be positive definite;
+eigenvalue and Cholesky checks assess this. An individual connected cNG
+contribution need not itself be positive definite. Clipping eigenvalues
+or adding a diagonal correction does not validate the physics.</p>
+<p>Positivity is only one requirement. Refine the numerical settings and
+compare marginalized parameter errors and Fisher Figures of Merit.</p>
+<p>A Figure of Merit measures the inverse size of a chosen parameter
+confidence region; a larger value means tighter constraints.
+A Fisher calculation uses derivatives of the mean data vector at a chosen
+cosmology and can make this comparison without running a chain. Generalized
+covariance eigenvalues provide a complementary check of variance changes
+in every data-space direction.</p>
+<p><a href="https://arxiv.org/abs/2012.08568">Friedrich et al.</a> examine covariance
+approximations through parameter estimation and goodness of fit. The
+data-vector $`\lvert\Delta\chi^2\rvert&lt;0.2`$ regression criterion is not
+a covariance convergence criterion. The new Roman generator still needs
+positivity checks for each generated configuration and parameter-constraint
+convergence tests; the existing supplied Roman covariance has not been
+replaced by this work.</p>
+</main></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();document.querySelectorAll('table.topic').forEach(function(tb){tb.querySelectorAll('th').forEach(function(th,k){th.style.cursor='pointer';th.title='Sort';th.addEventListener('click',function(){var rows=[].slice.call(tb.rows,1);var dir=th.dataset.dir==='d'?1:-1;th.dataset.dir=dir===1?'a':'d';rows.sort(function(a,b){var x=a.cells[k].textContent.trim(),y=b.cells[k].textContent.trim(),nx=parseFloat(x.replace(/[^0-9.]/g,'')),ny=parseFloat(y.replace(/[^0-9.]/g,''));if(!isNaN(nx)||!isNaN(ny))return dir*((isNaN(nx)?-1:nx)-(isNaN(ny)?-1:ny));return dir*x.localeCompare(y)});rows.forEach(function(r){tb.tBodies[0].appendChild(r)})})})});</script></body></html>

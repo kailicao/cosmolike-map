@@ -1,0 +1,75 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>roman_real/likelihood/cosmic_shear.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ roman_real/likelihood/cosmic_shear.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>roman_real/likelihood/cosmic_shear.py</h1>
+<p class='muted'>21 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/cosmic_shear.py'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: none needed; this file is Python.</p>
+<details class='vars' id='terms'><summary>Terms on this page (1)</summary><p><a href='../../../glossary.html#term-like-probe' data-def='flags, slot &lt;code&gt;PROBE_SS&lt;/code&gt; = cosmic shear $\xi_\pm$, &lt;code&gt;PROBE_GS&lt;/code&gt; = galaxy–galaxy lensing $\gamma_t$, &lt;code&gt;PROBE_GG&lt;/code&gt; = clustering $w$ (1 = in the data vector); set by &lt;code&gt;init_probes&lt;/code&gt; from &quot;xi&quot;, &quot;3x2pt&quot;, … (structs.h:443)'>like.probe</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The Cobaya likelihood of Roman real-space cosmic shear, the two-point functions $\xi_+^{ij}(\theta)$ and $\xi_-^{ij}(\theta)$ for all source-bin pairs. Input yaml files select it as <code>roman_real.cosmic_shear</code>.</p>
+<p><strong>How it fits.</strong> All the work is in the parent class <a href="../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html#def-_cosmolike_prototype_base"><code>_cosmolike_prototype_base</code></a>: reading the <code>.dataset</code> file, building the grids on which $P(k,z)$, growth, and distances are handed to CosmoLike, the <code>ci.init_*</code> calls, and at each sampled point the theory vector and $\chi^2$ through <a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>. This class only passes the probe set: Its <a href="#def-cosmic_shear.initialize"><code>initialize</code></a> calls the parent's with <code>probe="xi"</code>, which reaches <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_probes"><code>init_probes</code></a> and sets <code>like.probe[PROBE_SS]</code> only. The default options are in <code>cosmic_shear.yaml</code> beside it, which differs from <code>combo_3x2pt.yaml</code> mainly in using only the source nuisance parameters (<code>params_source</code>), <code>lmax: 70000</code> instead of 100000, <code>speed: 3</code> instead of 1, and in leaving out the options of galaxy probes (<code>adopt_limber_gs</code>, <code>adopt_limber_gg</code>, <code>include_HOD_GX</code>, <code>include_halo_IA</code>, <code>bias_model</code>). Like <code>combo_3x2pt.yaml</code>, it points the baryonic principal components' output <code>filename_baryon_pca</code> to another project's folder, <code>./projects/desy1xplanck/chains/pca.txt</code> (question 1). Cocoa links the <code>likelihood/</code> folder into Cobaya as the package <code>cobaya.likelihoods.roman_real</code>, hence the import path (the docstring).</p>
+<p>The data vector has the same three-block layout as the 3x2pt one (<a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>): The $\gamma_t$ and $w$ blocks keep their slots and are zeroed by the mask, because <code>init_probes</code> turns those probes off (the comment on block sizes in <a href="../../../files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a>: "Sizes are counted whether or not a probe is enabled").</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><ol>
+<li><strong><code>filename_baryon_pca</code>.</strong> <code>cosmic_shear.yaml</code>, <code>combo_3x2pt.yaml</code>, and <code>combo_xi_ggl.yaml</code> set it to <code>./projects/desy1xplanck/chains/pca.txt</code>, <code>combo_2x2pt.yaml</code> and <code>combo_xi_gg.yaml</code> to <code>./projects/roman_real/chains/pca.txt</code>. It matters only with <code>create_baryon_pca</code>, which writes the file (<a href="../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html">roman_real/likelihood/_cosmolike_prototype_base.py</a>, question 3). Should all five point to <code>roman_real</code>?</li>
+</ol></div>
+<h2 id='not-called'>Not called on the paths documented here</h2>
+<div class='notes'><ul>
+<li>The imports of <code>ci</code> (<code>cosmolike_roman_real_interface</code>) and <code>np</code>: never used, though importing <code>ci</code> loads the compiled module early.</li>
+</ul></div>
+<h2>Header comments</h2>
+<pre class='doc'>Cobaya likelihood of Roman real-space cosmic shear, xi_+(theta) and xi_-(theta).
+
+Input yamls select it as roman_real.cosmic_shear; its default options live in
+cosmic_shear.yaml next to this file. _cosmolike_prototype_base does all the
+work; this module only names the probe set. Cocoa links this likelihood/
+folder into Cobaya as the package cobaya.likelihoods.roman_real, hence the
+import path below.</pre>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-cosmic_shear'>cosmic_shear</a> <span class='muted'>class · Cosmic-shear likelihood: probe set &quot;xi&quot; (xi_+ and xi_-).</span></li>
+<li><a href='#def-cosmic_shear.initialize'>cosmic_shear.initialize</a> <span class='muted'>method · Initialize the base class for the probe set &quot;xi&quot;.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-cosmic_shear'><h3><span class='kind'>class</span>cosmic_shear</h3>
+<p class='muted'>lines 13–21 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/cosmic_shear.py#L13-L21'>GitHub</a></p>
+<pre>class cosmic_shear(_cosmolike_prototype_base):</pre>
+<div class='notes'><p>The likelihood class: <code>_cosmolike_prototype_base</code> with the probe set "xi".</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Cosmic-shear likelihood: probe set &quot;xi&quot; (xi_+ and xi_-).</pre></details>
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-cosmic_shear.initialize'>cosmic_shear.initialize</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L13"><span class="ln">13</span>class cosmic_shear(_cosmolike_prototype_base):</span>
+<span class="line" id="L14"><span class="ln">14</span>  &quot;&quot;&quot;Cosmic-shear likelihood: probe set &quot;xi&quot; (xi_+ and xi_-).&quot;&quot;&quot;</span>
+<span class="line" id="L15"><span class="ln">15</span>  def initialize(self):</span>
+<span class="line" id="L16"><span class="ln">16</span>    &quot;&quot;&quot;Initialize the base class for the probe set &quot;xi&quot;.</span>
+<span class="line" id="L17"><span class="ln">17</span></span>
+<span class="line" id="L18"><span class="ln">18</span>    super(cosmic_shear, self).initialize calls the method of the parent class,</span>
+<span class="line" id="L19"><span class="ln">19</span>    _cosmolike_prototype_base.initialize.</span>
+<span class="line" id="L20"><span class="ln">20</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L21"><span class="ln">21</span>    super(cosmic_shear,self).initialize(probe=&quot;xi&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-cosmic_shear.initialize'><h3><span class='kind'>method</span>cosmic_shear.initialize</h3>
+<p class='muted'>lines 15–21 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/cosmic_shear.py#L15-L21'>GitHub</a></p>
+<pre>def initialize(self):</pre>
+<div class='notes'><p>Calls <a href="../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html#def-_cosmolike_prototype_base.initialize"><code>_cosmolike_prototype_base.initialize</code></a><code>(probe="xi")</code>.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Initialize the base class for the probe set &quot;xi&quot;.
+
+super(cosmic_shear, self).initialize calls the method of the parent class,
+_cosmolike_prototype_base.initialize.</pre></details>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-cosmic_shear'>cosmic_shear</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>super</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L15"><span class="ln">15</span>  def initialize(self):</span>
+<span class="line" id="L16"><span class="ln">16</span>    &quot;&quot;&quot;Initialize the base class for the probe set &quot;xi&quot;.</span>
+<span class="line" id="L17"><span class="ln">17</span></span>
+<span class="line" id="L18"><span class="ln">18</span>    super(cosmic_shear, self).initialize calls the method of the parent class,</span>
+<span class="line" id="L19"><span class="ln">19</span>    _cosmolike_prototype_base.initialize.</span>
+<span class="line" id="L20"><span class="ln">20</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L21"><span class="ln">21</span>    super(cosmic_shear,self).initialize(probe=&quot;xi&quot;)</span></pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><ol>
+<li><strong>Added.</strong> The comparison with <code>combo_3x2pt.yaml</code> leaves out that <code>cosmic_shear.yaml</code> has none of the galaxy-probe options (<code>adopt_limber_gs</code>, <code>adopt_limber_gg</code>, <code>include_HOD_GX</code>, <code>include_halo_IA</code>, <code>bias_model</code>) and that <code>speed</code> is 3 against 1. Fix: Add them.</li>
+<li><strong>Added.</strong> Not only <code>combo_3x2pt.yaml</code> points <code>filename_baryon_pca</code> to <code>./projects/desy1xplanck/chains/pca.txt</code>: Three files do (<code>cosmic_shear.yaml</code> line 51, <code>combo_3x2pt.yaml</code> line 63, <code>combo_xi_ggl.yaml</code> line 56), two point to <code>roman_real</code> (<code>combo_2x2pt.yaml</code>, <code>combo_xi_gg.yaml</code>). Fix: a question 2 here, with the five files, linking <code>_cosmolike_prototype_base.py</code> question 6.</li>
+<li>Checked and holding: The mask zeroes the disabled probes' blocks (<code>generic_interface.hpp</code>, lines 918–921 and 1709–1730).</li>
+</ol>
+<p>Revised: findings 1–2 applied.</p></div></details>
+</main><script src='../../../terms.js' defer></script></body></html>

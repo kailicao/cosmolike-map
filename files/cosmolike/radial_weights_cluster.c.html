@@ -1,0 +1,167 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/radial_weights_cluster.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/radial_weights_cluster.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/radial_weights_cluster.c</h1>
+<p class='muted'>103 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights_cluster.c'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/radial_weights_cluster.py</code>, 84 lines, shown under each definition it translates.</p>
+<details class='vars' id='terms'><summary>Terms on this page (3)</summary><p><a href='../../glossary.html#term-cluster-magnification' data-def='the cluster magnification coefficient $C_c$ multiplying $W_{\mathrm{mag},c}$ in every cluster leg (eq. 28 of arXiv:2503.13631 in the comment, $C_c = -2$); 0 drops the foreground panel (&lt;code&gt;structs_cluster.h&lt;/code&gt; line 105; &lt;code&gt;cosmo2D_cluster.c&lt;/code&gt; line 1021).'>cluster.magnification</a>, <a href='../../glossary.html#term-cluster-zdist-table' data-def='the selection kernels $\langle\phi_i\mid z\rangle$, the probability that a cluster at true $z$ has $z_\lambda$ in bin $i$ (Y1 eq. 6 in the comment), &lt;code&gt;[zdist_nbin+1][zdist_nz]&lt;/code&gt; with the $z$ row last; set by &lt;code&gt;set_cluster_zdist&lt;/code&gt; (structs_cluster.h:135–137)'>cluster.zdist_nbin</a>, <a href='../../glossary.html#term-cosmology-omega-m' data-def='total matter density $\Omega_m$, massive neutrinos included; set by &lt;code&gt;set_cosmological_parameters&lt;/code&gt; (structs.h:182)'>cosmology.Omega_m</a></p></details><h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The two radial weights of the cluster sample in the Limber integrals of <a href="../../files/cosmolike/cosmo2D_cluster.c.html">cosmolike/cosmo2D_cluster.c</a>, written with the conventions of <a href="../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a>: <a href="#def-W_cluster"><code>W_cluster</code></a>, the analog of <code>W_gal</code> (a density per unit comoving distance), and <a href="#def-W_mag_cluster"><code>W_mag_cluster</code></a>, the analog of <code>W_mag</code>. Neither applies a bias or an amplitude: The callers multiply <code>W_cluster</code> by the richness-weighted bias $b_\alpha(a)$ (<a href="../../files/cosmolike/halo_cluster.c.html#def-bcl_richness"><code>bcl_richness</code></a>; eq. 21 of arXiv 2503.13631, as the file's comment says) and <code>W_mag_cluster</code> by <a class='term' href='../../glossary.html#term-cluster-magnification'><code>cluster.magnification</code></a> ($C_c$, eq. 28).</p>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> the scale factor $a$, a cluster bin <code>ni</code>, a richness bin <code>nl</code>, and from the caller $H(a)/H_0$ or $f_K(\chi(a))$, computed once per quadrature node (<a href="../../files/cosmolike/cosmo2D_cluster.c.html#def-cosmo_nodes"><code>cosmo_nodes</code></a>); the globals <a class='term' href='../../glossary.html#term-cluster-zdist-table'><code>cluster.zdist_nbin</code></a> and <a class='term' href='../../glossary.html#term-cosmology-omega-m'><code>cosmology.Omega_m</code></a>.</li>
+<li><strong>Who calls it:</strong> the Limber integrands of <a href="../../files/cosmolike/cosmo2D_cluster.c.html">cosmolike/cosmo2D_cluster.c</a>, and the notebook wrappers <a href="../../files/cosmolike/halo_wrapper_cluster.cpp.html#def-cosmolike_interface__W_cluster_cpp"><code>W_cluster_cpp</code></a> and <a href="../../files/cosmolike/halo_wrapper_cluster.cpp.html#def-cosmolike_interface__W_mag_cluster_cpp"><code>W_mag_cluster_cpp</code></a>.</li>
+<li><strong>What it calls:</strong> <a href="../../files/cosmolike/redshift_spline_cluster.c.html#def-nz_cluster"><code>nz_cluster</code></a> and <a href="../../files/cosmolike/redshift_spline_cluster.c.html#def-g_cluster"><code>g_cluster</code></a>, which hold the caches; this file has none.</li>
+</ul>
+<p><strong>The weights.</strong> With $\chi$ in units of $c/H_0$, $dz/d\chi = H/H_0$ and the lensing prefactor $3H_0^2\Omega_m/(2c^2)$ is $\tfrac32\Omega_m$:</p>
+<p>$$W_\mathrm{cl}^{i}(a) = n^{i}_{\mathrm{cl}}(z)\,\frac{H(z)}{H_0},\qquad W_\mathrm{mag,cl}^{i}(a) = \frac32\,\Omega_m\,\frac{f_K(\chi(a))}{a}\,g_\mathrm{cl}^{i}(a),\qquad z = 1/a - 1,$$</p>
+<p>with $n^i_\mathrm{cl}$ (<code>nz_cluster</code>) the normalized redshift distribution of cluster bin $i$ and $g^i_\mathrm{cl}$ (<code>g_cluster</code>) its lensing efficiency. Since $n^i_\mathrm{cl}$ integrates to 1 over $z$, $W^i_\mathrm{cl}$ integrates to 1 over $\chi$; it is the cluster density weight $q^i_{\delta_{\lambda_\alpha}}(\chi)$ of Krause &amp; Eifler (2017, Eq. 6) normalized to unit integral, with the top-hat in $z$ replaced by the selection kernel $\langle\phi_i\mid z\rangle$. The richness bin <code>nl</code> matters only under the abundance kernel (<code>CLUSTER_KERNEL_ABUNDANCE</code>).</p>
+<p><strong>Design.</strong> Both functions stop the program (<code>log_fatal</code>, <code>exit(1)</code>) unless $0&lt;a&lt;1$ and <code>ni</code> is a valid bin, as in <code>radial_weights.c</code>. <code>W_mag_cluster</code> is nonzero over the whole foreground of the bin (the comment), so the magnification terms integrate beyond the bin's support.</p></div>
+<h2 id='questions'>Questions for the developers</h2>
+<p class='placeholder'>None yet.</p>
+<h2>Header comments</h2>
+<pre class='doc'>============================================================================</pre>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-W_cluster'>W_cluster</a> <span class='muted'>function · Radial density kernel of the clusters of redshift bin ni (richness bin</span></li>
+<li><a href='#def-W_mag_cluster'>W_mag_cluster</a> <span class='muted'>function · Magnification kernel of the clusters of redshift bin ni (richness bin</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-W_cluster'><h3><span class='kind'>function</span>W_cluster</h3>
+<p class='muted'>lines 51–65 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights_cluster.c#L51-L65'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$n^i_\mathrm{cl}(z)\,H/H_0$: the density of the clusters of bin <code>ni</code> per unit comoving distance; 0 outside the support of the bin's selection kernel.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Radial density kernel of the clusters of redshift bin ni (richness bin
+nl for the abundance kernel):
+W_cluster(a) = n(z(a)) dz/dchi = nz_cluster(1/a - 1, ni, nl) H(a)/H0
+(chi in c/H0 units gives dz/dchi = H/H0). nz_cluster integrates to 1
+over z, so W_cluster integrates to 1 over chi. Zero outside the support
+of the bin&#x27;s selection kernel.
+Parameters:
+a       - scale factor, 0 &lt; a &lt; 1
+ni      - cluster redshift bin (0 .. cluster.zdist_nbin - 1)
+nl      - richness bin (unused by the volume kernel)
+hoverh0 - H(a)/H0, supplied by the caller (cosmo_nodes holds it)
+Returns:
+cluster density per unit comoving distance</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline_cluster.c.html#def-nz_cluster'>nz_cluster</a> <span class='muted'>(cosmolike/redshift_spline_cluster.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-cluster_leg_at_nodes'>cluster_leg_at_nodes</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-warmup_cluster_leg'>warmup_cluster_leg</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/halo_wrapper_cluster.cpp.html#def-cosmolike_interface__W_cluster_cpp'>cosmolike_interface::W_cluster_cpp</a> <span class='muted'>(cosmolike/halo_wrapper_cluster.cpp)</span></li>
+<li><a href='../../files/cosmolike/halo_wrapper_cluster.cpp.html#def-cosmolike_interface__W_cluster_cpp__2_'>cosmolike_interface::W_cluster_cpp (2)</a> <span class='muted'>(cosmolike/halo_wrapper_cluster.cpp)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L51"><span class="ln">51</span>double W_cluster(const double a, const int ni, const int nl,</span>
+<span class="line" id="L52"><span class="ln">52</span>  const double hoverh0)</span>
+<span class="line" id="L53"><span class="ln">53</span>{</span>
+<span class="line" id="L54"><span class="ln">54</span>  if (!(a &gt; 0) || !(a &lt; 1)) {</span>
+<span class="line" id="L55"><span class="ln">55</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true (a = %e)&quot;, a);</span>
+<span class="line" id="L56"><span class="ln">56</span>    exit(1);</span>
+<span class="line" id="L57"><span class="ln">57</span>  }</span>
+<span class="line" id="L58"><span class="ln">58</span>  if (ni &lt; 0 || ni &gt; cluster.zdist_nbin - 1) {</span>
+<span class="line" id="L59"><span class="ln">59</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, ni);</span>
+<span class="line" id="L60"><span class="ln">60</span>    exit(1);</span>
+<span class="line" id="L61"><span class="ln">61</span>  }</span>
+<span class="line" id="L62"><span class="ln">62</span></span>
+<span class="line" id="L63"><span class="ln">63</span>  const double z = 1.0/a - 1.0;</span>
+<span class="line" id="L64"><span class="ln">64</span>  return <a href="../../files/cosmolike/redshift_spline_cluster.c.html#def-nz_cluster" title="nz_cluster in cosmolike/redshift_spline_cluster.c">nz_cluster</a>(z, ni, nl)*hoverh0;</span>
+<span class="line" id="L65"><span class="ln">65</span>}</span></pre></details>
+<details class='py' id='py-W_cluster'><summary>Python version (pycosmolike): W_cluster</summary><pre class='doc'>The density of the clusters of bin ni per unit comoving distance, nz_cluster(1/a - 1, ni, nl) H/H0.
+
+Translates: cosmolike/radial_weights_cluster.c#W_cluster (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; ni: cluster redshift bin (0 .. cluster.zdist_nbin - 1); nl: richness bin (unused by
+the volume kernel); hoverh0: H(a)/H0, supplied by the caller (cosmo_nodes holds it).
+Returns the cluster density per unit comoving distance.</pre><pre class='src'><span class="ln">32</span>def W_cluster(a: float, ni: int, nl: int, hoverh0: float) -&gt; float:
+<span class="ln">33</span>    &quot;&quot;&quot;The density of the clusters of bin ni per unit comoving distance, nz_cluster(1/a - 1, ni, nl) H/H0.
+<span class="ln">34</span>
+<span class="ln">35</span>    Translates: cosmolike/radial_weights_cluster.c#W_cluster (3ab49b0)
+<span class="ln">36</span>
+<span class="ln">37</span>    a: scale factor, 0 &lt; a &lt; 1; ni: cluster redshift bin (0 .. cluster.zdist_nbin - 1); nl: richness bin (unused by
+<span class="ln">38</span>    the volume kernel); hoverh0: H(a)/H0, supplied by the caller (cosmo_nodes holds it).
+<span class="ln">39</span>    Returns the cluster density per unit comoving distance.
+<span class="ln">40</span>    &quot;&quot;&quot;
+<span class="ln">41</span>    # Range checks (C lines 54-61).
+<span class="ln">42</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">43</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true (a = %e)&quot;, a)
+<span class="ln">44</span>        raise SystemExit(1)
+<span class="ln">45</span>    if ni &lt; 0 or ni &gt; structs_cluster.cluster.zdist_nbin - 1:
+<span class="ln">46</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, ni)
+<span class="ln">47</span>        raise SystemExit(1)
+<span class="ln">48</span>
+<span class="ln">49</span>    # The kernel (C lines 63-64).
+<span class="ln">50</span>    z = 1.0/a - 1.0
+<span class="ln">51</span>    return redshift_spline_cluster.nz_cluster(z, ni, nl)*hoverh0</pre></details>
+</section>
+<section class='def' id='def-W_mag_cluster'><h3><span class='kind'>function</span>W_mag_cluster</h3>
+<p class='muted'>lines 90–103 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/radial_weights_cluster.c#L90-L103'>GitHub</a></p>
+<pre></pre>
+<div class='notes'><p>$\tfrac32\Omega_m\,(f_K/a)\,g^i_\mathrm{cl}(a)$, without $C_c$; it falls to 0 toward $a = 1$ only through $f_K \to 0$.</p></div>
+<details open><summary>Comments before it</summary><pre class='doc'>Magnification kernel of the clusters of redshift bin ni (richness bin
+nl for the abundance kernel): the convergence kernel with the lensing
+efficiency of the cluster n(z),
+W_mag_cluster(a) = 1.5 Omega_m f_K(chi(a))/a g_cluster(a, ni, nl)
+(distances in c/H0, so the (H0/c)^2 prefactor is 1). g_cluster is
+nonzero over the whole foreground of the bin, so this weight is valid
+(and nonzero) for every a in front of the bin&#x27;s far edge, up to just
+below a = 1; it falls to 0 there only through f_K -&gt; 0. The callers
+multiply it by cluster.magnification (C_c = -2 in eq 28).
+Parameters:
+a  - scale factor, 0 &lt; a &lt; 1
+fK - comoving angular diameter distance f_K(chi(a)), c/H0 units
+ni - cluster redshift bin (0 .. cluster.zdist_nbin - 1)
+nl - richness bin (unused by the volume kernel)
+Returns:
+magnification kernel at a</pre></details>
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/redshift_spline_cluster.c.html#def-g_cluster'>g_cluster</a> <span class='muted'>(cosmolike/redshift_spline_cluster.c)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-C_cluster_nonlimber_core'>C_cluster_nonlimber_core</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-cluster_leg_at_nodes'>cluster_leg_at_nodes</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span> ×2</li>
+<li><a href='../../files/cosmolike/cosmo2D_cluster.c.html#def-warmup_cluster_leg'>warmup_cluster_leg</a> <span class='muted'>(cosmolike/cosmo2D_cluster.c)</span></li>
+<li><a href='../../files/cosmolike/halo_wrapper_cluster.cpp.html#def-cosmolike_interface__W_mag_cluster_cpp'>cosmolike_interface::W_mag_cluster_cpp</a> <span class='muted'>(cosmolike/halo_wrapper_cluster.cpp)</span></li>
+<li><a href='../../files/cosmolike/halo_wrapper_cluster.cpp.html#def-cosmolike_interface__W_mag_cluster_cpp__2_'>cosmolike_interface::W_mag_cluster_cpp (2)</a> <span class='muted'>(cosmolike/halo_wrapper_cluster.cpp)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>exit</code> ×2, <code>log_fatal</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L90"><span class="ln">90</span>double W_mag_cluster(const double a, const double fK, const int ni,</span>
+<span class="line" id="L91"><span class="ln">91</span>  const int nl)</span>
+<span class="line" id="L92"><span class="ln">92</span>{</span>
+<span class="line" id="L93"><span class="ln">93</span>  if (!(a &gt; 0) || !(a &lt; 1)) {</span>
+<span class="line" id="L94"><span class="ln">94</span>    log_fatal(&quot;a&gt;0 and a&lt;1 not true (a = %e)&quot;, a);</span>
+<span class="line" id="L95"><span class="ln">95</span>    exit(1);</span>
+<span class="line" id="L96"><span class="ln">96</span>  }</span>
+<span class="line" id="L97"><span class="ln">97</span>  if (ni &lt; 0 || ni &gt; cluster.zdist_nbin - 1) {</span>
+<span class="line" id="L98"><span class="ln">98</span>    log_fatal(&quot;invalid bin input ni = %d&quot;, ni);</span>
+<span class="line" id="L99"><span class="ln">99</span>    exit(1);</span>
+<span class="line" id="L100"><span class="ln">100</span>  }</span>
+<span class="line" id="L101"><span class="ln">101</span></span>
+<span class="line" id="L102"><span class="ln">102</span>  return (1.5*cosmology.Omega_m*fK/a)*<a href="../../files/cosmolike/redshift_spline_cluster.c.html#def-g_cluster" title="g_cluster in cosmolike/redshift_spline_cluster.c">g_cluster</a>(a, ni, nl);</span>
+<span class="line" id="L103"><span class="ln">103</span>}</span></pre></details>
+<details class='py' id='py-W_mag_cluster'><summary>Python version (pycosmolike): W_mag_cluster</summary><pre class='doc'>The magnification kernel of the clusters of bin ni, 1.5 Omega_m fK/a g_cluster(a, ni, nl), without C_c.
+
+Translates: cosmolike/radial_weights_cluster.c#W_mag_cluster (3ab49b0)
+
+a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; ni: cluster redshift bin (0 .. cluster.zdist_nbin - 1);
+nl: richness bin (unused by the volume kernel). Returns the magnification kernel at a.</pre><pre class='src'><span class="ln">67</span>def W_mag_cluster(a: float, fK: float, ni: int, nl: int) -&gt; float:
+<span class="ln">68</span>    &quot;&quot;&quot;The magnification kernel of the clusters of bin ni, 1.5 Omega_m fK/a g_cluster(a, ni, nl), without C_c.
+<span class="ln">69</span>
+<span class="ln">70</span>    Translates: cosmolike/radial_weights_cluster.c#W_mag_cluster (3ab49b0)
+<span class="ln">71</span>
+<span class="ln">72</span>    a: scale factor, 0 &lt; a &lt; 1; fK: f_K(chi(a)) in c/H0 units; ni: cluster redshift bin (0 .. cluster.zdist_nbin - 1);
+<span class="ln">73</span>    nl: richness bin (unused by the volume kernel). Returns the magnification kernel at a.
+<span class="ln">74</span>    &quot;&quot;&quot;
+<span class="ln">75</span>    # Range checks (C lines 93-100).
+<span class="ln">76</span>    if not (a &gt; 0) or not (a &lt; 1):
+<span class="ln">77</span>        log.log_fatal(&quot;a&gt;0 and a&lt;1 not true (a = %e)&quot;, a)
+<span class="ln">78</span>        raise SystemExit(1)
+<span class="ln">79</span>    if ni &lt; 0 or ni &gt; structs_cluster.cluster.zdist_nbin - 1:
+<span class="ln">80</span>        log.log_fatal(&quot;invalid bin input ni = %d&quot;, ni)
+<span class="ln">81</span>        raise SystemExit(1)
+<span class="ln">82</span>
+<span class="ln">83</span>    # The kernel (C line 102).
+<span class="ln">84</span>    return (1.5*structs.cosmology.Omega_m*fK/a)*redshift_spline_cluster.g_cluster(a, ni, nl)</pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Read whole (103 lines). The two weights, their prefactors in $c/H_0$ units, the checks, and the callers (<code>callgraph.json</code>: cosmo2D_cluster.c and halo_wrapper_cluster.cpp) match the page. No findings.</p>
+<p>No change.</p></div></details>
+</main><script src='../../terms.js' defer></script></body></html>

@@ -1,0 +1,413 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/covariance_wrapper_cov.hpp · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/covariance_wrapper_cov.hpp</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>cosmolike/covariances/covariance_wrapper_cov.hpp</h1>
+<p class='muted'>260 lines · 1 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.hpp'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: with its source file's, <code>cosmolike/covariances/covariance_wrapper_cov.py</code>.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p>Declares, in the namespace <code>cosmolike_interface</code>, the Armadillo notebook wrappers of the galaxy and shear covariance: the components defined in <a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html">cosmolike/covariances/components_wrapper_cov.cpp</a> and the matrices defined in <a href="../../../files/cosmolike/covariances/covariance_wrapper_cov.cpp.html">cosmolike/covariances/covariance_wrapper_cov.cpp</a>, each commented with its C routine, its axes, and its units; and <a href="../../../files/cosmolike/covariances/python_components_cov.cpp.html#def-cosmolike_interface__bind_covariance_wrappers"><code>bind_covariance_wrappers</code></a>, defined in <a href="../../../files/cosmolike/covariances/python_components_cov.cpp.html">cosmolike/covariances/python_components_cov.cpp</a>, which registers the matrix wrappers on a notebook module. The notebook bindings (<a href="../../../files/cosmolike/covariances/python_components_cov.cpp.html">cosmolike/covariances/python_components_cov.cpp</a>, <a href="../../../files/cosmolike/covariances/generic_interface_cov.cpp.html">cosmolike/covariances/generic_interface_cov.cpp</a>) copy each NumPy argument with <a href="../../../files/cosmolike/covariances/notebook_bindings_cov.hpp.html#def-cosmolike_interface__notebook_input_cov"><code>notebook_input_cov</code></a> and call these wrappers, which check shapes and domains, call the shared C routines, and return owning Armadillo objects that CARMA exports to NumPy.</p>
+<p><strong>Conventions stated once.</strong> Axes are listed in Armadillo index order, which is also the NumPy shape. Distances and $f_K$ are in $c/H_0$, wavenumbers in $(c/H_0)^{-1}$, matter power in $(c/H_0)^3$, angles in radians, solid angles in $\mathrm{sr}$. White-noise powers are in steradians, $1/n$ for galaxy counts and $\sigma_e^2/n$ for shear with $n$ per steradian and $\sigma_e$ per component, so they add directly to the dimensionless $C_\ell$ (the comment warns that $n$ per $\mathrm{arcmin}^2$ would be a unit error).</p>
+<p><strong>The declarations, grouped:</strong></p>
+<p><em>Spectra and quadrature.</em></p>
+<table>
+<thead>
+<tr>
+<th>Wrapper</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_limber_spectra_cpp"><code>covariance_limber_spectra_cpp</code></a></td>
+<td>all lens and source spectra on one radial rule (dict: <code>spectra[nell,nfield,nfield]</code>, <code>b_spectra</code> or <code>None</code>, <code>geometry[4,nnode]</code>, <code>windows[3,nfield,nnode]</code>, <code>nlens</code>, <code>nsource</code>)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_integration_rule_cpp"><code>covariance_integration_rule_cpp</code></a></td>
+<td>GSL Gauss–Legendre rule on $[-1,1]$, <code>[2,nquad]</code> (nodes, weights summing to 2)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_power_cpp"><code>covariance_power_cpp</code></a></td>
+<td>matter power $P(k,a)$, linear or the configured <code>Pdelta</code>, with the shape of <code>k</code>, in $(c/H_0)^3$</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_power_vector_cpp"><code>covariance_power_vector_cpp</code></a></td>
+<td>the same for one <code>k</code> vector</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_power_logk_cpp"><code>covariance_power_logk_cpp</code></a></td>
+<td>linear power at $k = 10^{\mathrm{log10k}+\mathrm{shift}}$</td>
+</tr>
+</tbody>
+</table>
+<p><em>Gaussian pieces and operators.</em></p>
+<table>
+<thead>
+<tr>
+<th>Wrapper</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_gaussian_wick_cpp"><code>covariance_gaussian_wick_cpp</code></a></td>
+<td>$G_{AB,CD}(\ell)$ of <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html#def-gaussian_wick_cov"><code>gaussian_wick_cov</code></a>, <code>[nell]</code></td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_project_cpp"><code>covariance_project_cpp</code></a></td>
+<td>$\sum_\mathrm{node} L_{i\,\mathrm{node}}\,w_\mathrm{node}\,R_{j\,\mathrm{node}}$ by <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html#def-gaussian_project_cov"><code>gaussian_project_cov</code></a></td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_realspace_operator_cpp"><code>covariance_realspace_operator_cpp</code></a></td>
+<td>bin-averaged full-sky kernels <code>[4,nbin,ell_max+1]</code> for $\xi_+$, $\xi_-$, $\gamma_t$, $w$, each $(2\ell+1)/4\pi$ times the bin-averaged $d^\ell$ kernel</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_bandpower_operator_cpp"><code>covariance_bandpower_operator_cpp</code></a></td>
+<td>band weights <code>[nband,nell]</code>, $(2\ell+1)/N_\mathrm{band}$ inside each band</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_noise_pair_cpp"><code>covariance_noise_pair_cpp</code></a></td>
+<td>one pure pair-noise entry (<a href="../../../files/cosmolike/covariances/gaussian_cov.c.html#def-gaussian_noise_pair_cov"><code>gaussian_noise_pair_cov</code></a>)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_mask_pair_area_cpp"><code>covariance_mask_pair_area_cpp</code></a></td>
+<td>ordered-pair area of each angular bin for a binary footprint, in $\mathrm{sr}^2$ (<a href="../../../files/cosmolike/covariances/mask_cov.c.html#def-mask_pair_area_cov"><code>mask_pair_area_cov</code></a>)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Super-sample pieces.</em></p>
+<table>
+<thead>
+<tr>
+<th>Wrapper</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_ssc_mask_variance_cpp"><code>covariance_ssc_mask_variance_cpp</code></a></td>
+<td>$\sigma_b^2(\chi) = \sum_L (2L+1)\,C_L^W\,P_\mathrm{lin}\big((L+\tfrac12)/f_K\big)/(A^2 f_K^2)$, <code>[nnode]</code>, a length in $c/H_0$</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_ssc_shell_response_cpp"><code>covariance_ssc_shell_response_cpp</code></a></td>
+<td>$\Phi = W_AW_B\,D\big((\ell+\tfrac12)/f_K\big)/f_K^2 - (U_A+U_B)\,C_{AB}$, <code>[nrow,nnode]</code></td>
+</tr>
+</tbody>
+</table>
+<p><em>Halo model and trispectrum.</em></p>
+<table>
+<thead>
+<tr>
+<th>Wrapper</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_halo_moments_cpp"><code>covariance_halo_moments_cpp</code></a></td>
+<td>tuple: $I_1^1$ <code>[na,nk]</code> with the low-mass completion, and the five pair-moment roles <code>[5,na,nk(nk+1)/2]</code> or <code>None</code> (<a href="../../../files/cosmolike/covariances/halo_cov.c.html">cosmolike/covariances/halo_cov.c</a>)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_tree_averages_cpp"><code>covariance_tree_averages_cpp</code></a></td>
+<td>planar angular averages $\langle P\rangle$, $\langle B_\mathrm{tree}\rangle$, $\langle T_\mathrm{tree}\rangle$, <code>[3,npair]</code></td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_tree_averages_logk_cpp"><code>covariance_tree_averages_logk_cpp</code></a></td>
+<td>the same with $P(|K+Q|)$ read from the log table</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_halo_trispectrum_cpp"><code>covariance_halo_trispectrum_cpp</code></a></td>
+<td>the five trispectrum terms (1h, 2h(1+3), 2h(2+2), 3h, 4h), <code>[5,npoint]</code>, in $(c/H_0)^9$ (<a href="../../../files/cosmolike/covariances/non_gaussian_cov.c.html">cosmolike/covariances/non_gaussian_cov.c</a>)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_halo_response_cpp"><code>covariance_halo_response_cpp</code></a></td>
+<td>$P_\mathrm{halo} = (I_1^1)^2P_\mathrm{lin} + I_2^0$ and $\partial P/\partial\delta_b$, <code>[2,npoint]</code></td>
+</tr>
+</tbody>
+</table>
+<p><em>Matrices.</em></p>
+<table>
+<thead>
+<tr>
+<th>Wrapper</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/covariance_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_gaussian_real_cpp"><code>covariance_gaussian_real_cpp</code></a></td>
+<td>the complete real-space Gaussian matrix <code>[nobs*nbin,nobs*nbin]</code> (<a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-gaussian_matrix_cov"><code>gaussian_matrix_cov</code></a>)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/covariance_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_gaussian_fourier_cpp"><code>covariance_gaussian_fourier_cpp</code></a></td>
+<td>the complete Fourier-band Gaussian matrix, all noise in the harmonic sum</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/covariance_wrapper_cov.cpp.html#def-cosmolike_interface__covariance_project_connected_cpp"><code>covariance_project_connected_cpp</code></a></td>
+<td>the connected matrix from transformed trispectra (<a href="../../../files/cosmolike/covariances/assembly_cov.c.html#def-connected_matrix_cov"><code>connected_matrix_cov</code></a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id='questions'>Questions for the developers</h2>
+<p class='placeholder'>None yet.</p>
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-cosmolike_interface'>cosmolike_interface</a> <span class='muted'>namespace</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<p class='muted'>lines 8–259 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/covariance_wrapper_cov.hpp#L8-L259'>GitHub</a></p>
+<pre>#ifndef COSMOLIKE_COVARIANCE_WRAPPER_COV_HPP #define COSMOLIKE_COVARIANCE_WRAPPER_COV_HPP #include &lt;carma.h&gt; #include &lt;armadillo&gt; #include &lt;pybind11/pybind11.h&gt; namespace cosmolike_interface</pre>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L8"><span class="ln">8</span>namespace cosmolike_interface {</span>
+<span class="line" id="L9"><span class="ln">9</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L10"><span class="ln">10</span>// Armadillo notebook wrappers of the covariance components and matrices.</span>
+<span class="line" id="L11"><span class="ln">11</span>//</span>
+<span class="line" id="L12"><span class="ln">12</span>// The notebook bindings, python_components_cov.cpp and</span>
+<span class="line" id="L13"><span class="ln">13</span>// generic_interface_cov.cpp, copy each NumPy argument with</span>
+<span class="line" id="L14"><span class="ln">14</span>// notebook_input_cov: C-order, Fortran-order and sliced arrays are all</span>
+<span class="line" id="L15"><span class="ln">15</span>// accepted, and the caller&#x27;s array is never modified. The wrappers in</span>
+<span class="line" id="L16"><span class="ln">16</span>// components_wrapper_cov.cpp and covariance_wrapper_cov.cpp check shapes</span>
+<span class="line" id="L17"><span class="ln">17</span>// and physical domains, copy into row-major C workspaces and call the</span>
+<span class="line" id="L18"><span class="ln">18</span>// shared covariance C routines, which own every integral, SIMD loop and</span>
+<span class="line" id="L19"><span class="ln">19</span>// OpenMP team. Results return as owning Armadillo objects that CARMA</span>
+<span class="line" id="L20"><span class="ln">20</span>// exports to NumPy; a dict or tuple groups several named results.</span>
+<span class="line" id="L21"><span class="ln">21</span>// The production interface (production_interface_cov.cpp,</span>
+<span class="line" id="L22"><span class="ln">22</span>// components_interface_cov.cpp, matrix_interface_cov.cpp) calls the same</span>
+<span class="line" id="L23"><span class="ln">23</span>// C routines on borrowed contiguous NumPy arrays instead.</span>
+<span class="line" id="L24"><span class="ln">24</span>//</span>
+<span class="line" id="L25"><span class="ln">25</span>// Axes are listed [first,second,...] in Armadillo index order, which is</span>
+<span class="line" id="L26"><span class="ln">26</span>// also the NumPy shape. Core units: distances and f_K in c/H0, wavenumbers</span>
+<span class="line" id="L27"><span class="ln">27</span>// in (c/H0)^-1, matter power in (c/H0)^3, angles in radians, solid angles</span>
+<span class="line" id="L28"><span class="ln">28</span>// in sr. White-noise powers are in steradians: 1/n for galaxy counts and</span>
+<span class="line" id="L29"><span class="ln">29</span>// sigma_e^2/n for shear, with n per steradian and sigma_e per ellipticity</span>
+<span class="line" id="L30"><span class="ln">30</span>// component. A steradian is dimensionless, so this noise adds directly to</span>
+<span class="line" id="L31"><span class="ln">31</span>// the dimensionless C_ell; n per arcmin^2 would be a unit error.</span>
+<span class="line" id="L32"><span class="ln">32</span>// ---------------------------------------------------------------------------</span>
+<span class="line" id="L33"><span class="ln">33</span></span>
+<span class="line" id="L34"><span class="ln">34</span>// All lens/source field-pair spectra on one radial rule (radial_inputs_cov,</span>
+<span class="line" id="L35"><span class="ln">35</span>// limber_spectra_cov, tatt_spectra_cov, apply_nonlimber_cov). Dict:</span>
+<span class="line" id="L36"><span class="ln">36</span>// spectra arma::Cube [nell,nfield,nfield] in the core C_ell convention;</span>
+<span class="line" id="L37"><span class="ln">37</span>// b_spectra with the same axes for TATT B, else None; geometry arma::Mat</span>
+<span class="line" id="L38"><span class="ln">38</span>// [4,nnode] (a, chi, f_K, dchi weight); windows arma::Cube</span>
+<span class="line" id="L39"><span class="ln">39</span>// [3,nfield,nnode] (density, lensing/magnification, signed NLA) in</span>
+<span class="line" id="L40"><span class="ln">40</span>// (c/H0)^-1; nlens and nsource. Lenses precede sources on field axes.</span>
+<span class="line" id="L41"><span class="ln">41</span>pybind11::dict covariance_limber_spectra_cpp(</span>
+<span class="line" id="L42"><span class="ln">42</span>    const arma::Col&lt;double&gt;&amp; ell,     // [nell], multipoles &gt;= 1</span>
+<span class="line" id="L43"><span class="ln">43</span>    const arma::Col&lt;double&gt;&amp; a_edges, // [npanel+1], scale-factor panel edges</span>
+<span class="line" id="L44"><span class="ln">44</span>    const int nquad,        // Gauss-Legendre nodes per scale-factor panel</span>
+<span class="line" id="L45"><span class="ln">45</span>    const int nwindow,      // uniform-a lensing-efficiency samples</span>
+<span class="line" id="L46"><span class="ln">46</span>    const bool include_ia,  // NLA window; with TATT also its E and B terms</span>
+<span class="line" id="L47"><span class="ln">47</span>    const bool include_rsd, // include the lens redshift-distortion window</span>
+<span class="line" id="L48"><span class="ln">48</span>    const bool linear,     // 1: linear p_lin(k,a); 0: run-mode Pdelta(k,a)</span>
+<span class="line" id="L49"><span class="ln">49</span>    const int nonlimber_lmax, // gg/gs correction through this ell; 0 disables</span>
+<span class="line" id="L50"><span class="ln">50</span>    const int nonlimber_nchi, // logarithmic radial samples, 2^n+1</span>
+<span class="line" id="L51"><span class="ln">51</span>    const double nonlimber_chi_min // positive near distance in c/H0</span>
+<span class="line" id="L52"><span class="ln">52</span>  );</span>
+<span class="line" id="L53"><span class="ln">53</span></span>
+<span class="line" id="L54"><span class="ln">54</span>// GSL Gauss-Legendre rule on [-1,1]: arma::Mat [2,nquad], nodes in row 0</span>
+<span class="line" id="L55"><span class="ln">55</span>// and positive weights, summing to 2, in row 1.</span>
+<span class="line" id="L56"><span class="ln">56</span>arma::Mat&lt;double&gt; covariance_integration_rule_cpp(</span>
+<span class="line" id="L57"><span class="ln">57</span>    const int nquad // supported GSL rule size</span>
+<span class="line" id="L58"><span class="ln">58</span>  );</span>
+<span class="line" id="L59"><span class="ln">59</span></span>
+<span class="line" id="L60"><span class="ln">60</span>// out(i,j) = sum_node left(i,node) weight(node) right(j,node), computed by</span>
+<span class="line" id="L61"><span class="ln">61</span>// gaussian_project_cov: arma::Mat [nleft,nright], in the product units.</span>
+<span class="line" id="L62"><span class="ln">62</span>arma::Mat&lt;double&gt; covariance_project_cpp(</span>
+<span class="line" id="L63"><span class="ln">63</span>    const arma::Mat&lt;double&gt;&amp; left,   // [nleft,nnode], left operators</span>
+<span class="line" id="L64"><span class="ln">64</span>    const arma::Mat&lt;double&gt;&amp; right,  // [nright,nnode], right rows</span>
+<span class="line" id="L65"><span class="ln">65</span>    const arma::Col&lt;double&gt;&amp; weight  // [nnode], common integration weights</span>
+<span class="line" id="L66"><span class="ln">66</span>  );</span>
+<span class="line" id="L67"><span class="ln">67</span></span>
+<span class="line" id="L68"><span class="ln">68</span>// Gaussian covariance of C_AB and C_CD at each multipole (gaussian_wick_cov)</span>
+<span class="line" id="L69"><span class="ln">69</span>//   [(C_AC+N_AC)(C_BD+N_BD) + (C_AD+N_AD)(C_BC+N_BC)] / ((2 ell+1) fsky):</span>
+<span class="line" id="L70"><span class="ln">70</span>// arma::Col [nell] at ell = ell_min, ell_min+1, ... . Without</span>
+<span class="line" id="L71"><span class="ln">71</span>// include_noise_noise the N*N products are omitted (real-space split).</span>
+<span class="line" id="L72"><span class="ln">72</span>arma::Col&lt;double&gt; covariance_gaussian_wick_cpp(</span>
+<span class="line" id="L73"><span class="ln">73</span>    const arma::Mat&lt;double&gt;&amp; cross_spectra, // [4,nell], AC,BD,AD,BC signal</span>
+<span class="line" id="L74"><span class="ln">74</span>    const arma::Col&lt;double&gt;&amp; cross_noise,   // [4], matching white noise, sr</span>
+<span class="line" id="L75"><span class="ln">75</span>    const int ell_min,              // first consecutive integer multipole</span>
+<span class="line" id="L76"><span class="ln">76</span>    const double fsky,              // survey area / (4*pi)</span>
+<span class="line" id="L77"><span class="ln">77</span>    const bool include_noise_noise  // retain the pure noise product</span>
+<span class="line" id="L78"><span class="ln">78</span>  );</span>
+<span class="line" id="L79"><span class="ln">79</span></span>
+<span class="line" id="L80"><span class="ln">80</span>// Bin-averaged full-sky estimator operators (realspace_operator_cov):</span>
+<span class="line" id="L81"><span class="ln">81</span>// arma::Cube [4,nbin,ell_max+1] for probes xi+, xi-, gamma_t, w, each</span>
+<span class="line" id="L82"><span class="ln">82</span>// entry (2 ell+1)/(4 pi) times the bin-averaged d^ell kernel. They act</span>
+<span class="line" id="L83"><span class="ln">83</span>// on unit-normalized observed-shear spectra and are dimensionless.</span>
+<span class="line" id="L84"><span class="ln">84</span>arma::Cube&lt;double&gt; covariance_realspace_operator_cpp(</span>
+<span class="line" id="L85"><span class="ln">85</span>    const arma::Col&lt;double&gt;&amp; edges_rad, // angular-bin boundaries in radians</span>
+<span class="line" id="L86"><span class="ln">86</span>    const int ell_max,          // last integer multipole, inclusive</span>
+<span class="line" id="L87"><span class="ln">87</span>    const int nquad             // integration nodes per angular bin</span>
+<span class="line" id="L88"><span class="ln">88</span>  );</span>
+<span class="line" id="L89"><span class="ln">89</span></span>
+<span class="line" id="L90"><span class="ln">90</span>// Mode-weighted Fourier bands (bandpower_operator_cov): arma::Mat</span>
+<span class="line" id="L91"><span class="ln">91</span>// [nband,nell] with (2 ell+1)/N_band inside [first,last], zero elsewhere;</span>
+<span class="line" id="L92"><span class="ln">92</span>// column 0 is ell_min.</span>
+<span class="line" id="L93"><span class="ln">93</span>arma::Mat&lt;double&gt; covariance_bandpower_operator_cpp(</span>
+<span class="line" id="L94"><span class="ln">94</span>    const arma::Col&lt;int&gt;&amp; first, // inclusive lower multipole of each band</span>
+<span class="line" id="L95"><span class="ln">95</span>    const arma::Col&lt;int&gt;&amp; last,  // inclusive upper multipole</span>
+<span class="line" id="L96"><span class="ln">96</span>    const int ell_min,          // first multipole of the shared output grid</span>
+<span class="line" id="L97"><span class="ln">97</span>    const int nell             // number of consecutive output multipoles</span>
+<span class="line" id="L98"><span class="ln">98</span>  );</span>
+<span class="line" id="L99"><span class="ln">99</span></span>
+<span class="line" id="L100"><span class="ln">100</span>// Ordered-pair area of each angular bin for one common binary footprint</span>
+<span class="line" id="L101"><span class="ln">101</span>// (mask_pair_area_cov): arma::Col [nbin] in sr^2.</span>
+<span class="line" id="L102"><span class="ln">102</span>arma::Col&lt;double&gt; covariance_mask_pair_area_cpp(</span>
+<span class="line" id="L103"><span class="ln">103</span>    const arma::Col&lt;double&gt;&amp; edges_rad,    // angular-bin edges in radians</span>
+<span class="line" id="L104"><span class="ln">104</span>    const arma::Col&lt;double&gt;&amp; mask_cl,      // raw footprint spectrum, L=0 onward</span>
+<span class="line" id="L105"><span class="ln">105</span>    const double area_sr,          // footprint area, sr</span>
+<span class="line" id="L106"><span class="ln">106</span>    const arma::Mat&lt;double&gt;&amp; scalar_kernel // [nbin,nmask], w operator rows</span>
+<span class="line" id="L107"><span class="ln">107</span>  );</span>
+<span class="line" id="L108"><span class="ln">108</span></span>
+<span class="line" id="L109"><span class="ln">109</span>// Long-mode Limber background strength (ssc_mask_variance_cov)</span>
+<span class="line" id="L110"><span class="ln">110</span>//   sigma_b^2(chi) = sum_L (2L+1) C_L^W P_lin((L+1/2)/f_K) / (area^2 f_K^2):</span>
+<span class="line" id="L111"><span class="ln">111</span>// arma::Col [nnode], a length in c/H0, not a dimensionless variance.</span>
+<span class="line" id="L112"><span class="ln">112</span>arma::Col&lt;double&gt; covariance_ssc_mask_variance_cpp(</span>
+<span class="line" id="L113"><span class="ln">113</span>    const arma::Col&lt;double&gt;&amp; mask_cl, // [nmask], raw footprint spectrum</span>
+<span class="line" id="L114"><span class="ln">114</span>    const double area_sr,    // footprint area in steradians</span>
+<span class="line" id="L115"><span class="ln">115</span>    const arma::Col&lt;double&gt;&amp; distance,// positive transverse distances, c/H0</span>
+<span class="line" id="L116"><span class="ln">116</span>    const arma::Mat&lt;double&gt;&amp; power   // [nnode,nmask], linear power, (c/H0)^3</span>
+<span class="line" id="L117"><span class="ln">117</span>  );</span>
+<span class="line" id="L118"><span class="ln">118</span></span>
+<span class="line" id="L119"><span class="ln">119</span>// Radial SSC response of each (field pair, multipole) row</span>
+<span class="line" id="L120"><span class="ln">120</span>// (ssc_shell_response_cov):</span>
+<span class="line" id="L121"><span class="ln">121</span>//   Phi = W_A W_B D((ell+1/2)/f_K)/f_K^2 - (U_A+U_B) C_AB,</span>
+<span class="line" id="L122"><span class="ln">122</span>// arma::Mat [nrow,nnode] in (c/H0)^-1.</span>
+<span class="line" id="L123"><span class="ln">123</span>arma::Mat&lt;double&gt; covariance_ssc_shell_response_cpp(</span>
+<span class="line" id="L124"><span class="ln">124</span>    const arma::Col&lt;double&gt;&amp; distance,       // [nnode], f_K in c/H0</span>
+<span class="line" id="L125"><span class="ln">125</span>    const arma::Col&lt;double&gt;&amp; signal, // [nrow], full projected spectra</span>
+<span class="line" id="L126"><span class="ln">126</span>    const arma::Mat&lt;double&gt;&amp; pair_window,    // [nrow,nnode], W_A*W_B</span>
+<span class="line" id="L127"><span class="ln">127</span>    const arma::Mat&lt;double&gt;&amp; mean_window,    // [nrow,nnode], U_A+U_B</span>
+<span class="line" id="L128"><span class="ln">128</span>    const arma::Mat&lt;double&gt;&amp; power_response  // [nrow,nnode], dP/d(delta_b)</span>
+<span class="line" id="L129"><span class="ln">129</span>  );</span>
+<span class="line" id="L130"><span class="ln">130</span></span>
+<span class="line" id="L131"><span class="ln">131</span>// cb-field halo moments (halo_moments_cov). Tuple: I11 arma::Mat [na,nk],</span>
+<span class="line" id="L132"><span class="ln">132</span>// dimensionless, with the low-mass completion; then arma::Cube</span>
+<span class="line" id="L133"><span class="ln">133</span>// [5,na,nk(nk+1)/2] with roles I02(K,Q), I12(K,Q), I13(K,Q,Q),</span>
+<span class="line" id="L134"><span class="ln">134</span>// I13(K,K,Q), I04(K,K,Q,Q) in (c/H0)^3, ^3, ^6, ^6, ^9, or None.</span>
+<span class="line" id="L135"><span class="ln">135</span>pybind11::tuple covariance_halo_moments_cpp(</span>
+<span class="line" id="L136"><span class="ln">136</span>    const arma::Col&lt;double&gt;&amp; a,         // [na], scale factors</span>
+<span class="line" id="L137"><span class="ln">137</span>    const arma::Mat&lt;double&gt;&amp; k,         // [na,nk], inverse c/H0</span>
+<span class="line" id="L138"><span class="ln">138</span>    const arma::Col&lt;double&gt;&amp; lnm_edges, // ln(M/[Msun/h]) mass-panel edges</span>
+<span class="line" id="L139"><span class="ln">139</span>    const int nquad,           // Gauss-Legendre mass nodes per panel</span>
+<span class="line" id="L140"><span class="ln">140</span>    const bool pair_moments    // also compute the five pair-moment roles</span>
+<span class="line" id="L141"><span class="ln">141</span>  );</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>// Matter power at one scale factor (power_rows_cov): arma::Mat with the</span>
+<span class="line" id="L144"><span class="ln">144</span>// shape of k, in (c/H0)^3. Rows are independent OpenMP batches.</span>
+<span class="line" id="L145"><span class="ln">145</span>arma::Mat&lt;double&gt; covariance_power_cpp(</span>
+<span class="line" id="L146"><span class="ln">146</span>    const double a,      // scale factor inside the initialized range</span>
+<span class="line" id="L147"><span class="ln">147</span>    const arma::Mat&lt;double&gt;&amp; k,  // physical wavenumbers in inverse c/H0</span>
+<span class="line" id="L148"><span class="ln">148</span>    const bool linear   // linear total-matter P or the configured Pdelta</span>
+<span class="line" id="L149"><span class="ln">149</span>  );</span>
+<span class="line" id="L150"><span class="ln">150</span></span>
+<span class="line" id="L151"><span class="ln">151</span>// The same matter power for one k vector: arma::Col [nk], in (c/H0)^3.</span>
+<span class="line" id="L152"><span class="ln">152</span>arma::Col&lt;double&gt; covariance_power_vector_cpp(</span>
+<span class="line" id="L153"><span class="ln">153</span>    const double a,             // scale factor</span>
+<span class="line" id="L154"><span class="ln">154</span>    const arma::Col&lt;double&gt;&amp; k, // wavenumbers in inverse c/H0</span>
+<span class="line" id="L155"><span class="ln">155</span>    const bool linear          // linear or configured nonlinear power</span>
+<span class="line" id="L156"><span class="ln">156</span>  );</span>
+<span class="line" id="L157"><span class="ln">157</span></span>
+<span class="line" id="L158"><span class="ln">158</span>// Linear power for base-10 log wavenumbers plus one scalar shift</span>
+<span class="line" id="L159"><span class="ln">159</span>// (linear_power_logk_rows_cov): arma::Mat with the shape of log10k, in</span>
+<span class="line" id="L160"><span class="ln">160</span>// (c/H0)^3. k = 10^(log10k+shift); not bitwise the physical-k reader.</span>
+<span class="line" id="L161"><span class="ln">161</span>arma::Mat&lt;double&gt; covariance_power_logk_cpp(</span>
+<span class="line" id="L162"><span class="ln">162</span>    const double a,                   // scale factor</span>
+<span class="line" id="L163"><span class="ln">163</span>    const arma::Mat&lt;double&gt;&amp; log10k, // base-10 logs before the shift</span>
+<span class="line" id="L164"><span class="ln">164</span>    const double shift               // common addend to every sample</span>
+<span class="line" id="L165"><span class="ln">165</span>  );</span>
+<span class="line" id="L166"><span class="ln">166</span></span>
+<span class="line" id="L167"><span class="ln">167</span>// Tree-level averages with P(|K+Q|) evaluated block by block from the</span>
+<span class="line" id="L168"><span class="ln">168</span>// log table (tree_averages_logk_cov): arma::Mat [3,npair]; bit-for-bit</span>
+<span class="line" id="L169"><span class="ln">169</span>// the power_logk read followed by covariance_tree_averages_cpp.</span>
+<span class="line" id="L170"><span class="ln">170</span>arma::Mat&lt;double&gt; covariance_tree_averages_logk_cpp(</span>
+<span class="line" id="L171"><span class="ln">171</span>    const arma::Mat&lt;double&gt;&amp; k,      // [2,npair], positive K and Q</span>
+<span class="line" id="L172"><span class="ln">172</span>    const arma::Mat&lt;double&gt;&amp; pk,     // [2,npair], matching linear power</span>
+<span class="line" id="L173"><span class="ln">173</span>    const arma::Col&lt;double&gt;&amp; corner, // [nangle], stable 1+cos(theta)</span>
+<span class="line" id="L174"><span class="ln">174</span>    const arma::Col&lt;double&gt;&amp; weight, // [nangle], normalized weights</span>
+<span class="line" id="L175"><span class="ln">175</span>    const double a,                   // scale factor of the shell</span>
+<span class="line" id="L176"><span class="ln">176</span>    const arma::Mat&lt;double&gt;&amp; log10s, // [npair,nangle], logs before shift</span>
+<span class="line" id="L177"><span class="ln">177</span>    const double shift               // common addend to every sample</span>
+<span class="line" id="L178"><span class="ln">178</span>  );</span>
+<span class="line" id="L179"><span class="ln">179</span></span>
+<span class="line" id="L180"><span class="ln">180</span>// Planar tree-level averages &lt;P&gt;, &lt;B_tree&gt;, &lt;T_tree&gt; (tree_averages_cov):</span>
+<span class="line" id="L181"><span class="ln">181</span>// arma::Mat [3,npair] in (c/H0)^3, ^6, ^9.</span>
+<span class="line" id="L182"><span class="ln">182</span>arma::Mat&lt;double&gt; covariance_tree_averages_cpp(</span>
+<span class="line" id="L183"><span class="ln">183</span>    const arma::Mat&lt;double&gt;&amp; k,      // [2,npair], K and Q, (c/H0)^-1</span>
+<span class="line" id="L184"><span class="ln">184</span>    const arma::Mat&lt;double&gt;&amp; pk,     // [2,npair], P_lin(K), P_lin(Q)</span>
+<span class="line" id="L185"><span class="ln">185</span>    const arma::Col&lt;double&gt;&amp; corner, // [nangle], stable 1+cos(theta)</span>
+<span class="line" id="L186"><span class="ln">186</span>    const arma::Col&lt;double&gt;&amp; weight, // [nangle], normalized dtheta/pi weights</span>
+<span class="line" id="L187"><span class="ln">187</span>    const arma::Mat&lt;double&gt;&amp; ps      // [npair,nangle], P_lin(|K+Q|)</span>
+<span class="line" id="L188"><span class="ln">188</span>  );</span>
+<span class="line" id="L189"><span class="ln">189</span></span>
+<span class="line" id="L190"><span class="ln">190</span>// The five separated halo trispectrum terms (halo_trispectrum_cov):</span>
+<span class="line" id="L191"><span class="ln">191</span>// arma::Mat [5,npoint], rows 1h, 2h(1+3), 2h(2+2), 3h, 4h, in (c/H0)^9.</span>
+<span class="line" id="L192"><span class="ln">192</span>arma::Mat&lt;double&gt; covariance_halo_trispectrum_cpp(</span>
+<span class="line" id="L193"><span class="ln">193</span>    const arma::Mat&lt;double&gt;&amp; pk,      // [2,npoint], linear power at K,Q</span>
+<span class="line" id="L194"><span class="ln">194</span>    const arma::Mat&lt;double&gt;&amp; i11,     // [2,npoint], I11(K), I11(Q)</span>
+<span class="line" id="L195"><span class="ln">195</span>    const arma::Mat&lt;double&gt;&amp; moments, // [5,npoint], halo pair-moment roles</span>
+<span class="line" id="L196"><span class="ln">196</span>    const arma::Mat&lt;double&gt;&amp; tree     // [3,npoint], angular P/B/T averages</span>
+<span class="line" id="L197"><span class="ln">197</span>  );</span>
+<span class="line" id="L198"><span class="ln">198</span></span>
+<span class="line" id="L199"><span class="ln">199</span>// Halo power and its background response (halo_response_cov). inputs rows:</span>
+<span class="line" id="L200"><span class="ln">200</span>// P_lin, P_target, I11, I02(k,k), I12(k,k), dlnP_X/dlnk. Returns arma::Mat</span>
+<span class="line" id="L201"><span class="ln">201</span>// [2,npoint]: P_halo = I11^2 P_lin + I02 and D = dP/d(delta_b), (c/H0)^3.</span>
+<span class="line" id="L202"><span class="ln">202</span>arma::Mat&lt;double&gt; covariance_halo_response_cpp(</span>
+<span class="line" id="L203"><span class="ln">203</span>    const arma::Mat&lt;double&gt;&amp; inputs, // [6,npoint], the six rows above</span>
+<span class="line" id="L204"><span class="ln">204</span>    const double growth_coefficient,   // constant growth contribution</span>
+<span class="line" id="L205"><span class="ln">205</span>    const double dilation_coefficient, // coefficient of logarithmic slope</span>
+<span class="line" id="L206"><span class="ln">206</span>    const bool fractional              // transfer D_halo/P_halo to P_target</span>
+<span class="line" id="L207"><span class="ln">207</span>  );</span>
+<span class="line" id="L208"><span class="ln">208</span></span>
+<span class="line" id="L209"><span class="ln">209</span>// Complete real-space Gaussian matrix (gaussian_matrix_cov): arma::Mat</span>
+<span class="line" id="L210"><span class="ln">210</span>// [nobs*nbin,nobs*nbin], bin inside observable, both triangles filled.</span>
+<span class="line" id="L211"><span class="ln">211</span>// spectra carry the spin-operator convention on source legs; noise does not.</span>
+<span class="line" id="L212"><span class="ln">212</span>arma::Mat&lt;double&gt; covariance_gaussian_real_cpp(</span>
+<span class="line" id="L213"><span class="ln">213</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // [nell,nfield,nfield], signal</span>
+<span class="line" id="L214"><span class="ln">214</span>    const arma::Col&lt;double&gt;&amp; noise,      // [nfield], white noise, sr</span>
+<span class="line" id="L215"><span class="ln">215</span>    const arma::Mat&lt;int&gt;&amp; rows,          // [nobs,3], (probe,A,B)</span>
+<span class="line" id="L216"><span class="ln">216</span>    const arma::Cube&lt;double&gt;&amp; operators, // [4,nbin,nell], probe kernels</span>
+<span class="line" id="L217"><span class="ln">217</span>    const int ell_min,                   // first multipole, &gt;= 2</span>
+<span class="line" id="L218"><span class="ln">218</span>    const double area_sr,                // survey solid angle, sr</span>
+<span class="line" id="L219"><span class="ln">219</span>    const arma::Col&lt;double&gt;&amp; pair_area_sr2, // [nbin], ordered pairs, sr^2</span>
+<span class="line" id="L220"><span class="ln">220</span>    const arma::Cube&lt;double&gt;&amp; b_spectra  // like spectra, BB; empty: E only</span>
+<span class="line" id="L221"><span class="ln">221</span>  );</span>
+<span class="line" id="L222"><span class="ln">222</span></span>
+<span class="line" id="L223"><span class="ln">223</span>// Complete Fourier-band Gaussian matrix (gaussian_matrix_cov, all noise in</span>
+<span class="line" id="L224"><span class="ln">224</span>// the harmonic sum): arma::Mat [nobs*nband,nobs*nband], band inside</span>
+<span class="line" id="L225"><span class="ln">225</span>// observable. Bands average the core C_ell directly.</span>
+<span class="line" id="L226"><span class="ln">226</span>arma::Mat&lt;double&gt; covariance_gaussian_fourier_cpp(</span>
+<span class="line" id="L227"><span class="ln">227</span>    const arma::Cube&lt;double&gt;&amp; spectra,   // [nell,nfield,nfield], signal</span>
+<span class="line" id="L228"><span class="ln">228</span>    const arma::Col&lt;double&gt;&amp; noise,      // [nfield], white noise, sr</span>
+<span class="line" id="L229"><span class="ln">229</span>    const arma::Mat&lt;int&gt;&amp; pairs,         // [nobs,2], (A,B)</span>
+<span class="line" id="L230"><span class="ln">230</span>    const arma::Mat&lt;double&gt;&amp; operators,  // [nband,nell], band weights</span>
+<span class="line" id="L231"><span class="ln">231</span>    const int ell_min,                   // first multipole, &gt;= 0</span>
+<span class="line" id="L232"><span class="ln">232</span>    const double area_sr                 // survey solid angle, sr</span>
+<span class="line" id="L233"><span class="ln">233</span>  );</span>
+<span class="line" id="L234"><span class="ln">234</span></span>
+<span class="line" id="L235"><span class="ln">235</span>// Connected (cNG) matrix from angularly transformed matter trispectra</span>
+<span class="line" id="L236"><span class="ln">236</span>// (connected_matrix_cov), with W_A W_B in (c/H0)^-2, T in (c/H0)^9 and</span>
+<span class="line" id="L237"><span class="ln">237</span>// the measure in (c/H0)^-5 per sr: arma::Mat [nobs*nbin,nobs*nbin], bin</span>
+<span class="line" id="L238"><span class="ln">238</span>// inside observable, dimensionless.</span>
+<span class="line" id="L239"><span class="ln">239</span>arma::Mat&lt;double&gt; covariance_project_connected_cpp(</span>
+<span class="line" id="L240"><span class="ln">240</span>    const arma::Col&lt;int&gt;&amp; probes,        // (observable), xi+,xi-,gamma_t,w</span>
+<span class="line" id="L241"><span class="ln">241</span>    const arma::Mat&lt;double&gt;&amp; pair_window,// (observable,node), W_A W_B</span>
+<span class="line" id="L242"><span class="ln">242</span>    const arma::Cube&lt;double&gt;&amp; projected, // (4*bin,4*bin,node), transformed T</span>
+<span class="line" id="L243"><span class="ln">243</span>    const arma::Col&lt;double&gt;&amp; measure     // (node), dchi/(area*f_K^6)</span>
+<span class="line" id="L244"><span class="ln">244</span>  );</span>
+<span class="line" id="L245"><span class="ln">245</span></span>
+<span class="line" id="L246"><span class="ln">246</span>// Pure real-space pair-count noise of two estimators in one angular bin</span>
+<span class="line" id="L247"><span class="ln">247</span>// (gaussian_noise_pair_cov): one dimensionless covariance entry.</span>
+<span class="line" id="L248"><span class="ln">248</span>double covariance_noise_pair_cpp(</span>
+<span class="line" id="L249"><span class="ln">249</span>    const int probe_left,       // xi+, xi-, gamma_t, w: 0,1,2,3</span>
+<span class="line" id="L250"><span class="ln">250</span>    const int probe_right,      // right estimator in the same convention</span>
+<span class="line" id="L251"><span class="ln">251</span>    const arma::Col&lt;int&gt;&amp; fields,// [4], A,B,C,D global catalog indices</span>
+<span class="line" id="L252"><span class="ln">252</span>    const arma::Col&lt;double&gt;&amp; noise_ab,  // [2], white noise of A and B, sr</span>
+<span class="line" id="L253"><span class="ln">253</span>    const double pair_area_sr2 // ordered-pair area of the bin, sr^2</span>
+<span class="line" id="L254"><span class="ln">254</span>  );</span>
+<span class="line" id="L255"><span class="ln">255</span></span>
+<span class="line" id="L256"><span class="ln">256</span>// Register the Gaussian and connected matrix bindings above on a notebook</span>
+<span class="line" id="L257"><span class="ln">257</span>// module; the definition is in python_components_cov.cpp.</span>
+<span class="line" id="L258"><span class="ln">258</span>void bind_covariance_wrappers(pybind11::module_&amp; module);</span>
+<span class="line" id="L259"><span class="ln">259</span>}</span></pre></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings.</p>
+<p>No change.</p></div></details>
+</main></body></html>

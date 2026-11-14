@@ -1,0 +1,51 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>roman_real/covariance/compute_covariance.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ roman_real/covariance/compute_covariance.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>roman_real/covariance/compute_covariance.py</h1>
+<p class='muted'>53 lines · 0 definitions · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/covariance/compute_covariance.py'>on GitHub (3ab49b0)</a></p>
+<p><strong>Python version (pycosmolike)</strong>: none needed; this file is Python.</p>
+<h2 id='explanation'>Explanation</h2>
+<div class='notes'><p><strong>Purpose.</strong> The command-line runner of the Roman real-space 3x2pt covariance. It computes the matrix as its Gaussian (G), super-sample (SSC), and connected non-Gaussian (cNG) parts and their sum, and saves them in an <code>.npz</code> archive. It is the command-line route of the covariance notebook <code>EXAMPLE_EVALUATE_COVARIANCE.ipynb</code>; both share the numerical model and the survey settings (the docstring and <code>covariance/README.md</code>, "Running from the command line"). Usage, from an activated Cocoa installation:</p>
+<pre class='hlb'><code>python projects/roman_real/covariance/compute_covariance.py \
+    projects/roman_real/EXAMPLE_EVALUATE_COVARIANCE.yaml
+</code></pre>
+<p><strong>How it fits.</strong></p>
+<ul>
+<li><strong>Inputs:</strong> a Cobaya-style yaml file (<code>EXAMPLE_EVALUATE_COVARIANCE.yaml</code>: the cosmology as fixed parameter values, and a <code>covariance</code> block for space and accuracy options), read by the shared runner; the project's survey choices in <a href="../../../files/roman_real/covariance/roman_real_covariance.py.html">roman_real/covariance/roman_real_covariance.py</a>; and <code>covariance/default.yaml</code>, the accuracy baseline.</li>
+<li><strong>What it calls:</strong> <code>run_covariance</code> of <code>cosmolike_notebook_utils.covariance.command_line</code> (the core's shared Python package, which this site does not map), with four arguments: the compiled module <a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a> (<code>interface=ci</code>; its covariance bindings come from <a href="../../../files/cosmolike/covariances/generic_interface_cov.cpp.html#def-cosmolike_interface__bind_covariance"><code>bind_covariance</code></a>), the survey module (<code>survey=</code>), <code>default_space="real"</code>, and <code>joint=False</code> (the galaxy–shear covariance; <code>True</code> would select the cluster 6x2pt+N adapter).</li>
+<li><strong>Output:</strong> the <code>.npz</code> archive: the full matrix before likelihood scale cuts, its components, the measurement ordering, the resolved settings, and stage timings; existing files need <code>--overwrite</code> (README).</li>
+<li><strong>Who calls it:</strong> the user, from the shell. The likelihood never computes a covariance; it reads a precomputed one.</li>
+</ul>
+<p><strong>What the file does,</strong> in order:</p>
+<ol>
+<li>Sets <code>OPENBLAS_NUM_THREADS</code>, <code>MKL_NUM_THREADS</code>, and <code>VECLIB_MAXIMUM_THREADS</code> to 1 before any numerical library is imported, so that only CosmoLike's OpenMP team (controlled by <code>OMP_NUM_THREADS</code>) uses several cores, and sets <code>COBAYA_NOMPI=1</code> (one process, no sampler).</li>
+<li>Puts the core's Python package (<code>external_modules/code/cosmolike_core</code>, found two folders above the project) and the project's <code>interface/</code> folder (the compiled module) first on <code>sys.path</code>.</li>
+<li>Imports the compiled module, the survey module, and <code>run_covariance</code>; only when the file is run as a script (not when it is imported) does it call <code>run_covariance</code>.</li>
+</ol></div>
+<h2 id='questions'>Questions for the developers</h2>
+<div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
+<h2>Header comments</h2>
+<pre class='doc'>Compute and save the roman_real covariance through the compiled interface.
+
+The covariance of the real-space 3x2pt data vector is saved as its Gaussian
+(G), super-sample (SSC) and connected non-Gaussian (cNG) parts and their
+sum. The shared runner cosmolike_notebook_utils.covariance.command_line
+does the work with the compiled cosmolike module of this project; this file
+supplies the project pieces: that module and roman_real_covariance.py (the
+survey choices). It is the command-line route of the covariance notebook.
+
+From an activated Cocoa installation:
+    python projects/roman_real/covariance/compute_covariance.py         projects/roman_real/EXAMPLE_EVALUATE_COVARIANCE.yaml
+
+See --help and covariance/README.md for space and accuracy options.
+The numerical model and survey settings are shared with the notebook.</pre>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+<div class='notes'><p>The whole runner (the steps above).</p></div>
+<details><summary>External calls (4)</summary><p><code>cosmolike_notebook_utils.covariance.command_line.run_covariance</code>, <code>pathlib.Path</code>, <code>str</code> ×2, <code>sys.path.insert</code> ×2</p></details>
+</section>
+<details class='review'><summary>Review (round 1)</summary><div class='notes'><ol>
+<li><strong>Corrected.</strong> "with three project pieces:" is followed by four arguments (<code>interface</code>, <code>survey</code>, <code>default_space</code>, <code>joint</code>). Fix: "with four arguments:".</li>
+<li><strong>Unclear.</strong> Step 3 reads as if the imports also happened only when run as a script; only the call to <code>run_covariance</code> sits under <code>if __name__ == "__main__"</code>. Fix: Reword.</li>
+</ol>
+<p>Revised: findings 1–2 applied.</p></div></details>
+</main></body></html>
