@@ -5,14 +5,14 @@ Each entry comes from its page's notes (notes/**/<file>.md): "## Bugs, by priori
 "N. **(a)** ...", a to d) and "## Known limitations, documented by the developers" (numbered items, without a
 grade). The links are those of bugs.html: a bug's anchor is b<N> on its file's page, a limitation's the page's
 "limitations" section. With --check, every "`<file>`, suspected bug <n>" or "`<file>`, known limitation <n>" in
-../pycosmolike/pycosmolike/ must name an entry of bugs.json; mismatches are listed, and the exit code is 1.
+pycosmolike/pycosmolike/ must name an entry of bugs.json; mismatches are listed, and the exit code is 1.
 Run after any change to the bugs in the notes (from any folder; paths are taken from the script's location):
     python3 scripts/bug_list.py [--check]"""
 import json, re, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-NOTES, JS, PY = REPO / "notes", REPO / "bugs.json", REPO.parent / "pycosmolike" / "pycosmolike"
+NOTES, JS, PY = REPO / "notes", REPO / "bugs.json", REPO / "pycosmolike" / "pycosmolike"
 LIMITS = "## Known limitations, documented by the developers"
 ITEM = re.compile(r"(?ms)^(\d+)\.\s+(.*?)(?=^\d+\.\s|\Z)")
 
@@ -30,6 +30,9 @@ def title(body):
     m = re.match(r"\*\*(.+?)\*\*", body)
     t = m.group(1) if m else re.split(r"(?<=[.;])\s+(?=[A-Z`$[])|\n", body, maxsplit=1)[0]
     t = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", t)  # [[target|text]] -> text
+    t = re.sub(r"(?<!!)\[([^\[\]\n]*)\]\([^()\s]+\)", r"\1", t)  # [text](link), as the build writes links -> text
+    t = re.sub(r"\$`\\displaystyle ([^`\n]+)`\$", r"$$\1$$", t)  # math as the build writes it for GitHub -> $…$
+    t = re.sub(r"\$`([^`\n]+)`\$", r"$\1$", t)
     return re.sub(r"\s+", " ", t.replace("`", "").replace("**", "")).strip().rstrip(".:")
 
 

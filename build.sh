@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Rebuild the site in place, from the two checkouts beside this folder (run from this folder).
+# Rebuild the site in place, from the checkouts inside this folder, left out of its git (run from this folder).
 # The generator, codemap.py, is not public: set CODEMAP to its path.
+# The code is read from git at the mapped commits (--from-commits) and the Python column as pycosmolike last
+# committed it (--twin-ref HEAD), never from a working tree.
 cd "$(dirname "$0")"
 if [ -z "${CODEMAP:-}" ] || [ ! -f "$CODEMAP" ]; then
   echo "build.sh: set CODEMAP to the path of codemap.py (the generator, not public)" >&2
   exit 1
 fi
 python3 "$CODEMAP" --lang c \
-  --root ../cocoa-cosmolike-core --out . --notes notes --reviews reviews \
+  --root cocoa-cosmolike-core --out . --notes notes --reviews reviews \
   --title "CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)" \
-  --url https://github.com/CosmoLike/cocoa-cosmolike-core --ref 3ab49b0 \
-  --extra "roman_real=../cocoa_roman_real,https://github.com/CosmoLike/cocoa_roman_real,0559522" \
+  --url https://github.com/CosmoLike/cocoa-cosmolike-core --ref 3ab49b0 --from-commits \
+  --extra "roman_real=cocoa_roman_real,https://github.com/CosmoLike/cocoa_roman_real,0559522" \
   --exclude '.claude' --exclude 'future_port_unfinished' --exclude 'dev_scripts' \
   --exclude 'cosmolike_notebook_utils' --exclude 'log.c' --exclude 'cocoa_*.py' \
   --exclude 'roman_real/tests' --exclude 'roman_real/scripts' --exclude 'roman_real/emulators' \
@@ -18,7 +20,7 @@ python3 "$CODEMAP" --lang c \
   --exclude 'roman_real/example_chains' \
   --pages "notation=The papers' notation|The symbols and key equations of Krause & Eifler (2017) and Fang et al. (2020a, b), and where the papers write the same quantity differently" \
   --pages "design=A new design|Kaili Cao's object-oriented design for pycosmolike, a draft for review, to be implemented later" \
-  --twin ../pycosmolike/pycosmolike/legacy --twin-label "Python version (pycosmolike)" \
+  --twin pycosmolike/pycosmolike/legacy --twin-ref HEAD --twin-label "Python version (pycosmolike)" \
   --docs .claude/skills/cosmolike-dev \
   --suspected --questions-heading "Questions for the developers" \
   --banner "This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file)." \

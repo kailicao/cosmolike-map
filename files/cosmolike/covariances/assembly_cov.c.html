@@ -1,10 +1,10 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/assembly_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/assembly_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/assembly_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/assembly_cov.c</h1>
 <p class='muted'>455 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/assembly_cov.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/assembly_cov.py</code>, 505 lines, shown under each definition it translates.</p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/assembly_cov.py</code>, 684 lines, shown under each definition it translates.</p>
 <h2 id='explanation'>Explanation</h2>
-<div class='notes'><p><strong>Purpose.</strong> This file assembles whole covariance matrices from the building blocks of <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a>: the Gaussian covariance of every measured pair of catalogs, projected into angular bins or multipole bands, and the connected (trispectrum) covariance, projected from radial shells with the catalogs' windows. It owns the loops over observable blocks and their OpenMP scheduling, so that neither C++ interface holds a second implementation (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L102-L103">102–103</a>: "Numerical kernels and matrix assembly are implemented once, in C"). Like the building blocks, it reads no global structure and keeps no cache: Every spectrum, operator, and window comes from the caller.</p>
+<div class='notes'><p><strong>Purpose.</strong> This file assembles whole covariance matrices from the building blocks of <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a>: the Gaussian covariance of every measured pair of catalogs, projected into angular bins or multipole bands, and the connected (trispectrum) covariance, projected from radial shells with the catalogs' windows. It owns the loops over observable blocks and their OpenMP scheduling, so that neither C++ interface holds a second implementation (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L102-L103">lines 102–103</a>: "Numerical kernels and matrix assembly are implemented once, in C"). Like the building blocks, it reads no global structure and keeps no cache: Every spectrum, operator, and window comes from the caller.</p>
 <p><strong>How it fits.</strong></p>
 <ul>
 <li><strong>Inputs:</strong> the field cross-spectra of every catalog pair (from <a href="../../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a>, with the non-Limber and intrinsic-alignment corrections of <a href="../../../files/cosmolike/covariances/nonlimber_cov.c.html">cosmolike/covariances/nonlimber_cov.c</a> and <a href="../../../files/cosmolike/covariances/ia_cov.c.html">cosmolike/covariances/ia_cov.c</a> added by the Python survey assembly), white-noise powers, the bin or band operators of <a href="../../../files/cosmolike/covariances/operators_cov.c.html">cosmolike/covariances/operators_cov.c</a>, the survey area, and the pair areas of <a href="../../../files/cosmolike/covariances/mask_cov.c.html">cosmolike/covariances/mask_cov.c</a>; for the connected term, the pair windows $W_AW_B$, the angularly projected matter trispectrum (from <a href="../../../files/cosmolike/covariances/non_gaussian_cov.c.html">cosmolike/covariances/non_gaussian_cov.c</a>, projected by the Python survey assembly), and the radial measure.</li>
@@ -13,9 +13,9 @@
 <li><strong>Output:</strong> the full square matrix, rows and columns ordered observable first, bin second (row <code>r*nbin + i</code>), overwritten in full; both triangles hold the same number, with no averaging and no repair of eigenvalues.</li>
 </ul>
 <p><strong>The method.</strong></p>
-<p><em>1. Gaussian matrix</em> (<a href="#def-gaussian_matrix_cov"><code>gaussian_matrix_cov</code></a>). An observable $r$ is a catalog pair $AB$ measured by probe $p_r$ (<code>rows[3*r]</code>, the enum <code>probe_cov</code> of <a href="../../../files/cosmolike/covariances/gaussian_cov.h.html">cosmolike/covariances/gaussian_cov.h</a>). For two observables $r=AB$ and $s=CD$, the harmonic covariance $G_{rs}(\ell)$ is the Wick pairing of <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a> (Krause &amp; Eifler 2017, Eq. A2, with $\Delta l = 1$ and $f_\mathrm{sky} = $ <code>area_sr</code>$/4\pi$), built from the four spectra $C_{AC}$, $C_{BD}$, $C_{AD}$, $C_{BC}$. The internal spectra cover every catalog pair, also pairs excluded from the data vector, and the noise $N_{AC}$ enters only when the two catalog identities coincide. The measured row $x_{(r,i)} = \sum_\ell K_{p_r,i}(\ell)\,C_{AB}(\ell)$ is linear in the spectrum, so</p>
+<p><em>1. Gaussian matrix</em> (<a href="#def-gaussian_matrix_cov"><code>gaussian_matrix_cov</code></a>). An observable $r$ is a catalog pair $AB$ measured by probe $p_r$ (<code>rows[3*r]</code>, the enum <code>probe_cov</code> of <a href="../../../files/cosmolike/covariances/gaussian_cov.h.html">cosmolike/covariances/gaussian_cov.h</a>). For two observables $r=AB$ and $s=CD$, the harmonic covariance $G_{rs}(\ell)$ is the Wick pairing of <a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a> (Krause &amp; Eifler <a href="https://ui.adsabs.harvard.edu/abs/2017MNRAS.470.2100K">2017</a>, Eq. A2, with $\Delta l = 1$ and $f_\mathrm{sky} = $ <code>area_sr</code>$/4\pi$), built from the four spectra $C_{AC}$, $C_{BD}$, $C_{AD}$, $C_{BC}$. The internal spectra cover every catalog pair, also pairs excluded from the data vector, and the noise $N_{AC}$ enters only when the two catalog identities coincide. The measured row $x_{(r,i)} = \sum_\ell K_{p_r,i}(\ell)\,C_{AB}(\ell)$ is linear in the spectrum, so</p>
 <p>$$\mathrm{Cov}\left[x_{(r,i)}, x_{(s,j)}\right] = \sum_\ell K_{p_r,i}(\ell)\,G_{rs}(\ell)\,K_{p_s,j}(\ell) + \delta_{ij}\,N^\mathrm{pair}_{rs}(\theta_i),$$</p>
-<p>the curved-sky sum of Fang et al. (2020a, Eq. 5.11) restricted to its diagonal in $\ell$. In real space (<code>realspace = 1</code>) the operator rows are <code>kernels + p*nbin</code> and the noise–noise product is left out of $G$: The last term adds it exactly from pair counts on equal bins, with the pair area <code>pair_area[i]</code> in $\mathrm{sr}^2$, because the white-noise tail reaches beyond any finite $\ell_\mathrm{max}$. For Fourier bands (<code>realspace = 0</code>) every observable uses the one operator (probe 0, <code>nbin</code> rows), the noise–noise term stays in the harmonic sum, and <code>pair_area</code> may be <code>NULL</code>.</p>
+<p>the curved-sky sum of Fang et al. (<a href="https://ui.adsabs.harvard.edu/abs/2020JCAP...05..010F">2020a</a>, Eq. 5.11) restricted to its diagonal in $\ell$. In real space (<code>realspace = 1</code>) the operator rows are <code>kernels + p*nbin</code> and the noise–noise product is left out of $G$: The last term adds it exactly from pair counts on equal bins, with the pair area <code>pair_area[i]</code> in $\mathrm{sr}^2$, because the white-noise tail reaches beyond any finite $\ell_\mathrm{max}$. For Fourier bands (<code>realspace = 0</code>) every observable uses the one operator (probe 0, <code>nbin</code> rows), the noise–noise term stays in the harmonic sum, and <code>pair_area</code> may be <code>NULL</code>.</p>
 <p><em>B modes.</em> When <code>b_spectra</code> is given, real space and both probes are $\xi_\pm$, a second Wick pairing $G^{BB}_{rs}$ of the B-mode spectra (without its noise–noise term, which the pair noise already holds) is added with a sign: $\xi_\pm$ measures $C^{EE} \pm C^{BB}$, so</p>
 <p>$$G_{rs} = G^{EE}_{rs} + \sigma\,G^{BB}_{rs},\qquad \sigma = +1 \text{ for equal probes},\ -1 \text{ for } \xi_+ \text{ with } \xi_-.$$</p>
 <p><em>2. Connected matrix</em> (<a href="#def-connected_matrix_cov"><code>connected_matrix_cov</code></a>). With the radial integral done as a sum over nodes $n$ (shells in $\chi$),</p>
@@ -382,162 +382,180 @@ Returns: nothing; the matrix is written into output.</pre><pre class='src'><span
 <span class="ln">134</span>    # K_left*G of one block; block holds the projected nbin-by-nbin result.
 <span class="ln">135</span>    # OpenMP: parallel if(nobs &gt; 1) (C line 110); the scratch below is each worker&#x27;s private copy.
 <span class="ln">136</span>    # The worker&#x27;s scratch (C lines 112-115).
-<span class="ln">137</span>    harmonics = basics.malloc2d(2, nell)  # E and B Wick power
-<span class="ln">138</span>    harmonic = harmonics[0]  # combined angular covariance
-<span class="ln">139</span>    weighted = basics.malloc2d(nbin, nell)  # left times power
-<span class="ln">140</span>    block = basics.malloc2d(nbin, nbin)  # one projected block
-<span class="ln">141</span>
-<span class="ln">142</span>    # OpenMP: for over index, schedule(static) (C line 117)
-<span class="ln">143</span>    for index in range(ntask):
-<span class="ln">144</span>        # The block&#x27;s two observables, their catalogs, their operators, and the noise of the Wick pairings
-<span class="ln">145</span>        # (C lines 119-140).
-<span class="ln">146</span>        first = int(tasks[2*index])  # left observable
-<span class="ln">147</span>        second = int(tasks[2*index+1])  # right observable
-<span class="ln">148</span>        a = int(rows[3*first+1])  # first field of AB
-<span class="ln">149</span>        b = int(rows[3*first+2])  # second field of AB
-<span class="ln">150</span>        c = int(rows[3*second+1])  # first field of CD
-<span class="ln">151</span>        d = int(rows[3*second+2])  # second field of CD
-<span class="ln">152</span>        left_probe = int(rows[3*first]) if realspace else 0  # operator role
-<span class="ln">153</span>        right_probe = int(rows[3*second]) if realspace else 0  # role for CD
-<span class="ln">154</span>        fields = np.array([a, b, c, d], dtype=np.int32)  # pure-noise catalog IDs
-<span class="ln">155</span>        noise_ab = np.array([noise[a], noise[b]])  # AB white powers
-<span class="ln">156</span>        cross_noise = np.array([  # AC,BD,AD,BC in Wick order
-<span class="ln">157</span>            noise[a] if a == c else 0.0,
-<span class="ln">158</span>            noise[b] if b == d else 0.0,
-<span class="ln">159</span>            noise[a] if a == d else 0.0,
-<span class="ln">160</span>            noise[b] if b == c else 0.0
-<span class="ln">161</span>        ])
-<span class="ln">162</span>        cross = [  # contiguous ell rows, without copying
-<span class="ln">163</span>            spectra[a*nfield+c],
-<span class="ln">164</span>            spectra[b*nfield+d],
-<span class="ln">165</span>            spectra[a*nfield+d],
-<span class="ln">166</span>            spectra[b*nfield+c]
-<span class="ln">167</span>        ]
-<span class="ln">168</span>
-<span class="ln">169</span>        # G_rs(ell) of the E modes (or scalar fields) into harmonic, with
-<span class="ln">170</span>        # fsky = area_sr/(4 pi). The flag !realspace keeps the pure-noise
-<span class="ln">171</span>        # product NN only for Fourier bands; real space adds it below from
-<span class="ln">172</span>        # pair counts.
-<span class="ln">173</span>        # The E-mode Wick covariance (C lines 142-147).
-<span class="ln">174</span>        gaussian_cov.gaussian_wick_cov(ell_min, nell, area_sr/(4.0*math.pi), cross,
-<span class="ln">175</span>                                       cross_noise, int(not realspace), harmonic)
-<span class="ln">176</span>        if (realspace
-<span class="ln">177</span>                and b_spectra is not None
-<span class="ln">178</span>                and left_probe &lt;= gaussian_cov.XI_MINUS_COV
-<span class="ln">179</span>                and right_probe &lt;= gaussian_cov.XI_MINUS_COV):
-<span class="ln">180</span>            # xi+ measures EE+BB; xi- measures EE-BB. With parity-symmetric
-<span class="ln">181</span>            # fields EB vanishes, so their Gaussian covariances add with the
-<span class="ln">182</span>            # product of these signs: G^EE + sign*G^BB, with sign = +1 for
-<span class="ln">183</span>            # equal probes and -1 for xi+ with xi-. Shape-noise BB*BB is
-<span class="ln">184</span>            # already included in the analytic pair term below: add only BB
-<span class="ln">185</span>            # signal and B-noise, the C^BB C^BB and mixed C^BB N terms (flag 0
-<span class="ln">186</span>            # omits NN). Shape noise is the same for E and B modes, so
-<span class="ln">187</span>            # cross_noise serves both calls.
-<span class="ln">188</span>            # Question (see the page, question 1): the B-mode term is added only in real space, not for Fourier
-<span class="ln">189</span>            # bands of C^ee.
-<span class="ln">190</span>            # The B-mode Wick covariance and its sign (C lines 148-168).
-<span class="ln">191</span>            cross_b = [
-<span class="ln">192</span>                b_spectra[a*nfield+c],
-<span class="ln">193</span>                b_spectra[b*nfield+d],
-<span class="ln">194</span>                b_spectra[a*nfield+d],
-<span class="ln">195</span>                b_spectra[b*nfield+c]
-<span class="ln">196</span>            ]
-<span class="ln">197</span>            gaussian_cov.gaussian_wick_cov(ell_min, nell, area_sr/(4.0*math.pi), cross_b,
-<span class="ln">198</span>                                           cross_noise, 0, harmonics[1])
-<span class="ln">199</span>            sign = 1.0 if left_probe == right_probe else -1.0
-<span class="ln">200</span>
-<span class="ln">201</span>            # scalar: for (int ell=0; ell&lt;nell; ell++) {
-<span class="ln">202</span>            #           harmonic[ell] += sign*harmonics[1][ell];
-<span class="ln">203</span>            #         }
-<span class="ln">204</span>            # Here ell is a column index: column ell holds multipole
-<span class="ln">205</span>            # ell_min+ell. sign is +1 or -1, so sign*G^BB is exact and the
-<span class="ln">206</span>            # addition is the only rounding; fused or not, the scalar tail gives
-<span class="ln">207</span>            # the same double as the vector lanes. SIMD handles adjacent
-<span class="ln">208</span>            # multipoles, without changing either Wick contraction: lane 0 and
-<span class="ln">209</span>            # lane 1 are separate columns, never added to each other.
-<span class="ln">210</span>
-<span class="ln">211</span>            # vsign = [sign, sign]: set1 copies the xi sign product into both
-<span class="ln">212</span>            # lanes.
-<span class="ln">213</span>            # The sign in both lanes (C lines 170-182).
-<span class="ln">214</span>            vsign = simde.simde_mm_set1_pd(sign)
-<span class="ln">215</span>
-<span class="ln">216</span>            # Two adjacent columns per step while both exist (ell+1 &lt; nell);
-<span class="ln">217</span>            # an odd nell leaves one column for the scalar remainder below.
-<span class="ln">218</span>            # The signed sum, two columns at a time; ell carries on past the loop (C lines 184-208).
-<span class="ln">219</span>            ell = 0
-<span class="ln">220</span>            while ell+1 &lt; nell:
-<span class="ln">221</span>                # ve = [G^EE at column ell, at column ell+1]: loadu reads
-<span class="ln">222</span>                # harmonic[ell] and harmonic[ell+1] from ordinary storage.
-<span class="ln">223</span>                ve = simde.simde_mm_loadu_pd(harmonic[ell:])
-<span class="ln">224</span>
-<span class="ln">225</span>                # vb = [G^BB at column ell, at ell+1]: load harmonics[1][ell] and
-<span class="ln">226</span>                # harmonics[1][ell+1] into matching lanes (loadu).
-<span class="ln">227</span>                vb = simde.simde_mm_loadu_pd(harmonics[1][ell:])
+<span class="ln">137</span>    if accel.USE_NUMBA and _gaussian_matrix_cov_checks(nobs, nbin, rows, noise, ell_min, area_sr, pair_area,
+<span class="ln">138</span>                                                      realspace):
+<span class="ln">139</span>        # One parallel Numba kernel over the tasks (accel.py), the checks of gaussian_wick_cov and
+<span class="ln">140</span>        # gaussian_noise_pair_cov made once above (a failing case is left to the plain loop below).
+<span class="ln">141</span>        nkernel = (4 if realspace else 1)*nbin
+<span class="ln">142</span>        out = np.empty((nobs*nbin, nobs*nbin))
+<span class="ln">143</span>        has_b = b_spectra is not None
+<span class="ln">144</span>        _gaussian_matrix_cov_nb(tasks, np.asarray(rows[:3*nobs], dtype=np.int64),
+<span class="ln">145</span>                                accel.rows_2d(spectra, nfield*nfield, nell),
+<span class="ln">146</span>                                accel.rows_2d(b_spectra, nfield*nfield, nell) if has_b else np.zeros((1, 1)), has_b,
+<span class="ln">147</span>                                np.asarray(noise[:nfield], dtype=np.float64), accel.rows_2d(kernels, nkernel, nell),
+<span class="ln">148</span>                                ell_min, nell, nbin, nfield, area_sr/(4.0*math.pi),
+<span class="ln">149</span>                                np.asarray(pair_area[:nbin], dtype=np.float64) if realspace else np.zeros(1),
+<span class="ln">150</span>                                realspace, accel.threads(), out)
+<span class="ln">151</span>        for row in range(nobs*nbin):
+<span class="ln">152</span>            output[row][:nobs*nbin] = out[row]
+<span class="ln">153</span>        return
+<span class="ln">154</span>
+<span class="ln">155</span>    harmonics = basics.malloc2d(2, nell)  # E and B Wick power
+<span class="ln">156</span>    harmonic = harmonics[0]  # combined angular covariance
+<span class="ln">157</span>    weighted = basics.malloc2d(nbin, nell)  # left times power
+<span class="ln">158</span>    block = basics.malloc2d(nbin, nbin)  # one projected block
+<span class="ln">159</span>
+<span class="ln">160</span>    # OpenMP: for over index, schedule(static) (C line 117)
+<span class="ln">161</span>    for index in range(ntask):
+<span class="ln">162</span>        # The block&#x27;s two observables, their catalogs, their operators, and the noise of the Wick pairings
+<span class="ln">163</span>        # (C lines 119-140).
+<span class="ln">164</span>        first = int(tasks[2*index])  # left observable
+<span class="ln">165</span>        second = int(tasks[2*index+1])  # right observable
+<span class="ln">166</span>        a = int(rows[3*first+1])  # first field of AB
+<span class="ln">167</span>        b = int(rows[3*first+2])  # second field of AB
+<span class="ln">168</span>        c = int(rows[3*second+1])  # first field of CD
+<span class="ln">169</span>        d = int(rows[3*second+2])  # second field of CD
+<span class="ln">170</span>        left_probe = int(rows[3*first]) if realspace else 0  # operator role
+<span class="ln">171</span>        right_probe = int(rows[3*second]) if realspace else 0  # role for CD
+<span class="ln">172</span>        fields = np.array([a, b, c, d], dtype=np.int32)  # pure-noise catalog IDs
+<span class="ln">173</span>        noise_ab = np.array([noise[a], noise[b]])  # AB white powers
+<span class="ln">174</span>        cross_noise = np.array([  # AC,BD,AD,BC in Wick order
+<span class="ln">175</span>            noise[a] if a == c else 0.0,
+<span class="ln">176</span>            noise[b] if b == d else 0.0,
+<span class="ln">177</span>            noise[a] if a == d else 0.0,
+<span class="ln">178</span>            noise[b] if b == c else 0.0
+<span class="ln">179</span>        ])
+<span class="ln">180</span>        cross = [  # contiguous ell rows, without copying
+<span class="ln">181</span>            spectra[a*nfield+c],
+<span class="ln">182</span>            spectra[b*nfield+d],
+<span class="ln">183</span>            spectra[a*nfield+d],
+<span class="ln">184</span>            spectra[b*nfield+c]
+<span class="ln">185</span>        ]
+<span class="ln">186</span>
+<span class="ln">187</span>        # G_rs(ell) of the E modes (or scalar fields) into harmonic, with
+<span class="ln">188</span>        # fsky = area_sr/(4 pi). The flag !realspace keeps the pure-noise
+<span class="ln">189</span>        # product NN only for Fourier bands; real space adds it below from
+<span class="ln">190</span>        # pair counts.
+<span class="ln">191</span>        # The E-mode Wick covariance (C lines 142-147).
+<span class="ln">192</span>        gaussian_cov.gaussian_wick_cov(ell_min, nell, area_sr/(4.0*math.pi), cross,
+<span class="ln">193</span>                                       cross_noise, int(not realspace), harmonic)
+<span class="ln">194</span>        if (realspace
+<span class="ln">195</span>                and b_spectra is not None
+<span class="ln">196</span>                and left_probe &lt;= gaussian_cov.XI_MINUS_COV
+<span class="ln">197</span>                and right_probe &lt;= gaussian_cov.XI_MINUS_COV):
+<span class="ln">198</span>            # xi+ measures EE+BB; xi- measures EE-BB. With parity-symmetric
+<span class="ln">199</span>            # fields EB vanishes, so their Gaussian covariances add with the
+<span class="ln">200</span>            # product of these signs: G^EE + sign*G^BB, with sign = +1 for
+<span class="ln">201</span>            # equal probes and -1 for xi+ with xi-. Shape-noise BB*BB is
+<span class="ln">202</span>            # already included in the analytic pair term below: add only BB
+<span class="ln">203</span>            # signal and B-noise, the C^BB C^BB and mixed C^BB N terms (flag 0
+<span class="ln">204</span>            # omits NN). Shape noise is the same for E and B modes, so
+<span class="ln">205</span>            # cross_noise serves both calls.
+<span class="ln">206</span>            # Question (see the page, question 1): the B-mode term is added only in real space, not for Fourier
+<span class="ln">207</span>            # bands of C^ee.
+<span class="ln">208</span>            # The B-mode Wick covariance and its sign (C lines 148-168).
+<span class="ln">209</span>            cross_b = [
+<span class="ln">210</span>                b_spectra[a*nfield+c],
+<span class="ln">211</span>                b_spectra[b*nfield+d],
+<span class="ln">212</span>                b_spectra[a*nfield+d],
+<span class="ln">213</span>                b_spectra[b*nfield+c]
+<span class="ln">214</span>            ]
+<span class="ln">215</span>            gaussian_cov.gaussian_wick_cov(ell_min, nell, area_sr/(4.0*math.pi), cross_b,
+<span class="ln">216</span>                                           cross_noise, 0, harmonics[1])
+<span class="ln">217</span>            sign = 1.0 if left_probe == right_probe else -1.0
+<span class="ln">218</span>
+<span class="ln">219</span>            # scalar: for (int ell=0; ell&lt;nell; ell++) {
+<span class="ln">220</span>            #           harmonic[ell] += sign*harmonics[1][ell];
+<span class="ln">221</span>            #         }
+<span class="ln">222</span>            # Here ell is a column index: column ell holds multipole
+<span class="ln">223</span>            # ell_min+ell. sign is +1 or -1, so sign*G^BB is exact and the
+<span class="ln">224</span>            # addition is the only rounding; fused or not, the scalar tail gives
+<span class="ln">225</span>            # the same double as the vector lanes. SIMD handles adjacent
+<span class="ln">226</span>            # multipoles, without changing either Wick contraction: lane 0 and
+<span class="ln">227</span>            # lane 1 are separate columns, never added to each other.
 <span class="ln">228</span>
-<span class="ln">229</span>                # vchange = sign*G^BB: mul applies the xi sign to each B
-<span class="ln">230</span>                # contribution independently; a product with +1 or -1 is exact.
-<span class="ln">231</span>                vchange = simde.simde_mm_mul_pd(vsign, vb)
-<span class="ln">232</span>
-<span class="ln">233</span>                # vtotal = G^EE + sign*G^BB: add combines E and signed B without
-<span class="ln">234</span>                # mixing the two multipoles, one rounding per lane.
-<span class="ln">235</span>                vtotal = simde.simde_mm_add_pd(ve, vchange)
-<span class="ln">236</span>
-<span class="ln">237</span>                # storeu writes lane 0 to harmonic[ell] and lane 1 to
-<span class="ln">238</span>                # harmonic[ell+1], the harmonic projection input; no vector
-<span class="ln">239</span>                # alignment is needed.
-<span class="ln">240</span>                simde.simde_mm_storeu_pd(harmonic[ell:], vtotal)
-<span class="ln">241</span>                ell += 2
+<span class="ln">229</span>            # vsign = [sign, sign]: set1 copies the xi sign product into both
+<span class="ln">230</span>            # lanes.
+<span class="ln">231</span>            # The sign in both lanes (C lines 170-182).
+<span class="ln">232</span>            vsign = simde.simde_mm_set1_pd(sign)
+<span class="ln">233</span>
+<span class="ln">234</span>            # Two adjacent columns per step while both exist (ell+1 &lt; nell);
+<span class="ln">235</span>            # an odd nell leaves one column for the scalar remainder below.
+<span class="ln">236</span>            # The signed sum, two columns at a time; ell carries on past the loop (C lines 184-208).
+<span class="ln">237</span>            ell = 0
+<span class="ln">238</span>            while ell+1 &lt; nell:
+<span class="ln">239</span>                # ve = [G^EE at column ell, at column ell+1]: loadu reads
+<span class="ln">240</span>                # harmonic[ell] and harmonic[ell+1] from ordinary storage.
+<span class="ln">241</span>                ve = simde.simde_mm_loadu_pd(harmonic[ell:])
 <span class="ln">242</span>
-<span class="ln">243</span>            # scalar remainder: the last column of an odd nell.
-<span class="ln">244</span>            # (C lines 210-213)
-<span class="ln">245</span>            if ell &lt; nell:
-<span class="ln">246</span>                harmonic[ell] += sign*harmonics[1][ell]
-<span class="ln">247</span>
-<span class="ln">248</span>        # Both-sides contraction of this block (gaussian_project_cov):
-<span class="ln">249</span>        # block[i][j] = sum_ell K_left[i][ell] G(ell) K_right[j][ell], with K
-<span class="ln">250</span>        # the operator rows of each observable&#x27;s probe (kernels+probe*nbin;
-<span class="ln">251</span>        # probe 0 for Fourier bands). weighted is this worker&#x27;s K_left*G
-<span class="ln">252</span>        # scratch. Inside the team the helper runs on this worker alone and
-<span class="ln">253</span>        # sums each entry in increasing ell.
-<span class="ln">254</span>        # The projection (C lines 216-223).
-<span class="ln">255</span>        gaussian_cov.gaussian_project_cov(nbin, nbin, nell, kernels[left_probe*nbin:],
-<span class="ln">256</span>                                          kernels[right_probe*nbin:], harmonic, weighted, block)
-<span class="ln">257</span>
-<span class="ln">258</span>        if realspace:
-<span class="ln">259</span>            # Distinct angular bins do not share pure pair noise. Its diagonal
-<span class="ln">260</span>            # includes the entire white tail, rather than truncating at ell_max.
-<span class="ln">261</span>            # gaussian_noise_pair_cov returns the exact pair-count value, zero
-<span class="ln">262</span>            # unless the probes and catalogs match.
-<span class="ln">263</span>            # The pure pair noise on the block&#x27;s diagonal (C lines 225-234).
-<span class="ln">264</span>            for bin in range(nbin):
-<span class="ln">265</span>                block[bin, bin] += gaussian_cov.gaussian_noise_pair_cov(
-<span class="ln">266</span>                    left_probe, right_probe, fields, noise_ab, pair_area[bin])
-<span class="ln">267</span>
-<span class="ln">268</span>        # Copy the block to rows first*nbin+left and columns
-<span class="ln">269</span>        # second*nbin+right, and mirror it into the transpose. A diagonal
-<span class="ln">270</span>        # observable block needs only its bin triangle: it is symmetric
-<span class="ln">271</span>        # mathematically, but block[left][right] and block[right][left] round
-<span class="ln">272</span>        # their products differently. Choose that triangle explicitly, so
-<span class="ln">273</span>        # reversed products never overwrite it. Only this task writes these
-<span class="ln">274</span>        # cells.
-<span class="ln">275</span>        # The block and its mirror into the output (C lines 236-251).
-<span class="ln">276</span>        for left in range(nbin):
-<span class="ln">277</span>            start = left if first == second else 0  # distinct bin pair
-<span class="ln">278</span>            for right in range(start, nbin):
-<span class="ln">279</span>                i = first*nbin+left  # complete matrix row
-<span class="ln">280</span>                j = second*nbin+right  # complete matrix column
-<span class="ln">281</span>                output[i][j] = block[left, right]
-<span class="ln">282</span>                output[j][i] = block[left, right]
-<span class="ln">283</span>
-<span class="ln">284</span>    # The worker&#x27;s scratch released, then the task list (C lines 253-257).
-<span class="ln">285</span>    # free(harmonics): nothing in Python
-<span class="ln">286</span>    harmonics = None
-<span class="ln">287</span>    # free(weighted): nothing in Python
-<span class="ln">288</span>    weighted = None
-<span class="ln">289</span>    # free(block): nothing in Python
-<span class="ln">290</span>    block = None
-<span class="ln">291</span>    # free(tasks): nothing in Python
-<span class="ln">292</span>    tasks = None</pre></details>
+<span class="ln">243</span>                # vb = [G^BB at column ell, at ell+1]: load harmonics[1][ell] and
+<span class="ln">244</span>                # harmonics[1][ell+1] into matching lanes (loadu).
+<span class="ln">245</span>                vb = simde.simde_mm_loadu_pd(harmonics[1][ell:])
+<span class="ln">246</span>
+<span class="ln">247</span>                # vchange = sign*G^BB: mul applies the xi sign to each B
+<span class="ln">248</span>                # contribution independently; a product with +1 or -1 is exact.
+<span class="ln">249</span>                vchange = simde.simde_mm_mul_pd(vsign, vb)
+<span class="ln">250</span>
+<span class="ln">251</span>                # vtotal = G^EE + sign*G^BB: add combines E and signed B without
+<span class="ln">252</span>                # mixing the two multipoles, one rounding per lane.
+<span class="ln">253</span>                vtotal = simde.simde_mm_add_pd(ve, vchange)
+<span class="ln">254</span>
+<span class="ln">255</span>                # storeu writes lane 0 to harmonic[ell] and lane 1 to
+<span class="ln">256</span>                # harmonic[ell+1], the harmonic projection input; no vector
+<span class="ln">257</span>                # alignment is needed.
+<span class="ln">258</span>                simde.simde_mm_storeu_pd(harmonic[ell:], vtotal)
+<span class="ln">259</span>                ell += 2
+<span class="ln">260</span>
+<span class="ln">261</span>            # scalar remainder: the last column of an odd nell.
+<span class="ln">262</span>            # (C lines 210-213)
+<span class="ln">263</span>            if ell &lt; nell:
+<span class="ln">264</span>                harmonic[ell] += sign*harmonics[1][ell]
+<span class="ln">265</span>
+<span class="ln">266</span>        # Both-sides contraction of this block (gaussian_project_cov):
+<span class="ln">267</span>        # block[i][j] = sum_ell K_left[i][ell] G(ell) K_right[j][ell], with K
+<span class="ln">268</span>        # the operator rows of each observable&#x27;s probe (kernels+probe*nbin;
+<span class="ln">269</span>        # probe 0 for Fourier bands). weighted is this worker&#x27;s K_left*G
+<span class="ln">270</span>        # scratch. Inside the team the helper runs on this worker alone and
+<span class="ln">271</span>        # sums each entry in increasing ell.
+<span class="ln">272</span>        # The projection (C lines 216-223).
+<span class="ln">273</span>        gaussian_cov.gaussian_project_cov(nbin, nbin, nell, kernels[left_probe*nbin:],
+<span class="ln">274</span>                                          kernels[right_probe*nbin:], harmonic, weighted, block)
+<span class="ln">275</span>
+<span class="ln">276</span>        if realspace:
+<span class="ln">277</span>            # Distinct angular bins do not share pure pair noise. Its diagonal
+<span class="ln">278</span>            # includes the entire white tail, rather than truncating at ell_max.
+<span class="ln">279</span>            # gaussian_noise_pair_cov returns the exact pair-count value, zero
+<span class="ln">280</span>            # unless the probes and catalogs match.
+<span class="ln">281</span>            # The pure pair noise on the block&#x27;s diagonal (C lines 225-234).
+<span class="ln">282</span>            for bin in range(nbin):
+<span class="ln">283</span>                block[bin, bin] += gaussian_cov.gaussian_noise_pair_cov(
+<span class="ln">284</span>                    left_probe, right_probe, fields, noise_ab, pair_area[bin])
+<span class="ln">285</span>
+<span class="ln">286</span>        # Copy the block to rows first*nbin+left and columns
+<span class="ln">287</span>        # second*nbin+right, and mirror it into the transpose. A diagonal
+<span class="ln">288</span>        # observable block needs only its bin triangle: it is symmetric
+<span class="ln">289</span>        # mathematically, but block[left][right] and block[right][left] round
+<span class="ln">290</span>        # their products differently. Choose that triangle explicitly, so
+<span class="ln">291</span>        # reversed products never overwrite it. Only this task writes these
+<span class="ln">292</span>        # cells.
+<span class="ln">293</span>        # The block and its mirror into the output (C lines 236-251).
+<span class="ln">294</span>        for left in range(nbin):
+<span class="ln">295</span>            start = left if first == second else 0  # distinct bin pair
+<span class="ln">296</span>            for right in range(start, nbin):
+<span class="ln">297</span>                i = first*nbin+left  # complete matrix row
+<span class="ln">298</span>                j = second*nbin+right  # complete matrix column
+<span class="ln">299</span>                output[i][j] = block[left, right]
+<span class="ln">300</span>                output[j][i] = block[left, right]
+<span class="ln">301</span>
+<span class="ln">302</span>    # The worker&#x27;s scratch released, then the task list (C lines 253-257).
+<span class="ln">303</span>    # free(harmonics): nothing in Python
+<span class="ln">304</span>    harmonics = None
+<span class="ln">305</span>    # free(weighted): nothing in Python
+<span class="ln">306</span>    weighted = None
+<span class="ln">307</span>    # free(block): nothing in Python
+<span class="ln">308</span>    block = None
+<span class="ln">309</span>    # free(tasks): nothing in Python
+<span class="ln">310</span>    tasks = None</pre></details>
 </section>
 <section class='def' id='def-connected_matrix_cov'><h3><span class='kind'>function</span>connected_matrix_cov</h3>
 <p class='muted'>lines 291–455 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/assembly_cov.c#L291-L455'>GitHub</a></p>
@@ -758,187 +776,362 @@ Parameters:
     projected: [(4*nbin)^2][nnode], the matter T.
     measure: [nnode], dchi/(area*f_K^6).
     output: [nobs*nbin][nobs*nbin], written in full.
-Returns: nothing; the matrix is written into output.</pre><pre class='src'><span class="ln">326</span>def connected_matrix_cov(nobs: int, nbin: int, nnode: int, probes: np.ndarray, pair_window: np.ndarray,
-<span class="ln">327</span>                         projected: np.ndarray, measure: np.ndarray, output: np.ndarray) -&gt; None:
-<span class="ln">328</span>    &quot;&quot;&quot;The connected (trispectrum) covariance matrix: for each pair of probes and angular bins, measure*T at the
-<span class="ln">329</span>    radial nodes, contracted on both sides with the pair windows W_A*W_B of all catalog pairs of the two probes.
-<span class="ln">330</span>
-<span class="ln">331</span>    Translates: cosmolike/covariances/assembly_cov.c#connected_matrix_cov (3ab49b0)
-<span class="ln">332</span>
-<span class="ln">333</span>    Header (lines 35-37): C[(r,i),(s,j)] = sum_node W_r W_s T[p_r*nbin+i][p_s*nbin+j] measure, with W_r = W_A*W_B of
-<span class="ln">334</span>    observable r and T the angularly projected matter trispectrum, read only where p_r &lt;= p_s (i &lt;= j if
-<span class="ln">335</span>    p_r = p_s).
-<span class="ln">336</span>
-<span class="ln">337</span>    Parameters:
-<span class="ln">338</span>        nobs: the number of measured catalog pairs.
-<span class="ln">339</span>        nbin: the number of bins for each observable.
-<span class="ln">340</span>        nnode: the number of radial integration nodes.
-<span class="ln">341</span>        probes: int [nobs], the statistic IDs 0..3.
-<span class="ln">342</span>        pair_window: [nobs][nnode], W_A*W_B.
-<span class="ln">343</span>        projected: [(4*nbin)^2][nnode], the matter T.
-<span class="ln">344</span>        measure: [nnode], dchi/(area*f_K^6).
-<span class="ln">345</span>        output: [nobs*nbin][nobs*nbin], written in full.
-<span class="ln">346</span>    Returns: nothing; the matrix is written into output.
-<span class="ln">347</span>    &quot;&quot;&quot;
-<span class="ln">348</span>    # Invalid sizes stop the program (C lines 302-307).
-<span class="ln">349</span>    if (nobs &lt; 1
-<span class="ln">350</span>            or nbin &lt; 1
-<span class="ln">351</span>            or nnode &lt; 1):
-<span class="ln">352</span>        log.log_fatal(&quot;connected_matrix_cov needs positive axis lengths&quot;)
-<span class="ln">353</span>        raise SystemExit(1)
-<span class="ln">354</span>
-<span class="ln">355</span>    # --- 1. GROUP CATALOG PAIRS BY THEIR MEASUREMENT OPERATOR ---
-<span class="ln">356</span>
-<span class="ln">357</span>    # The four probes have different spin kernels. Within a probe, all
-<span class="ln">358</span>    # catalogs share one transformed matter function. Store their row IDs
-<span class="ln">359</span>    # and borrow their radial windows; no numerical table is duplicated.
-<span class="ln">360</span>    # Slot probe*nobs+k holds the k-th observable of that probe, in input
-<span class="ln">361</span>    # order: groups[] has its row ID and windows[] its W_A*W_B row.
-<span class="ln">362</span>    # The group tables (C lines 309-319).
-<span class="ln">363</span>    counts = np.zeros(4, dtype=np.int32)  # number of catalog pairs in each probe
-<span class="ln">364</span>    groups = np.empty(4*nobs, dtype=np.int32)  # IDs within groups
-<span class="ln">365</span>    windows = np.full(4*nobs, None, dtype=object)
-<span class="ln">366</span>    largest = 0  # maximum number of catalog pairs in one group
-<span class="ln">367</span>
-<span class="ln">368</span>    # Each observable into its probe&#x27;s group (C lines 321-333).
-<span class="ln">369</span>    for row in range(nobs):
-<span class="ln">370</span>        probe = int(probes[row])  # statistic assigned to this catalog pair
-<span class="ln">371</span>        if (probe &lt; gaussian_cov.XI_PLUS_COV
-<span class="ln">372</span>                or probe &gt; gaussian_cov.W_THETA_COV):
-<span class="ln">373</span>            log.log_fatal(&quot;connected_matrix_cov: probe %d is outside 0..3&quot;, probe)
-<span class="ln">374</span>            raise SystemExit(1)
-<span class="ln">375</span>        slot = probe*nobs+int(counts[probe])  # next entry in its group
-<span class="ln">376</span>        groups[slot] = row
-<span class="ln">377</span>        windows[slot] = pair_window[row]
-<span class="ln">378</span>        counts[probe] += 1
-<span class="ln">379</span>        if counts[probe] &gt; largest: largest = int(counts[probe])
-<span class="ln">380</span>
-<span class="ln">381</span>    # --- 2. ENUMERATE DISTINCT PAIRS OF ANGULAR BINS AND PROBES ---
-<span class="ln">382</span>
-<span class="ln">383</span>    # Equal probes need only the bin triangle. Different probes need every
-<span class="ln">384</span>    # bin pairing; swapping both observables supplies the transpose later.
-<span class="ln">385</span>    # At most 10 probe pairs times nbin*nbin bin pairs, four ints each,
-<span class="ln">386</span>    # bound the allocation. Probes without catalogs produce no tasks.
-<span class="ln">387</span>    # The task list (C lines 335-358).
-<span class="ln">388</span>    tasks = np.empty(40*nbin*nbin, dtype=np.int32)  # p,q,i,j per task
-<span class="ln">389</span>    ntask = 0  # filled entries of this upper-bound allocation
-<span class="ln">390</span>    for left in range(4):
-<span class="ln">391</span>        if counts[left] == 0: continue
-<span class="ln">392</span>        for right in range(left, 4):
-<span class="ln">393</span>            if counts[right] == 0: continue
-<span class="ln">394</span>            for first in range(nbin):
-<span class="ln">395</span>                start = first if left == right else 0  # first distinct bin
-<span class="ln">396</span>                for second in range(start, nbin):
-<span class="ln">397</span>                    tasks[4*ntask] = left
-<span class="ln">398</span>                    tasks[4*ntask+1] = right
-<span class="ln">399</span>                    tasks[4*ntask+2] = first
-<span class="ln">400</span>                    tasks[4*ntask+3] = second
-<span class="ln">401</span>                    ntask += 1
-<span class="ln">402</span>
-<span class="ln">403</span>    # --- 3. INTEGRATE EACH ANGULAR BLOCK OVER ALL ITS CATALOG PAIRS ---
-<span class="ln">404</span>
-<span class="ln">405</span>    # A worker receives whole blocks with private radial weights and matrix
-<span class="ln">406</span>    # scratch: weight holds measure*T at each node, weighted the left
-<span class="ln">407</span>    # windows times weight, and block one catalog block. One team serves all
-<span class="ln">408</span>    # blocks instead of one parallel region per small projection.
-<span class="ln">409</span>    # schedule(static, 1) deals tasks round-robin, task k to worker k modulo
-<span class="ln">410</span>    # the team size, spreading probe groups of very different catalog counts
-<span class="ln">411</span>    # over all workers. SIMD prepares two independent shells; the projection
-<span class="ln">412</span>    # still sums them in the established order and never divides a sum
-<span class="ln">413</span>    # among workers.
-<span class="ln">414</span>    # OpenMP: parallel if(ntask &gt; 1) (C line 371); the scratch below is each worker&#x27;s private copy.
-<span class="ln">415</span>    # The worker&#x27;s scratch (C lines 373-375).
-<span class="ln">416</span>    weight = np.empty(nnode)  # measure*T
-<span class="ln">417</span>    weighted = basics.malloc2d(largest, nnode)  # weighted W
-<span class="ln">418</span>    block = basics.malloc2d(largest, largest)  # catalog block
-<span class="ln">419</span>
-<span class="ln">420</span>    # OpenMP: for over task, schedule(static, 1) (C line 377)
-<span class="ln">421</span>    for task in range(ntask):
-<span class="ln">422</span>        # The block&#x27;s probes, bins, and matter row (C lines 379-385).
-<span class="ln">423</span>        left = int(tasks[4*task])  # left probe
-<span class="ln">424</span>        right = int(tasks[4*task+1])  # right probe
-<span class="ln">425</span>        first = int(tasks[4*task+2])  # left angular bin
-<span class="ln">426</span>        second = int(tasks[4*task+3])  # right angular bin
-<span class="ln">427</span>        i = left*nbin+first  # combined left transform index
-<span class="ln">428</span>        j = right*nbin+second  # combined right transform index
-<span class="ln">429</span>        matter = projected[i*(4*nbin)+j]  # T at radial nodes
-<span class="ln">430</span>
-<span class="ln">431</span>        # scalar: for (int n=0; n&lt;nnode; n++) {
-<span class="ln">432</span>        #           weight[n] = measure[n]*matter[n];
-<span class="ln">433</span>        #         }
-<span class="ln">434</span>        # weight[n] is the radial integrand shared by every catalog pair of
-<span class="ln">435</span>        # this angular block. SIMD puts shells n and n+1 in separate lanes
-<span class="ln">436</span>        # (positions) of one two-double register while both exist; an odd
-<span class="ln">437</span>        # nnode leaves one shell for the scalar remainder. These products
-<span class="ln">438</span>        # prepare the radial integrand, each rounded once as in the scalar
-<span class="ln">439</span>        # line; they do not add the shells or change their later summation
-<span class="ln">440</span>        # order.
-<span class="ln">441</span>        # The radial weights, two shells at a time; node carries on past the loop (C lines 387-416).
-<span class="ln">442</span>        node = 0  # first shell not yet weighted
-<span class="ln">443</span>        while node+1 &lt; nnode:
-<span class="ln">444</span>            # vm = [measure[node], measure[node+1]], the radial measures of the
-<span class="ln">445</span>            # two shells in low/high lanes. loadu accepts an ordinary double
-<span class="ln">446</span>            # address without requiring 16-byte alignment.
-<span class="ln">447</span>            vm = simde.simde_mm_loadu_pd(measure[node:])
-<span class="ln">448</span>
-<span class="ln">449</span>            # vt = [matter[node], matter[node+1]]: T of this angular block at
-<span class="ln">450</span>            # the same two shells, preserving lane correspondence (loadu).
-<span class="ln">451</span>            vt = simde.simde_mm_loadu_pd(matter[node:])
-<span class="ln">452</span>
-<span class="ln">453</span>            # Multiply within each lane, one rounding per product:
-<span class="ln">454</span>            # vw = [measure[n]*T[n], measure[n+1]*T[n+1]] with n = node.
-<span class="ln">455</span>            vw = simde.simde_mm_mul_pd(vm, vt)
-<span class="ln">456</span>
-<span class="ln">457</span>            # Write lane 0 to weight[node] and lane 1 to weight[node+1], this
-<span class="ln">458</span>            # worker&#x27;s integrand row. storeu has the same relaxed alignment
-<span class="ln">459</span>            # rule and preserves lane order.
-<span class="ln">460</span>            simde.simde_mm_storeu_pd(weight[node:], vw)
-<span class="ln">461</span>            node += 2
-<span class="ln">462</span>
-<span class="ln">463</span>        # scalar remainder: the last shell of an odd nnode.
-<span class="ln">464</span>        # (C lines 418-421)
-<span class="ln">465</span>        if node &lt; nnode:
-<span class="ln">466</span>            weight[node] = measure[node]*matter[node]
-<span class="ln">467</span>
-<span class="ln">468</span>        # Both-sides contraction over catalogs (gaussian_project_cov):
-<span class="ln">469</span>        # block[a][b] = sum_node W_a weight W_b for left catalog pair a of
-<span class="ln">470</span>        # probe left and right pair b of probe right, that is
-<span class="ln">471</span>        # W_p diag(weight) W_q^T. Inside the team the helper runs on this
-<span class="ln">472</span>        # worker alone and sums the nodes in increasing order.
-<span class="ln">473</span>        # The projection (C lines 423-429).
-<span class="ln">474</span>        gaussian_cov.gaussian_project_cov(int(counts[left]), int(counts[right]), nnode,
-<span class="ln">475</span>                                          windows[left*nobs:], windows[right*nobs:], weight, weighted, block)
-<span class="ln">476</span>
-<span class="ln">477</span>        # On a diagonal angular block only one catalog triangle is distinct.
-<span class="ln">478</span>        # Other blocks retain all pairings. Mirror rather than averaging:
-<span class="ln">479</span>        # row groups[left*nobs+a]*nbin+first and column
-<span class="ln">480</span>        # groups[right*nobs+b]*nbin+second receive block[a][b], and so does
-<span class="ln">481</span>        # the transposed cell. Each cell belongs to exactly one task.
-<span class="ln">482</span>        # The block and its mirror into the output (C lines 431-446).
-<span class="ln">483</span>        diagonal = (left == right
-<span class="ln">484</span>                    and first == second)  # same statistic and bin
-<span class="ln">485</span>        for a in range(counts[left]):
-<span class="ln">486</span>            start = a if diagonal else 0  # first distinct catalog partner
-<span class="ln">487</span>            for b in range(start, counts[right]):
-<span class="ln">488</span>                row = int(groups[left*nobs+a])*nbin+first  # matrix row
-<span class="ln">489</span>                col = int(groups[right*nobs+b])*nbin+second  # matrix column
-<span class="ln">490</span>                output[row][col] = block[a, b]
-<span class="ln">491</span>                output[col][row] = block[a, b]
-<span class="ln">492</span>
-<span class="ln">493</span>    # The worker&#x27;s scratch released, then the tables (C lines 448-454).
-<span class="ln">494</span>    # free(weight): nothing in Python
-<span class="ln">495</span>    weight = None
-<span class="ln">496</span>    # free(weighted): nothing in Python
-<span class="ln">497</span>    weighted = None
-<span class="ln">498</span>    # free(block): nothing in Python
-<span class="ln">499</span>    block = None
-<span class="ln">500</span>    # free(tasks): nothing in Python
-<span class="ln">501</span>    tasks = None
-<span class="ln">502</span>    # free(groups): nothing in Python
-<span class="ln">503</span>    groups = None
-<span class="ln">504</span>    # free(windows): nothing in Python
-<span class="ln">505</span>    windows = None</pre></details>
+Returns: nothing; the matrix is written into output.</pre><pre class='src'><span class="ln">492</span>def connected_matrix_cov(nobs: int, nbin: int, nnode: int, probes: np.ndarray, pair_window: np.ndarray,
+<span class="ln">493</span>                         projected: np.ndarray, measure: np.ndarray, output: np.ndarray) -&gt; None:
+<span class="ln">494</span>    &quot;&quot;&quot;The connected (trispectrum) covariance matrix: for each pair of probes and angular bins, measure*T at the
+<span class="ln">495</span>    radial nodes, contracted on both sides with the pair windows W_A*W_B of all catalog pairs of the two probes.
+<span class="ln">496</span>
+<span class="ln">497</span>    Translates: cosmolike/covariances/assembly_cov.c#connected_matrix_cov (3ab49b0)
+<span class="ln">498</span>
+<span class="ln">499</span>    Header (lines 35-37): C[(r,i),(s,j)] = sum_node W_r W_s T[p_r*nbin+i][p_s*nbin+j] measure, with W_r = W_A*W_B of
+<span class="ln">500</span>    observable r and T the angularly projected matter trispectrum, read only where p_r &lt;= p_s (i &lt;= j if
+<span class="ln">501</span>    p_r = p_s).
+<span class="ln">502</span>
+<span class="ln">503</span>    Parameters:
+<span class="ln">504</span>        nobs: the number of measured catalog pairs.
+<span class="ln">505</span>        nbin: the number of bins for each observable.
+<span class="ln">506</span>        nnode: the number of radial integration nodes.
+<span class="ln">507</span>        probes: int [nobs], the statistic IDs 0..3.
+<span class="ln">508</span>        pair_window: [nobs][nnode], W_A*W_B.
+<span class="ln">509</span>        projected: [(4*nbin)^2][nnode], the matter T.
+<span class="ln">510</span>        measure: [nnode], dchi/(area*f_K^6).
+<span class="ln">511</span>        output: [nobs*nbin][nobs*nbin], written in full.
+<span class="ln">512</span>    Returns: nothing; the matrix is written into output.
+<span class="ln">513</span>    &quot;&quot;&quot;
+<span class="ln">514</span>    # Invalid sizes stop the program (C lines 302-307).
+<span class="ln">515</span>    if (nobs &lt; 1
+<span class="ln">516</span>            or nbin &lt; 1
+<span class="ln">517</span>            or nnode &lt; 1):
+<span class="ln">518</span>        log.log_fatal(&quot;connected_matrix_cov needs positive axis lengths&quot;)
+<span class="ln">519</span>        raise SystemExit(1)
+<span class="ln">520</span>
+<span class="ln">521</span>    # --- 1. GROUP CATALOG PAIRS BY THEIR MEASUREMENT OPERATOR ---
+<span class="ln">522</span>
+<span class="ln">523</span>    # The four probes have different spin kernels. Within a probe, all
+<span class="ln">524</span>    # catalogs share one transformed matter function. Store their row IDs
+<span class="ln">525</span>    # and borrow their radial windows; no numerical table is duplicated.
+<span class="ln">526</span>    # Slot probe*nobs+k holds the k-th observable of that probe, in input
+<span class="ln">527</span>    # order: groups[] has its row ID and windows[] its W_A*W_B row.
+<span class="ln">528</span>    # The group tables (C lines 309-319).
+<span class="ln">529</span>    counts = np.zeros(4, dtype=np.int32)  # number of catalog pairs in each probe
+<span class="ln">530</span>    groups = np.empty(4*nobs, dtype=np.int32)  # IDs within groups
+<span class="ln">531</span>    windows = np.full(4*nobs, None, dtype=object)
+<span class="ln">532</span>    largest = 0  # maximum number of catalog pairs in one group
+<span class="ln">533</span>
+<span class="ln">534</span>    # Each observable into its probe&#x27;s group (C lines 321-333).
+<span class="ln">535</span>    for row in range(nobs):
+<span class="ln">536</span>        probe = int(probes[row])  # statistic assigned to this catalog pair
+<span class="ln">537</span>        if (probe &lt; gaussian_cov.XI_PLUS_COV
+<span class="ln">538</span>                or probe &gt; gaussian_cov.W_THETA_COV):
+<span class="ln">539</span>            log.log_fatal(&quot;connected_matrix_cov: probe %d is outside 0..3&quot;, probe)
+<span class="ln">540</span>            raise SystemExit(1)
+<span class="ln">541</span>        slot = probe*nobs+int(counts[probe])  # next entry in its group
+<span class="ln">542</span>        groups[slot] = row
+<span class="ln">543</span>        windows[slot] = pair_window[row]
+<span class="ln">544</span>        counts[probe] += 1
+<span class="ln">545</span>        if counts[probe] &gt; largest: largest = int(counts[probe])
+<span class="ln">546</span>
+<span class="ln">547</span>    # --- 2. ENUMERATE DISTINCT PAIRS OF ANGULAR BINS AND PROBES ---
+<span class="ln">548</span>
+<span class="ln">549</span>    # Equal probes need only the bin triangle. Different probes need every
+<span class="ln">550</span>    # bin pairing; swapping both observables supplies the transpose later.
+<span class="ln">551</span>    # At most 10 probe pairs times nbin*nbin bin pairs, four ints each,
+<span class="ln">552</span>    # bound the allocation. Probes without catalogs produce no tasks.
+<span class="ln">553</span>    # The task list (C lines 335-358).
+<span class="ln">554</span>    tasks = np.empty(40*nbin*nbin, dtype=np.int32)  # p,q,i,j per task
+<span class="ln">555</span>    ntask = 0  # filled entries of this upper-bound allocation
+<span class="ln">556</span>    for left in range(4):
+<span class="ln">557</span>        if counts[left] == 0: continue
+<span class="ln">558</span>        for right in range(left, 4):
+<span class="ln">559</span>            if counts[right] == 0: continue
+<span class="ln">560</span>            for first in range(nbin):
+<span class="ln">561</span>                start = first if left == right else 0  # first distinct bin
+<span class="ln">562</span>                for second in range(start, nbin):
+<span class="ln">563</span>                    tasks[4*ntask] = left
+<span class="ln">564</span>                    tasks[4*ntask+1] = right
+<span class="ln">565</span>                    tasks[4*ntask+2] = first
+<span class="ln">566</span>                    tasks[4*ntask+3] = second
+<span class="ln">567</span>                    ntask += 1
+<span class="ln">568</span>
+<span class="ln">569</span>    # --- 3. INTEGRATE EACH ANGULAR BLOCK OVER ALL ITS CATALOG PAIRS ---
+<span class="ln">570</span>
+<span class="ln">571</span>    # A worker receives whole blocks with private radial weights and matrix
+<span class="ln">572</span>    # scratch: weight holds measure*T at each node, weighted the left
+<span class="ln">573</span>    # windows times weight, and block one catalog block. One team serves all
+<span class="ln">574</span>    # blocks instead of one parallel region per small projection.
+<span class="ln">575</span>    # schedule(static, 1) deals tasks round-robin, task k to worker k modulo
+<span class="ln">576</span>    # the team size, spreading probe groups of very different catalog counts
+<span class="ln">577</span>    # over all workers. SIMD prepares two independent shells; the projection
+<span class="ln">578</span>    # still sums them in the established order and never divides a sum
+<span class="ln">579</span>    # among workers.
+<span class="ln">580</span>    # OpenMP: parallel if(ntask &gt; 1) (C line 371); the scratch below is each worker&#x27;s private copy.
+<span class="ln">581</span>    # The worker&#x27;s scratch (C lines 373-375).
+<span class="ln">582</span>    if accel.USE_NUMBA:  # one parallel Numba kernel over the tasks below (accel.py)
+<span class="ln">583</span>        window_rows = np.zeros((4*nobs, nnode))
+<span class="ln">584</span>        for slot in range(4*nobs):
+<span class="ln">585</span>            if windows[slot] is not None:
+<span class="ln">586</span>                window_rows[slot] = windows[slot][:nnode]
+<span class="ln">587</span>        out = np.empty((nobs*nbin, nobs*nbin))
+<span class="ln">588</span>        _connected_matrix_cov_nb(tasks[:4*ntask], counts, groups, window_rows,
+<span class="ln">589</span>                                 accel.rows_2d(projected, 16*nbin*nbin, nnode), np.asarray(measure[:nnode]), nobs,
+<span class="ln">590</span>                                 nbin, largest, accel.threads(), out)
+<span class="ln">591</span>        for row in range(nobs*nbin):
+<span class="ln">592</span>            output[row][:nobs*nbin] = out[row]
+<span class="ln">593</span>        return
+<span class="ln">594</span>
+<span class="ln">595</span>    weight = np.empty(nnode)  # measure*T
+<span class="ln">596</span>    weighted = basics.malloc2d(largest, nnode)  # weighted W
+<span class="ln">597</span>    block = basics.malloc2d(largest, largest)  # catalog block
+<span class="ln">598</span>
+<span class="ln">599</span>    # OpenMP: for over task, schedule(static, 1) (C line 377)
+<span class="ln">600</span>    for task in range(ntask):
+<span class="ln">601</span>        # The block&#x27;s probes, bins, and matter row (C lines 379-385).
+<span class="ln">602</span>        left = int(tasks[4*task])  # left probe
+<span class="ln">603</span>        right = int(tasks[4*task+1])  # right probe
+<span class="ln">604</span>        first = int(tasks[4*task+2])  # left angular bin
+<span class="ln">605</span>        second = int(tasks[4*task+3])  # right angular bin
+<span class="ln">606</span>        i = left*nbin+first  # combined left transform index
+<span class="ln">607</span>        j = right*nbin+second  # combined right transform index
+<span class="ln">608</span>        matter = projected[i*(4*nbin)+j]  # T at radial nodes
+<span class="ln">609</span>
+<span class="ln">610</span>        # scalar: for (int n=0; n&lt;nnode; n++) {
+<span class="ln">611</span>        #           weight[n] = measure[n]*matter[n];
+<span class="ln">612</span>        #         }
+<span class="ln">613</span>        # weight[n] is the radial integrand shared by every catalog pair of
+<span class="ln">614</span>        # this angular block. SIMD puts shells n and n+1 in separate lanes
+<span class="ln">615</span>        # (positions) of one two-double register while both exist; an odd
+<span class="ln">616</span>        # nnode leaves one shell for the scalar remainder. These products
+<span class="ln">617</span>        # prepare the radial integrand, each rounded once as in the scalar
+<span class="ln">618</span>        # line; they do not add the shells or change their later summation
+<span class="ln">619</span>        # order.
+<span class="ln">620</span>        # The radial weights, two shells at a time; node carries on past the loop (C lines 387-416).
+<span class="ln">621</span>        node = 0  # first shell not yet weighted
+<span class="ln">622</span>        while node+1 &lt; nnode:
+<span class="ln">623</span>            # vm = [measure[node], measure[node+1]], the radial measures of the
+<span class="ln">624</span>            # two shells in low/high lanes. loadu accepts an ordinary double
+<span class="ln">625</span>            # address without requiring 16-byte alignment.
+<span class="ln">626</span>            vm = simde.simde_mm_loadu_pd(measure[node:])
+<span class="ln">627</span>
+<span class="ln">628</span>            # vt = [matter[node], matter[node+1]]: T of this angular block at
+<span class="ln">629</span>            # the same two shells, preserving lane correspondence (loadu).
+<span class="ln">630</span>            vt = simde.simde_mm_loadu_pd(matter[node:])
+<span class="ln">631</span>
+<span class="ln">632</span>            # Multiply within each lane, one rounding per product:
+<span class="ln">633</span>            # vw = [measure[n]*T[n], measure[n+1]*T[n+1]] with n = node.
+<span class="ln">634</span>            vw = simde.simde_mm_mul_pd(vm, vt)
+<span class="ln">635</span>
+<span class="ln">636</span>            # Write lane 0 to weight[node] and lane 1 to weight[node+1], this
+<span class="ln">637</span>            # worker&#x27;s integrand row. storeu has the same relaxed alignment
+<span class="ln">638</span>            # rule and preserves lane order.
+<span class="ln">639</span>            simde.simde_mm_storeu_pd(weight[node:], vw)
+<span class="ln">640</span>            node += 2
+<span class="ln">641</span>
+<span class="ln">642</span>        # scalar remainder: the last shell of an odd nnode.
+<span class="ln">643</span>        # (C lines 418-421)
+<span class="ln">644</span>        if node &lt; nnode:
+<span class="ln">645</span>            weight[node] = measure[node]*matter[node]
+<span class="ln">646</span>
+<span class="ln">647</span>        # Both-sides contraction over catalogs (gaussian_project_cov):
+<span class="ln">648</span>        # block[a][b] = sum_node W_a weight W_b for left catalog pair a of
+<span class="ln">649</span>        # probe left and right pair b of probe right, that is
+<span class="ln">650</span>        # W_p diag(weight) W_q^T. Inside the team the helper runs on this
+<span class="ln">651</span>        # worker alone and sums the nodes in increasing order.
+<span class="ln">652</span>        # The projection (C lines 423-429).
+<span class="ln">653</span>        gaussian_cov.gaussian_project_cov(int(counts[left]), int(counts[right]), nnode,
+<span class="ln">654</span>                                          windows[left*nobs:], windows[right*nobs:], weight, weighted, block)
+<span class="ln">655</span>
+<span class="ln">656</span>        # On a diagonal angular block only one catalog triangle is distinct.
+<span class="ln">657</span>        # Other blocks retain all pairings. Mirror rather than averaging:
+<span class="ln">658</span>        # row groups[left*nobs+a]*nbin+first and column
+<span class="ln">659</span>        # groups[right*nobs+b]*nbin+second receive block[a][b], and so does
+<span class="ln">660</span>        # the transposed cell. Each cell belongs to exactly one task.
+<span class="ln">661</span>        # The block and its mirror into the output (C lines 431-446).
+<span class="ln">662</span>        diagonal = (left == right
+<span class="ln">663</span>                    and first == second)  # same statistic and bin
+<span class="ln">664</span>        for a in range(counts[left]):
+<span class="ln">665</span>            start = a if diagonal else 0  # first distinct catalog partner
+<span class="ln">666</span>            for b in range(start, counts[right]):
+<span class="ln">667</span>                row = int(groups[left*nobs+a])*nbin+first  # matrix row
+<span class="ln">668</span>                col = int(groups[right*nobs+b])*nbin+second  # matrix column
+<span class="ln">669</span>                output[row][col] = block[a, b]
+<span class="ln">670</span>                output[col][row] = block[a, b]
+<span class="ln">671</span>
+<span class="ln">672</span>    # The worker&#x27;s scratch released, then the tables (C lines 448-454).
+<span class="ln">673</span>    # free(weight): nothing in Python
+<span class="ln">674</span>    weight = None
+<span class="ln">675</span>    # free(weighted): nothing in Python
+<span class="ln">676</span>    weighted = None
+<span class="ln">677</span>    # free(block): nothing in Python
+<span class="ln">678</span>    block = None
+<span class="ln">679</span>    # free(tasks): nothing in Python
+<span class="ln">680</span>    tasks = None
+<span class="ln">681</span>    # free(groups): nothing in Python
+<span class="ln">682</span>    groups = None
+<span class="ln">683</span>    # free(windows): nothing in Python
+<span class="ln">684</span>    windows = None</pre></details>
 </section>
+<h2>Python version (pycosmolike): other definitions</h2>
+<details class='py' id='py-_connected_matrix_cov_nb'><summary>Python version (pycosmolike): _connected_matrix_cov_nb</summary><pre class='doc'>Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pair), with
+gaussian_project_cov&#x27;s kernel inside, in the plain loop&#x27;s operations: the tasks are split into nchunk
+contiguous chunks spread over the threads (accel.threads), each chunk with its own work arrays; each task is
+computed serially and writes only its own entries (and their mirrors), so the matrix is the serial loop&#x27;s on any
+number of threads.
+
+Parameters: tasks int [4*ntask], (left probe, right probe, left bin, right bin); counts int [4]; groups int
+    [4*nobs]; windows [4*nobs][nnode], the pair windows by group slot; projected [(4*nbin)^2][nnode]; measure
+    [nnode]; nobs, nbin; largest, the largest count; nchunk; output [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing.</pre><pre class='src'><span class="ln">345</span>def _connected_matrix_cov_nb(tasks, counts, groups, windows, projected, measure, nobs, nbin, largest, nchunk,
+<span class="ln">346</span>                             output):
+<span class="ln">347</span>    &quot;&quot;&quot;Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pair), with
+<span class="ln">348</span>    gaussian_project_cov&#x27;s kernel inside, in the plain loop&#x27;s operations: the tasks are split into nchunk
+<span class="ln">349</span>    contiguous chunks spread over the threads (accel.threads), each chunk with its own work arrays; each task is
+<span class="ln">350</span>    computed serially and writes only its own entries (and their mirrors), so the matrix is the serial loop&#x27;s on any
+<span class="ln">351</span>    number of threads.
+<span class="ln">352</span>
+<span class="ln">353</span>    Parameters: tasks int [4*ntask], (left probe, right probe, left bin, right bin); counts int [4]; groups int
+<span class="ln">354</span>        [4*nobs]; windows [4*nobs][nnode], the pair windows by group slot; projected [(4*nbin)^2][nnode]; measure
+<span class="ln">355</span>        [nnode]; nobs, nbin; largest, the largest count; nchunk; output [nobs*nbin][nobs*nbin], written in full.
+<span class="ln">356</span>    Returns: nothing.
+<span class="ln">357</span>    &quot;&quot;&quot;
+<span class="ln">358</span>    ntask = tasks.shape[0]//4
+<span class="ln">359</span>    nnode = measure.shape[0]
+<span class="ln">360</span>    for chunk in accel.prange(nchunk):
+<span class="ln">361</span>        weight = np.empty(nnode)
+<span class="ln">362</span>        block = np.empty((largest, largest))
+<span class="ln">363</span>        weighted = np.empty((gaussian_cov._PROJECT_CHUNK, largest))
+<span class="ln">364</span>        right_t = np.empty((gaussian_cov._PROJECT_CHUNK, (largest + 3)//4*4))
+<span class="ln">365</span>        totals = np.empty((largest, (largest + 3)//4*4))
+<span class="ln">366</span>        for task in range(chunk*ntask//nchunk, (chunk+1)*ntask//nchunk):
+<span class="ln">367</span>            left = tasks[4*task]
+<span class="ln">368</span>            right = tasks[4*task+1]
+<span class="ln">369</span>            first = tasks[4*task+2]
+<span class="ln">370</span>            second = tasks[4*task+3]
+<span class="ln">371</span>            i = left*nbin+first
+<span class="ln">372</span>            j = right*nbin+second
+<span class="ln">373</span>            matter = projected[i*(4*nbin)+j]
+<span class="ln">374</span>            for node in range(nnode):
+<span class="ln">375</span>                weight[node] = measure[node]*matter[node]
+<span class="ln">376</span>            nleft = counts[left]
+<span class="ln">377</span>            nright = counts[right]
+<span class="ln">378</span>            gaussian_cov._gaussian_project_cov_work_nb(windows[left*nobs:left*nobs+nleft],
+<span class="ln">379</span>                                                       windows[right*nobs:right*nobs+nright], weight, nnode,
+<span class="ln">380</span>                                                       weighted, right_t, totals, block)
+<span class="ln">381</span>            diagonal = (left == right
+<span class="ln">382</span>                        and first == second)
+<span class="ln">383</span>            for a in range(nleft):
+<span class="ln">384</span>                start = a if diagonal else 0
+<span class="ln">385</span>                for b in range(start, nright):
+<span class="ln">386</span>                    row = groups[left*nobs+a]*nbin+first
+<span class="ln">387</span>                    col = groups[right*nobs+b]*nbin+second
+<span class="ln">388</span>                    output[row, col] = block[a, b]
+<span class="ln">389</span>                    output[col, row] = block[a, b]</pre></details>
+<details class='py' id='py-_gaussian_matrix_cov_checks'><summary>Python version (pycosmolike): _gaussian_matrix_cov_checks</summary><pre class='doc'>Not in the C: whether every call of gaussian_wick_cov and gaussian_noise_pair_cov in gaussian_matrix_cov&#x27;s
+loop passes its checks, so that the kernel, which makes none, may run (otherwise the plain loop reports the
+error as the C does).</pre><pre class='src'><span class="ln">392</span>def _gaussian_matrix_cov_checks(nobs: int, nbin: int, rows: np.ndarray, noise: np.ndarray, ell_min: int,
+<span class="ln">393</span>                                area_sr: float, pair_area: np.ndarray | None, realspace: int) -&gt; bool:
+<span class="ln">394</span>    &quot;&quot;&quot;Not in the C: whether every call of gaussian_wick_cov and gaussian_noise_pair_cov in gaussian_matrix_cov&#x27;s
+<span class="ln">395</span>    loop passes its checks, so that the kernel, which makes none, may run (otherwise the plain loop reports the
+<span class="ln">396</span>    error as the C does).&quot;&quot;&quot;
+<span class="ln">397</span>    fsky = area_sr/(4.0*math.pi)
+<span class="ln">398</span>    if (ell_min &lt; 0
+<span class="ln">399</span>            or not math.isfinite(fsky)
+<span class="ln">400</span>            or fsky &lt;= 0.0
+<span class="ln">401</span>            or fsky &gt; 1.0):
+<span class="ln">402</span>        return False
+<span class="ln">403</span>    if not realspace:
+<span class="ln">404</span>        return True
+<span class="ln">405</span>    for observable in range(nobs):
+<span class="ln">406</span>        probe = int(rows[3*observable])
+<span class="ln">407</span>        if (probe &lt; gaussian_cov.XI_PLUS_COV
+<span class="ln">408</span>                or probe &gt; gaussian_cov.W_THETA_COV):
+<span class="ln">409</span>            return False
+<span class="ln">410</span>        for field in (int(rows[3*observable+1]), int(rows[3*observable+2])):
+<span class="ln">411</span>            if (field &lt; 0
+<span class="ln">412</span>                    or not math.isfinite(noise[field])
+<span class="ln">413</span>                    or noise[field] &lt; 0.0):
+<span class="ln">414</span>                return False
+<span class="ln">415</span>    for bin in range(nbin):
+<span class="ln">416</span>        if (not math.isfinite(pair_area[bin])
+<span class="ln">417</span>                or pair_area[bin] &lt;= 0.0):
+<span class="ln">418</span>            return False
+<span class="ln">419</span>    return True</pre></details>
+<details class='py' id='py-_gaussian_matrix_cov_nb'><summary>Python version (pycosmolike): _gaussian_matrix_cov_nb</summary><pre class='doc'>Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= s), with
+gaussian_wick_cov&#x27;s, gaussian_project_cov&#x27;s, and gaussian_noise_pair_cov&#x27;s kernels inside, in the plain loop&#x27;s
+operations: the tasks are split into nchunk contiguous chunks spread over the threads (accel.threads), each
+chunk with its own work arrays; each task is computed serially and writes only its own block (and its mirror),
+so the matrix is the serial loop&#x27;s on any number of threads.
+
+Parameters: tasks int [2*ntask]; rows int [nobs*3]; spectra, b_spectra [nfield*nfield][nell] (b_spectra unused
+    unless has_b); noise [nfield]; kernels [(4 or 1)*nbin][nell]; ell_min, nell, nbin, nfield; fsky =
+    area_sr/(4 pi); pair_area [nbin] (unused in Fourier space); realspace; nchunk; output
+    [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing.</pre><pre class='src'><span class="ln">423</span>def _gaussian_matrix_cov_nb(tasks, rows, spectra, b_spectra, has_b, noise, kernels, ell_min, nell, nbin, nfield,
+<span class="ln">424</span>                            fsky, pair_area, realspace, nchunk, output):
+<span class="ln">425</span>    &quot;&quot;&quot;Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= s), with
+<span class="ln">426</span>    gaussian_wick_cov&#x27;s, gaussian_project_cov&#x27;s, and gaussian_noise_pair_cov&#x27;s kernels inside, in the plain loop&#x27;s
+<span class="ln">427</span>    operations: the tasks are split into nchunk contiguous chunks spread over the threads (accel.threads), each
+<span class="ln">428</span>    chunk with its own work arrays; each task is computed serially and writes only its own block (and its mirror),
+<span class="ln">429</span>    so the matrix is the serial loop&#x27;s on any number of threads.
+<span class="ln">430</span>
+<span class="ln">431</span>    Parameters: tasks int [2*ntask]; rows int [nobs*3]; spectra, b_spectra [nfield*nfield][nell] (b_spectra unused
+<span class="ln">432</span>        unless has_b); noise [nfield]; kernels [(4 or 1)*nbin][nell]; ell_min, nell, nbin, nfield; fsky =
+<span class="ln">433</span>        area_sr/(4 pi); pair_area [nbin] (unused in Fourier space); realspace; nchunk; output
+<span class="ln">434</span>        [nobs*nbin][nobs*nbin], written in full.
+<span class="ln">435</span>    Returns: nothing.
+<span class="ln">436</span>    &quot;&quot;&quot;
+<span class="ln">437</span>    ntask = tasks.shape[0]//2
+<span class="ln">438</span>    for chunk in accel.prange(nchunk):
+<span class="ln">439</span>        harmonics = np.empty((2, nell))
+<span class="ln">440</span>        block = np.empty((nbin, nbin))
+<span class="ln">441</span>        weighted = np.empty((gaussian_cov._PROJECT_CHUNK, nbin))
+<span class="ln">442</span>        right_t = np.empty((gaussian_cov._PROJECT_CHUNK, (nbin + 3)//4*4))
+<span class="ln">443</span>        totals = np.empty((nbin, (nbin + 3)//4*4))
+<span class="ln">444</span>        for index in range(chunk*ntask//nchunk, (chunk+1)*ntask//nchunk):
+<span class="ln">445</span>            first = tasks[2*index]
+<span class="ln">446</span>            second = tasks[2*index+1]
+<span class="ln">447</span>            a = rows[3*first+1]
+<span class="ln">448</span>            b = rows[3*first+2]
+<span class="ln">449</span>            c = rows[3*second+1]
+<span class="ln">450</span>            d = rows[3*second+2]
+<span class="ln">451</span>            left_probe = rows[3*first] if realspace else 0
+<span class="ln">452</span>            right_probe = rows[3*second] if realspace else 0
+<span class="ln">453</span>            noise_ac = noise[a] if a == c else 0.0
+<span class="ln">454</span>            noise_bd = noise[b] if b == d else 0.0
+<span class="ln">455</span>            noise_ad = noise[a] if a == d else 0.0
+<span class="ln">456</span>            noise_bc = noise[b] if b == c else 0.0
+<span class="ln">457</span>            pure_noise = 0.0
+<span class="ln">458</span>            if not realspace:  # include_noise_noise
+<span class="ln">459</span>                pure_noise = noise_ac*noise_bd + noise_ad*noise_bc
+<span class="ln">460</span>            harmonic = harmonics[0]
+<span class="ln">461</span>            gaussian_cov._gaussian_wick_cov_nb(ell_min, nell, fsky, spectra[a*nfield+c], spectra[b*nfield+d],
+<span class="ln">462</span>                                               spectra[a*nfield+d], spectra[b*nfield+c], noise_ac, noise_bd,
+<span class="ln">463</span>                                               noise_ad, noise_bc, pure_noise, harmonic)
+<span class="ln">464</span>            if (realspace
+<span class="ln">465</span>                    and has_b
+<span class="ln">466</span>                    and left_probe &lt;= gaussian_cov._XI_MINUS
+<span class="ln">467</span>                    and right_probe &lt;= gaussian_cov._XI_MINUS):
+<span class="ln">468</span>                harmonic_b = harmonics[1]
+<span class="ln">469</span>                gaussian_cov._gaussian_wick_cov_nb(ell_min, nell, fsky, b_spectra[a*nfield+c],
+<span class="ln">470</span>                                                   b_spectra[b*nfield+d], b_spectra[a*nfield+d],
+<span class="ln">471</span>                                                   b_spectra[b*nfield+c], noise_ac, noise_bd, noise_ad, noise_bc,
+<span class="ln">472</span>                                                   0.0, harmonic_b)
+<span class="ln">473</span>                sign = 1.0 if left_probe == right_probe else -1.0
+<span class="ln">474</span>                for ell in range(nell):
+<span class="ln">475</span>                    harmonic[ell] = harmonic[ell] + sign*harmonic_b[ell]
+<span class="ln">476</span>            gaussian_cov._gaussian_project_cov_work_nb(kernels[left_probe*nbin:left_probe*nbin+nbin],
+<span class="ln">477</span>                                                       kernels[right_probe*nbin:right_probe*nbin+nbin], harmonic,
+<span class="ln">478</span>                                                       nell, weighted, right_t, totals, block)
+<span class="ln">479</span>            if realspace:
+<span class="ln">480</span>                for bin in range(nbin):
+<span class="ln">481</span>                    block[bin, bin] += gaussian_cov._gaussian_noise_pair_cov_nb(left_probe, right_probe, a, b, c, d,
+<span class="ln">482</span>                                                                                noise[a], noise[b], pair_area[bin])
+<span class="ln">483</span>            for left in range(nbin):
+<span class="ln">484</span>                start = left if first == second else 0
+<span class="ln">485</span>                for right in range(start, nbin):
+<span class="ln">486</span>                    i = first*nbin+left
+<span class="ln">487</span>                    j = second*nbin+right
+<span class="ln">488</span>                    output[i, j] = block[left, right]
+<span class="ln">489</span>                    output[j, i] = block[left, right]</pre></details>
 <details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the B-mode sign (<a href="#L152-L212">lines 152–212</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/assembly_cov.c#L152-L212' title='these lines on GitHub'>↗</a>), the connected measure $\Delta\chi/(\Omega_\mathrm s f_K^6)$ (<a href="#L298">line 298</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/assembly_cov.c#L298' title='these lines on GitHub'>↗</a>), and the units (dimensionless result from $L^{-4}\,L^9\,L^{-5}$), the benchmark sizes of question 4 (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_interface_rollout.md"><code>references/covariance_interface_rollout.md</code></a>, line <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_interface_rollout.md#L62">62</a>), the callers in <code>callgraph.json</code>.</p>
 <ol>
 <li><strong>Corrected: <code>cosmolike_notebook_utils/covariance/</code> "(not in the checkouts)".</strong> It is in the core checkout, not mapped on the site. <strong>Fix:</strong> Say so.</li>

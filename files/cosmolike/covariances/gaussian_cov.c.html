@@ -1,10 +1,10 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/gaussian_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>cosmolike/covariances/gaussian_cov.c · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/gaussian_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/gaussian_cov.c</h1>
 <p class='muted'>622 lines · 4 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/gaussian_cov.py</code>, 338 lines, shown under each definition it translates.</p>
+<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/gaussian_cov.py</code>, 405 lines, shown under each definition it translates.</p>
 <h2 id='explanation'>Explanation</h2>
-<div class='notes'><p><strong>Purpose.</strong> This file holds the four numerical building blocks of the Gaussian covariance: the covariance of two angular power spectra at each integer multipole (the two Wick pairings of a Gaussian field), its projection into angular bins or multipole bands by two linear operators, the angular pair area of a survey without edges, and the pure shot- and shape-noise covariance of real-space estimators from pair counts. They are stateless: No global structure is read, nothing is cached or allocated, and the caller supplies every spectrum, kernel, and scratch array (the code's comments, lines 89–91 and 226).</p>
+<div class='notes'><p><strong>Purpose.</strong> This file holds the four numerical building blocks of the Gaussian covariance: the covariance of two angular power spectra at each integer multipole (the two Wick pairings of a Gaussian field), its projection into angular bins or multipole bands by two linear operators, the angular pair area of a survey without edges, and the pure shot- and shape-noise covariance of real-space estimators from pair counts. They are stateless: No global structure is read, nothing is cached or allocated, and the caller supplies every spectrum, kernel, and scratch array (the code's comments, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L89-L91">89–91</a> and <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L226">226</a>).</p>
 <p><strong>How it fits.</strong></p>
 <ul>
 <li><strong>Inputs:</strong> arrays supplied by the caller: the four cross-spectra $C_{AC}$, $C_{BD}$, $C_{AD}$, $C_{BC}$ on a grid of consecutive integer multipoles (from <a href="../../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a>), white-noise levels, the projection operators (bin-averaged spherical kernels for real space, band weights for Fourier space, built by <a href="../../../files/cosmolike/covariances/operators_cov.c.html">cosmolike/covariances/operators_cov.c</a>), the survey area, and the catalog identities. The estimator labels are the enum <code>probe_cov</code> of <a href="../../../files/cosmolike/covariances/gaussian_cov.h.html">cosmolike/covariances/gaussian_cov.h</a>.</li>
@@ -15,10 +15,10 @@
 <p><strong>The method.</strong></p>
 <p><em>1. Harmonic covariance</em> (<a href="#def-gaussian_wick_cov"><code>gaussian_wick_cov</code></a>). For two measured spectra $C_{AB}$ and $C_{CD}$ (each of $A,B,C,D$ a tracer in a tomographic bin) at the same integer $\ell$,</p>
 <p>$$G_{AB,CD}(\ell) = \frac{(C_{AC}+N_{AC})(C_{BD}+N_{BD}) + (C_{AD}+N_{AD})(C_{BC}+N_{BC})}{(2\ell+1)\,f_\mathrm{sky}},$$</p>
-<p>which is $\mathrm{Cov^G}$ of Krause &amp; Eifler (2017, Eq. A2) with $\Delta l = 1$, $f_\mathrm{sky} = \Omega_\mathrm{s}/4\pi$, and $N_{AC}$ standing for $\delta_{AC}\delta_{ik}N_A^i$ (the code's comment cites "Eq. 28 in the arXiv v1 text"). The noise is $1/n$ for galaxy density and $\sigma_\mathrm{comp}^2/n$ for shear, with $n$ per steradian and $\sigma_\mathrm{comp}$ the dispersion of one ellipticity component; $N_{AC} = 0$ unless $A$ and $C$ are the same catalog. Different multipoles are uncorrelated in this approximation. The code keeps the signal–signal, signal–noise, and noise–noise products separate (it never subtracts a large $NN$ from $(C+N)(C+N)$), and drops the noise–noise term when <code>include_noise_noise</code> is 0: The real-space path adds it exactly from pair counts instead (step 3), because a white-noise term summed to a finite $\ell_\mathrm{max}$ represents its very localized angular covariance poorly.</p>
+<p>which is $\mathrm{Cov^G}$ of Krause &amp; Eifler (<a href="https://ui.adsabs.harvard.edu/abs/2017MNRAS.470.2100K">2017</a>, Eq. A2) with $\Delta l = 1$, $f_\mathrm{sky} = \Omega_\mathrm{s}/4\pi$, and $N_{AC}$ standing for $\delta_{AC}\delta_{ik}N_A^i$ (the code's comment cites "Eq. 28 in the arXiv v1 text"). The noise is $1/n$ for galaxy density and $\sigma_\mathrm{comp}^2/n$ for shear, with $n$ per steradian and $\sigma_\mathrm{comp}$ the dispersion of one ellipticity component; $N_{AC} = 0$ unless $A$ and $C$ are the same catalog. Different multipoles are uncorrelated in this approximation. The code keeps the signal–signal, signal–noise, and noise–noise products separate (it never subtracts a large $NN$ from $(C+N)(C+N)$), and drops the noise–noise term when <code>include_noise_noise</code> is 0: The real-space path adds it exactly from pair counts instead (step 3), because a white-noise term summed to a finite $\ell_\mathrm{max}$ represents its very localized angular covariance poorly.</p>
 <p><em>2. Projection</em> (<a href="#def-gaussian_project_cov"><code>gaussian_project_cov</code></a>). If the measured rows are linear in the spectra, $x_i = \sum_\ell K^\mathrm{L}_{i\ell}\,C(\ell)$ and $y_j = \sum_\ell K^\mathrm{R}_{j\ell}\,C&#x27;(\ell)$, then with a covariance diagonal in $\ell$,</p>
 <p>$$\mathrm{Cov}(x_i, y_j) = \sum_\ell K^\mathrm{L}_{i\ell}\,G(\ell)\,K^\mathrm{R}_{j\ell}.$$</p>
-<p>For real space, $K$ holds the bin-averaged Legendre kernels with their $(2\ell+1)/4\pi$ normalization, so this is the curved-sky sum of Fang et al. (2020a, Eq. 5.11), $\mathrm{Cov}(\Xi^{ij}(\theta),\Theta^{km}(\theta&#x27;)) = \sum_\ell \overline{P^\Xi_\ell}\,\overline{P^\Theta_\ell}\,\mathrm{Cov}(C_\Xi^{ij}(\ell), C_\Theta^{km}(\ell))$ restricted to its diagonal; for Fourier bands, $K$ holds the normalized band weights. The code first forms $K^\mathrm{L}_{i\ell}G(\ell)$ once per left row, then computes each entry as a dot product over $\ell$, sixteen entries at a time (four left by four right rows), each SIMD lane accumulating a different entry in increasing $\ell$, so the result does not depend on the number of threads.</p>
+<p>For real space, $K$ holds the bin-averaged Legendre kernels with their $(2\ell+1)/4\pi$ normalization, so this is the curved-sky sum of Fang et al. (<a href="https://ui.adsabs.harvard.edu/abs/2020JCAP...05..010F">2020a</a>, Eq. 5.11), $\mathrm{Cov}(\Xi^{ij}(\theta),\Theta^{km}(\theta&#x27;)) = \sum_\ell \overline{P^\Xi_\ell}\,\overline{P^\Theta_\ell}\,\mathrm{Cov}(C_\Xi^{ij}(\ell), C_\Theta^{km}(\ell))$ restricted to its diagonal; for Fourier bands, $K$ holds the normalized band weights. The code first forms $K^\mathrm{L}_{i\ell}G(\ell)$ once per left row, then computes each entry as a dot product over $\ell$, sixteen entries at a time (four left by four right rows), each SIMD lane accumulating a different entry in increasing $\ell$, so the result does not depend on the number of threads.</p>
 <p><em>3. Pure noise in real space</em> (<a href="#def-annulus_pair_area_cov"><code>annulus_pair_area_cov</code></a>, <a href="#def-gaussian_noise_pair_cov"><code>gaussian_noise_pair_cov</code></a>). For a survey of solid angle $\Omega_\mathrm{s}$ without edges, the ordered pairs with separations in $[\theta_\mathrm{lo},\theta_\mathrm{hi}]$ cover the pair area</p>
 <p>$$A_\mathrm{pair} = \Omega_\mathrm{s}\cdot 2\pi(\cos\theta_\mathrm{lo}-\cos\theta_\mathrm{hi}) = 4\pi\,\Omega_\mathrm{s}\,\sin\frac{\theta_\mathrm{lo}+\theta_\mathrm{hi}}{2}\,\sin\frac{\theta_\mathrm{hi}-\theta_\mathrm{lo}}{2}$$</p>
 <p>in $\mathrm{sr}^2$ (the sine form avoids subtracting two cosines close to 1 at small angles). With $N_A N_B/A_\mathrm{pair}$ the variance of one pair term per shear component, $\delta_\mathrm{dir} = \delta_{AC}\delta_{BD}$ and $\delta_\mathrm{exch} = \delta_{AD}\delta_{BC}$ on catalog identities, the pure-noise covariance in one angular bin is</p>
@@ -48,12 +48,12 @@
 </tr>
 </tbody>
 </table>
-<p>which is the pair-count form of the sampling terms of Friedrich et al. (2021, arXiv:2012.08568, §§6.10.1–6.10.3), as the comment says. For auto shear it gives $4\sigma_\mathrm{comp}^4/N_\mathrm{pairs}$, the same as $\sigma_e^4/N_\mathrm{pairs}$ in papers that define $\sigma_e^2 = 2\sigma_\mathrm{comp}^2$; the noise passed in must always use the per-component $\sigma_\mathrm{comp}$. Disjoint angular bins get 0 from the caller. Edges are neglected here; a masked survey's pair area comes from <a href="../../../files/cosmolike/covariances/mask_cov.c.html#def-mask_pair_area_cov"><code>mask_pair_area_cov</code></a> instead, and nothing in the compiled code calls <code>annulus_pair_area_cov</code> (not called on the paths documented here).</p>
+<p>which is the pair-count form of the sampling terms of Friedrich et al. (<a href="https://ui.adsabs.harvard.edu/abs/2021MNRAS.508.3125F">2021</a>, arXiv:2012.08568, §§6.10.1–6.10.3), as the comment says. For auto shear it gives $4\sigma_\mathrm{comp}^4/N_\mathrm{pairs}$, the same as $\sigma_e^4/N_\mathrm{pairs}$ in papers that define $\sigma_e^2 = 2\sigma_\mathrm{comp}^2$; the noise passed in must always use the per-component $\sigma_\mathrm{comp}$. Disjoint angular bins get 0 from the caller. Edges are neglected here; a masked survey's pair area comes from <a href="../../../files/cosmolike/covariances/mask_cov.c.html#def-mask_pair_area_cov"><code>mask_pair_area_cov</code></a> instead, and nothing in the compiled code calls <code>annulus_pair_area_cov</code> (not called on the paths documented here).</p>
 <p><strong>Design.</strong> All four functions check their arguments and stop (<code>log_fatal</code>, <code>exit(1)</code>) on invalid sizes, a non-finite or out-of-range $f_\mathrm{sky}$ or area, negative noise or catalog identities. The two array functions open an OpenMP team only when no parallel region is active (<code>if(!omp_in_parallel())</code>): Called alone they spread multipoles or output tiles over threads; called by a worker of the assembly they run serially on that worker, which owns its whole block (the developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_gaussian_scaling.md"><code>references/covariance_gaussian_scaling.md</code></a>, record the measured speedup and the bitwise-identical results of this layout). The comment beside every SIMDe call follows the developers' documentation rule ("Every SIMDe call needs an immediately adjacent explanation": the developers' working notes, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_didactic_review.md"><code>references/covariance_didactic_review.md</code></a>).</p></div>
 <h2 id='questions'>Questions for the developers</h2>
 <div class='notes'><ol>
-<li><strong>The equation reference.</strong> The comment of <code>gaussian_wick_cov</code>, line 52, cites Krause &amp; Eifler (2017), "Eq. 28 in the arXiv v1 text"; the PDF of arXiv v1 and the published paper give this covariance as Eq. A2. Is "Eq. 28" the number of the equation in arXiv's HTML rendering of v1, which numbers equations continuously and which the developers' working notes link to (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_rewrite.md"><code>references/covariance_rewrite.md</code></a>, line <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_rewrite.md#L62">62</a>; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_operators.md"><code>references/covariance_operators.md</code></a>, line <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_operators.md#L43">43</a>: arxiv.org/html/1601.05779v1)? If so, would the comment give Eq. A2 beside it, for readers of the PDF or the journal? <strong>Our reading (Nov 6, 2026, revised Nov 13, from the papers and code):</strong> The PDF numbers its main-text equations 1 to 26 and gives this covariance as Eq. A2 (Krause &amp; Eifler 2017, arXiv:1601.05779, Appendix A); the HTML numbering was not checked, so this is a question, not a suspected bug.</li>
-<li><strong>The $f_\mathrm{sky}$ mode count.</strong> The covariance divides by $(2\ell+1)f_\mathrm{sky}$ and couples no multipoles; the code's comment says this "does not describe general mask-induced coupling between multipoles". For the Roman footprint, is the effect of mode coupling on the real-space covariance known to be small, or is a mask-coupled Gaussian term planned? <strong>Our partial reading (Nov 6, 2026, from the papers and code):</strong> A shape-noise term built from the survey mask instead of $f_\mathrm{sky}$ raised the KiDS-450 shape noise by more than a factor of three on the largest scales measured (Troxel et al. 2018, arXiv:1804.10663, abstract), but KiDS-450 is a small, patchy survey; nothing is known for a large contiguous footprint. What remains: The size of the effect for Roman (Tests to run, 2).</li>
+<li><strong>The equation reference.</strong> The comment of <code>gaussian_wick_cov</code>, <a href="#L52">line 52</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L52' title='these lines on GitHub'>↗</a>, cites Krause &amp; Eifler (2017), "Eq. 28 in the arXiv v1 text"; the PDF of arXiv v1 and the published paper give this covariance as Eq. A2. Is "Eq. 28" the number of the equation in arXiv's HTML rendering of v1, which numbers equations continuously and which the developers' working notes link to (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_rewrite.md"><code>references/covariance_rewrite.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_rewrite.md#L62">line 62</a>; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_operators.md"><code>references/covariance_operators.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_operators.md#L43">line 43</a>: arxiv.org/html/1601.05779v1)? If so, would the comment give Eq. A2 beside it, for readers of the PDF or the journal? <strong>Our reading (Nov 6, 2026, revised Nov 13, from the papers and code):</strong> The PDF numbers its main-text equations 1 to 26 and gives this covariance as Eq. A2 (Krause &amp; Eifler 2017, arXiv:1601.05779, Appendix A); the HTML numbering was not checked, so this is a question, not a suspected bug.</li>
+<li><strong>The $f_\mathrm{sky}$ mode count.</strong> The covariance divides by $(2\ell+1)f_\mathrm{sky}$ and couples no multipoles; the code's comment says this "does not describe general mask-induced coupling between multipoles". For the Roman footprint, is the effect of mode coupling on the real-space covariance known to be small, or is a mask-coupled Gaussian term planned? <strong>Our partial reading (Nov 6, 2026, from the papers and code):</strong> A shape-noise term built from the survey mask instead of $f_\mathrm{sky}$ raised the KiDS-450 shape noise by more than a factor of three on the largest scales measured (Troxel et al. <a href="https://ui.adsabs.harvard.edu/abs/2018MNRAS.479.4998T">2018</a>, arXiv:1804.10663, abstract), but KiDS-450 is a small, patchy survey; nothing is known for a large contiguous footprint. What remains: The size of the effect for Roman (Tests to run, 2).</li>
 </ol></div>
 <h2 id='tests'>Tests to run</h2>
 <div class='notes'><ol>
@@ -973,29 +973,99 @@ Returns: nothing.</pre><pre class='src'><span class="ln">302</span>def _gaussian
 <details class='py' id='py-_gaussian_project_cov_nb'><summary>Python version (pycosmolike): _gaussian_project_cov_nb</summary><pre class='doc'>Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
 fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
 the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
+The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
 
 Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
     written.
-Returns: nothing.</pre><pre class='src'><span class="ln">319</span>def _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):
-<span class="ln">320</span>    &quot;&quot;&quot;Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
-<span class="ln">321</span>    fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
-<span class="ln">322</span>    the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
-<span class="ln">323</span>
-<span class="ln">324</span>    Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
-<span class="ln">325</span>        written.
-<span class="ln">326</span>    Returns: nothing.
-<span class="ln">327</span>    &quot;&quot;&quot;
-<span class="ln">328</span>    nleft = kernel_left.shape[0]
-<span class="ln">329</span>    nright = kernel_right.shape[0]
-<span class="ln">330</span>    weighted = np.empty(nell)
-<span class="ln">331</span>    for left in range(nleft):
-<span class="ln">332</span>        for node in range(nell):
-<span class="ln">333</span>            weighted[node] = kernel_left[left, node]*gaussian[node]
-<span class="ln">334</span>        for right in range(nright):
-<span class="ln">335</span>            total = 0.0
-<span class="ln">336</span>            for node in range(nell):
-<span class="ln">337</span>                total = accel.fma(weighted[node], kernel_right[right, node], total)
-<span class="ln">338</span>            out[left, right] = total</pre></details>
+Returns: nothing.</pre><pre class='src'><span class="ln">327</span>def _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):
+<span class="ln">328</span>    &quot;&quot;&quot;Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
+<span class="ln">329</span>    fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
+<span class="ln">330</span>    the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
+<span class="ln">331</span>    The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
+<span class="ln">332</span>
+<span class="ln">333</span>    Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
+<span class="ln">334</span>        written.
+<span class="ln">335</span>    Returns: nothing.
+<span class="ln">336</span>    &quot;&quot;&quot;
+<span class="ln">337</span>    nleft = kernel_left.shape[0]
+<span class="ln">338</span>    nright4 = (kernel_right.shape[0] + 3)//4*4
+<span class="ln">339</span>    _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, np.empty((_PROJECT_CHUNK, nleft)),
+<span class="ln">340</span>                                  np.empty((_PROJECT_CHUNK, nright4)), np.empty((nleft, nright4)), out)</pre></details>
+<details class='py' id='py-_gaussian_project_cov_work_nb'><summary>Python version (pycosmolike): _gaussian_project_cov_work_nb</summary><pre class='doc'>The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
+
+Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
+nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
+chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other
+side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs
+into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The
+columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding
+columns&#x27; sums are discarded.
+
+Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
+    [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
+    nright4 = nright rounded up to a multiple of 4.
+Returns: nothing.</pre><pre class='src'><span class="ln">344</span>def _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, weighted, right_t, total, out):
+<span class="ln">345</span>    &quot;&quot;&quot;The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
+<span class="ln">346</span>
+<span class="ln">347</span>    Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
+<span class="ln">348</span>    nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
+<span class="ln">349</span>    chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other
+<span class="ln">350</span>    side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs
+<span class="ln">351</span>    into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The
+<span class="ln">352</span>    columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding
+<span class="ln">353</span>    columns&#x27; sums are discarded.
+<span class="ln">354</span>
+<span class="ln">355</span>    Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
+<span class="ln">356</span>        [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
+<span class="ln">357</span>        nright4 = nright rounded up to a multiple of 4.
+<span class="ln">358</span>    Returns: nothing.
+<span class="ln">359</span>    &quot;&quot;&quot;
+<span class="ln">360</span>    nleft = kernel_left.shape[0]
+<span class="ln">361</span>    nright = kernel_right.shape[0]
+<span class="ln">362</span>    nright4 = (nright + 3)//4*4
+<span class="ln">363</span>    for left in range(nleft):
+<span class="ln">364</span>        for right in range(nright4):
+<span class="ln">365</span>            total[left, right] = 0.0
+<span class="ln">366</span>    for node in range(_PROJECT_CHUNK):
+<span class="ln">367</span>        for right in range(nright, nright4):
+<span class="ln">368</span>            right_t[node, right] = 0.0
+<span class="ln">369</span>    for start in range(0, nell, _PROJECT_CHUNK):
+<span class="ln">370</span>        stop = min(start + _PROJECT_CHUNK, nell)
+<span class="ln">371</span>        for left in range(nleft):
+<span class="ln">372</span>            for node in range(start, stop):
+<span class="ln">373</span>                weighted[node-start, left] = kernel_left[left, node]*gaussian[node]
+<span class="ln">374</span>        for right in range(nright):
+<span class="ln">375</span>            for node in range(start, stop):
+<span class="ln">376</span>                right_t[node-start, right] = kernel_right[right, node]
+<span class="ln">377</span>        for node in range(stop-start):
+<span class="ln">378</span>            for left in range(nleft):
+<span class="ln">379</span>                w = weighted[node, left]
+<span class="ln">380</span>                for right in range(nright4):
+<span class="ln">381</span>                    total[left, right] = accel.fma(w, right_t[node, right], total[left, right])
+<span class="ln">382</span>    for left in range(nleft):
+<span class="ln">383</span>        for right in range(nright):
+<span class="ln">384</span>            out[left, right] = total[left, right]</pre></details>
+<details class='py' id='py-_gaussian_noise_pair_cov_nb'><summary>Python version (pycosmolike): _gaussian_noise_pair_cov_nb</summary><pre class='doc'>Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
+
+Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
+    pair_area_sr2. Returns: the covariance for the same angular bin.</pre><pre class='src'><span class="ln">388</span>def _gaussian_noise_pair_cov_nb(probe_left, probe_right, a, b, c, d, noise_a, noise_b, pair_area_sr2):
+<span class="ln">389</span>    &quot;&quot;&quot;Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
+<span class="ln">390</span>
+<span class="ln">391</span>    Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
+<span class="ln">392</span>        pair_area_sr2. Returns: the covariance for the same angular bin.
+<span class="ln">393</span>    &quot;&quot;&quot;
+<span class="ln">394</span>    if probe_left != probe_right:
+<span class="ln">395</span>        return 0.0
+<span class="ln">396</span>    direct = int(a == c
+<span class="ln">397</span>                 and b == d)
+<span class="ln">398</span>    exchanged = int(a == d
+<span class="ln">399</span>                    and b == c)
+<span class="ln">400</span>    pair_variance = noise_a*noise_b/pair_area_sr2
+<span class="ln">401</span>    if probe_left == _GAMMA_T:
+<span class="ln">402</span>        return direct*pair_variance
+<span class="ln">403</span>    if probe_left == _W_THETA:
+<span class="ln">404</span>        return (direct + exchanged)*pair_variance
+<span class="ln">405</span>    return 2.0*(direct + exchanged)*pair_variance</pre></details>
 <details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings. Checked: the Wick covariance, the pair area (<a href="#L446-L494">lines 446–494</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L446-L494' title='these lines on GitHub'>↗</a>), and the noise table (<a href="#L564-L621">lines 564–621</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L564-L621' title='these lines on GitHub'>↗</a>) against the code; the auto-shear $4\sigma_\mathrm{comp}^4/N_\mathrm{ordered}$ (a short derivation agrees); callers (callgraph); the developers' working notes cited.</p>
 <p>No change.</p></div></details>
 </main></body></html>

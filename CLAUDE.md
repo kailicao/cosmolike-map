@@ -4,15 +4,26 @@ For anyone, or any AI assistant, editing this site. What the code does, and what
 
 ## Layout
 
-The site is built from two checkouts that sit beside this folder:
+The site is built from checkouts inside this folder, left out of its git by its `.gitignore`:
 
 ```text
-<parent folder>/
+cosmolike-map/           this repository, the project's folder
   cocoa-cosmolike-core/  the core, at 3ab49b0 (Nov 4, 2026)
   cocoa_roman_real/      the Roman real-space project, at 0559522 (Oct 16, 2026)
   pycosmolike/           the Python translation, shown beside the C (optional)
-  cosmolike-map/         this repository
+  lsap-coding/           KC's private notes and tools for Claude, on the project's branch
+  build/                 the C builds (build/build_c.sh, four ways), CAMB, the data,
+                         cocoa_roman_fourier/, and the runs' log (build/LOG.md)
 ```
+
+The two CoCoA clones are read-only: Nothing is committed or pushed to them, and each moves to a later commit only on KC's decision (lsap-coding's `research-coding-brief.md`, Moving to a new version of the code). `cocoa_roman_real/` is a partial clone with a sparse checkout, leaving out the emulators, the example chains, two evaluation notebooks, and three data files over 10 MB. `build/` holds the Roman data challenge with its Git LFS covariances and the Fisher paper's code; pycosmolike's `tests/README.md` (What they need) describes its layout.
+
+lsap-coding (`https://github.com/kailicao-lsap/lsap-coding.git`) is private: On KC's computers it is cloned here, and its notes are imported (a clone without it skips these two lines):
+
+@lsap-coding/CLAUDE.md
+@lsap-coding/projects/cosmolike-in-python.md
+
+**Setting up, before lsap-coding's notes load.** KC clones this repository, starts Claude Code in its folder, and asks Claude to set up the project, in a word in capitals (GO AHEAD). Until lsap-coding's notes are loaded, a session here starts work only on KC's word in capitals (START, GO AHEAD, CONTINUE), commits and pushes nothing, never handles a credential (it asks for no token or key and reads nothing in `~/.ssh`), and does nothing but set up the project: It checks GitHub access to lsap-coding (`timeout 30 git ls-remote <url> HEAD`, outside the sandbox), clones it here on the project's branch (`git clone -b cosmolike-in-python`), and then follows its `CLAUDE.md` (Setting up a project on a new computer).
 
 - `notes/`: the pages' text, one `<path>.md` per source file at its path on the site (`notes/cosmolike/cosmo2D.c.md`, `notes/roman_real/interface/interface.cpp.md`), `index.md` (the overview), `glossary.md` (the global structures' fields), `notation/papers.md` (the papers' notation), and `design/overview.md` (the design page).
 - `reviews/`: the review round's findings by group (`round1-<group>.md`), each `## <path>` section shown folded at the end of that page.
@@ -21,7 +32,7 @@ The site is built from two checkouts that sit beside this folder:
 
 ## Rebuilding
 
-The generator, `codemap.py`, is not public. With its path in `CODEMAP`, from this folder:
+The generator, `codemap.py`, is not public (on KC's computers, `lsap-coding/codemap.py`). With its path in `CODEMAP`, from this folder:
 
 ```bash
 CODEMAP=/path/to/codemap.py ./build.sh
@@ -31,11 +42,11 @@ Fix every "link to nothing" and "notes for a definition that does not exist" it 
 
 ## Writing a page
 
-The conventions the pages follow, settled while they were first written (Nov 2026). The notation is that of the papers' symbols, gathered on the notation page (`notes/notation/papers.md`), cited as "$C^{ij}_{\kappa\kappa}(\ell)$, Krause & Eifler 2017, Eq. 10". The developers' notes (`.claude/skills/cosmolike-dev/` in the core: `SKILL.md` and `references/*.md`): where one covers a file, its page follows it and cites it by its path. A large source file is read in parts; the page's definitions, their lines and calls are listed on its generated page (`files/<path>.html`) and in `callgraph.json`.
+The conventions the pages follow, settled while they were first written (Nov 2026). The notation is that of the papers' symbols, gathered on the notation page (`notes/notation/papers.md`), cited as "$C^{ij}_{\kappa\kappa}(\ell)$, Krause & Eifler 2017, Eq. 10." The developers' notes (`.claude/skills/cosmolike-dev/` in the core: `SKILL.md` and `references/*.md`): Where one covers a file, its page follows it and cites it by its path. The developers' own rules for public documentation are followed (such as not sending readers to the Claude skills for an explanation), unless one conflicts with the site's purpose (making the code's details easy to review): The core's READMEs are cited first, the developers' notes only for what only they hold. A large source file is read in parts; the page's definitions, their lines and calls are listed on its generated page (`files/<path>.html`) and in `callgraph.json`.
 
 - **Notes file:** `notes/<site path>.md`, e.g. `notes/cosmolike/cosmo2D.c.md`, `notes/roman_real/likelihood/cosmic_shear.py.md`.
 - **`###` names** exactly as on the page: C functions by name (`xi_pm_tomo`), C++ with their scopes (`cosmolike_interface::init_ntable_lmax`, `cosmolike_interface::RandomNumber::get`), a repeated name with its number (`f (2)`), structs and classes too (`cosmolike_interface::IP`). The build reports a `###` that matches nothing.
-- **Links:** `[[cosmolike/cosmo3D.c#Pdelta|Pdelta]]`, `[[roman_real/interface/interface.cpp]]`, `[[#xi_pm_tomo|xi_pm_tomo]]` in the same file.
+- **Links:** `[[cosmolike/cosmo3D.c#Pdelta|Pdelta]]`, `[[roman_real/interface/interface.cpp]]`, `[[#xi_pm_tomo|xi_pm_tomo]]` in the same file. The build rewrites them, and the math, into forms that read on GitHub (relative links to the notes; a link to a definition with no `###` heading of its own, as a URL to its lines in the code on GitHub at the mapped commit; `` $`…`$ ``), and reads either form.
 - **Global state:** CosmoLike keeps its configuration and caches in global structures (declared in `cosmolike/structs.h`, lines 570–592, defined in `cosmolike/structs.c`: `like`, `cosmology`, `tomo`, `redshift`, `survey`, `pdeltaparams`, `nuisance`, `cmb`, `limits`, `Ntable`, `FPTbias`, `FPTIA`). Name the structure and field a function reads or sets (`like.Ncl`, `redshift.shear_nbin`), and who sets it. Fields worth a glossary entry go into `notes/glossary.md` (what the field holds, its units, the paper's symbol, and where it is set).
 - **Caches:** many functions keep static tables recomputed when a cosmology or setting changes; say what triggers a recomputation, where the code shows it.
 - **Headers (`.h`, `.hpp`):** a short page: what the header declares, which source file defines it, and only the inline code or class definitions it holds in detail.
