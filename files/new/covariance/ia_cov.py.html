@@ -1,0 +1,394 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/ia_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/ia_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/ia_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 425 lines · 1 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The TATT completion of the Gaussian covariance&#x27;s Limber spectra: the intrinsic-alignment terms beyond NLA, added
+to the E spectra of every source-source and lens-source pair, and the B spectra of the source pairs, from the core&#x27;s
+FAST-PT one-loop table.
+
+Translates cosmolike/covariances/ia_cov.c and its header ia_cov.h (cocoa-cosmolike-core, 3ab49b0). The header
+declares only the one function (with C linkage) and includes spectra_cov.h for `struct radial_cov` (in
+`spectra_cov.py`); its contract (header lines 8-13) is in the docstring. The SIMDe vectors (v2d, two doubles) go
+through `simde.py` by the C names; the OpenMP pragmas are comments, and the loops run in order. C&#x27;s pointer tables
+(`double* const* ee`) are 2D arrays or lists of rows.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-tatt_spectra_cov'>tatt_spectra_cov</a> <span class='muted'>function · Add the TATT terms beyond NLA to the supplied E spectra and fill the B spectra from zero, </span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-tatt_spectra_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span class='kind'>function</span>tatt_spectra_cov</h3>
+<p class='muted'>lines 97–425</p>
+<pre>def tatt_spectra_cov(radial: object, nell: int, ell: np.ndarray, ee: np.ndarray, bb: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Add the TATT terms beyond NLA to the supplied E spectra and fill the B spectra from zero, both in the
+triangular all-field pair order of spectra_cov.
+
+Translates: cosmolike/covariances/ia_cov.c#tatt_spectra_cov (3ab49b0)
+
+Header (lines 8-13): ee must come from limber_spectra_cov on the same snapshot, built with include_ia = 1 and
+without RSD. B modes enter the real-space estimators with opposite signs: xi+ measures EE+BB and xi- measures
+EE-BB (assembly_cov.c applies the signs). Call outside an OpenMP region.
+
+Parameters:
+    radial: a spectra_cov.radial_cov, the snapshot from radial_inputs_cov: lens windows, source density
+        window[0], lensing window[1], f_K and dchi weights (the common rule and NLA window snapshot).
+    nell: the number of multipoles, at least 1.
+    ell: [nell], multipoles &gt;= 1, the grid limber_spectra_cov already checked.
+    ee: [npair][nell], the E spectra from limber_spectra_cov on the same snapshot with include_ia = 1; the
+        corrections are added in place (NLA E input, TATT E output).
+    bb: [npair][nell], the B spectra, overwritten; zero for every pair with a lens field.
+Returns: nothing; the results are written into ee and bb.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/background.py.html#def-growfac'>growfac</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../../files/new/cosmology/oneloop.py.html#def-get_FPT_IA'>get_FPT_IA</a> <span class='muted'>(new/cosmology/oneloop.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc2d_int'>malloc2d_int</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc3d'>malloc3d</a> <span class='muted'>(new/numerics/basics.py)</span> ×2</li>
+<li><a href='../../../files/new/numerics/log.py.html#def-log_fatal'>log_fatal</a> <span class='muted'>(new/numerics/log.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_fmadd_pd'>simde_mm_fmadd_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_set1_pd'>simde_mm_set1_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_set_pd'>simde_mm_set_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_setzero_pd'>simde_mm_setzero_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_storeu_pd'>simde_mm_storeu_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/tracers/ia.py.html#def-IA_A1_Z1'>IA_A1_Z1</a> <span class='muted'>(new/tracers/ia.py)</span></li>
+<li><a href='../../../files/new/tracers/ia.py.html#def-IA_A2_Z1'>IA_A2_Z1</a> <span class='muted'>(new/tracers/ia.py)</span></li>
+<li><a href='../../../files/new/tracers/ia.py.html#def-IA_BTA_Z1'>IA_BTA_Z1</a> <span class='muted'>(new/tracers/ia.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/production_interface_cov.py.html#def-covariance_limber_spectra'>covariance_limber_spectra</a> <span class='muted'>(new/covariance/production_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>SystemExit</code>, <code>int</code> ×3, <code>math.log</code> ×3, <code>math.sqrt</code>, <code>numpy.zeros</code>, <code>range</code> ×10</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L97"><span class="ln">97</span>def tatt_spectra_cov(radial: object, nell: int, ell: np.ndarray, ee: np.ndarray, bb: np.ndarray) -&gt; None:</span>
+<span class="line" id="L98"><span class="ln">98</span>    &quot;&quot;&quot;Add the TATT terms beyond NLA to the supplied E spectra and fill the B spectra from zero, both in the</span>
+<span class="line" id="L99"><span class="ln">99</span>    triangular all-field pair order of spectra_cov.</span>
+<span class="line" id="L100"><span class="ln">100</span></span>
+<span class="line" id="L101"><span class="ln">101</span>    Translates: cosmolike/covariances/ia_cov.c#tatt_spectra_cov (3ab49b0)</span>
+<span class="line" id="L102"><span class="ln">102</span></span>
+<span class="line" id="L103"><span class="ln">103</span>    Header (lines 8-13): ee must come from limber_spectra_cov on the same snapshot, built with include_ia = 1 and</span>
+<span class="line" id="L104"><span class="ln">104</span>    without RSD. B modes enter the real-space estimators with opposite signs: xi+ measures EE+BB and xi- measures</span>
+<span class="line" id="L105"><span class="ln">105</span>    EE-BB (assembly_cov.c applies the signs). Call outside an OpenMP region.</span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span>    Parameters:</span>
+<span class="line" id="L108"><span class="ln">108</span>        radial: a spectra_cov.radial_cov, the snapshot from radial_inputs_cov: lens windows, source density</span>
+<span class="line" id="L109"><span class="ln">109</span>            window[0], lensing window[1], f_K and dchi weights (the common rule and NLA window snapshot).</span>
+<span class="line" id="L110"><span class="ln">110</span>        nell: the number of multipoles, at least 1.</span>
+<span class="line" id="L111"><span class="ln">111</span>        ell: [nell], multipoles &gt;= 1, the grid limber_spectra_cov already checked.</span>
+<span class="line" id="L112"><span class="ln">112</span>        ee: [npair][nell], the E spectra from limber_spectra_cov on the same snapshot with include_ia = 1; the</span>
+<span class="line" id="L113"><span class="ln">113</span>            corrections are added in place (NLA E input, TATT E output).</span>
+<span class="line" id="L114"><span class="ln">114</span>        bb: [npair][nell], the B spectra, overwritten; zero for every pair with a lens field.</span>
+<span class="line" id="L115"><span class="ln">115</span>    Returns: nothing; the results are written into ee and bb.</span>
+<span class="line" id="L116"><span class="ln">116</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L117"><span class="ln">117</span>    # Only TATT has terms beyond NLA; reject any other model, and an empty</span>
+<span class="line" id="L118"><span class="ln">118</span>    # multipole grid.</span>
+<span class="line" id="L119"><span class="ln">119</span>    # (C lines 103-109.)</span>
+<span class="line" id="L120"><span class="ln">120</span>    if (structs.nuisance.IA_MODEL != IA.IA_MODEL_TATT</span>
+<span class="line" id="L121"><span class="ln">121</span>            or nell &lt; 1):</span>
+<span class="line" id="L122"><span class="ln">122</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;tatt_spectra_cov requires TATT and at least one multipole&quot;)</span>
+<span class="line" id="L123"><span class="ln">123</span>        raise SystemExit(1)</span>
+<span class="line" id="L124"><span class="ln">124</span></span>
+<span class="line" id="L125"><span class="ln">125</span>    # The sizes (C lines 110-114).</span>
+<span class="line" id="L126"><span class="ln">126</span>    nlens = radial.nlens</span>
+<span class="line" id="L127"><span class="ln">127</span>    nsource = radial.nsource</span>
+<span class="line" id="L128"><span class="ln">128</span>    nfield = nlens+nsource</span>
+<span class="line" id="L129"><span class="ln">129</span>    npair = nfield*(nfield+1)//2</span>
+<span class="line" id="L130"><span class="ln">130</span>    nnode = radial.nnode</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>    # amplitude[0/1/2][source][node] = C1, C2 and b_TA of each source catalog</span>
+<span class="line" id="L133"><span class="ln">133</span>    # at each radial node (dimensionless). loop[index][node][role] = D^4</span>
+<span class="line" id="L134"><span class="ln">134</span>    # times one-loop row number role at that node&#x27;s k = (ell+1/2)/f_K, in</span>
+<span class="line" id="L135"><span class="ln">135</span>    # (c/H0)^3. Stage 1 fills both; stage 2 reads them.</span>
+<span class="line" id="L136"><span class="ln">136</span>    # (C lines 116-121.)</span>
+<span class="line" id="L137"><span class="ln">137</span>    amplitude = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc3d" title="malloc3d in new/numerics/basics.py">malloc3d</a>(3, nsource, nnode)</span>
+<span class="line" id="L138"><span class="ln">138</span>    loop = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc3d" title="malloc3d in new/numerics/basics.py">malloc3d</a>(nell, nnode, 10)</span>
+<span class="line" id="L139"><span class="ln">139</span></span>
+<span class="line" id="L140"><span class="ln">140</span>    # Store each unordered field pair once. Symmetric spectra need the</span>
+<span class="line" id="L141"><span class="ln">141</span>    # same physical integral for (A,B) and (B,A), including unmeasured pairs.</span>
+<span class="line" id="L142"><span class="ln">142</span>    # The i-major order matches the ee and bb rows of limber_spectra_cov.</span>
+<span class="line" id="L143"><span class="ln">143</span>    # (C lines 123-134.)</span>
+<span class="line" id="L144"><span class="ln">144</span>    pairs = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc2d_int" title="malloc2d_int in new/numerics/basics.py">malloc2d_int</a>(2, npair)</span>
+<span class="line" id="L145"><span class="ln">145</span>    pair = 0</span>
+<span class="line" id="L146"><span class="ln">146</span>    for first in range(nfield):</span>
+<span class="line" id="L147"><span class="ln">147</span>        for second in range(first, nfield):</span>
+<span class="line" id="L148"><span class="ln">148</span>            pairs[0, pair] = first</span>
+<span class="line" id="L149"><span class="ln">149</span>            pairs[1, pair] = second</span>
+<span class="line" id="L150"><span class="ln">150</span>            pair += 1</span>
+<span class="line" id="L151"><span class="ln">151</span></span>
+<span class="line" id="L152"><span class="ln">152</span>    # --- 1. SHARE THE AMPLITUDES AND ONE-LOOP POWER AT EACH SHELL ---</span>
+<span class="line" id="L153"><span class="ln">153</span></span>
+<span class="line" id="L154"><span class="ln">154</span>    # FAST-PT has persistent core state, including FFTW plans. Build it</span>
+<span class="line" id="L155"><span class="ln">155</span>    # outside OpenMP before workers perform read-only interpolation.</span>
+<span class="line" id="L156"><span class="ln">156</span>    # get_FPT_IA computes the C-FAST-PT table, or reuses it while cosmology</span>
+<span class="line" id="L157"><span class="ln">157</span>    # and settings are unchanged. Unlike cosmo2D.c, this call does not test</span>
+<span class="line" id="L158"><span class="ln">158</span>    # nuisance.IA_code: a table installed from Python (IA_code = 1) is</span>
+<span class="line" id="L159"><span class="ln">159</span>    # replaced by the C-FAST-PT one.</span>
+<span class="line" id="L160"><span class="ln">160</span>    # (C lines 138-144.)</span>
+<span class="line" id="L161"><span class="ln">161</span>    pt_cfastpt.<a href="../../../files/new/cosmology/oneloop.py.html#def-get_FPT_IA" title="get_FPT_IA in new/cosmology/oneloop.py">get_FPT_IA</a>()</span>
+<span class="line" id="L162"><span class="ln">162</span></span>
+<span class="line" id="L163"><span class="ln">163</span>    # The table samples ln k uniformly: sample i (0 &lt;= i &lt; N) sits at</span>
+<span class="line" id="L164"><span class="ln">164</span>    # lnk_min + i*(lnk_max-lnk_min)/N, so lnk_max lies one step beyond the</span>
+<span class="line" id="L165"><span class="ln">165</span>    # last sample. inv_step converts a distance in ln k into table steps.</span>
+<span class="line" id="L166"><span class="ln">166</span>    # (C lines 146-151.)</span>
+<span class="line" id="L167"><span class="ln">167</span>    lnk_min = math.log(structs.FPTIA.krange[structs.RANGE_MIN])</span>
+<span class="line" id="L168"><span class="ln">168</span>    lnk_max = math.log(structs.FPTIA.krange[structs.RANGE_MAX])</span>
+<span class="line" id="L169"><span class="ln">169</span>    inv_step = structs.FPTIA.N/(lnk_max-lnk_min)</span>
+<span class="line" id="L170"><span class="ln">170</span></span>
+<span class="line" id="L171"><span class="ln">171</span>    # One iteration is one radial node (shell). It evaluates every source&#x27;s</span>
+<span class="line" id="L172"><span class="ln">172</span>    # TATT amplitudes there and interpolates the ten one-loop rows at each</span>
+<span class="line" id="L173"><span class="ln">173</span>    # multipole&#x27;s Limber wavenumber. Neither depends on the catalog pair, so</span>
+<span class="line" id="L174"><span class="ln">174</span>    # the pair loop of stage 2 reuses them instead of repeating table reads.</span>
+<span class="line" id="L175"><span class="ln">175</span>    # Each worker writes only its own node&#x27;s entries.</span>
+<span class="line" id="L176"><span class="ln">176</span>    # (C lines 153-157.)</span>
+<span class="line" id="L177"><span class="ln">177</span>    # OpenMP: parallel for over node, schedule(static) (C line 158)</span>
+<span class="line" id="L178"><span class="ln">178</span>    for node in range(nnode):</span>
+<span class="line" id="L179"><span class="ln">179</span>        a = radial.geometry[0][node]</span>
+<span class="line" id="L180"><span class="ln">180</span></span>
+<span class="line" id="L181"><span class="ln">181</span>        # growfac(a) is D(a) with D(1)=1. The table was computed from</span>
+<span class="line" id="L182"><span class="ln">182</span>        # p_lin(k, a=1); each one-loop term is quadratic in the linear power,</span>
+<span class="line" id="L183"><span class="ln">183</span>        # so it scales as D^4.</span>
+<span class="line" id="L184"><span class="ln">184</span>        # (C lines 162-166.)</span>
+<span class="line" id="L185"><span class="ln">185</span>        growth = cosmo3D.<a href="../../../files/new/cosmology/background.py.html#def-growfac" title="growfac in new/cosmology/background.py">growfac</a>(a)</span>
+<span class="line" id="L186"><span class="ln">186</span>        growth4 = growth*growth*growth*growth</span>
+<span class="line" id="L187"><span class="ln">187</span></span>
+<span class="line" id="L188"><span class="ln">188</span>        # C1, C2 and b_TA of every source catalog at this shell (IA.c).</span>
+<span class="line" id="L189"><span class="ln">189</span>        # (C lines 168-173.)</span>
+<span class="line" id="L190"><span class="ln">190</span>        for source in range(nsource):</span>
+<span class="line" id="L191"><span class="ln">191</span>            amplitude[0, source, node] = IA.<a href="../../../files/new/tracers/ia.py.html#def-IA_A1_Z1" title="IA_A1_Z1 in new/tracers/ia.py">IA_A1_Z1</a>(a, growth, source)</span>
+<span class="line" id="L192"><span class="ln">192</span>            amplitude[1, source, node] = IA.<a href="../../../files/new/tracers/ia.py.html#def-IA_A2_Z1" title="IA_A2_Z1 in new/tracers/ia.py">IA_A2_Z1</a>(a, growth, source)</span>
+<span class="line" id="L193"><span class="ln">193</span>            amplitude[2, source, node] = IA.<a href="../../../files/new/tracers/ia.py.html#def-IA_BTA_Z1" title="IA_BTA_Z1 in new/tracers/ia.py">IA_BTA_Z1</a>(a, growth, source)</span>
+<span class="line" id="L194"><span class="ln">194</span></span>
+<span class="line" id="L195"><span class="ln">195</span>        # For each multipole, interpolate the ten rows at k = (ell+1/2)/f_K.</span>
+<span class="line" id="L196"><span class="ln">196</span>        # (C lines 175-213.)</span>
+<span class="line" id="L197"><span class="ln">197</span>        for index in range(nell):</span>
+<span class="line" id="L198"><span class="ln">198</span>            lnk = math.log((ell[index]+0.5)/radial.geometry[2][node])</span>
+<span class="line" id="L199"><span class="ln">199</span></span>
+<span class="line" id="L200"><span class="ln">200</span>            # Match the core&#x27;s finite FAST-PT support: outside [lnk_min, lnk_max]</span>
+<span class="line" id="L201"><span class="ln">201</span>            # no one-loop term is extrapolated, and all ten entries stay zero.</span>
+<span class="line" id="L202"><span class="ln">202</span>            # The NLA matter power in ee is unaffected.</span>
+<span class="line" id="L203"><span class="ln">203</span>            for role in range(10):</span>
+<span class="line" id="L204"><span class="ln">204</span>                loop[index, node, role] = 0.0</span>
+<span class="line" id="L205"><span class="ln">205</span>            if (lnk &gt;= lnk_min</span>
+<span class="line" id="L206"><span class="ln">206</span>                    and lnk &lt;= lnk_max):</span>
+<span class="line" id="L207"><span class="ln">207</span>                # position counts table steps from lnk_min; its integer part is</span>
+<span class="line" id="L208"><span class="ln">208</span>                # the left sample and its fraction the interpolation weight.</span>
+<span class="line" id="L209"><span class="ln">209</span>                position = (lnk-lnk_min)*inv_step</span>
+<span class="line" id="L210"><span class="ln">210</span>                left = int(position)</span>
+<span class="line" id="L211"><span class="ln">211</span>                fraction = position-left</span>
+<span class="line" id="L212"><span class="ln">212</span></span>
+<span class="line" id="L213"><span class="ln">213</span>                # The core convention places its final support edge one cell</span>
+<span class="line" id="L214"><span class="ln">214</span>                # beyond the table&#x27;s samples. For lnk in that last cell, from the</span>
+<span class="line" id="L215"><span class="ln">215</span>                # final sample up to lnk_max, left+1 would step past the table;</span>
+<span class="line" id="L216"><span class="ln">216</span>                # like cosmo2D.c&#x27;s hold-last-node clamp, use left = N-2 with zero</span>
+<span class="line" id="L217"><span class="ln">217</span>                # fraction there, which reads the penultimate sample. Retain this</span>
+<span class="line" id="L218"><span class="ln">218</span>                # explicit convention for model agreement.</span>
+<span class="line" id="L219"><span class="ln">219</span>                # Question (see the page, test 2): the penultimate sample, not the last, is read in the last cell.</span>
+<span class="line" id="L220"><span class="ln">220</span>                if left+1 &gt;= structs.FPTIA.N:</span>
+<span class="line" id="L221"><span class="ln">221</span>                    left = structs.FPTIA.N-2</span>
+<span class="line" id="L222"><span class="ln">222</span>                    fraction = 0.0</span>
+<span class="line" id="L223"><span class="ln">223</span></span>
+<span class="line" id="L224"><span class="ln">224</span>                # Linear interpolation in ln k, times D^4. The core&#x27;s LERP writes</span>
+<span class="line" id="L225"><span class="ln">225</span>                # the same straight line as values[left] + fraction*(values[left+1]</span>
+<span class="line" id="L226"><span class="ln">226</span>                # - values[left]), so the two agree up to rounding.</span>
+<span class="line" id="L227"><span class="ln">227</span>                for role in range(10):</span>
+<span class="line" id="L228"><span class="ln">228</span>                    values = structs.FPTIA.tab[role]</span>
+<span class="line" id="L229"><span class="ln">229</span>                    loop[index, node, role] = (growth4</span>
+<span class="line" id="L230"><span class="ln">230</span>                                               * ((1.0-fraction)*values[left]+fraction*values[left+1]))</span>
+<span class="line" id="L231"><span class="ln">231</span></span>
+<span class="line" id="L232"><span class="ln">232</span>    # --- 2. PROJECT gI, GI/IG AND II CORRECTIONS FOR EVERY FIELD PAIR ---</span>
+<span class="line" id="L233"><span class="ln">233</span></span>
+<span class="line" id="L234"><span class="ln">234</span>    # PHYSICAL DERIVATION &amp; LOGIC FLOW</span>
+<span class="line" id="L235"><span class="ln">235</span>    #   1. Observed fields: a lens is b1 delta plus magnification; a source</span>
+<span class="line" id="L236"><span class="ln">236</span>    #      E mode is the lensing shear G plus the alignment I of the header;</span>
+<span class="line" id="L237"><span class="ln">237</span>    #      a source B mode is I alone, since lensing makes no B mode here.</span>
+<span class="line" id="L238"><span class="ln">238</span>    #   2. At one shell a Limber spectrum adds W_X W_Y P_XY dchi/f_K^2. Lens</span>
+<span class="line" id="L239"><span class="ln">239</span>    #      and lensing windows respond to delta; the alignment of a source</span>
+<span class="line" id="L240"><span class="ln">240</span>    #      enters through its density window n_s and its amplitudes. With</span>
+<span class="line" id="L241"><span class="ln">241</span>    #      gi = C1 b_TA (rows 2+3) - 5 C2 (rows 6+7), the delta-I power</span>
+<span class="line" id="L242"><span class="ln">242</span>    #      beyond NLA is -gi.</span>
+<span class="line" id="L243"><span class="ln">243</span>    #   3. Corrections beyond NLA at one shell, before dchi/f_K^2:</span>
+<span class="line" id="L244"><span class="ln">244</span>    #        lens-source    dE = -spin W_g n_s2 gi_2</span>
+<span class="line" id="L245"><span class="ln">245</span>    #        source-source  dE = spin^2 (-n_s1 W_kappa2 gi_1</span>
+<span class="line" id="L246"><span class="ln">246</span>    #                                    -n_s2 W_kappa1 gi_2 + n_s1 n_s2 ii_E)</span>
+<span class="line" id="L247"><span class="ln">247</span>    #                       dB = spin^2 n_s1 n_s2 ii_B</span>
+<span class="line" id="L248"><span class="ln">248</span>    #      with W_g = b1 n_l H/H0 + [ell(ell+1)/(ell+1/2)^2] b_mag W_mag and</span>
+<span class="line" id="L249"><span class="ln">249</span>    #      spin = sqrt((ell-1) ell (ell+1) (ell+2))/(ell+1/2)^2, one factor</span>
+<span class="line" id="L250"><span class="ln">250</span>    #      per source leg.</span>
+<span class="line" id="L251"><span class="ln">251</span>    #   4. Sum over shells, add E to the NLA input and store B. Lens-lens</span>
+<span class="line" id="L252"><span class="ln">252</span>    #      pairs receive nothing.</span>
+<span class="line" id="L253"><span class="ln">253</span>    #</span>
+<span class="line" id="L254"><span class="ln">254</span>    # Retain all crosses, even if a data-vector pair map excludes them.</span>
+<span class="line" id="L255"><span class="ln">255</span>    # collapse(2) lets OpenMP divide the combined (ell, pair) iterations</span>
+<span class="line" id="L256"><span class="ln">256</span>    # among workers; each iteration owns one complete output pair at one</span>
+<span class="line" id="L257"><span class="ln">257</span>    # ell. SIMD lanes keep E and B integrals separate while sharing their</span>
+<span class="line" id="L258"><span class="ln">258</span>    # shell weight; neither parity channel can leak into the other.</span>
+<span class="line" id="L259"><span class="ln">259</span>    # (C lines 218-242.)</span>
+<span class="line" id="L260"><span class="ln">260</span>    # OpenMP: parallel for collapse(2) over (index, pair), schedule(static) (C line 243)</span>
+<span class="line" id="L261"><span class="ln">261</span>    for index in range(nell):</span>
+<span class="line" id="L262"><span class="ln">262</span>        for pair in range(npair):</span>
+<span class="line" id="L263"><span class="ln">263</span>            # first &lt;= second are the two fields of this output row; indices</span>
+<span class="line" id="L264"><span class="ln">264</span>            # below nlens are lenses.</span>
+<span class="line" id="L265"><span class="ln">265</span>            # (C lines 246-249.)</span>
+<span class="line" id="L266"><span class="ln">266</span>            first = int(pairs[0, pair])</span>
+<span class="line" id="L267"><span class="ln">267</span>            second = int(pairs[1, pair])</span>
+<span class="line" id="L268"><span class="ln">268</span></span>
+<span class="line" id="L269"><span class="ln">269</span>            # B starts from zero for every pair. A lens-lens pair has no source</span>
+<span class="line" id="L270"><span class="ln">270</span>            # leg, so its E row stays the NLA input and its B row stays zero.</span>
+<span class="line" id="L271"><span class="ln">271</span>            # (C lines 251-256.)</span>
+<span class="line" id="L272"><span class="ln">272</span>            bb[pair][index] = 0.0</span>
+<span class="line" id="L273"><span class="ln">273</span>            if second &lt; nlens:</span>
+<span class="line" id="L274"><span class="ln">274</span>                continue</span>
+<span class="line" id="L275"><span class="ln">275</span></span>
+<span class="line" id="L276"><span class="ln">276</span>            # Angular factors: shift2 = (ell+1/2)^2 and the spin-2 factor of one</span>
+<span class="line" id="L277"><span class="ln">277</span>            # source leg (ell &gt;= 1 keeps the square root real).</span>
+<span class="line" id="L278"><span class="ln">278</span>            # (C lines 258-263.)</span>
+<span class="line" id="L279"><span class="ln">279</span>            # Question (see the page, question 1): the spin factor vanishes at ell = 1.</span>
+<span class="line" id="L280"><span class="ln">280</span>            l = ell[index]</span>
+<span class="line" id="L281"><span class="ln">281</span>            shift2 = (l+0.5)*(l+0.5)</span>
+<span class="line" id="L282"><span class="ln">282</span>            spin = math.sqrt((l-1)*l*(l+1)*(l+2))/shift2</span>
+<span class="line" id="L283"><span class="ln">283</span>            source2 = second-nlens</span>
+<span class="line" id="L284"><span class="ln">284</span></span>
+<span class="line" id="L285"><span class="ln">285</span>            # scalar: for this pair, starting from E = B = 0,</span>
+<span class="line" id="L286"><span class="ln">286</span>            #   for (int node=0; node&lt;nnode; node++) {</span>
+<span class="line" id="L287"><span class="ln">287</span>            #     ... delta_e and delta_b of the node, as computed below ...</span>
+<span class="line" id="L288"><span class="ln">288</span>            #     E = fma(measure, delta_e, E);</span>
+<span class="line" id="L289"><span class="ln">289</span>            #     B = fma(measure, delta_b, B);</span>
+<span class="line" id="L290"><span class="ln">290</span>            #   }</span>
+<span class="line" id="L291"><span class="ln">291</span>            #   ee[pair][index] += E;</span>
+<span class="line" id="L292"><span class="ln">292</span>            #   bb[pair][index] = B;</span>
+<span class="line" id="L293"><span class="ln">293</span>            # measure = dchi/f_K^2 = geometry[3][node]/geometry[2][node]^2. The</span>
+<span class="line" id="L294"><span class="ln">294</span>            # vector code keeps E in lane 0 and B in lane 1; it never adds them.</span>
+<span class="line" id="L295"><span class="ln">295</span></span>
+<span class="line" id="L296"><span class="ln">296</span>            # integral = [E, B] = [0, 0] (setzero sets both lanes to 0.0).</span>
+<span class="line" id="L297"><span class="ln">297</span>            # (C lines 265-277.)</span>
+<span class="line" id="L298"><span class="ln">298</span>            integral: v2d = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_setzero_pd" title="simde_mm_setzero_pd in new/numerics/simde.py">simde_mm_setzero_pd</a>()</span>
+<span class="line" id="L299"><span class="ln">299</span></span>
+<span class="line" id="L300"><span class="ln">300</span>            # Each shell contributes its local shape correlations, weighted by</span>
+<span class="line" id="L301"><span class="ln">301</span>            # the number of sources there and by lensing geometry (step 3 of the</span>
+<span class="line" id="L302"><span class="ln">302</span>            # derivation). The two SIMD sums integrate E and B over exactly the</span>
+<span class="line" id="L303"><span class="ln">303</span>            # same shells, in increasing node order.</span>
+<span class="line" id="L304"><span class="ln">304</span>            # (C lines 279-283.)</span>
+<span class="line" id="L305"><span class="ln">305</span>            for node in range(nnode):</span>
+<span class="line" id="L306"><span class="ln">306</span>                power = loop[index][node]</span>
+<span class="line" id="L307"><span class="ln">307</span></span>
+<span class="line" id="L308"><span class="ln">308</span>                # FAST-PT rows follow the shared core convention:</span>
+<span class="line" id="L309"><span class="ln">309</span>                #   0/1: quadratic tidal auto power, E/B;</span>
+<span class="line" id="L310"><span class="ln">310</span>                #   2+3: density with density-weighted alignment;</span>
+<span class="line" id="L311"><span class="ln">311</span>                #   4/5: density-weighted alignment auto power, E/B;</span>
+<span class="line" id="L312"><span class="ln">312</span>                #   6+7: density with the quadratic tidal field;</span>
+<span class="line" id="L313"><span class="ln">313</span>                #   8/9: weighted alignment with the quadratic tidal field, E/B.</span>
+<span class="line" id="L314"><span class="ln">314</span>                # These rows contain D^4 but no source-bin amplitudes yet.</span>
+<span class="line" id="L315"><span class="ln">315</span>                # ta_delta and mix_delta add the two E rows of each cross power.</span>
+<span class="line" id="L316"><span class="ln">316</span>                # (C lines 284-295.)</span>
+<span class="line" id="L317"><span class="ln">317</span>                ta_delta = power[2]+power[3]</span>
+<span class="line" id="L318"><span class="ln">318</span>                mix_delta = power[6]+power[7]</span>
+<span class="line" id="L319"><span class="ln">319</span></span>
+<span class="line" id="L320"><span class="ln">320</span>                # The second field is always a source here. c12, c22 and b2 are its</span>
+<span class="line" id="L321"><span class="ln">321</span>                # C1, C2 and b_TA (b2 is not a galaxy bias); n2 is its density</span>
+<span class="line" id="L322"><span class="ln">322</span>                # window n_s2; gi2 = C1 b_TA (rows 2+3) - 5 C2 (rows 6+7) is its</span>
+<span class="line" id="L323"><span class="ln">323</span>                # delta-I power beyond NLA, without the minus sign.</span>
+<span class="line" id="L324"><span class="ln">324</span>                # (C lines 297-305.)</span>
+<span class="line" id="L325"><span class="ln">325</span>                c12 = amplitude[0, source2, node]</span>
+<span class="line" id="L326"><span class="ln">326</span>                c22 = amplitude[1, source2, node]</span>
+<span class="line" id="L327"><span class="ln">327</span>                b2 = amplitude[2, source2, node]</span>
+<span class="line" id="L328"><span class="ln">328</span>                n2 = radial.window[0][second][node]</span>
+<span class="line" id="L329"><span class="ln">329</span>                gi2 = c12*b2*ta_delta-5.0*c22*mix_delta</span>
+<span class="line" id="L330"><span class="ln">330</span></span>
+<span class="line" id="L331"><span class="ln">331</span>                # Shell weight dchi/f_K^2: geometry[2] holds f_K and geometry[3]</span>
+<span class="line" id="L332"><span class="ln">332</span>                # the positive dchi weight.</span>
+<span class="line" id="L333"><span class="ln">333</span>                # (C lines 307-312; delta_e is set on both branches below.)</span>
+<span class="line" id="L334"><span class="ln">334</span>                distance = radial.geometry[2][node]</span>
+<span class="line" id="L335"><span class="ln">335</span>                measure = radial.geometry[3][node]/(distance*distance)</span>
+<span class="line" id="L336"><span class="ln">336</span>                delta_b = 0.0</span>
+<span class="line" id="L337"><span class="ln">337</span></span>
+<span class="line" id="L338"><span class="ln">338</span>                if first &lt; nlens:</span>
+<span class="line" id="L339"><span class="ln">339</span>                    # gI correlates the lens density/magnification with the source</span>
+<span class="line" id="L340"><span class="ln">340</span>                    # alignment. galaxy is W_g of step 3, with the magnification</span>
+<span class="line" id="L341"><span class="ln">341</span>                    # factor ell(ell+1)/(ell+1/2)^2. The minus sign follows the</span>
+<span class="line" id="L342"><span class="ln">342</span>                    # positive-C1 convention; one source leg gives one spin factor.</span>
+<span class="line" id="L343"><span class="ln">343</span>                    # (C lines 314-321.)</span>
+<span class="line" id="L344"><span class="ln">344</span>                    galaxy = (radial.window[0][first][node]</span>
+<span class="line" id="L345"><span class="ln">345</span>                              + l*(l+1)/shift2*radial.window[1][first][node])</span>
+<span class="line" id="L346"><span class="ln">346</span>                    delta_e = -spin*galaxy*n2*gi2</span>
+<span class="line" id="L347"><span class="ln">347</span>                else:</span>
+<span class="line" id="L348"><span class="ln">348</span>                    # Source-source: c11, c21 and b1 are C1, C2 and b_TA of the first</span>
+<span class="line" id="L349"><span class="ln">349</span>                    # source (b1 is not a galaxy bias); n1 is its density window,</span>
+<span class="line" id="L350"><span class="ln">350</span>                    # lens1 and lens2 are the two lensing windows W_kappa, and gi1 is</span>
+<span class="line" id="L351"><span class="ln">351</span>                    # the first source&#x27;s delta-I power beyond NLA.</span>
+<span class="line" id="L352"><span class="ln">352</span>                    # (C lines 322-334.)</span>
+<span class="line" id="L353"><span class="ln">353</span>                    source1 = first-nlens</span>
+<span class="line" id="L354"><span class="ln">354</span>                    c11 = amplitude[0, source1, node]</span>
+<span class="line" id="L355"><span class="ln">355</span>                    c21 = amplitude[1, source1, node]</span>
+<span class="line" id="L356"><span class="ln">356</span>                    b1 = amplitude[2, source1, node]</span>
+<span class="line" id="L357"><span class="ln">357</span>                    n1 = radial.window[0][first][node]</span>
+<span class="line" id="L358"><span class="ln">358</span>                    lens1 = radial.window[1][first][node]</span>
+<span class="line" id="L359"><span class="ln">359</span>                    lens2 = radial.window[1][second][node]</span>
+<span class="line" id="L360"><span class="ln">360</span>                    gi1 = c11*b1*ta_delta-5.0*c21*mix_delta</span>
+<span class="line" id="L361"><span class="ln">361</span></span>
+<span class="line" id="L362"><span class="ln">362</span>                    # II combines density-weighted alignment, linear/quadratic</span>
+<span class="line" id="L363"><span class="ln">363</span>                    # cross terms and quadratic auto power. The E expression</span>
+<span class="line" id="L364"><span class="ln">364</span>                    # excludes C11*C12*P, already present in the NLA input. The two</span>
+<span class="line" id="L365"><span class="ln">365</span>                    # -[...] brackets of I multiply to a plus sign; -5 and 25 carry</span>
+<span class="line" id="L366"><span class="ln">366</span>                    # the quadratic-field normalization.</span>
+<span class="line" id="L367"><span class="ln">367</span>                    # (C lines 336-345.)</span>
+<span class="line" id="L368"><span class="ln">368</span>                    ii_e = (c11*c12</span>
+<span class="line" id="L369"><span class="ln">369</span>                            * (b1*b2*power[4]+(b1+b2)*ta_delta)</span>
+<span class="line" id="L370"><span class="ln">370</span>                            - 5.0*(c11*c22+c12*c21)*mix_delta</span>
+<span class="line" id="L371"><span class="ln">371</span>                            - 5.0*(c11*b1*c22+c12*b2*c21)*power[8]</span>
+<span class="line" id="L372"><span class="ln">372</span>                            + 25.0*c21*c22*power[0])</span>
+<span class="line" id="L373"><span class="ln">373</span>                    # B has no linear term: the linear tidal field has no B mode.</span>
+<span class="line" id="L374"><span class="ln">374</span>                    # (C lines 346-349.)</span>
+<span class="line" id="L375"><span class="ln">375</span>                    ii_b = (c11*c12*b1*b2*power[5]</span>
+<span class="line" id="L376"><span class="ln">376</span>                            - 5.0*(c11*b1*c22+c12*b2*c21)*power[9]</span>
+<span class="line" id="L377"><span class="ln">377</span>                            + 25.0*c21*c22*power[1])</span>
+<span class="line" id="L378"><span class="ln">378</span></span>
+<span class="line" id="L379"><span class="ln">379</span>                    # GI and IG each pair one source&#x27;s lensing with the other&#x27;s</span>
+<span class="line" id="L380"><span class="ln">380</span>                    # alignment, with the minus sign of the positive-C1 convention;</span>
+<span class="line" id="L381"><span class="ln">381</span>                    # two source legs give spin^2.</span>
+<span class="line" id="L382"><span class="ln">382</span>                    # (C lines 351-356.)</span>
+<span class="line" id="L383"><span class="ln">383</span>                    delta_e = (spin*spin</span>
+<span class="line" id="L384"><span class="ln">384</span>                               * (-n1*lens2*gi1-n2*lens1*gi2+n1*n2*ii_e))</span>
+<span class="line" id="L385"><span class="ln">385</span>                    delta_b = spin*spin*n1*n2*ii_b</span>
+<span class="line" id="L386"><span class="ln">386</span></span>
+<span class="line" id="L387"><span class="ln">387</span>                # values = [delta_e, delta_b]: set_pd takes lane 1 first and lane 0</span>
+<span class="line" id="L388"><span class="ln">388</span>                # last. These are different parity channels, not bins.</span>
+<span class="line" id="L389"><span class="ln">389</span>                # (C lines 359-361.)</span>
+<span class="line" id="L390"><span class="ln">390</span>                values: v2d = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_set_pd" title="simde_mm_set_pd in new/numerics/simde.py">simde_mm_set_pd</a>(delta_b, delta_e)</span>
+<span class="line" id="L391"><span class="ln">391</span></span>
+<span class="line" id="L392"><span class="ln">392</span>                # weight = [measure, measure]: set1 copies the common dchi/f_K^2</span>
+<span class="line" id="L393"><span class="ln">393</span>                # into both lanes.</span>
+<span class="line" id="L394"><span class="ln">394</span>                # (C lines 363-365.)</span>
+<span class="line" id="L395"><span class="ln">395</span>                weight: v2d = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_set1_pd" title="simde_mm_set1_pd in new/numerics/simde.py">simde_mm_set1_pd</a>(measure)</span>
+<span class="line" id="L396"><span class="ln">396</span></span>
+<span class="line" id="L397"><span class="ln">397</span>                # scalar: E = fma(measure, delta_e, E); B = fma(measure, delta_b, B).</span>
+<span class="line" id="L398"><span class="ln">398</span>                # fmadd computes weight*values + integral in each lane, appending</span>
+<span class="line" id="L399"><span class="ln">399</span>                # one weighted shell to each channel independently, with one</span>
+<span class="line" id="L400"><span class="ln">400</span>                # rounding per lane where the processor has a fused instruction.</span>
+<span class="line" id="L401"><span class="ln">401</span>                # (C lines 367-371.)</span>
+<span class="line" id="L402"><span class="ln">402</span>                integral = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_fmadd_pd" title="simde_mm_fmadd_pd in new/numerics/simde.py">simde_mm_fmadd_pd</a>(weight, values, integral)</span>
+<span class="line" id="L403"><span class="ln">403</span></span>
+<span class="line" id="L404"><span class="ln">404</span>            values = np.zeros(2)</span>
+<span class="line" id="L405"><span class="ln">405</span></span>
+<span class="line" id="L406"><span class="ln">406</span>            # values[0..1] = [E, B]: storeu writes lane 0 to values[0] and lane 1</span>
+<span class="line" id="L407"><span class="ln">407</span>            # to values[1]. This ordinary two-double array needs no special</span>
+<span class="line" id="L408"><span class="ln">408</span>            # vector alignment; it is a different variable from the vector</span>
+<span class="line" id="L409"><span class="ln">409</span>            # values inside the node loop, whose scope ended with that loop.</span>
+<span class="line" id="L410"><span class="ln">410</span>            # (C lines 374-380.)</span>
+<span class="line" id="L411"><span class="ln">411</span>            simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_storeu_pd" title="simde_mm_storeu_pd in new/numerics/simde.py">simde_mm_storeu_pd</a>(values, integral)</span>
+<span class="line" id="L412"><span class="ln">412</span></span>
+<span class="line" id="L413"><span class="ln">413</span>            # scalar: ee[pair][index] += E; bb[pair][index] = B.</span>
+<span class="line" id="L414"><span class="ln">414</span>            # (C lines 382-384.)</span>
+<span class="line" id="L415"><span class="ln">415</span>            ee[pair][index] += values[0]</span>
+<span class="line" id="L416"><span class="ln">416</span>            bb[pair][index] = values[1]</span>
+<span class="line" id="L417"><span class="ln">417</span></span>
+<span class="line" id="L418"><span class="ln">418</span>    # Release the scratch: one free per grouped array.</span>
+<span class="line" id="L419"><span class="ln">419</span>    # (C lines 388-391.)</span>
+<span class="line" id="L420"><span class="ln">420</span>    # free(pairs): nothing in Python</span>
+<span class="line" id="L421"><span class="ln">421</span>    pairs = None</span>
+<span class="line" id="L422"><span class="ln">422</span>    # free(loop): nothing in Python</span>
+<span class="line" id="L423"><span class="ln">423</span>    loop = None</span>
+<span class="line" id="L424"><span class="ln">424</span>    # free(amplitude): nothing in Python</span>
+<span class="line" id="L425"><span class="ln">425</span>    amplitude = None</span></pre></details>
+</section>
+</main></body></html>

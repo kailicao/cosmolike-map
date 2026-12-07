@@ -1,0 +1,1545 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/kernels/covariance.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / kernels/covariance.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>kernels/covariance.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 1000 lines · 30 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The covariance&#x27;s kernels: the Limber spectra and windows, the tree-level averages, the Gaussian Wick terms and
+projections, the real-space operators, the non-Limber pair sums, the FFTLog steps, the mask variance, and the matrices&#x27;
+assembly and checks.
+
+Moved from the translation&#x27;s modules (`pycosmolike/_cosmolike/`, the module named above each; the `legacy` branch keeps
+them beside their plain loops), in their operations: array-in, array-out functions with no state. The translation&#x27;s
+modules import them from here.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-_linear_power_logk_rows_cov_nb'>_linear_power_logk_rows_cov_nb</a> <span class='muted'>function · Numba kernel of linear_power_logk_rows_cov&#x27;s z slice and row loops, in the plain loops&#x27; op</span></li>
+<li><a href='#def-_tree_averages_logk_cov_nb'>_tree_averages_logk_cov_nb</a> <span class='muted'>function · Parallel Numba kernel of tree_averages_logk_cov&#x27;s loop over blocks of pair_block pairs: ea</span></li>
+<li><a href='#def-_limber_spectra_cov_sum_nb'>_limber_spectra_cov_sum_nb</a> <span class='muted'>function · Numba kernel of limber_spectra_cov&#x27;s radial sums: out[p][index] = the sum over nodes, in o</span></li>
+<li><a href='#def-_limber_spectra_cov_power_nb'>_limber_spectra_cov_power_nb</a> <span class='muted'>function · Parallel Numba kernel of limber_spectra_cov&#x27;s loop over the distance nodes without RSD, th</span></li>
+<li><a href='#def-_limber_spectra_cov_windows_nb'>_limber_spectra_cov_windows_nb</a> <span class='muted'>function · Numba kernel of limber_spectra_cov&#x27;s window loop without RSD, for all nodes: each field&#x27;s </span></li>
+<li><a href='#def-_fill_radial_cov_nb'>_fill_radial_cov_nb</a> <span class='muted'>function · Numba kernel of fill_radial_cov&#x27;s loop over the samples, for a flat cosmology (f_K = chi) </span></li>
+<li><a href='#def-_lensing_efficiency_cov_density_nb'>_lensing_efficiency_cov_density_nb</a> <span class='muted'>function · Numba kernel of lensing_efficiency_cov&#x27;s grid and n(z) loops: chi(a) on the uniform-a grid</span></li>
+<li><a href='#def-_lensing_efficiency_cov_nb'>_lensing_efficiency_cov_nb</a> <span class='muted'>function · Numba kernel of lensing_efficiency_cov&#x27;s cumulative trapezoid sums, one SIMD lane per inte</span></li>
+<li><a href='#def-_paired_f3_cov_nb'>_paired_f3_cov_nb</a> <span class='muted'>function · Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and op</span></li>
+<li><a href='#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a> <span class='muted'>function · Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane o</span></li>
+<li><a href='#def-_gaussian_wick_cov_nb'>_gaussian_wick_cov_nb</a> <span class='muted'>function · Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.</span></li>
+<li><a href='#def-_gaussian_project_cov_transposed_nb'>_gaussian_project_cov_transposed_nb</a> <span class='muted'>function · The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright</span></li>
+<li><a href='#def-_gaussian_project_cov_nb'>_gaussian_project_cov_nb</a> <span class='muted'>function · Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, o</span></li>
+<li><a href='#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a> <span class='muted'>function · The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it</span></li>
+<li><a href='#def-_gaussian_noise_pair_cov_nb'>_gaussian_noise_pair_cov_nb</a> <span class='muted'>function · Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operation</span></li>
+<li><a href='#def-_connected_matrix_cov_nb'>_connected_matrix_cov_nb</a> <span class='muted'>function · Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pa</span></li>
+<li><a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a> <span class='muted'>function · Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= </span></li>
+<li><a href='#def-_realspace_operator_cov_coefficients_nb'>_realspace_operator_cov_coefficients_nb</a> <span class='muted'>function · Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the </span></li>
+<li><a href='#def-_realspace_operator_cov_nb'>_realspace_operator_cov_nb</a> <span class='muted'>function · Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each </span></li>
+<li><a href='#def-_nonlimber_pairs_cov_transfer_nb'>_nonlimber_pairs_cov_transfer_nb</a> <span class='muted'>function · Numba kernel of nonlimber_pairs_cov&#x27;s loops at one multipole: the power times the radial m</span></li>
+<li><a href='#def-_nonlimber_pairs_cov_sum_nb'>_nonlimber_pairs_cov_sum_nb</a> <span class='muted'>function · Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipo</span></li>
+<li><a href='#def-_fftlog_execute_cov_mellin_nb'>_fftlog_execute_cov_mellin_nb</a> <span class='muted'>function · Numba kernel of fftlog_execute_cov&#x27;s table of Mellin kernels for one parity: at each frequ</span></li>
+<li><a href='#def-_fftlog_execute_cov_waves_nb'>_fftlog_execute_cov_waves_nb</a> <span class='muted'>function · Numba kernel of fftlog_execute_cov&#x27;s k grids, in the plain loop&#x27;s operations.</span></li>
+<li><a href='#def-_fftlog_execute_cov_factors_nb'>_fftlog_execute_cov_factors_nb</a> <span class='muted'>function · Numba kernel of what fftlog_execute_cov&#x27;s coefficient loop computes alike for every field </span></li>
+<li><a href='#def-_fftlog_execute_cov_coeffs_nb'>_fftlog_execute_cov_coeffs_nb</a> <span class='muted'>function · Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole, from th</span></li>
+<li><a href='#def-_fftlog_execute_cov_scale_nb'>_fftlog_execute_cov_scale_nb</a> <span class='muted'>function · Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), e</span></li>
+<li><a href='#def-_ssc_mask_variance_cov_nb'>_ssc_mask_variance_cov_nb</a> <span class='muted'>function · Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial n</span></li>
+<li><a href='#def-_spectra_matrix_cov_nb'>_spectra_matrix_cov_nb</a> <span class='muted'>function · Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][fiel</span></li>
+<li><a href='#def-_finite_cov_nb'>_finite_cov_nb</a> <span class='muted'>function · Numba kernel of finite_cov&#x27;s scan: True when every element of the flat array is finite.</span></li>
+<li><a href='#def-_finite_cov_chunks_nb'>_finite_cov_chunks_nb</a> <span class='muted'>function · Parallel Numba kernel of finite_cov&#x27;s scan for a large array: nchunk contiguous chunks spr</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_linear_power_logk_rows_cov_nb'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span class='kind'>function</span>_linear_power_logk_rows_cov_nb</h3>
+<p class='muted'>lines 28–60</p>
+<pre>def _linear_power_logk_rows_cov_nb(lnPL, nk, nz, j, dy, log10k, total_shift, log10k_min, inv_dx, coverH0, power):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of linear_power_logk_rows_cov&#x27;s z slice and row loops, in the plain loops&#x27; operations, each
+row in two passes (the interpolated ln P, then its exponential with the unit factor).
+
+Parameters: lnPL [nk+1][nz+1], cosmology.lnPL; nk, nz, its sizes; j, dy, the z bracket and weight; log10k
+    [nrow][ncol]; total_shift; log10k_min, inv_dx, the table&#x27;s log10 k axis; coverH0; power [nrow][ncol], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-exp_row'>exp_row</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_tree_averages_logk_cov_nb'>_tree_averages_logk_cov_nb</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>int</code>, <code>numpy.empty</code> ×2, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L28"><span class="ln">28</span>def _linear_power_logk_rows_cov_nb(lnPL, nk, nz, j, dy, log10k, total_shift, log10k_min, inv_dx, coverH0, power):</span>
+<span class="line" id="L29"><span class="ln">29</span>    &quot;&quot;&quot;Numba kernel of linear_power_logk_rows_cov&#x27;s z slice and row loops, in the plain loops&#x27; operations, each</span>
+<span class="line" id="L30"><span class="ln">30</span>    row in two passes (the interpolated ln P, then its exponential with the unit factor).</span>
+<span class="line" id="L31"><span class="ln">31</span></span>
+<span class="line" id="L32"><span class="ln">32</span>    Parameters: lnPL [nk+1][nz+1], cosmology.lnPL; nk, nz, its sizes; j, dy, the z bracket and weight; log10k</span>
+<span class="line" id="L33"><span class="ln">33</span>        [nrow][ncol]; total_shift; log10k_min, inv_dx, the table&#x27;s log10 k axis; coverH0; power [nrow][ncol], written.</span>
+<span class="line" id="L34"><span class="ln">34</span>    Returns: nothing.</span>
+<span class="line" id="L35"><span class="ln">35</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L36"><span class="ln">36</span>    slice = np.empty(2 * nk)</span>
+<span class="line" id="L37"><span class="ln">37</span>    for i in range(nk):</span>
+<span class="line" id="L38"><span class="ln">38</span>        slice[2*i] = lnPL[i, nz]</span>
+<span class="line" id="L39"><span class="ln">39</span>        slice[2*i+1] = ((1.0-dy) * lnPL[i, j]</span>
+<span class="line" id="L40"><span class="ln">40</span>                        + dy * lnPL[i, j+1])</span>
+<span class="line" id="L41"><span class="ln">41</span>    nrow = log10k.shape[0]</span>
+<span class="line" id="L42"><span class="ln">42</span>    ncol = log10k.shape[1]</span>
+<span class="line" id="L43"><span class="ln">43</span>    bits = np.empty(ncol, dtype=np.int64)</span>
+<span class="line" id="L44"><span class="ln">44</span>    for row in range(nrow):</span>
+<span class="line" id="L45"><span class="ln">45</span>        for m in range(ncol):</span>
+<span class="line" id="L46"><span class="ln">46</span>            lg = log10k[row, m] + total_shift</span>
+<span class="line" id="L47"><span class="ln">47</span>            i = int((lg - log10k_min) * inv_dx)</span>
+<span class="line" id="L48"><span class="ln">48</span>            if i &lt; 0:</span>
+<span class="line" id="L49"><span class="ln">49</span>                i = 0</span>
+<span class="line" id="L50"><span class="ln">50</span>            if i &gt; nk - 2:</span>
+<span class="line" id="L51"><span class="ln">51</span>                i = nk - 2</span>
+<span class="line" id="L52"><span class="ln">52</span>            dx = (lg - slice[2*i]) / (slice[2*i+2] - slice[2*i])</span>
+<span class="line" id="L53"><span class="ln">53</span>            power[row, m] = ((1.0-dx) * slice[2*i+1]</span>
+<span class="line" id="L54"><span class="ln">54</span>                             + dx * slice[2*i+3])</span>
+<span class="line" id="L55"><span class="ln">55</span>        accel.<a href="../../../files/new/kernels/_accel.py.html#def-exp_row" title="exp_row in new/kernels/_accel.py">exp_row</a>(power[row], bits)  # a second pass over the row: ln P to P, in place</span>
+<span class="line" id="L56"><span class="ln">56</span>        for m in range(ncol):</span>
+<span class="line" id="L57"><span class="ln">57</span>            power[row, m] = (power[row, m]</span>
+<span class="line" id="L58"><span class="ln">58</span>                             / (coverH0</span>
+<span class="line" id="L59"><span class="ln">59</span>                                * coverH0</span>
+<span class="line" id="L60"><span class="ln">60</span>                                * coverH0))</span></pre></details>
+</section>
+<section class='def' id='def-_tree_averages_logk_cov_nb'><h3><span id="L61"></span><span id="L62"></span><span id="L63"></span><span class='kind'>function</span>_tree_averages_logk_cov_nb</h3>
+<p class='muted'>lines 64–89</p>
+<pre>def _tree_averages_logk_cov_nb(lnPL, nk, nz, j, dy, log10s, total_shift, log10k_min, inv_dx, coverH0, k0, k1, pk0,
+                               pk1, corner, weight, pair_block, nchunk, average):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Parallel Numba kernel of tree_averages_logk_cov&#x27;s loop over blocks of pair_block pairs: each block&#x27;s power
+rows (_linear_power_logk_rows_cov_nb) into its thread&#x27;s buffer, then its averages (perturbation_cov&#x27;s
+_tree_averages_cov_nb, which takes the pairs four at a time), the blocks split into nchunk contiguous chunks
+spread over the threads (accel.threads), each with one buffer. Each pair&#x27;s values depend only on its own row, so
+they are the serial loop&#x27;s on any number of threads.
+
+Parameters: lnPL, nk, nz, j, dy, total_shift, log10k_min, inv_dx, coverH0: as _linear_power_logk_rows_cov_nb&#x27;s;
+    log10s [npair][nangle]; k0, k1, pk0, pk1 [npair], corner, weight [nangle]: as _tree_averages_cov_nb&#x27;s;
+    pair_block; nchunk; average [3][npair], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_linear_power_logk_rows_cov_nb'>_linear_power_logk_rows_cov_nb</a></li>
+<li><a href='#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-tree_averages_logk_cov'>tree_averages_logk_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>kernels._accel.prange</code>, <code>min</code>, <code>numpy.empty</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L64"><span class="ln">64</span>def _tree_averages_logk_cov_nb(lnPL, nk, nz, j, dy, log10s, total_shift, log10k_min, inv_dx, coverH0, k0, k1, pk0,</span>
+<span class="line" id="L65"><span class="ln">65</span>                               pk1, corner, weight, pair_block, nchunk, average):</span>
+<span class="line" id="L66"><span class="ln">66</span>    &quot;&quot;&quot;Parallel Numba kernel of tree_averages_logk_cov&#x27;s loop over blocks of pair_block pairs: each block&#x27;s power</span>
+<span class="line" id="L67"><span class="ln">67</span>    rows (_linear_power_logk_rows_cov_nb) into its thread&#x27;s buffer, then its averages (perturbation_cov&#x27;s</span>
+<span class="line" id="L68"><span class="ln">68</span>    _tree_averages_cov_nb, which takes the pairs four at a time), the blocks split into nchunk contiguous chunks</span>
+<span class="line" id="L69"><span class="ln">69</span>    spread over the threads (accel.threads), each with one buffer. Each pair&#x27;s values depend only on its own row, so</span>
+<span class="line" id="L70"><span class="ln">70</span>    they are the serial loop&#x27;s on any number of threads.</span>
+<span class="line" id="L71"><span class="ln">71</span></span>
+<span class="line" id="L72"><span class="ln">72</span>    Parameters: lnPL, nk, nz, j, dy, total_shift, log10k_min, inv_dx, coverH0: as _linear_power_logk_rows_cov_nb&#x27;s;</span>
+<span class="line" id="L73"><span class="ln">73</span>        log10s [npair][nangle]; k0, k1, pk0, pk1 [npair], corner, weight [nangle]: as _tree_averages_cov_nb&#x27;s;</span>
+<span class="line" id="L74"><span class="ln">74</span>        pair_block; nchunk; average [3][npair], written.</span>
+<span class="line" id="L75"><span class="ln">75</span>    Returns: nothing.</span>
+<span class="line" id="L76"><span class="ln">76</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L77"><span class="ln">77</span>    npair = log10s.shape[0]</span>
+<span class="line" id="L78"><span class="ln">78</span>    nangle = log10s.shape[1]</span>
+<span class="line" id="L79"><span class="ln">79</span>    nblock = (npair + pair_block - 1) // pair_block</span>
+<span class="line" id="L80"><span class="ln">80</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L81"><span class="ln">81</span>        buffer = np.empty((pair_block, nangle))</span>
+<span class="line" id="L82"><span class="ln">82</span>        for block in range(chunk*nblock//nchunk, (chunk+1)*nblock//nchunk):</span>
+<span class="line" id="L83"><span class="ln">83</span>            start = block * pair_block</span>
+<span class="line" id="L84"><span class="ln">84</span>            stop = min(start + pair_block, npair)</span>
+<span class="line" id="L85"><span class="ln">85</span>            ps = buffer[:stop-start]</span>
+<span class="line" id="L86"><span class="ln">86</span>            <a href="#def-_linear_power_logk_rows_cov_nb" title="_linear_power_logk_rows_cov_nb in new/kernels/covariance.py">_linear_power_logk_rows_cov_nb</a>(lnPL, nk, nz, j, dy, log10s[start:stop], total_shift, log10k_min, inv_dx,</span>
+<span class="line" id="L87"><span class="ln">87</span>                                           coverH0, ps)</span>
+<span class="line" id="L88"><span class="ln">88</span>            <a href="#def-_tree_averages_cov_nb" title="_tree_averages_cov_nb in new/kernels/covariance.py">_tree_averages_cov_nb</a>(k0[start:stop], k1[start:stop], pk0[start:stop],</span>
+<span class="line" id="L89"><span class="ln">89</span>                                                   pk1[start:stop], corner, weight, ps, average[:, start:stop])</span></pre></details>
+</section>
+<section class='def' id='def-_limber_spectra_cov_sum_nb'><h3><span id="L90"></span><span id="L91"></span><span id="L92"></span><span class='kind'>function</span>_limber_spectra_cov_sum_nb</h3>
+<p class='muted'>lines 93–148</p>
+<pre>def _limber_spectra_cov_sum_nb(window, measure, pairs, nchunk, out):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of limber_spectra_cov&#x27;s radial sums: out[p][index] = the sum over nodes, in order, of
+fma(window[index][A_p][node]*window[index][B_p][node], measure[node][index], total), the arithmetic of one lane
+of the C&#x27;s two-lane SIMD loop (each pair&#x27;s own total; one product, then one fused multiply-add per node).
+
+At each multipole four pairs&#x27; sums advance together along the nodes (each still its own chain, in node order,
+its total in a local variable), so that the independent chains overlap in the processor&#x27;s pipelines; the
+multipoles are split into nchunk contiguous chunks spread over the threads (accel.prange), each chunk with its
+own row for the measure of one multipole.
+
+Parameters: window [nell][nfield][nnode]; measure [nnode][nell] (dchi P/f_K^2); pairs [2][npair] (int);
+    nchunk; out [npair][nell], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span> ×5</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-limber_spectra_cov'>limber_spectra_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>kernels._accel.prange</code>, <code>numpy.empty</code>, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L93"><span class="ln">93</span>def _limber_spectra_cov_sum_nb(window, measure, pairs, nchunk, out):</span>
+<span class="line" id="L94"><span class="ln">94</span>    &quot;&quot;&quot;Numba kernel of limber_spectra_cov&#x27;s radial sums: out[p][index] = the sum over nodes, in order, of</span>
+<span class="line" id="L95"><span class="ln">95</span>    fma(window[index][A_p][node]*window[index][B_p][node], measure[node][index], total), the arithmetic of one lane</span>
+<span class="line" id="L96"><span class="ln">96</span>    of the C&#x27;s two-lane SIMD loop (each pair&#x27;s own total; one product, then one fused multiply-add per node).</span>
+<span class="line" id="L97"><span class="ln">97</span></span>
+<span class="line" id="L98"><span class="ln">98</span>    At each multipole four pairs&#x27; sums advance together along the nodes (each still its own chain, in node order,</span>
+<span class="line" id="L99"><span class="ln">99</span>    its total in a local variable), so that the independent chains overlap in the processor&#x27;s pipelines; the</span>
+<span class="line" id="L100"><span class="ln">100</span>    multipoles are split into nchunk contiguous chunks spread over the threads (accel.prange), each chunk with its</span>
+<span class="line" id="L101"><span class="ln">101</span>    own row for the measure of one multipole.</span>
+<span class="line" id="L102"><span class="ln">102</span></span>
+<span class="line" id="L103"><span class="ln">103</span>    Parameters: window [nell][nfield][nnode]; measure [nnode][nell] (dchi P/f_K^2); pairs [2][npair] (int);</span>
+<span class="line" id="L104"><span class="ln">104</span>        nchunk; out [npair][nell], written.</span>
+<span class="line" id="L105"><span class="ln">105</span>    Returns: nothing.</span>
+<span class="line" id="L106"><span class="ln">106</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L107"><span class="ln">107</span>    nell = window.shape[0]</span>
+<span class="line" id="L108"><span class="ln">108</span>    nnode = window.shape[2]</span>
+<span class="line" id="L109"><span class="ln">109</span>    npair = pairs.shape[1]</span>
+<span class="line" id="L110"><span class="ln">110</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L111"><span class="ln">111</span>        weights = np.empty(nnode)</span>
+<span class="line" id="L112"><span class="ln">112</span>        for index in range(chunk*nell//nchunk, (chunk+1)*nell//nchunk):</span>
+<span class="line" id="L113"><span class="ln">113</span>            for node in range(nnode):</span>
+<span class="line" id="L114"><span class="ln">114</span>                weights[node] = measure[node, index]</span>
+<span class="line" id="L115"><span class="ln">115</span>            rows = window[index]</span>
+<span class="line" id="L116"><span class="ln">116</span>            pair = 0</span>
+<span class="line" id="L117"><span class="ln">117</span>            while pair+4 &lt;= npair:</span>
+<span class="line" id="L118"><span class="ln">118</span>                left0 = rows[pairs[0, pair]]</span>
+<span class="line" id="L119"><span class="ln">119</span>                right0 = rows[pairs[1, pair]]</span>
+<span class="line" id="L120"><span class="ln">120</span>                left1 = rows[pairs[0, pair+1]]</span>
+<span class="line" id="L121"><span class="ln">121</span>                right1 = rows[pairs[1, pair+1]]</span>
+<span class="line" id="L122"><span class="ln">122</span>                left2 = rows[pairs[0, pair+2]]</span>
+<span class="line" id="L123"><span class="ln">123</span>                right2 = rows[pairs[1, pair+2]]</span>
+<span class="line" id="L124"><span class="ln">124</span>                left3 = rows[pairs[0, pair+3]]</span>
+<span class="line" id="L125"><span class="ln">125</span>                right3 = rows[pairs[1, pair+3]]</span>
+<span class="line" id="L126"><span class="ln">126</span>                total0 = 0.0</span>
+<span class="line" id="L127"><span class="ln">127</span>                total1 = 0.0</span>
+<span class="line" id="L128"><span class="ln">128</span>                total2 = 0.0</span>
+<span class="line" id="L129"><span class="ln">129</span>                total3 = 0.0</span>
+<span class="line" id="L130"><span class="ln">130</span>                for node in range(nnode):</span>
+<span class="line" id="L131"><span class="ln">131</span>                    weight = weights[node]</span>
+<span class="line" id="L132"><span class="ln">132</span>                    total0 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(left0[node]*right0[node], weight, total0)</span>
+<span class="line" id="L133"><span class="ln">133</span>                    total1 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(left1[node]*right1[node], weight, total1)</span>
+<span class="line" id="L134"><span class="ln">134</span>                    total2 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(left2[node]*right2[node], weight, total2)</span>
+<span class="line" id="L135"><span class="ln">135</span>                    total3 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(left3[node]*right3[node], weight, total3)</span>
+<span class="line" id="L136"><span class="ln">136</span>                out[pair, index] = total0</span>
+<span class="line" id="L137"><span class="ln">137</span>                out[pair+1, index] = total1</span>
+<span class="line" id="L138"><span class="ln">138</span>                out[pair+2, index] = total2</span>
+<span class="line" id="L139"><span class="ln">139</span>                out[pair+3, index] = total3</span>
+<span class="line" id="L140"><span class="ln">140</span>                pair += 4</span>
+<span class="line" id="L141"><span class="ln">141</span>            while pair &lt; npair:  # the last one to three pairs, one chain at a time</span>
+<span class="line" id="L142"><span class="ln">142</span>                left0 = rows[pairs[0, pair]]</span>
+<span class="line" id="L143"><span class="ln">143</span>                right0 = rows[pairs[1, pair]]</span>
+<span class="line" id="L144"><span class="ln">144</span>                total0 = 0.0</span>
+<span class="line" id="L145"><span class="ln">145</span>                for node in range(nnode):</span>
+<span class="line" id="L146"><span class="ln">146</span>                    total0 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(left0[node]*right0[node], weights[node], total0)</span>
+<span class="line" id="L147"><span class="ln">147</span>                out[pair, index] = total0</span>
+<span class="line" id="L148"><span class="ln">148</span>                pair += 1</span></pre></details>
+</section>
+<section class='def' id='def-_limber_spectra_cov_power_nb'><h3><span id="L149"></span><span id="L150"></span><span id="L151"></span><span class='kind'>function</span>_limber_spectra_cov_power_nb</h3>
+<p class='muted'>lines 152–176</p>
+<pre>def _limber_spectra_cov_power_nb(nell, ell_half, geometry, anchored, growth, power_args, nchunk, power):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Parallel Numba kernel of limber_spectra_cov&#x27;s loop over the distance nodes without RSD, the power half: at
+each node the Limber wavenumbers k = (ell+1/2)/f_K, the power there (p_lin_at_a or p_nonlin_at_a through
+their twins, the z cell once per node), and the radial measure dchi P/f_K^2, in the plain loop&#x27;s operations;
+the nodes are split into nchunk contiguous chunks spread over the threads (accel.prange), each node writing
+only its own rows.
+
+Parameters: nell; ell_half [nell], ell+1/2; geometry [4][nnode] (a, chi, f_K, dchi); anchored: true for
+    linear == 2, the read at a = 1 times growth[node]^2; growth [nnode], D(a) (read only if anchored);
+    power_args, the tuple of cosmo3D.p_at_a_args; nchunk; power [2][nnode][nell], written: [0] the measure,
+    [1] the power.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/background.py.html#def-_p_read_nb'>_p_read_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+<li><a href='../../../files/new/kernels/background.py.html#def-_p_zcell_nb'>_p_zcell_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-limber_spectra_cov'>limber_spectra_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>kernels._accel.prange</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L152"><span class="ln">152</span>def _limber_spectra_cov_power_nb(nell, ell_half, geometry, anchored, growth, power_args, nchunk, power):</span>
+<span class="line" id="L153"><span class="ln">153</span>    &quot;&quot;&quot;Parallel Numba kernel of limber_spectra_cov&#x27;s loop over the distance nodes without RSD, the power half: at</span>
+<span class="line" id="L154"><span class="ln">154</span>    each node the Limber wavenumbers k = (ell+1/2)/f_K, the power there (p_lin_at_a or p_nonlin_at_a through</span>
+<span class="line" id="L155"><span class="ln">155</span>    their twins, the z cell once per node), and the radial measure dchi P/f_K^2, in the plain loop&#x27;s operations;</span>
+<span class="line" id="L156"><span class="ln">156</span>    the nodes are split into nchunk contiguous chunks spread over the threads (accel.prange), each node writing</span>
+<span class="line" id="L157"><span class="ln">157</span>    only its own rows.</span>
+<span class="line" id="L158"><span class="ln">158</span></span>
+<span class="line" id="L159"><span class="ln">159</span>    Parameters: nell; ell_half [nell], ell+1/2; geometry [4][nnode] (a, chi, f_K, dchi); anchored: true for</span>
+<span class="line" id="L160"><span class="ln">160</span>        linear == 2, the read at a = 1 times growth[node]^2; growth [nnode], D(a) (read only if anchored);</span>
+<span class="line" id="L161"><span class="ln">161</span>        power_args, the tuple of cosmo3D.p_at_a_args; nchunk; power [2][nnode][nell], written: [0] the measure,</span>
+<span class="line" id="L162"><span class="ln">162</span>        [1] the power.</span>
+<span class="line" id="L163"><span class="ln">163</span>    Returns: nothing.</span>
+<span class="line" id="L164"><span class="ln">164</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L165"><span class="ln">165</span>    nnode = geometry.shape[1]</span>
+<span class="line" id="L166"><span class="ln">166</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L167"><span class="ln">167</span>        for node in range(chunk*nnode//nchunk, (chunk+1)*nnode//nchunk):</span>
+<span class="line" id="L168"><span class="ln">168</span>            a = geometry[0, node]</span>
+<span class="line" id="L169"><span class="ln">169</span>            fk = geometry[2, node]</span>
+<span class="line" id="L170"><span class="ln">170</span>            cell, dy = <a href="../../../files/new/kernels/background.py.html#def-_p_zcell_nb" title="_p_zcell_nb in new/kernels/background.py">_p_zcell_nb</a>(1.0 if anchored else a, power_args)</span>
+<span class="line" id="L171"><span class="ln">171</span>            for index in range(nell):</span>
+<span class="line" id="L172"><span class="ln">172</span>                pk = <a href="../../../files/new/kernels/background.py.html#def-_p_read_nb" title="_p_read_nb in new/kernels/background.py">_p_read_nb</a>(ell_half[index]/fk, cell, dy, power_args)</span>
+<span class="line" id="L173"><span class="ln">173</span>                if anchored:</span>
+<span class="line" id="L174"><span class="ln">174</span>                    pk *= growth[node]*growth[node]</span>
+<span class="line" id="L175"><span class="ln">175</span>                power[1, node, index] = pk</span>
+<span class="line" id="L176"><span class="ln">176</span>                power[0, node, index] = geometry[3, node]*pk/(fk*fk)</span></pre></details>
+</section>
+<section class='def' id='def-_limber_spectra_cov_windows_nb'><h3><span id="L177"></span><span id="L178"></span><span id="L179"></span><span class='kind'>function</span>_limber_spectra_cov_windows_nb</h3>
+<p class='muted'>lines 180–208</p>
+<pre>def _limber_spectra_cov_windows_nb(ell, base, nlens, nchunk, window):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of limber_spectra_cov&#x27;s window loop without RSD, for all nodes: each field&#x27;s complete window at
+each multipole, density plus magnification for lens fields, the spin factor times (lensing + NLA) for source
+fields, each value by the plain loop&#x27;s operations, filled in the array&#x27;s order (multipole, field, node).
+
+Parameters: ell [nell]; base [3][nfield][nnode], the snapshot&#x27;s windows; nlens; nchunk, the contiguous chunks
+    of multipoles spread over the threads (accel.prange); window [nell][nfield][nnode], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-limber_spectra_cov'>limber_spectra_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>kernels._accel.prange</code>, <code>math.sqrt</code>, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L180"><span class="ln">180</span>def _limber_spectra_cov_windows_nb(ell, base, nlens, nchunk, window):</span>
+<span class="line" id="L181"><span class="ln">181</span>    &quot;&quot;&quot;Numba kernel of limber_spectra_cov&#x27;s window loop without RSD, for all nodes: each field&#x27;s complete window at</span>
+<span class="line" id="L182"><span class="ln">182</span>    each multipole, density plus magnification for lens fields, the spin factor times (lensing + NLA) for source</span>
+<span class="line" id="L183"><span class="ln">183</span>    fields, each value by the plain loop&#x27;s operations, filled in the array&#x27;s order (multipole, field, node).</span>
+<span class="line" id="L184"><span class="ln">184</span></span>
+<span class="line" id="L185"><span class="ln">185</span>    Parameters: ell [nell]; base [3][nfield][nnode], the snapshot&#x27;s windows; nlens; nchunk, the contiguous chunks</span>
+<span class="line" id="L186"><span class="ln">186</span>        of multipoles spread over the threads (accel.prange); window [nell][nfield][nnode], written.</span>
+<span class="line" id="L187"><span class="ln">187</span>    Returns: nothing.</span>
+<span class="line" id="L188"><span class="ln">188</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L189"><span class="ln">189</span>    nell = ell.shape[0]</span>
+<span class="line" id="L190"><span class="ln">190</span>    nfield = base.shape[1]</span>
+<span class="line" id="L191"><span class="ln">191</span>    nnode = window.shape[2]</span>
+<span class="line" id="L192"><span class="ln">192</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L193"><span class="ln">193</span>        for index in range(chunk*nell//nchunk, (chunk+1)*nell//nchunk):</span>
+<span class="line" id="L194"><span class="ln">194</span>            l = ell[index]</span>
+<span class="line" id="L195"><span class="ln">195</span>            ell_shift = l+0.5</span>
+<span class="line" id="L196"><span class="ln">196</span>            magnification = l*(l+1.0)/(ell_shift*ell_shift)</span>
+<span class="line" id="L197"><span class="ln">197</span>            shear = (math.sqrt((l-1.0)*l*(l+1.0)*(l+2.0))</span>
+<span class="line" id="L198"><span class="ln">198</span>                     / (ell_shift*ell_shift))</span>
+<span class="line" id="L199"><span class="ln">199</span>            for field in range(nfield):</span>
+<span class="line" id="L200"><span class="ln">200</span>                if field &lt; nlens:</span>
+<span class="line" id="L201"><span class="ln">201</span>                    for node in range(nnode):</span>
+<span class="line" id="L202"><span class="ln">202</span>                        window[index, field, node] = (base[0, field, node]</span>
+<span class="line" id="L203"><span class="ln">203</span>                                                      + magnification*base[1, field, node])</span>
+<span class="line" id="L204"><span class="ln">204</span>                else:</span>
+<span class="line" id="L205"><span class="ln">205</span>                    for node in range(nnode):</span>
+<span class="line" id="L206"><span class="ln">206</span>                        window[index, field, node] = (shear</span>
+<span class="line" id="L207"><span class="ln">207</span>                                                      * (base[1, field, node]</span>
+<span class="line" id="L208"><span class="ln">208</span>                                                         + base[2, field, node]))</span></pre></details>
+</section>
+<section class='def' id='def-_fill_radial_cov_nb'><h3><span id="L209"></span><span id="L210"></span><span id="L211"></span><span class='kind'>function</span>_fill_radial_cov_nb</h3>
+<p class='muted'>lines 212–252</p>
+<pre>def _fill_radial_cov_nb(nnode, nlens, amin, inv_da, lensing_front, chi_args, lens_args, source_args, bias_args,
+                        efficiency, geometry, window):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of fill_radial_cov&#x27;s loop over the samples, for a flat cosmology (f_K = chi) and without the
+NLA window: each sample&#x27;s distances, measure, and base windows, with chi_all, nz_lens_photoz, nz_source_photoz,
+gb1, and gbmag through their twins, in the plain loop&#x27;s operations and order.
+
+Parameters: nnode, nlens, amin: as there; inv_da, (nwindow-1)/(1-amin); lensing_front, 1.5 Omega_m; chi_args,
+    lens_args, source_args, bias_args: the twins&#x27; arguments; efficiency [nfield][nwindow]; geometry [4][nnode],
+    rows 1 and 2 written, row 3 multiplied by dchi/da; window [3][nfield][nnode], rows 0 and 1 written.
+Returns: -1, or the first sample with a nonpositive distance or measure (the samples before it are filled).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_gb1_nb'>_gb1_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_gbmag_nb'>_gbmag_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_nz_source_photoz_nb'>_nz_source_photoz_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-fill_radial_cov'>fill_radial_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>int</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L212"><span class="ln">212</span>def _fill_radial_cov_nb(nnode, nlens, amin, inv_da, lensing_front, chi_args, lens_args, source_args, bias_args,</span>
+<span class="line" id="L213"><span class="ln">213</span>                        efficiency, geometry, window):</span>
+<span class="line" id="L214"><span class="ln">214</span>    &quot;&quot;&quot;Numba kernel of fill_radial_cov&#x27;s loop over the samples, for a flat cosmology (f_K = chi) and without the</span>
+<span class="line" id="L215"><span class="ln">215</span>    NLA window: each sample&#x27;s distances, measure, and base windows, with chi_all, nz_lens_photoz, nz_source_photoz,</span>
+<span class="line" id="L216"><span class="ln">216</span>    gb1, and gbmag through their twins, in the plain loop&#x27;s operations and order.</span>
+<span class="line" id="L217"><span class="ln">217</span></span>
+<span class="line" id="L218"><span class="ln">218</span>    Parameters: nnode, nlens, amin: as there; inv_da, (nwindow-1)/(1-amin); lensing_front, 1.5 Omega_m; chi_args,</span>
+<span class="line" id="L219"><span class="ln">219</span>        lens_args, source_args, bias_args: the twins&#x27; arguments; efficiency [nfield][nwindow]; geometry [4][nnode],</span>
+<span class="line" id="L220"><span class="ln">220</span>        rows 1 and 2 written, row 3 multiplied by dchi/da; window [3][nfield][nnode], rows 0 and 1 written.</span>
+<span class="line" id="L221"><span class="ln">221</span>    Returns: -1, or the first sample with a nonpositive distance or measure (the samples before it are filled).</span>
+<span class="line" id="L222"><span class="ln">222</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L223"><span class="ln">223</span>    nfield = window.shape[1]</span>
+<span class="line" id="L224"><span class="ln">224</span>    for node in range(nnode):</span>
+<span class="line" id="L225"><span class="ln">225</span>        a = geometry[0, node]</span>
+<span class="line" id="L226"><span class="ln">226</span>        z = 1.0/a-1.0</span>
+<span class="line" id="L227"><span class="ln">227</span>        chi, dchida = <a href="../../../files/new/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in new/kernels/background.py">_chi_all_nb</a>(a, chi_args)</span>
+<span class="line" id="L228"><span class="ln">228</span>        fk = chi</span>
+<span class="line" id="L229"><span class="ln">229</span>        if (not (fk &gt; 0.0)</span>
+<span class="line" id="L230"><span class="ln">230</span>                or not (dchida &gt; 0.0)):</span>
+<span class="line" id="L231"><span class="ln">231</span>            return node</span>
+<span class="line" id="L232"><span class="ln">232</span>        hubble = 1.0/((a*a)*dchida)</span>
+<span class="line" id="L233"><span class="ln">233</span>        geometry[1, node] = chi</span>
+<span class="line" id="L234"><span class="ln">234</span>        geometry[2, node] = fk</span>
+<span class="line" id="L235"><span class="ln">235</span>        geometry[3, node] *= dchida</span>
+<span class="line" id="L236"><span class="ln">236</span>        position = (a-amin)*inv_da</span>
+<span class="line" id="L237"><span class="ln">237</span>        left = int(position)</span>
+<span class="line" id="L238"><span class="ln">238</span>        fraction = position-left</span>
+<span class="line" id="L239"><span class="ln">239</span>        prefactor = lensing_front*fk/a</span>
+<span class="line" id="L240"><span class="ln">240</span>        for field in range(nfield):</span>
+<span class="line" id="L241"><span class="ln">241</span>            g = ((1.0-fraction)*efficiency[field, left]</span>
+<span class="line" id="L242"><span class="ln">242</span>                 + fraction*efficiency[field, left+1])</span>
+<span class="line" id="L243"><span class="ln">243</span>            if field &lt; nlens:</span>
+<span class="line" id="L244"><span class="ln">244</span>                window[0, field, node] = (<a href="../../../files/new/kernels/tracers.py.html#def-_gb1_nb" title="_gb1_nb in new/kernels/tracers.py">_gb1_nb</a>(z, field, bias_args)</span>
+<span class="line" id="L245"><span class="ln">245</span>                                          * (<a href="../../../files/new/kernels/tracers.py.html#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in new/kernels/tracers.py">_nz_lens_photoz_nb</a>(1./a-1, field, lens_args)*hubble))</span>
+<span class="line" id="L246"><span class="ln">246</span>                window[1, field, node] = (<a href="../../../files/new/kernels/tracers.py.html#def-_gbmag_nb" title="_gbmag_nb in new/kernels/tracers.py">_gbmag_nb</a>(z, field, bias_args)</span>
+<span class="line" id="L247"><span class="ln">247</span>                                          * prefactor*g)</span>
+<span class="line" id="L248"><span class="ln">248</span>            else:</span>
+<span class="line" id="L249"><span class="ln">249</span>                source = field-nlens</span>
+<span class="line" id="L250"><span class="ln">250</span>                window[0, field, node] = <a href="../../../files/new/kernels/tracers.py.html#def-_nz_source_photoz_nb" title="_nz_source_photoz_nb in new/kernels/tracers.py">_nz_source_photoz_nb</a>(1.0/a-1.0, source, source_args)*hubble</span>
+<span class="line" id="L251"><span class="ln">251</span>                window[1, field, node] = prefactor*g</span>
+<span class="line" id="L252"><span class="ln">252</span>    return -1</span></pre></details>
+</section>
+<section class='def' id='def-_lensing_efficiency_cov_density_nb'><h3><span id="L253"></span><span id="L254"></span><span id="L255"></span><span class='kind'>function</span>_lensing_efficiency_cov_density_nb</h3>
+<p class='muted'>lines 256–278</p>
+<pre>def _lensing_efficiency_cov_density_nb(amin, da, nlens, chi_args, lens_args, source_args, distance, density):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of lensing_efficiency_cov&#x27;s grid and n(z) loops: chi(a) on the uniform-a grid (0 at a = 1) and
+n(z)/a^2 of every field, with chi, nz_lens_photoz, and nz_source_photoz through their twins, in the plain loops&#x27;
+operations (the midpoint path of the photo-z functions).
+
+Parameters: amin, da, nlens: as lensing_efficiency_cov&#x27;s; chi_args, lens_args, source_args: the twins&#x27;
+    arguments; distance [nwindow] and density [nfield][nwindow], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_nz_source_photoz_nb'>_nz_source_photoz_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-lensing_efficiency_cov'>lensing_efficiency_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L256"><span class="ln">256</span>def _lensing_efficiency_cov_density_nb(amin, da, nlens, chi_args, lens_args, source_args, distance, density):</span>
+<span class="line" id="L257"><span class="ln">257</span>    &quot;&quot;&quot;Numba kernel of lensing_efficiency_cov&#x27;s grid and n(z) loops: chi(a) on the uniform-a grid (0 at a = 1) and</span>
+<span class="line" id="L258"><span class="ln">258</span>    n(z)/a^2 of every field, with chi, nz_lens_photoz, and nz_source_photoz through their twins, in the plain loops&#x27;</span>
+<span class="line" id="L259"><span class="ln">259</span>    operations (the midpoint path of the photo-z functions).</span>
+<span class="line" id="L260"><span class="ln">260</span></span>
+<span class="line" id="L261"><span class="ln">261</span>    Parameters: amin, da, nlens: as lensing_efficiency_cov&#x27;s; chi_args, lens_args, source_args: the twins&#x27;</span>
+<span class="line" id="L262"><span class="ln">262</span>        arguments; distance [nwindow] and density [nfield][nwindow], written.</span>
+<span class="line" id="L263"><span class="ln">263</span>    Returns: nothing.</span>
+<span class="line" id="L264"><span class="ln">264</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L265"><span class="ln">265</span>    nfield = density.shape[0]</span>
+<span class="line" id="L266"><span class="ln">266</span>    nwindow = density.shape[1]</span>
+<span class="line" id="L267"><span class="ln">267</span>    for node in range(nwindow):</span>
+<span class="line" id="L268"><span class="ln">268</span>        a = 1.0 if node == nwindow-1 else amin+node*da</span>
+<span class="line" id="L269"><span class="ln">269</span>        distance[node] = <a href="../../../files/new/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in new/kernels/background.py">_chi_all_nb</a>(a, chi_args)[0]</span>
+<span class="line" id="L270"><span class="ln">270</span>    distance[nwindow-1] = 0.0</span>
+<span class="line" id="L271"><span class="ln">271</span>    for field in range(nfield):</span>
+<span class="line" id="L272"><span class="ln">272</span>        for node in range(nwindow):</span>
+<span class="line" id="L273"><span class="ln">273</span>            a = 1.0 if node == nwindow-1 else amin+node*da</span>
+<span class="line" id="L274"><span class="ln">274</span>            z = 1.0/a-1.0</span>
+<span class="line" id="L275"><span class="ln">275</span>            if field &lt; nlens:</span>
+<span class="line" id="L276"><span class="ln">276</span>                density[field, node] = <a href="../../../files/new/kernels/tracers.py.html#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in new/kernels/tracers.py">_nz_lens_photoz_nb</a>(z, field, lens_args)/(a*a)</span>
+<span class="line" id="L277"><span class="ln">277</span>            else:</span>
+<span class="line" id="L278"><span class="ln">278</span>                density[field, node] = <a href="../../../files/new/kernels/tracers.py.html#def-_nz_source_photoz_nb" title="_nz_source_photoz_nb in new/kernels/tracers.py">_nz_source_photoz_nb</a>(z, field-nlens, source_args)/(a*a)</span></pre></details>
+</section>
+<section class='def' id='def-_lensing_efficiency_cov_nb'><h3><span id="L279"></span><span id="L280"></span><span id="L281"></span><span class='kind'>function</span>_lensing_efficiency_cov_nb</h3>
+<p class='muted'>lines 282–309</p>
+<pre>def _lensing_efficiency_cov_nb(distance, density, da, efficiency):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of lensing_efficiency_cov&#x27;s cumulative trapezoid sums, one SIMD lane per integral (lane 0 the
+density, lane 1 the density over the distance, 0 at the last node), in the plain loop&#x27;s operations and order.
+
+Parameters: distance [nwindow] (chi, 0 at a = 1); density [nfield][nwindow], n(z)/a^2; da;
+    efficiency [nfield][nwindow], written: A - chi B.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-lensing_efficiency_cov'>lensing_efficiency_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L282"><span class="ln">282</span>def _lensing_efficiency_cov_nb(distance, density, da, efficiency):</span>
+<span class="line" id="L283"><span class="ln">283</span>    &quot;&quot;&quot;Numba kernel of lensing_efficiency_cov&#x27;s cumulative trapezoid sums, one SIMD lane per integral (lane 0 the</span>
+<span class="line" id="L284"><span class="ln">284</span>    density, lane 1 the density over the distance, 0 at the last node), in the plain loop&#x27;s operations and order.</span>
+<span class="line" id="L285"><span class="ln">285</span></span>
+<span class="line" id="L286"><span class="ln">286</span>    Parameters: distance [nwindow] (chi, 0 at a = 1); density [nfield][nwindow], n(z)/a^2; da;</span>
+<span class="line" id="L287"><span class="ln">287</span>        efficiency [nfield][nwindow], written: A - chi B.</span>
+<span class="line" id="L288"><span class="ln">288</span>    Returns: nothing.</span>
+<span class="line" id="L289"><span class="ln">289</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L290"><span class="ln">290</span>    nfield = density.shape[0]</span>
+<span class="line" id="L291"><span class="ln">291</span>    nwindow = density.shape[1]</span>
+<span class="line" id="L292"><span class="ln">292</span>    half = da/2.0</span>
+<span class="line" id="L293"><span class="ln">293</span>    for field in range(nfield):</span>
+<span class="line" id="L294"><span class="ln">294</span>        previous0 = 0.0</span>
+<span class="line" id="L295"><span class="ln">295</span>        previous1 = 0.0</span>
+<span class="line" id="L296"><span class="ln">296</span>        integral0 = 0.0</span>
+<span class="line" id="L297"><span class="ln">297</span>        integral1 = 0.0</span>
+<span class="line" id="L298"><span class="ln">298</span>        for node in range(nwindow):</span>
+<span class="line" id="L299"><span class="ln">299</span>            current0 = density[field, node]</span>
+<span class="line" id="L300"><span class="ln">300</span>            inverse_distance = 0.0</span>
+<span class="line" id="L301"><span class="ln">301</span>            if node &lt; nwindow-1:</span>
+<span class="line" id="L302"><span class="ln">302</span>                inverse_distance = 1.0/distance[node]</span>
+<span class="line" id="L303"><span class="ln">303</span>            current1 = density[field, node]*inverse_distance</span>
+<span class="line" id="L304"><span class="ln">304</span>            if node &gt; 0:</span>
+<span class="line" id="L305"><span class="ln">305</span>                integral0 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(half, previous0 + current0, integral0)</span>
+<span class="line" id="L306"><span class="ln">306</span>                integral1 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(half, previous1 + current1, integral1)</span>
+<span class="line" id="L307"><span class="ln">307</span>            efficiency[field, node] = integral0-distance[node]*integral1</span>
+<span class="line" id="L308"><span class="ln">308</span>            previous0 = current0</span>
+<span class="line" id="L309"><span class="ln">309</span>            previous1 = current1</span></pre></details>
+</section>
+<section class='def' id='def-_paired_f3_cov_nb'><h3><span id="L310"></span><span id="L311"></span><span id="L312"></span><span id="L313"></span><span class='kind'>function</span>_paired_f3_cov_nb</h3>
+<p class='muted'>lines 314–320</p>
+<pre>def _paired_f3_cov_nb(paired, other):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and operations.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a> ×8</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L314"><span class="ln">314</span>def _paired_f3_cov_nb(paired, other):</span>
+<span class="line" id="L315"><span class="ln">315</span>    &quot;&quot;&quot;Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and operations.&quot;&quot;&quot;</span>
+<span class="line" id="L316"><span class="ln">316</span>    ratio = other/paired</span>
+<span class="line" id="L317"><span class="ln">317</span>    ratio2 = ratio*ratio</span>
+<span class="line" id="L318"><span class="ln">318</span>    if ratio &lt;= 1.0:</span>
+<span class="line" id="L319"><span class="ln">319</span>        return -ratio2*(9.0-ratio2)/126.0</span>
+<span class="line" id="L320"><span class="ln">320</span>    return -(21.0*ratio2-12.0+7.0/ratio2)/252.0</span></pre></details>
+</section>
+<section class='def' id='def-_tree_averages_cov_nb'><h3><span id="L321"></span><span id="L322"></span><span id="L323"></span><span class='kind'>function</span>_tree_averages_cov_nb</h3>
+<p class='muted'>lines 324–454</p>
+<pre>def _tree_averages_cov_nb(k0, k1, pk0, pk1, corner, weight, ps, average):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane of the plain loop
+(the angle-independent pieces of G, the angular sums of P_s, P_s G and P_s G^2 with the same fused
+multiply-adds, fmsub as fma(2/7, sum, -correction) and fnmadd as fma(-mu, slope, base)), then the analytic F2/F3
+terms, in the plain loop&#x27;s operations and order.
+The pairs are taken four at a time: G and the weighted power of each at every node into work rows (a loop with
+no sum in it, which the compiler can vectorize), then the twelve sums advanced together node by node, so that
+one pair&#x27;s additions do not wait for another&#x27;s; each sum still adds its own terms in the nodes&#x27; order. A last
+group short of four repeats its last pair in the spare lanes, whose sums are not written.
+
+Parameters: k0, k1 [npair], K and Q; pk0, pk1 [npair], P_K and P_Q; corner, weight [nangle]; ps [npair][nangle];
+    average [3][npair], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_paired_f3_cov_nb'>_paired_f3_cov_nb</a> ×8</li>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span> ×12</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_tree_averages_logk_cov_nb'>_tree_averages_logk_cov_nb</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>min</code>, <code>numpy.empty</code> ×2, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L324"><span class="ln">324</span>def _tree_averages_cov_nb(k0, k1, pk0, pk1, corner, weight, ps, average):</span>
+<span class="line" id="L325"><span class="ln">325</span>    &quot;&quot;&quot;Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane of the plain loop</span>
+<span class="line" id="L326"><span class="ln">326</span>    (the angle-independent pieces of G, the angular sums of P_s, P_s G and P_s G^2 with the same fused</span>
+<span class="line" id="L327"><span class="ln">327</span>    multiply-adds, fmsub as fma(2/7, sum, -correction) and fnmadd as fma(-mu, slope, base)), then the analytic F2/F3</span>
+<span class="line" id="L328"><span class="ln">328</span>    terms, in the plain loop&#x27;s operations and order.</span>
+<span class="line" id="L329"><span class="ln">329</span>    The pairs are taken four at a time: G and the weighted power of each at every node into work rows (a loop with</span>
+<span class="line" id="L330"><span class="ln">330</span>    no sum in it, which the compiler can vectorize), then the twelve sums advanced together node by node, so that</span>
+<span class="line" id="L331"><span class="ln">331</span>    one pair&#x27;s additions do not wait for another&#x27;s; each sum still adds its own terms in the nodes&#x27; order. A last</span>
+<span class="line" id="L332"><span class="ln">332</span>    group short of four repeats its last pair in the spare lanes, whose sums are not written.</span>
+<span class="line" id="L333"><span class="ln">333</span></span>
+<span class="line" id="L334"><span class="ln">334</span>    Parameters: k0, k1 [npair], K and Q; pk0, pk1 [npair], P_K and P_Q; corner, weight [nangle]; ps [npair][nangle];</span>
+<span class="line" id="L335"><span class="ln">335</span>        average [3][npair], written.</span>
+<span class="line" id="L336"><span class="ln">336</span>    Returns: nothing.</span>
+<span class="line" id="L337"><span class="ln">337</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L338"><span class="ln">338</span>    npair = k0.shape[0]</span>
+<span class="line" id="L339"><span class="ln">339</span>    nangle = corner.shape[0]</span>
+<span class="line" id="L340"><span class="ln">340</span>    g_rows = np.empty((4, nangle))</span>
+<span class="line" id="L341"><span class="ln">341</span>    w_rows = np.empty((4, nangle))</span>
+<span class="line" id="L342"><span class="ln">342</span>    for first_pair in range(0, npair, 4):</span>
+<span class="line" id="L343"><span class="ln">343</span>        for lane in range(4):</span>
+<span class="line" id="L344"><span class="ln">344</span>            pair = min(first_pair + lane, npair - 1)</span>
+<span class="line" id="L345"><span class="ln">345</span>            K = k0[pair]</span>
+<span class="line" id="L346"><span class="ln">346</span>            Q = k1[pair]</span>
+<span class="line" id="L347"><span class="ln">347</span>            PK = pk0[pair]</span>
+<span class="line" id="L348"><span class="ln">348</span>            PQ = pk1[pair]</span>
+<span class="line" id="L349"><span class="ln">349</span>            diff = Q-K</span>
+<span class="line" id="L350"><span class="ln">350</span>            diff2 = diff*diff</span>
+<span class="line" id="L351"><span class="ln">351</span>            kq = K*Q</span>
+<span class="line" id="L352"><span class="ln">352</span>            twokq = 2.0*kq</span>
+<span class="line" id="L353"><span class="ln">353</span>            power_sum = PK+PQ</span>
+<span class="line" id="L354"><span class="ln">354</span>            base = (-1.0/28.0)*power_sum</span>
+<span class="line" id="L355"><span class="ln">355</span>            k_pq_over_q = (K*PQ)/Q</span>
+<span class="line" id="L356"><span class="ln">356</span>            q_pk_over_k = (Q*PK)/K</span>
+<span class="line" id="L357"><span class="ln">357</span>            ratio_sum = k_pq_over_q+q_pk_over_k</span>
+<span class="line" id="L358"><span class="ln">358</span>            slope = 0.5*ratio_sum</span>
+<span class="line" id="L359"><span class="ln">359</span>            power_diff = PQ-PK</span>
+<span class="line" id="L360"><span class="ln">360</span>            sum_kq = Q+K</span>
+<span class="line" id="L361"><span class="ln">361</span>            square_diff = diff*sum_kq</span>
+<span class="line" id="L362"><span class="ln">362</span>            correction_product = square_diff*power_diff</span>
+<span class="line" id="L363"><span class="ln">363</span>            correction = 0.25*correction_product</span>
+<span class="line" id="L364"><span class="ln">364</span>            row = ps[pair]</span>
+<span class="line" id="L365"><span class="ln">365</span>            g_row = g_rows[lane]</span>
+<span class="line" id="L366"><span class="ln">366</span>            w_row = w_rows[lane]</span>
+<span class="line" id="L367"><span class="ln">367</span>            for node in range(nangle):</span>
+<span class="line" id="L368"><span class="ln">368</span>                c = corner[node]</span>
+<span class="line" id="L369"><span class="ln">369</span>                mu = corner[node]-1.0</span>
+<span class="line" id="L370"><span class="ln">370</span>                s2 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(twokq, c, diff2)</span>
+<span class="line" id="L371"><span class="ln">371</span>                proj_q = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(K, c, diff)</span>
+<span class="line" id="L372"><span class="ln">372</span>                qc = Q*c</span>
+<span class="line" id="L373"><span class="ln">373</span>                proj_k = qc-diff</span>
+<span class="line" id="L374"><span class="ln">374</span>                term_q = PQ*(proj_q*proj_q)</span>
+<span class="line" id="L375"><span class="ln">375</span>                term_k = PK*(proj_k*proj_k)</span>
+<span class="line" id="L376"><span class="ln">376</span>                projection_sum = term_q+term_k</span>
+<span class="line" id="L377"><span class="ln">377</span>                numerator = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(2.0/7.0, projection_sum, -correction)</span>
+<span class="line" id="L378"><span class="ln">378</span>                regular = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(-mu, slope, base)</span>
+<span class="line" id="L379"><span class="ln">379</span>                fraction = numerator/s2</span>
+<span class="line" id="L380"><span class="ln">380</span>                g_row[node] = regular+fraction</span>
+<span class="line" id="L381"><span class="ln">381</span>                w_row[node] = weight[node]*row[node]</span>
+<span class="line" id="L382"><span class="ln">382</span>        sum_p0 = 0.0</span>
+<span class="line" id="L383"><span class="ln">383</span>        sum_b0 = 0.0</span>
+<span class="line" id="L384"><span class="ln">384</span>        sum_t0 = 0.0</span>
+<span class="line" id="L385"><span class="ln">385</span>        sum_p1 = 0.0</span>
+<span class="line" id="L386"><span class="ln">386</span>        sum_b1 = 0.0</span>
+<span class="line" id="L387"><span class="ln">387</span>        sum_t1 = 0.0</span>
+<span class="line" id="L388"><span class="ln">388</span>        sum_p2 = 0.0</span>
+<span class="line" id="L389"><span class="ln">389</span>        sum_b2 = 0.0</span>
+<span class="line" id="L390"><span class="ln">390</span>        sum_t2 = 0.0</span>
+<span class="line" id="L391"><span class="ln">391</span>        sum_p3 = 0.0</span>
+<span class="line" id="L392"><span class="ln">392</span>        sum_b3 = 0.0</span>
+<span class="line" id="L393"><span class="ln">393</span>        sum_t3 = 0.0</span>
+<span class="line" id="L394"><span class="ln">394</span>        for node in range(nangle):</span>
+<span class="line" id="L395"><span class="ln">395</span>            weighted_p0 = w_rows[0, node]</span>
+<span class="line" id="L396"><span class="ln">396</span>            g0 = g_rows[0, node]</span>
+<span class="line" id="L397"><span class="ln">397</span>            weighted_p1 = w_rows[1, node]</span>
+<span class="line" id="L398"><span class="ln">398</span>            g1 = g_rows[1, node]</span>
+<span class="line" id="L399"><span class="ln">399</span>            weighted_p2 = w_rows[2, node]</span>
+<span class="line" id="L400"><span class="ln">400</span>            g2 = g_rows[2, node]</span>
+<span class="line" id="L401"><span class="ln">401</span>            weighted_p3 = w_rows[3, node]</span>
+<span class="line" id="L402"><span class="ln">402</span>            g3 = g_rows[3, node]</span>
+<span class="line" id="L403"><span class="ln">403</span>            sum_p0 = sum_p0+weighted_p0</span>
+<span class="line" id="L404"><span class="ln">404</span>            sum_b0 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p0, g0, sum_b0)</span>
+<span class="line" id="L405"><span class="ln">405</span>            sum_t0 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p0, g0*g0, sum_t0)</span>
+<span class="line" id="L406"><span class="ln">406</span>            sum_p1 = sum_p1+weighted_p1</span>
+<span class="line" id="L407"><span class="ln">407</span>            sum_b1 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p1, g1, sum_b1)</span>
+<span class="line" id="L408"><span class="ln">408</span>            sum_t1 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p1, g1*g1, sum_t1)</span>
+<span class="line" id="L409"><span class="ln">409</span>            sum_p2 = sum_p2+weighted_p2</span>
+<span class="line" id="L410"><span class="ln">410</span>            sum_b2 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p2, g2, sum_b2)</span>
+<span class="line" id="L411"><span class="ln">411</span>            sum_t2 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p2, g2*g2, sum_t2)</span>
+<span class="line" id="L412"><span class="ln">412</span>            sum_p3 = sum_p3+weighted_p3</span>
+<span class="line" id="L413"><span class="ln">413</span>            sum_b3 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p3, g3, sum_b3)</span>
+<span class="line" id="L414"><span class="ln">414</span>            sum_t3 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weighted_p3, g3*g3, sum_t3)</span>
+<span class="line" id="L415"><span class="ln">415</span>        pair = first_pair</span>
+<span class="line" id="L416"><span class="ln">416</span>        if pair &lt; npair:</span>
+<span class="line" id="L417"><span class="ln">417</span>            p = pk0[pair]</span>
+<span class="line" id="L418"><span class="ln">418</span>            q = pk1[pair]</span>
+<span class="line" id="L419"><span class="ln">419</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L420"><span class="ln">420</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L421"><span class="ln">421</span>            average[0, pair] = sum_p0</span>
+<span class="line" id="L422"><span class="ln">422</span>            average[1, pair] = (12.0/7.0)*p*q+2.0*sum_b0</span>
+<span class="line" id="L423"><span class="ln">423</span>            average[2, pair] = (12.0*first*p*p*q+12.0*second*q*q*p</span>
+<span class="line" id="L424"><span class="ln">424</span>                                + 8.0*sum_t0)</span>
+<span class="line" id="L425"><span class="ln">425</span>        pair = first_pair + 1</span>
+<span class="line" id="L426"><span class="ln">426</span>        if pair &lt; npair:</span>
+<span class="line" id="L427"><span class="ln">427</span>            p = pk0[pair]</span>
+<span class="line" id="L428"><span class="ln">428</span>            q = pk1[pair]</span>
+<span class="line" id="L429"><span class="ln">429</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L430"><span class="ln">430</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L431"><span class="ln">431</span>            average[0, pair] = sum_p1</span>
+<span class="line" id="L432"><span class="ln">432</span>            average[1, pair] = (12.0/7.0)*p*q+2.0*sum_b1</span>
+<span class="line" id="L433"><span class="ln">433</span>            average[2, pair] = (12.0*first*p*p*q+12.0*second*q*q*p</span>
+<span class="line" id="L434"><span class="ln">434</span>                                + 8.0*sum_t1)</span>
+<span class="line" id="L435"><span class="ln">435</span>        pair = first_pair + 2</span>
+<span class="line" id="L436"><span class="ln">436</span>        if pair &lt; npair:</span>
+<span class="line" id="L437"><span class="ln">437</span>            p = pk0[pair]</span>
+<span class="line" id="L438"><span class="ln">438</span>            q = pk1[pair]</span>
+<span class="line" id="L439"><span class="ln">439</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L440"><span class="ln">440</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L441"><span class="ln">441</span>            average[0, pair] = sum_p2</span>
+<span class="line" id="L442"><span class="ln">442</span>            average[1, pair] = (12.0/7.0)*p*q+2.0*sum_b2</span>
+<span class="line" id="L443"><span class="ln">443</span>            average[2, pair] = (12.0*first*p*p*q+12.0*second*q*q*p</span>
+<span class="line" id="L444"><span class="ln">444</span>                                + 8.0*sum_t2)</span>
+<span class="line" id="L445"><span class="ln">445</span>        pair = first_pair + 3</span>
+<span class="line" id="L446"><span class="ln">446</span>        if pair &lt; npair:</span>
+<span class="line" id="L447"><span class="ln">447</span>            p = pk0[pair]</span>
+<span class="line" id="L448"><span class="ln">448</span>            q = pk1[pair]</span>
+<span class="line" id="L449"><span class="ln">449</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L450"><span class="ln">450</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in new/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L451"><span class="ln">451</span>            average[0, pair] = sum_p3</span>
+<span class="line" id="L452"><span class="ln">452</span>            average[1, pair] = (12.0/7.0)*p*q+2.0*sum_b3</span>
+<span class="line" id="L453"><span class="ln">453</span>            average[2, pair] = (12.0*first*p*p*q+12.0*second*q*q*p</span>
+<span class="line" id="L454"><span class="ln">454</span>                                + 8.0*sum_t3)</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_wick_cov_nb'><h3><span id="L455"></span><span id="L456"></span><span id="L457"></span><span id="L458"></span><span class='kind'>function</span>_gaussian_wick_cov_nb</h3>
+<p class='muted'>lines 459–472</p>
+<pre>def _gaussian_wick_cov_nb(ell_min, nell, fsky, cl_ac, cl_bd, cl_ad, cl_bc, noise_ac, noise_bd, noise_ad, noise_bc,
+                          pure_noise, gaussian):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.
+
+Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;
+    gaussian [nell], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>float</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L459"><span class="ln">459</span>def _gaussian_wick_cov_nb(ell_min, nell, fsky, cl_ac, cl_bd, cl_ad, cl_bc, noise_ac, noise_bd, noise_ad, noise_bc,</span>
+<span class="line" id="L460"><span class="ln">460</span>                          pure_noise, gaussian):</span>
+<span class="line" id="L461"><span class="ln">461</span>    &quot;&quot;&quot;Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.</span>
+<span class="line" id="L462"><span class="ln">462</span></span>
+<span class="line" id="L463"><span class="ln">463</span>    Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;</span>
+<span class="line" id="L464"><span class="ln">464</span>        gaussian [nell], written.</span>
+<span class="line" id="L465"><span class="ln">465</span>    Returns: nothing.</span>
+<span class="line" id="L466"><span class="ln">466</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L467"><span class="ln">467</span>    for node in range(nell):</span>
+<span class="line" id="L468"><span class="ln">468</span>        signal = cl_ac[node]*cl_bd[node] + cl_ad[node]*cl_bc[node]</span>
+<span class="line" id="L469"><span class="ln">469</span>        mixed_ac_bd = cl_ac[node]*noise_bd + noise_ac*cl_bd[node]</span>
+<span class="line" id="L470"><span class="ln">470</span>        mixed_ad_bc = cl_ad[node]*noise_bc + noise_ad*cl_bc[node]</span>
+<span class="line" id="L471"><span class="ln">471</span>        mode_count = (2.0*(ell_min + float(node)) + 1.0)*fsky</span>
+<span class="line" id="L472"><span class="ln">472</span>        gaussian[node] = (signal + mixed_ac_bd + mixed_ad_bc + pure_noise)/mode_count</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_project_cov_transposed_nb'><h3><span id="L473"></span><span id="L474"></span><span id="L475"></span><span class='kind'>function</span>_gaussian_project_cov_transposed_nb</h3>
+<p class='muted'>lines 476–501</p>
+<pre>def _gaussian_project_cov_transposed_nb(left_t, right_t, gaussian, nell, total, out):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright4], the columns
+padded with zeros to a multiple of 4), for a caller that projects many blocks from the same operators: every
+(i, j) sum is its own chain, in increasing ell, of fma(K_left[i][ell]*G[ell], K_right[j][ell], total), the
+weight rounded first, as in the plain loop; the chains advance together, one multipole at a time, and the
+innermost loop, over the right columns, is one fused multiply-add per column.
+
+Parameters: left_t, right_t [&gt;=nell][nright4]: the operators, transposed; gaussian [nell]; nell; total
+    [&gt;=nleft][&gt;=nright4]: work; out [nleft][nright], written (its shape gives nleft and nright).
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×7</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L476"><span class="ln">476</span>def _gaussian_project_cov_transposed_nb(left_t, right_t, gaussian, nell, total, out):</span>
+<span class="line" id="L477"><span class="ln">477</span>    &quot;&quot;&quot;The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright4], the columns</span>
+<span class="line" id="L478"><span class="ln">478</span>    padded with zeros to a multiple of 4), for a caller that projects many blocks from the same operators: every</span>
+<span class="line" id="L479"><span class="ln">479</span>    (i, j) sum is its own chain, in increasing ell, of fma(K_left[i][ell]*G[ell], K_right[j][ell], total), the</span>
+<span class="line" id="L480"><span class="ln">480</span>    weight rounded first, as in the plain loop; the chains advance together, one multipole at a time, and the</span>
+<span class="line" id="L481"><span class="ln">481</span>    innermost loop, over the right columns, is one fused multiply-add per column.</span>
+<span class="line" id="L482"><span class="ln">482</span></span>
+<span class="line" id="L483"><span class="ln">483</span>    Parameters: left_t, right_t [&gt;=nell][nright4]: the operators, transposed; gaussian [nell]; nell; total</span>
+<span class="line" id="L484"><span class="ln">484</span>        [&gt;=nleft][&gt;=nright4]: work; out [nleft][nright], written (its shape gives nleft and nright).</span>
+<span class="line" id="L485"><span class="ln">485</span>    Returns: nothing.</span>
+<span class="line" id="L486"><span class="ln">486</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L487"><span class="ln">487</span>    nleft = out.shape[0]</span>
+<span class="line" id="L488"><span class="ln">488</span>    nright = out.shape[1]</span>
+<span class="line" id="L489"><span class="ln">489</span>    nright4 = right_t.shape[1]</span>
+<span class="line" id="L490"><span class="ln">490</span>    for left in range(nleft):</span>
+<span class="line" id="L491"><span class="ln">491</span>        for right in range(nright4):</span>
+<span class="line" id="L492"><span class="ln">492</span>            total[left, right] = 0.0</span>
+<span class="line" id="L493"><span class="ln">493</span>    for node in range(nell):</span>
+<span class="line" id="L494"><span class="ln">494</span>        g = gaussian[node]</span>
+<span class="line" id="L495"><span class="ln">495</span>        for left in range(nleft):</span>
+<span class="line" id="L496"><span class="ln">496</span>            w = left_t[node, left]*g</span>
+<span class="line" id="L497"><span class="ln">497</span>            for right in range(nright4):</span>
+<span class="line" id="L498"><span class="ln">498</span>                total[left, right] = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(w, right_t[node, right], total[left, right])</span>
+<span class="line" id="L499"><span class="ln">499</span>    for left in range(nleft):</span>
+<span class="line" id="L500"><span class="ln">500</span>        for right in range(nright):</span>
+<span class="line" id="L501"><span class="ln">501</span>            out[left, right] = total[left, right]</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_project_cov_nb'><h3><span id="L502"></span><span id="L503"></span><span id="L504"></span><span class='kind'>function</span>_gaussian_project_cov_nb</h3>
+<p class='muted'>lines 505–518</p>
+<pre>def _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
+fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
+the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
+The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
+
+Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
+    written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_project_cov'>gaussian_project_cov</a> <span class='muted'>(new/covariance/gaussian_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.empty</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L505"><span class="ln">505</span>def _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):</span>
+<span class="line" id="L506"><span class="ln">506</span>    &quot;&quot;&quot;Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of</span>
+<span class="line" id="L507"><span class="ln">507</span>    fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of</span>
+<span class="line" id="L508"><span class="ln">508</span>    the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).</span>
+<span class="line" id="L509"><span class="ln">509</span>    The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.</span>
+<span class="line" id="L510"><span class="ln">510</span></span>
+<span class="line" id="L511"><span class="ln">511</span>    Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],</span>
+<span class="line" id="L512"><span class="ln">512</span>        written.</span>
+<span class="line" id="L513"><span class="ln">513</span>    Returns: nothing.</span>
+<span class="line" id="L514"><span class="ln">514</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L515"><span class="ln">515</span>    nleft = kernel_left.shape[0]</span>
+<span class="line" id="L516"><span class="ln">516</span>    nright4 = (kernel_right.shape[0] + 3)//4*4</span>
+<span class="line" id="L517"><span class="ln">517</span>    <a href="#def-_gaussian_project_cov_work_nb" title="_gaussian_project_cov_work_nb in new/kernels/covariance.py">_gaussian_project_cov_work_nb</a>(kernel_left, kernel_right, gaussian, nell, np.empty((_PROJECT_CHUNK, nleft)),</span>
+<span class="line" id="L518"><span class="ln">518</span>                                  np.empty((_PROJECT_CHUNK, nright4)), np.empty((nleft, nright4)), out)</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_project_cov_work_nb'><h3><span id="L519"></span><span id="L520"></span><span id="L521"></span><span class='kind'>function</span>_gaussian_project_cov_work_nb</h3>
+<p class='muted'>lines 522–562</p>
+<pre>def _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, weighted, right_t, total, out):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
+
+Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
+nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
+chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other
+side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs
+into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The
+columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding
+columns&#x27; sums are discarded.
+
+Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
+    [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
+    nright4 = nright rounded up to a multiple of 4.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_connected_matrix_cov_nb'>_connected_matrix_cov_nb</a></li>
+<li><a href='#def-_gaussian_project_cov_nb'>_gaussian_project_cov_nb</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>min</code>, <code>range</code> ×14</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L522"><span class="ln">522</span>def _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, weighted, right_t, total, out):</span>
+<span class="line" id="L523"><span class="ln">523</span>    &quot;&quot;&quot;The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).</span>
+<span class="line" id="L524"><span class="ln">524</span></span>
+<span class="line" id="L525"><span class="ln">525</span>    Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the</span>
+<span class="line" id="L526"><span class="ln">526</span>    nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in</span>
+<span class="line" id="L527"><span class="ln">527</span>    chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other</span>
+<span class="line" id="L528"><span class="ln">528</span>    side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs</span>
+<span class="line" id="L529"><span class="ln">529</span>    into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The</span>
+<span class="line" id="L530"><span class="ln">530</span>    columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding</span>
+<span class="line" id="L531"><span class="ln">531</span>    columns&#x27; sums are discarded.</span>
+<span class="line" id="L532"><span class="ln">532</span></span>
+<span class="line" id="L533"><span class="ln">533</span>    Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted</span>
+<span class="line" id="L534"><span class="ln">534</span>        [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with</span>
+<span class="line" id="L535"><span class="ln">535</span>        nright4 = nright rounded up to a multiple of 4.</span>
+<span class="line" id="L536"><span class="ln">536</span>    Returns: nothing.</span>
+<span class="line" id="L537"><span class="ln">537</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L538"><span class="ln">538</span>    nleft = kernel_left.shape[0]</span>
+<span class="line" id="L539"><span class="ln">539</span>    nright = kernel_right.shape[0]</span>
+<span class="line" id="L540"><span class="ln">540</span>    nright4 = (nright + 3)//4*4</span>
+<span class="line" id="L541"><span class="ln">541</span>    for left in range(nleft):</span>
+<span class="line" id="L542"><span class="ln">542</span>        for right in range(nright4):</span>
+<span class="line" id="L543"><span class="ln">543</span>            total[left, right] = 0.0</span>
+<span class="line" id="L544"><span class="ln">544</span>    for node in range(_PROJECT_CHUNK):</span>
+<span class="line" id="L545"><span class="ln">545</span>        for right in range(nright, nright4):</span>
+<span class="line" id="L546"><span class="ln">546</span>            right_t[node, right] = 0.0</span>
+<span class="line" id="L547"><span class="ln">547</span>    for start in range(0, nell, _PROJECT_CHUNK):</span>
+<span class="line" id="L548"><span class="ln">548</span>        stop = min(start + _PROJECT_CHUNK, nell)</span>
+<span class="line" id="L549"><span class="ln">549</span>        for left in range(nleft):</span>
+<span class="line" id="L550"><span class="ln">550</span>            for node in range(start, stop):</span>
+<span class="line" id="L551"><span class="ln">551</span>                weighted[node-start, left] = kernel_left[left, node]*gaussian[node]</span>
+<span class="line" id="L552"><span class="ln">552</span>        for right in range(nright):</span>
+<span class="line" id="L553"><span class="ln">553</span>            for node in range(start, stop):</span>
+<span class="line" id="L554"><span class="ln">554</span>                right_t[node-start, right] = kernel_right[right, node]</span>
+<span class="line" id="L555"><span class="ln">555</span>        for node in range(stop-start):</span>
+<span class="line" id="L556"><span class="ln">556</span>            for left in range(nleft):</span>
+<span class="line" id="L557"><span class="ln">557</span>                w = weighted[node, left]</span>
+<span class="line" id="L558"><span class="ln">558</span>                for right in range(nright4):</span>
+<span class="line" id="L559"><span class="ln">559</span>                    total[left, right] = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(w, right_t[node, right], total[left, right])</span>
+<span class="line" id="L560"><span class="ln">560</span>    for left in range(nleft):</span>
+<span class="line" id="L561"><span class="ln">561</span>        for right in range(nright):</span>
+<span class="line" id="L562"><span class="ln">562</span>            out[left, right] = total[left, right]</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_noise_pair_cov_nb'><h3><span id="L563"></span><span id="L564"></span><span id="L565"></span><span class='kind'>function</span>_gaussian_noise_pair_cov_nb</h3>
+<p class='muted'>lines 566–583</p>
+<pre>def _gaussian_noise_pair_cov_nb(probe_left, probe_right, a, b, c, d, noise_a, noise_b, pair_area_sr2):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
+
+Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
+    pair_area_sr2. Returns: the covariance for the same angular bin.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>int</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L566"><span class="ln">566</span>def _gaussian_noise_pair_cov_nb(probe_left, probe_right, a, b, c, d, noise_a, noise_b, pair_area_sr2):</span>
+<span class="line" id="L567"><span class="ln">567</span>    &quot;&quot;&quot;Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.</span>
+<span class="line" id="L568"><span class="ln">568</span></span>
+<span class="line" id="L569"><span class="ln">569</span>    Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);</span>
+<span class="line" id="L570"><span class="ln">570</span>        pair_area_sr2. Returns: the covariance for the same angular bin.</span>
+<span class="line" id="L571"><span class="ln">571</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L572"><span class="ln">572</span>    if probe_left != probe_right:</span>
+<span class="line" id="L573"><span class="ln">573</span>        return 0.0</span>
+<span class="line" id="L574"><span class="ln">574</span>    direct = int(a == c</span>
+<span class="line" id="L575"><span class="ln">575</span>                 and b == d)</span>
+<span class="line" id="L576"><span class="ln">576</span>    exchanged = int(a == d</span>
+<span class="line" id="L577"><span class="ln">577</span>                    and b == c)</span>
+<span class="line" id="L578"><span class="ln">578</span>    pair_variance = noise_a*noise_b/pair_area_sr2</span>
+<span class="line" id="L579"><span class="ln">579</span>    if probe_left == _GAMMA_T:</span>
+<span class="line" id="L580"><span class="ln">580</span>        return direct*pair_variance</span>
+<span class="line" id="L581"><span class="ln">581</span>    if probe_left == _W_THETA:</span>
+<span class="line" id="L582"><span class="ln">582</span>        return (direct + exchanged)*pair_variance</span>
+<span class="line" id="L583"><span class="ln">583</span>    return 2.0*(direct + exchanged)*pair_variance</span></pre></details>
+</section>
+<section class='def' id='def-_connected_matrix_cov_nb'><h3><span id="L584"></span><span id="L585"></span><span id="L586"></span><span id="L587"></span><span class='kind'>function</span>_connected_matrix_cov_nb</h3>
+<p class='muted'>lines 588–632</p>
+<pre>def _connected_matrix_cov_nb(tasks, counts, groups, windows, projected, measure, nobs, nbin, largest, nchunk,
+                             output):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pair), with
+gaussian_project_cov&#x27;s kernel inside, in the plain loop&#x27;s operations: the tasks are split into nchunk
+contiguous chunks spread over the threads (accel.threads), each chunk with its own work arrays; each task is
+computed serially and writes only its own entries (and their mirrors), so the matrix is the serial loop&#x27;s on any
+number of threads.
+
+Parameters: tasks int [4*ntask], (left probe, right probe, left bin, right bin); counts int [4]; groups int
+    [4*nobs]; windows [4*nobs][nnode], the pair windows by group slot; projected [(4*nbin)^2][nnode]; measure
+    [nnode]; nobs, nbin; largest, the largest count; nchunk; output [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-connected_matrix_cov'>connected_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>kernels._accel.prange</code>, <code>numpy.empty</code> ×5, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L588"><span class="ln">588</span>def _connected_matrix_cov_nb(tasks, counts, groups, windows, projected, measure, nobs, nbin, largest, nchunk,</span>
+<span class="line" id="L589"><span class="ln">589</span>                             output):</span>
+<span class="line" id="L590"><span class="ln">590</span>    &quot;&quot;&quot;Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pair), with</span>
+<span class="line" id="L591"><span class="ln">591</span>    gaussian_project_cov&#x27;s kernel inside, in the plain loop&#x27;s operations: the tasks are split into nchunk</span>
+<span class="line" id="L592"><span class="ln">592</span>    contiguous chunks spread over the threads (accel.threads), each chunk with its own work arrays; each task is</span>
+<span class="line" id="L593"><span class="ln">593</span>    computed serially and writes only its own entries (and their mirrors), so the matrix is the serial loop&#x27;s on any</span>
+<span class="line" id="L594"><span class="ln">594</span>    number of threads.</span>
+<span class="line" id="L595"><span class="ln">595</span></span>
+<span class="line" id="L596"><span class="ln">596</span>    Parameters: tasks int [4*ntask], (left probe, right probe, left bin, right bin); counts int [4]; groups int</span>
+<span class="line" id="L597"><span class="ln">597</span>        [4*nobs]; windows [4*nobs][nnode], the pair windows by group slot; projected [(4*nbin)^2][nnode]; measure</span>
+<span class="line" id="L598"><span class="ln">598</span>        [nnode]; nobs, nbin; largest, the largest count; nchunk; output [nobs*nbin][nobs*nbin], written in full.</span>
+<span class="line" id="L599"><span class="ln">599</span>    Returns: nothing.</span>
+<span class="line" id="L600"><span class="ln">600</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L601"><span class="ln">601</span>    ntask = tasks.shape[0]//4</span>
+<span class="line" id="L602"><span class="ln">602</span>    nnode = measure.shape[0]</span>
+<span class="line" id="L603"><span class="ln">603</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L604"><span class="ln">604</span>        weight = np.empty(nnode)</span>
+<span class="line" id="L605"><span class="ln">605</span>        block = np.empty((largest, largest))</span>
+<span class="line" id="L606"><span class="ln">606</span>        weighted = np.empty((_PROJECT_CHUNK, largest))</span>
+<span class="line" id="L607"><span class="ln">607</span>        right_t = np.empty((_PROJECT_CHUNK, (largest + 3)//4*4))</span>
+<span class="line" id="L608"><span class="ln">608</span>        totals = np.empty((largest, (largest + 3)//4*4))</span>
+<span class="line" id="L609"><span class="ln">609</span>        for task in range(chunk*ntask//nchunk, (chunk+1)*ntask//nchunk):</span>
+<span class="line" id="L610"><span class="ln">610</span>            left = tasks[4*task]</span>
+<span class="line" id="L611"><span class="ln">611</span>            right = tasks[4*task+1]</span>
+<span class="line" id="L612"><span class="ln">612</span>            first = tasks[4*task+2]</span>
+<span class="line" id="L613"><span class="ln">613</span>            second = tasks[4*task+3]</span>
+<span class="line" id="L614"><span class="ln">614</span>            i = left*nbin+first</span>
+<span class="line" id="L615"><span class="ln">615</span>            j = right*nbin+second</span>
+<span class="line" id="L616"><span class="ln">616</span>            matter = projected[i*(4*nbin)+j]</span>
+<span class="line" id="L617"><span class="ln">617</span>            for node in range(nnode):</span>
+<span class="line" id="L618"><span class="ln">618</span>                weight[node] = measure[node]*matter[node]</span>
+<span class="line" id="L619"><span class="ln">619</span>            nleft = counts[left]</span>
+<span class="line" id="L620"><span class="ln">620</span>            nright = counts[right]</span>
+<span class="line" id="L621"><span class="ln">621</span>            <a href="#def-_gaussian_project_cov_work_nb" title="_gaussian_project_cov_work_nb in new/kernels/covariance.py">_gaussian_project_cov_work_nb</a>(windows[left*nobs:left*nobs+nleft],</span>
+<span class="line" id="L622"><span class="ln">622</span>                                                       windows[right*nobs:right*nobs+nright], weight, nnode,</span>
+<span class="line" id="L623"><span class="ln">623</span>                                                       weighted, right_t, totals, block)</span>
+<span class="line" id="L624"><span class="ln">624</span>            diagonal = (left == right</span>
+<span class="line" id="L625"><span class="ln">625</span>                        and first == second)</span>
+<span class="line" id="L626"><span class="ln">626</span>            for a in range(nleft):</span>
+<span class="line" id="L627"><span class="ln">627</span>                start = a if diagonal else 0</span>
+<span class="line" id="L628"><span class="ln">628</span>                for b in range(start, nright):</span>
+<span class="line" id="L629"><span class="ln">629</span>                    row = groups[left*nobs+a]*nbin+first</span>
+<span class="line" id="L630"><span class="ln">630</span>                    col = groups[right*nobs+b]*nbin+second</span>
+<span class="line" id="L631"><span class="ln">631</span>                    output[row, col] = block[a, b]</span>
+<span class="line" id="L632"><span class="ln">632</span>                    output[col, row] = block[a, b]</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_matrix_cov_nb'><h3><span id="L633"></span><span id="L634"></span><span id="L635"></span><span class='kind'>function</span>_gaussian_matrix_cov_nb</h3>
+<p class='muted'>lines 636–708</p>
+<pre>def _gaussian_matrix_cov_nb(tasks, rows, spectra, b_spectra, has_b, noise, kernels, ell_min, nell, nbin, nfield,
+                            fsky, pair_area, realspace, nchunk, output):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= s), with
+gaussian_wick_cov&#x27;s, gaussian_project_cov&#x27;s, and gaussian_noise_pair_cov&#x27;s kernels inside, in the plain loop&#x27;s
+operations: the tasks are split into nchunk contiguous chunks spread over the threads (accel.threads), each
+chunk with its own work arrays; each task is computed serially and writes only its own block (and its mirror),
+so the matrix is the serial loop&#x27;s on any number of threads. The operators are first copied once, transposed
+([estimator][multipole][bin], the bins padded with zeros to a multiple of 4), for the projection of every block
+(_gaussian_project_cov_transposed_nb).
+
+Parameters: tasks int [2*ntask]; rows int [nobs*3]; spectra, b_spectra [nfield*nfield][nell] (b_spectra unused
+    unless has_b); noise [nfield]; kernels [(4 or 1)*nbin][nell]; ell_min, nell, nbin, nfield; fsky =
+    area_sr/(4 pi); pair_area [nbin] (unused in Fourier space); realspace; nchunk; output
+    [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_noise_pair_cov_nb'>_gaussian_noise_pair_cov_nb</a></li>
+<li><a href='#def-_gaussian_project_cov_transposed_nb'>_gaussian_project_cov_transposed_nb</a></li>
+<li><a href='#def-_gaussian_wick_cov_nb'>_gaussian_wick_cov_nb</a> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>kernels._accel.prange</code>, <code>numpy.empty</code> ×3, <code>numpy.zeros</code>, <code>range</code> ×8</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L636"><span class="ln">636</span>def _gaussian_matrix_cov_nb(tasks, rows, spectra, b_spectra, has_b, noise, kernels, ell_min, nell, nbin, nfield,</span>
+<span class="line" id="L637"><span class="ln">637</span>                            fsky, pair_area, realspace, nchunk, output):</span>
+<span class="line" id="L638"><span class="ln">638</span>    &quot;&quot;&quot;Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= s), with</span>
+<span class="line" id="L639"><span class="ln">639</span>    gaussian_wick_cov&#x27;s, gaussian_project_cov&#x27;s, and gaussian_noise_pair_cov&#x27;s kernels inside, in the plain loop&#x27;s</span>
+<span class="line" id="L640"><span class="ln">640</span>    operations: the tasks are split into nchunk contiguous chunks spread over the threads (accel.threads), each</span>
+<span class="line" id="L641"><span class="ln">641</span>    chunk with its own work arrays; each task is computed serially and writes only its own block (and its mirror),</span>
+<span class="line" id="L642"><span class="ln">642</span>    so the matrix is the serial loop&#x27;s on any number of threads. The operators are first copied once, transposed</span>
+<span class="line" id="L643"><span class="ln">643</span>    ([estimator][multipole][bin], the bins padded with zeros to a multiple of 4), for the projection of every block</span>
+<span class="line" id="L644"><span class="ln">644</span>    (_gaussian_project_cov_transposed_nb).</span>
+<span class="line" id="L645"><span class="ln">645</span></span>
+<span class="line" id="L646"><span class="ln">646</span>    Parameters: tasks int [2*ntask]; rows int [nobs*3]; spectra, b_spectra [nfield*nfield][nell] (b_spectra unused</span>
+<span class="line" id="L647"><span class="ln">647</span>        unless has_b); noise [nfield]; kernels [(4 or 1)*nbin][nell]; ell_min, nell, nbin, nfield; fsky =</span>
+<span class="line" id="L648"><span class="ln">648</span>        area_sr/(4 pi); pair_area [nbin] (unused in Fourier space); realspace; nchunk; output</span>
+<span class="line" id="L649"><span class="ln">649</span>        [nobs*nbin][nobs*nbin], written in full.</span>
+<span class="line" id="L650"><span class="ln">650</span>    Returns: nothing.</span>
+<span class="line" id="L651"><span class="ln">651</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L652"><span class="ln">652</span>    ntask = tasks.shape[0]//2</span>
+<span class="line" id="L653"><span class="ln">653</span>    nbin4 = (nbin + 3)//4*4</span>
+<span class="line" id="L654"><span class="ln">654</span>    nprobe = kernels.shape[0]//nbin</span>
+<span class="line" id="L655"><span class="ln">655</span>    transposed = np.zeros((nprobe, nell, nbin4))</span>
+<span class="line" id="L656"><span class="ln">656</span>    for probe in range(nprobe):</span>
+<span class="line" id="L657"><span class="ln">657</span>        for bin in range(nbin):</span>
+<span class="line" id="L658"><span class="ln">658</span>            for node in range(nell):</span>
+<span class="line" id="L659"><span class="ln">659</span>                transposed[probe, node, bin] = kernels[probe*nbin+bin, node]</span>
+<span class="line" id="L660"><span class="ln">660</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L661"><span class="ln">661</span>        harmonics = np.empty((2, nell))</span>
+<span class="line" id="L662"><span class="ln">662</span>        block = np.empty((nbin, nbin))</span>
+<span class="line" id="L663"><span class="ln">663</span>        totals = np.empty((nbin, nbin4))</span>
+<span class="line" id="L664"><span class="ln">664</span>        for index in range(chunk*ntask//nchunk, (chunk+1)*ntask//nchunk):</span>
+<span class="line" id="L665"><span class="ln">665</span>            first = tasks[2*index]</span>
+<span class="line" id="L666"><span class="ln">666</span>            second = tasks[2*index+1]</span>
+<span class="line" id="L667"><span class="ln">667</span>            a = rows[3*first+1]</span>
+<span class="line" id="L668"><span class="ln">668</span>            b = rows[3*first+2]</span>
+<span class="line" id="L669"><span class="ln">669</span>            c = rows[3*second+1]</span>
+<span class="line" id="L670"><span class="ln">670</span>            d = rows[3*second+2]</span>
+<span class="line" id="L671"><span class="ln">671</span>            left_probe = rows[3*first] if realspace else 0</span>
+<span class="line" id="L672"><span class="ln">672</span>            right_probe = rows[3*second] if realspace else 0</span>
+<span class="line" id="L673"><span class="ln">673</span>            noise_ac = noise[a] if a == c else 0.0</span>
+<span class="line" id="L674"><span class="ln">674</span>            noise_bd = noise[b] if b == d else 0.0</span>
+<span class="line" id="L675"><span class="ln">675</span>            noise_ad = noise[a] if a == d else 0.0</span>
+<span class="line" id="L676"><span class="ln">676</span>            noise_bc = noise[b] if b == c else 0.0</span>
+<span class="line" id="L677"><span class="ln">677</span>            pure_noise = 0.0</span>
+<span class="line" id="L678"><span class="ln">678</span>            if not realspace:  # include_noise_noise</span>
+<span class="line" id="L679"><span class="ln">679</span>                pure_noise = noise_ac*noise_bd + noise_ad*noise_bc</span>
+<span class="line" id="L680"><span class="ln">680</span>            harmonic = harmonics[0]</span>
+<span class="line" id="L681"><span class="ln">681</span>            <a href="#def-_gaussian_wick_cov_nb" title="_gaussian_wick_cov_nb in new/kernels/covariance.py">_gaussian_wick_cov_nb</a>(ell_min, nell, fsky, spectra[a*nfield+c], spectra[b*nfield+d],</span>
+<span class="line" id="L682"><span class="ln">682</span>                                               spectra[a*nfield+d], spectra[b*nfield+c], noise_ac, noise_bd,</span>
+<span class="line" id="L683"><span class="ln">683</span>                                               noise_ad, noise_bc, pure_noise, harmonic)</span>
+<span class="line" id="L684"><span class="ln">684</span>            if (realspace</span>
+<span class="line" id="L685"><span class="ln">685</span>                    and has_b</span>
+<span class="line" id="L686"><span class="ln">686</span>                    and left_probe &lt;= _XI_MINUS</span>
+<span class="line" id="L687"><span class="ln">687</span>                    and right_probe &lt;= _XI_MINUS):</span>
+<span class="line" id="L688"><span class="ln">688</span>                harmonic_b = harmonics[1]</span>
+<span class="line" id="L689"><span class="ln">689</span>                <a href="#def-_gaussian_wick_cov_nb" title="_gaussian_wick_cov_nb in new/kernels/covariance.py">_gaussian_wick_cov_nb</a>(ell_min, nell, fsky, b_spectra[a*nfield+c],</span>
+<span class="line" id="L690"><span class="ln">690</span>                                                   b_spectra[b*nfield+d], b_spectra[a*nfield+d],</span>
+<span class="line" id="L691"><span class="ln">691</span>                                                   b_spectra[b*nfield+c], noise_ac, noise_bd, noise_ad, noise_bc,</span>
+<span class="line" id="L692"><span class="ln">692</span>                                                   0.0, harmonic_b)</span>
+<span class="line" id="L693"><span class="ln">693</span>                sign = 1.0 if left_probe == right_probe else -1.0</span>
+<span class="line" id="L694"><span class="ln">694</span>                for ell in range(nell):</span>
+<span class="line" id="L695"><span class="ln">695</span>                    harmonic[ell] = harmonic[ell] + sign*harmonic_b[ell]</span>
+<span class="line" id="L696"><span class="ln">696</span>            <a href="#def-_gaussian_project_cov_transposed_nb" title="_gaussian_project_cov_transposed_nb in new/kernels/covariance.py">_gaussian_project_cov_transposed_nb</a>(transposed[left_probe], transposed[right_probe],</span>
+<span class="line" id="L697"><span class="ln">697</span>                                                             harmonic, nell, totals, block)</span>
+<span class="line" id="L698"><span class="ln">698</span>            if realspace:</span>
+<span class="line" id="L699"><span class="ln">699</span>                for bin in range(nbin):</span>
+<span class="line" id="L700"><span class="ln">700</span>                    block[bin, bin] += <a href="#def-_gaussian_noise_pair_cov_nb" title="_gaussian_noise_pair_cov_nb in new/kernels/covariance.py">_gaussian_noise_pair_cov_nb</a>(left_probe, right_probe, a, b, c, d,</span>
+<span class="line" id="L701"><span class="ln">701</span>                                                                                noise[a], noise[b], pair_area[bin])</span>
+<span class="line" id="L702"><span class="ln">702</span>            for left in range(nbin):</span>
+<span class="line" id="L703"><span class="ln">703</span>                start = left if first == second else 0</span>
+<span class="line" id="L704"><span class="ln">704</span>                for right in range(start, nbin):</span>
+<span class="line" id="L705"><span class="ln">705</span>                    i = first*nbin+left</span>
+<span class="line" id="L706"><span class="ln">706</span>                    j = second*nbin+right</span>
+<span class="line" id="L707"><span class="ln">707</span>                    output[i, j] = block[left, right]</span>
+<span class="line" id="L708"><span class="ln">708</span>                    output[j, i] = block[left, right]</span></pre></details>
+</section>
+<section class='def' id='def-_realspace_operator_cov_coefficients_nb'><h3><span id="L709"></span><span id="L710"></span><span id="L711"></span><span id="L712"></span><span class='kind'>function</span>_realspace_operator_cov_coefficients_nb</h3>
+<p class='muted'>lines 713–740</p>
+<pre>def _realspace_operator_cov_coefficients_nb(alpha, beta, is_gamma_t, first_ell, ndegree, coefficient):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the Jacobi recurrence
+(DLMF 18.9.2) and the normalization at ell = n + first_ell, in the plain loop&#x27;s operations and order.
+
+Parameters: alpha, beta, the Jacobi indices of the probe; is_gamma_t (the probe takes the square-root
+    factor); first_ell; ndegree; coefficient [4][&gt;=ndegree], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/operators_cov.py.html#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>(new/covariance/operators_cov.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>float</code> ×2, <code>math.sqrt</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L713"><span class="ln">713</span>def _realspace_operator_cov_coefficients_nb(alpha, beta, is_gamma_t, first_ell, ndegree, coefficient):</span>
+<span class="line" id="L714"><span class="ln">714</span>    &quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the Jacobi recurrence</span>
+<span class="line" id="L715"><span class="ln">715</span>    (DLMF 18.9.2) and the normalization at ell = n + first_ell, in the plain loop&#x27;s operations and order.</span>
+<span class="line" id="L716"><span class="ln">716</span></span>
+<span class="line" id="L717"><span class="ln">717</span>    Parameters: alpha, beta, the Jacobi indices of the probe; is_gamma_t (the probe takes the square-root</span>
+<span class="line" id="L718"><span class="ln">718</span>        factor); first_ell; ndegree; coefficient [4][&gt;=ndegree], written.</span>
+<span class="line" id="L719"><span class="ln">719</span>    Returns: nothing.</span>
+<span class="line" id="L720"><span class="ln">720</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L721"><span class="ln">721</span>    sum = alpha+beta</span>
+<span class="line" id="L722"><span class="ln">722</span>    difference = alpha-beta</span>
+<span class="line" id="L723"><span class="ln">723</span>    for degree in range(ndegree):</span>
+<span class="line" id="L724"><span class="ln">724</span>        n = float(degree)</span>
+<span class="line" id="L725"><span class="ln">725</span>        twice = 2.0*n+sum</span>
+<span class="line" id="L726"><span class="ln">726</span>        denominator = 2.0*(n+1.0)*(n+sum+1.0)</span>
+<span class="line" id="L727"><span class="ln">727</span>        coefficient[0, degree] = (twice+1.0)*(twice+2.0)/denominator</span>
+<span class="line" id="L728"><span class="ln">728</span>        if degree == 0:</span>
+<span class="line" id="L729"><span class="ln">729</span>            coefficient[1, degree] = difference/2.0</span>
+<span class="line" id="L730"><span class="ln">730</span>            coefficient[2, degree] = 0.0</span>
+<span class="line" id="L731"><span class="ln">731</span>        else:</span>
+<span class="line" id="L732"><span class="ln">732</span>            coefficient[1, degree] = (difference*sum*(twice+1.0)</span>
+<span class="line" id="L733"><span class="ln">733</span>                                      / (denominator*twice))</span>
+<span class="line" id="L734"><span class="ln">734</span>            coefficient[2, degree] = (2.0*(n+alpha)*(n+beta)</span>
+<span class="line" id="L735"><span class="ln">735</span>                                      * (twice+2.0)/(denominator*twice))</span>
+<span class="line" id="L736"><span class="ln">736</span>        ell = float(degree+first_ell)</span>
+<span class="line" id="L737"><span class="ln">737</span>        normalization = (2.0*ell+1.0)/(4.0*math.pi)</span>
+<span class="line" id="L738"><span class="ln">738</span>        if is_gamma_t:</span>
+<span class="line" id="L739"><span class="ln">739</span>            normalization *= math.sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)))</span>
+<span class="line" id="L740"><span class="ln">740</span>        coefficient[3, degree] = normalization</span></pre></details>
+</section>
+<section class='def' id='def-_realspace_operator_cov_nb'><h3><span id="L741"></span><span id="L742"></span><span id="L743"></span><span class='kind'>function</span>_realspace_operator_cov_nb</h3>
+<p class='muted'>lines 744–771</p>
+<pre>def _realspace_operator_cov_nb(coefficient, cosine, weight, previous, current, nnode, first_ell, ndegree, output):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
+weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
+as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
+multiply-adds, each value by the plain loop&#x27;s operations. The sum and the recurrence are two passes over the
+nodes (the plain loop takes them node pair by node pair; the recurrence of a node reads nothing of another).
+
+Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
+    current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
+    output [first_ell+ndegree], written from first_ell on.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span> ×4</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/operators_cov.py.html#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>(new/covariance/operators_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L744"><span class="ln">744</span>def _realspace_operator_cov_nb(coefficient, cosine, weight, previous, current, nnode, first_ell, ndegree, output):</span>
+<span class="line" id="L745"><span class="ln">745</span>    &quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the</span>
+<span class="line" id="L746"><span class="ln">746</span>    weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,</span>
+<span class="line" id="L747"><span class="ln">747</span>    as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused</span>
+<span class="line" id="L748"><span class="ln">748</span>    multiply-adds, each value by the plain loop&#x27;s operations. The sum and the recurrence are two passes over the</span>
+<span class="line" id="L749"><span class="ln">749</span>    nodes (the plain loop takes them node pair by node pair; the recurrence of a node reads nothing of another).</span>
+<span class="line" id="L750"><span class="ln">750</span></span>
+<span class="line" id="L751"><span class="ln">751</span>    Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,</span>
+<span class="line" id="L752"><span class="ln">752</span>        current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;</span>
+<span class="line" id="L753"><span class="ln">753</span>        output [first_ell+ndegree], written from first_ell on.</span>
+<span class="line" id="L754"><span class="ln">754</span>    Returns: nothing.</span>
+<span class="line" id="L755"><span class="ln">755</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L756"><span class="ln">756</span>    for degree in range(ndegree):</span>
+<span class="line" id="L757"><span class="ln">757</span>        a = coefficient[0, degree]</span>
+<span class="line" id="L758"><span class="ln">758</span>        b = coefficient[1, degree]</span>
+<span class="line" id="L759"><span class="ln">759</span>        c = coefficient[2, degree]</span>
+<span class="line" id="L760"><span class="ln">760</span>        sum0 = 0.0</span>
+<span class="line" id="L761"><span class="ln">761</span>        sum1 = 0.0</span>
+<span class="line" id="L762"><span class="ln">762</span>        for node in range(0, nnode, 2):</span>
+<span class="line" id="L763"><span class="ln">763</span>            sum0 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weight[node], current[node], sum0)</span>
+<span class="line" id="L764"><span class="ln">764</span>            sum1 = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weight[node+1], current[node+1], sum1)</span>
+<span class="line" id="L765"><span class="ln">765</span>        for q in range(nnode):</span>
+<span class="line" id="L766"><span class="ln">766</span>            linear = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(a, cosine[q], b)</span>
+<span class="line" id="L767"><span class="ln">767</span>            backward = c*previous[q]</span>
+<span class="line" id="L768"><span class="ln">768</span>            following = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(linear, current[q], -backward)</span>
+<span class="line" id="L769"><span class="ln">769</span>            previous[q] = current[q]</span>
+<span class="line" id="L770"><span class="ln">770</span>            current[q] = following</span>
+<span class="line" id="L771"><span class="ln">771</span>        output[degree+first_ell] = (sum0+sum1)*coefficient[3, degree]</span></pre></details>
+</section>
+<section class='def' id='def-_nonlimber_pairs_cov_transfer_nb'><h3><span id="L772"></span><span id="L773"></span><span id="L774"></span><span id="L775"></span><span class='kind'>function</span>_nonlimber_pairs_cov_transfer_nb</h3>
+<p class='muted'>lines 776–805</p>
+<pre>def _nonlimber_pairs_cov_transfer_nb(k, power, nk, dlnchi, ell, transfer, nlens, nfield, nrsd):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of nonlimber_pairs_cov&#x27;s loops at one multipole: the power times the radial measure, then each
+field&#x27;s total transfer (density, plus the spin-weighted lensing or magnification term, minus the RSD term), in
+the plain loops&#x27; operations.
+
+Parameters: k [nk], the wavenumbers; power [nk], P_lin(k), multiplied in place by the measure; nk, dlnchi, ell,
+    nlens, nfield, nrsd: as there; transfer [ncomponent][nk], this multipole&#x27;s rows, the fields&#x27; rows changed in
+    place.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/nonlimber_cov.py.html#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>(new/covariance/nonlimber_cov.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>math.sqrt</code>, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L776"><span class="ln">776</span>def _nonlimber_pairs_cov_transfer_nb(k, power, nk, dlnchi, ell, transfer, nlens, nfield, nrsd):</span>
+<span class="line" id="L777"><span class="ln">777</span>    &quot;&quot;&quot;Numba kernel of nonlimber_pairs_cov&#x27;s loops at one multipole: the power times the radial measure, then each</span>
+<span class="line" id="L778"><span class="ln">778</span>    field&#x27;s total transfer (density, plus the spin-weighted lensing or magnification term, minus the RSD term), in</span>
+<span class="line" id="L779"><span class="ln">779</span>    the plain loops&#x27; operations.</span>
+<span class="line" id="L780"><span class="ln">780</span></span>
+<span class="line" id="L781"><span class="ln">781</span>    Parameters: k [nk], the wavenumbers; power [nk], P_lin(k), multiplied in place by the measure; nk, dlnchi, ell,</span>
+<span class="line" id="L782"><span class="ln">782</span>        nlens, nfield, nrsd: as there; transfer [ncomponent][nk], this multipole&#x27;s rows, the fields&#x27; rows changed in</span>
+<span class="line" id="L783"><span class="ln">783</span>        place.</span>
+<span class="line" id="L784"><span class="ln">784</span>    Returns: nothing.</span>
+<span class="line" id="L785"><span class="ln">785</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L786"><span class="ln">786</span>    for node in range(nk):</span>
+<span class="line" id="L787"><span class="ln">787</span>        kk = k[node]</span>
+<span class="line" id="L788"><span class="ln">788</span>        measure = (2.0/math.pi)*dlnchi*kk*kk*kk</span>
+<span class="line" id="L789"><span class="ln">789</span>        if (node == 0</span>
+<span class="line" id="L790"><span class="ln">790</span>                or node == nk-1):</span>
+<span class="line" id="L791"><span class="ln">791</span>            measure *= 0.5</span>
+<span class="line" id="L792"><span class="ln">792</span>        power[node] *= measure</span>
+<span class="line" id="L793"><span class="ln">793</span>    for field in range(nfield):</span>
+<span class="line" id="L794"><span class="ln">794</span>        factor = ell*(ell+1.0)</span>
+<span class="line" id="L795"><span class="ln">795</span>        if field &gt;= nlens:</span>
+<span class="line" id="L796"><span class="ln">796</span>            factor = math.sqrt((ell-1.0)*ell*(ell+1.0)*(ell+2.0))</span>
+<span class="line" id="L797"><span class="ln">797</span>        if (nrsd &gt; 0</span>
+<span class="line" id="L798"><span class="ln">798</span>                and field &lt; nlens):</span>
+<span class="line" id="L799"><span class="ln">799</span>            for node in range(nk):</span>
+<span class="line" id="L800"><span class="ln">800</span>                transfer[field, node] = (transfer[field, node]+factor*transfer[nlens+field, node]</span>
+<span class="line" id="L801"><span class="ln">801</span>                                         - transfer[nlens+nfield+field, node])</span>
+<span class="line" id="L802"><span class="ln">802</span>        else:</span>
+<span class="line" id="L803"><span class="ln">803</span>            for node in range(nk):</span>
+<span class="line" id="L804"><span class="ln">804</span>                density = transfer[field, node] if field &lt; nlens else 0.0</span>
+<span class="line" id="L805"><span class="ln">805</span>                transfer[field, node] = density+factor*transfer[nlens+field, node]</span></pre></details>
+</section>
+<section class='def' id='def-_nonlimber_pairs_cov_sum_nb'><h3><span id="L806"></span><span id="L807"></span><span id="L808"></span><span class='kind'>function</span>_nonlimber_pairs_cov_sum_nb</h3>
+<p class='muted'>lines 809–828</p>
+<pre>def _nonlimber_pairs_cov_sum_nb(transfer, weight, pairs, count, first, exact):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipole and field pair,
+the sum over nodes, in order, of fma(weight[index][node], F_A*F_B, total), the arithmetic of one lane of the
+C&#x27;s two-lane SIMD loop.
+
+Parameters: transfer [16][ncomponent][nk]; weight [16][nk], the measure times P_lin; pairs [2][npair] (int);
+    count, the multipoles in the block; first, its first ell; exact [npair][lmax-1], written at
+    first+index-2.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/nonlimber_cov.py.html#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>(new/covariance/nonlimber_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L809"><span class="ln">809</span>def _nonlimber_pairs_cov_sum_nb(transfer, weight, pairs, count, first, exact):</span>
+<span class="line" id="L810"><span class="ln">810</span>    &quot;&quot;&quot;Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipole and field pair,</span>
+<span class="line" id="L811"><span class="ln">811</span>    the sum over nodes, in order, of fma(weight[index][node], F_A*F_B, total), the arithmetic of one lane of the</span>
+<span class="line" id="L812"><span class="ln">812</span>    C&#x27;s two-lane SIMD loop.</span>
+<span class="line" id="L813"><span class="ln">813</span></span>
+<span class="line" id="L814"><span class="ln">814</span>    Parameters: transfer [16][ncomponent][nk]; weight [16][nk], the measure times P_lin; pairs [2][npair] (int);</span>
+<span class="line" id="L815"><span class="ln">815</span>        count, the multipoles in the block; first, its first ell; exact [npair][lmax-1], written at</span>
+<span class="line" id="L816"><span class="ln">816</span>        first+index-2.</span>
+<span class="line" id="L817"><span class="ln">817</span>    Returns: nothing.</span>
+<span class="line" id="L818"><span class="ln">818</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L819"><span class="ln">819</span>    nk = transfer.shape[2]</span>
+<span class="line" id="L820"><span class="ln">820</span>    npair = pairs.shape[1]</span>
+<span class="line" id="L821"><span class="ln">821</span>    for index in range(count):</span>
+<span class="line" id="L822"><span class="ln">822</span>        for pair in range(npair):</span>
+<span class="line" id="L823"><span class="ln">823</span>            left = transfer[index, pairs[0, pair]]</span>
+<span class="line" id="L824"><span class="ln">824</span>            right = transfer[index, pairs[1, pair]]</span>
+<span class="line" id="L825"><span class="ln">825</span>            total = 0.0</span>
+<span class="line" id="L826"><span class="ln">826</span>            for node in range(nk):</span>
+<span class="line" id="L827"><span class="ln">827</span>                total = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(weight[index, node], left[node]*right[node], total)</span>
+<span class="line" id="L828"><span class="ln">828</span>            exact[pair][first+index-2] = total</span></pre></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_mellin_nb'><h3><span id="L829"></span><span id="L830"></span><span id="L831"></span><span id="L832"></span><span class='kind'>function</span>_fftlog_execute_cov_mellin_nb</h3>
+<p class='muted'>lines 833–860</p>
+<pre>def _fftlog_execute_cov_mellin_nb(first, nell, nfreq, period, parity, seeds, kernel):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s table of Mellin kernels for one parity: at each frequency, the seed
+stored for the first multipole of the parity and stepped up by two with M_(l+2)(s) = (l+s)/(l+3-s) M_l(s), in
+the plain loop&#x27;s operations and order. The complex division is written out as CPython&#x27;s (the larger component
+of the divisor divides first, then two real divisions), so that each quotient is the plain loop&#x27;s.
+
+Parameters: first, nell, nfreq, period: as there; parity (0 or 1); seeds [nfreq] (complex): M_l(s_j) at l =
+    first+parity; kernel [&gt;=nell][nfreq] (complex), written at the multipoles of this parity.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>abs</code> ×2, <code>complex</code> ×2, <code>float</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L833"><span class="ln">833</span>def _fftlog_execute_cov_mellin_nb(first, nell, nfreq, period, parity, seeds, kernel):</span>
+<span class="line" id="L834"><span class="ln">834</span>    &quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s table of Mellin kernels for one parity: at each frequency, the seed</span>
+<span class="line" id="L835"><span class="ln">835</span>    stored for the first multipole of the parity and stepped up by two with M_(l+2)(s) = (l+s)/(l+3-s) M_l(s), in</span>
+<span class="line" id="L836"><span class="ln">836</span>    the plain loop&#x27;s operations and order. The complex division is written out as CPython&#x27;s (the larger component</span>
+<span class="line" id="L837"><span class="ln">837</span>    of the divisor divides first, then two real divisions), so that each quotient is the plain loop&#x27;s.</span>
+<span class="line" id="L838"><span class="ln">838</span></span>
+<span class="line" id="L839"><span class="ln">839</span>    Parameters: first, nell, nfreq, period: as there; parity (0 or 1); seeds [nfreq] (complex): M_l(s_j) at l =</span>
+<span class="line" id="L840"><span class="ln">840</span>        first+parity; kernel [&gt;=nell][nfreq] (complex), written at the multipoles of this parity.</span>
+<span class="line" id="L841"><span class="ln">841</span>    Returns: nothing.</span>
+<span class="line" id="L842"><span class="ln">842</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L843"><span class="ln">843</span>    for node in range(nfreq):</span>
+<span class="line" id="L844"><span class="ln">844</span>        eta = 2.0*math.pi*node/period</span>
+<span class="line" id="L845"><span class="ln">845</span>        s = 1.0+1j*eta</span>
+<span class="line" id="L846"><span class="ln">846</span>        mellin = seeds[node]</span>
+<span class="line" id="L847"><span class="ln">847</span>        for index in range(parity, nell, 2):</span>
+<span class="line" id="L848"><span class="ln">848</span>            ell = float(first+index)</span>
+<span class="line" id="L849"><span class="ln">849</span>            kernel[index, node] = mellin</span>
+<span class="line" id="L850"><span class="ln">850</span>            top = ell+s</span>
+<span class="line" id="L851"><span class="ln">851</span>            bottom = ell+3.0-s</span>
+<span class="line" id="L852"><span class="ln">852</span>            if abs(bottom.real) &gt;= abs(bottom.imag):</span>
+<span class="line" id="L853"><span class="ln">853</span>                ratio = bottom.imag/bottom.real</span>
+<span class="line" id="L854"><span class="ln">854</span>                denom = bottom.real+bottom.imag*ratio</span>
+<span class="line" id="L855"><span class="ln">855</span>                quotient = complex((top.real+top.imag*ratio)/denom, (top.imag-top.real*ratio)/denom)</span>
+<span class="line" id="L856"><span class="ln">856</span>            else:</span>
+<span class="line" id="L857"><span class="ln">857</span>                ratio = bottom.real/bottom.imag</span>
+<span class="line" id="L858"><span class="ln">858</span>                denom = bottom.real*ratio+bottom.imag</span>
+<span class="line" id="L859"><span class="ln">859</span>                quotient = complex((top.real*ratio+top.imag)/denom, (top.imag*ratio-top.real)/denom)</span>
+<span class="line" id="L860"><span class="ln">860</span>            mellin *= quotient</span></pre></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_waves_nb'><h3><span id="L861"></span><span id="L862"></span><span id="L863"></span><span class='kind'>function</span>_fftlog_execute_cov_waves_nb</h3>
+<p class='muted'>lines 864–873</p>
+<pre>def _fftlog_execute_cov_waves_nb(first, nell, nk, extra, dlnchi, chi_max, wave):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s k grids, in the plain loop&#x27;s operations.
+
+Parameters: first, nell, nk, extra, dlnchi, chi_max: as there; wave [&gt;=nell][&gt;=nk], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>math.exp</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L864"><span class="ln">864</span>def _fftlog_execute_cov_waves_nb(first, nell, nk, extra, dlnchi, chi_max, wave):</span>
+<span class="line" id="L865"><span class="ln">865</span>    &quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s k grids, in the plain loop&#x27;s operations.</span>
+<span class="line" id="L866"><span class="ln">866</span></span>
+<span class="line" id="L867"><span class="ln">867</span>    Parameters: first, nell, nk, extra, dlnchi, chi_max: as there; wave [&gt;=nell][&gt;=nk], written.</span>
+<span class="line" id="L868"><span class="ln">868</span>    Returns: nothing.</span>
+<span class="line" id="L869"><span class="ln">869</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L870"><span class="ln">870</span>    for index in range(nell):</span>
+<span class="line" id="L871"><span class="ln">871</span>        k0 = (first+index+1.0)/chi_max</span>
+<span class="line" id="L872"><span class="ln">872</span>        for node in range(nk):</span>
+<span class="line" id="L873"><span class="ln">873</span>            wave[index, node] = k0*math.exp((node-extra)*dlnchi)</span></pre></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_factors_nb'><h3><span id="L874"></span><span id="L875"></span><span id="L876"></span><span class='kind'>function</span>_fftlog_execute_cov_factors_nb</h3>
+<p class='muted'>lines 877–899</p>
+<pre>def _fftlog_execute_cov_factors_nb(kernel, nfreq, ell, period, phase_step, shared):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of what fftlog_execute_cov&#x27;s coefficient loop computes alike for every field at one multipole:
+at each frequency the Mellin kernel as the density fields use it (shared[0]), divided by (l+s-2)(l+3-s) for
+lensing (shared[1]), and that times (s-1)(s-2) for RSD (shared[2]), and the output-grid phase (shared[3]),
+advanced by rotation and reset exactly every 64 nodes, in the plain loop&#x27;s operations and order.
+
+Parameters: kernel [nfreq] (complex); nfreq; ell; period; phase_step; shared [4][nfreq] (complex), written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>cmath.exp</code> ×2, <code>complex</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L877"><span class="ln">877</span>def _fftlog_execute_cov_factors_nb(kernel, nfreq, ell, period, phase_step, shared):</span>
+<span class="line" id="L878"><span class="ln">878</span>    &quot;&quot;&quot;Numba kernel of what fftlog_execute_cov&#x27;s coefficient loop computes alike for every field at one multipole:</span>
+<span class="line" id="L879"><span class="ln">879</span>    at each frequency the Mellin kernel as the density fields use it (shared[0]), divided by (l+s-2)(l+3-s) for</span>
+<span class="line" id="L880"><span class="ln">880</span>    lensing (shared[1]), and that times (s-1)(s-2) for RSD (shared[2]), and the output-grid phase (shared[3]),</span>
+<span class="line" id="L881"><span class="ln">881</span>    advanced by rotation and reset exactly every 64 nodes, in the plain loop&#x27;s operations and order.</span>
+<span class="line" id="L882"><span class="ln">882</span></span>
+<span class="line" id="L883"><span class="ln">883</span>    Parameters: kernel [nfreq] (complex); nfreq; ell; period; phase_step; shared [4][nfreq] (complex), written.</span>
+<span class="line" id="L884"><span class="ln">884</span>    Returns: nothing.</span>
+<span class="line" id="L885"><span class="ln">885</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L886"><span class="ln">886</span>    rotation = cmath.exp(1j*phase_step)</span>
+<span class="line" id="L887"><span class="ln">887</span>    phase = complex(1.0)</span>
+<span class="line" id="L888"><span class="ln">888</span>    for node in range(nfreq):</span>
+<span class="line" id="L889"><span class="ln">889</span>        if node % 64 == 0:</span>
+<span class="line" id="L890"><span class="ln">890</span>            phase = cmath.exp(1j*(node*phase_step))</span>
+<span class="line" id="L891"><span class="ln">891</span>        value = kernel[node]</span>
+<span class="line" id="L892"><span class="ln">892</span>        shared[0, node] = value</span>
+<span class="line" id="L893"><span class="ln">893</span>        s = 1.0+1j*(2.0*math.pi*node/period)</span>
+<span class="line" id="L894"><span class="ln">894</span>        value /= (ell+s-2.0)*(ell+3.0-s)</span>
+<span class="line" id="L895"><span class="ln">895</span>        shared[1, node] = value</span>
+<span class="line" id="L896"><span class="ln">896</span>        value *= (s-1.0)*(s-2.0)</span>
+<span class="line" id="L897"><span class="ln">897</span>        shared[2, node] = value</span>
+<span class="line" id="L898"><span class="ln">898</span>        shared[3, node] = phase</span>
+<span class="line" id="L899"><span class="ln">899</span>        phase *= rotation</span></pre></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_coeffs_nb'><h3><span id="L900"></span><span id="L901"></span><span id="L902"></span><span class='kind'>function</span>_fftlog_execute_cov_coeffs_nb</h3>
+<p class='muted'>lines 903–913</p>
+<pre>def _fftlog_execute_cov_coeffs_nb(forward, value, phase, scratch, nfreq):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole, from the factors of
+_fftlog_execute_cov_factors_nb: the field&#x27;s forward transform times its form of the kernel, times the phase,
+conjugated for the complex-to-real inverse, in the plain loop&#x27;s operations and order.
+
+Parameters: forward [nfreq] (complex); value [nfreq] (complex), the kernel in the field&#x27;s form; phase [nfreq]
+    (complex); scratch [nfreq] (complex), written; nfreq.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L903"><span class="ln">903</span>def _fftlog_execute_cov_coeffs_nb(forward, value, phase, scratch, nfreq):</span>
+<span class="line" id="L904"><span class="ln">904</span>    &quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole, from the factors of</span>
+<span class="line" id="L905"><span class="ln">905</span>    _fftlog_execute_cov_factors_nb: the field&#x27;s forward transform times its form of the kernel, times the phase,</span>
+<span class="line" id="L906"><span class="ln">906</span>    conjugated for the complex-to-real inverse, in the plain loop&#x27;s operations and order.</span>
+<span class="line" id="L907"><span class="ln">907</span></span>
+<span class="line" id="L908"><span class="ln">908</span>    Parameters: forward [nfreq] (complex); value [nfreq] (complex), the kernel in the field&#x27;s form; phase [nfreq]</span>
+<span class="line" id="L909"><span class="ln">909</span>        (complex); scratch [nfreq] (complex), written; nfreq.</span>
+<span class="line" id="L910"><span class="ln">910</span>    Returns: nothing.</span>
+<span class="line" id="L911"><span class="ln">911</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L912"><span class="ln">912</span>    for node in range(nfreq):</span>
+<span class="line" id="L913"><span class="ln">913</span>        scratch[node] = (forward[node]*value[node]*phase[node]).conjugate()</span></pre></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_scale_nb'><h3><span id="L914"></span><span id="L915"></span><span id="L916"></span><span class='kind'>function</span>_fftlog_execute_cov_scale_nb</h3>
+<p class='muted'>lines 917–925</p>
+<pre>def _fftlog_execute_cov_scale_nb(input, wave, output, nk, nfft):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), each lane of the
+two-lane loop and the odd tail rounded as the plain loop rounds them.
+
+Parameters: input [nk]; wave [nk]; output [nk], written; nk; nfft (as a double).
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L917"><span class="ln">917</span>def _fftlog_execute_cov_scale_nb(input, wave, output, nk, nfft):</span>
+<span class="line" id="L918"><span class="ln">918</span>    &quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), each lane of the</span>
+<span class="line" id="L919"><span class="ln">919</span>    two-lane loop and the odd tail rounded as the plain loop rounds them.</span>
+<span class="line" id="L920"><span class="ln">920</span></span>
+<span class="line" id="L921"><span class="ln">921</span>    Parameters: input [nk]; wave [nk]; output [nk], written; nk; nfft (as a double).</span>
+<span class="line" id="L922"><span class="ln">922</span>    Returns: nothing.</span>
+<span class="line" id="L923"><span class="ln">923</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L924"><span class="ln">924</span>    for node in range(nk):</span>
+<span class="line" id="L925"><span class="ln">925</span>        output[node] = input[node]/(nfft*wave[node])</span></pre></details>
+</section>
+<section class='def' id='def-_ssc_mask_variance_cov_nb'><h3><span id="L926"></span><span id="L927"></span><span id="L928"></span><span id="L929"></span><span class='kind'>function</span>_ssc_mask_variance_cov_nb</h3>
+<p class='muted'>lines 930–944</p>
+<pre>def _ssc_mask_variance_cov_nb(mask_cl, distance, power, inv_area2, sigma2):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial node (the weight
+(2L+1) C_L/area^2, one fused multiply-add per multipole in increasing L, then the division by f_K^2).
+
+Parameters: mask_cl [nmask]; distance [nnode]; power [nnode][nmask]; inv_area2; sigma2 [nnode], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/ssc_cov.py.html#def-ssc_mask_variance_cov'>ssc_mask_variance_cov</a> <span class='muted'>(new/covariance/ssc_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L930"><span class="ln">930</span>def _ssc_mask_variance_cov_nb(mask_cl, distance, power, inv_area2, sigma2):</span>
+<span class="line" id="L931"><span class="ln">931</span>    &quot;&quot;&quot;Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial node (the weight</span>
+<span class="line" id="L932"><span class="ln">932</span>    (2L+1) C_L/area^2, one fused multiply-add per multipole in increasing L, then the division by f_K^2).</span>
+<span class="line" id="L933"><span class="ln">933</span></span>
+<span class="line" id="L934"><span class="ln">934</span>    Parameters: mask_cl [nmask]; distance [nnode]; power [nnode][nmask]; inv_area2; sigma2 [nnode], written.</span>
+<span class="line" id="L935"><span class="ln">935</span>    Returns: nothing.</span>
+<span class="line" id="L936"><span class="ln">936</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L937"><span class="ln">937</span>    nnode = power.shape[0]</span>
+<span class="line" id="L938"><span class="ln">938</span>    nmask = power.shape[1]</span>
+<span class="line" id="L939"><span class="ln">939</span>    for node in range(nnode):</span>
+<span class="line" id="L940"><span class="ln">940</span>        total = 0.0</span>
+<span class="line" id="L941"><span class="ln">941</span>        for ell in range(nmask):</span>
+<span class="line" id="L942"><span class="ln">942</span>            weight = (2.0*ell+1.0)*mask_cl[ell]*inv_area2</span>
+<span class="line" id="L943"><span class="ln">943</span>            total = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(power[node, ell], weight, total)</span>
+<span class="line" id="L944"><span class="ln">944</span>        sigma2[node] = total/(distance[node]*distance[node])</span></pre></details>
+</section>
+<section class='def' id='def-_spectra_matrix_cov_nb'><h3><span id="L945"></span><span id="L946"></span><span id="L947"></span><span id="L948"></span><span class='kind'>function</span>_spectra_matrix_cov_nb</h3>
+<p class='muted'>lines 949–965</p>
+<pre>def _spectra_matrix_cov_nb(triangular, nfield, spectra):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][field][field] layout:
+spectra[node][first][second] = spectra[node][second][first] = triangular[pair][node], the pairs in the upper
+triangle&#x27;s order (first, then second &gt;= first), one multipole after another, so that the writes run through
+the output&#x27;s memory in order.
+
+Parameters: triangular [npair][nell]; nfield; spectra [nell][nfield][nfield], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/production_interface_cov.py.html#def-covariance_limber_spectra'>covariance_limber_spectra</a> <span class='muted'>(new/covariance/production_interface_cov.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L949"><span class="ln">949</span>def _spectra_matrix_cov_nb(triangular, nfield, spectra):</span>
+<span class="line" id="L950"><span class="ln">950</span>    &quot;&quot;&quot;Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][field][field] layout:</span>
+<span class="line" id="L951"><span class="ln">951</span>    spectra[node][first][second] = spectra[node][second][first] = triangular[pair][node], the pairs in the upper</span>
+<span class="line" id="L952"><span class="ln">952</span>    triangle&#x27;s order (first, then second &gt;= first), one multipole after another, so that the writes run through</span>
+<span class="line" id="L953"><span class="ln">953</span>    the output&#x27;s memory in order.</span>
+<span class="line" id="L954"><span class="ln">954</span></span>
+<span class="line" id="L955"><span class="ln">955</span>    Parameters: triangular [npair][nell]; nfield; spectra [nell][nfield][nfield], written.</span>
+<span class="line" id="L956"><span class="ln">956</span>    Returns: nothing.</span>
+<span class="line" id="L957"><span class="ln">957</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L958"><span class="ln">958</span>    for node in range(spectra.shape[0]):</span>
+<span class="line" id="L959"><span class="ln">959</span>        pair = 0</span>
+<span class="line" id="L960"><span class="ln">960</span>        for first in range(nfield):</span>
+<span class="line" id="L961"><span class="ln">961</span>            for second in range(first, nfield):</span>
+<span class="line" id="L962"><span class="ln">962</span>                value = triangular[pair, node]</span>
+<span class="line" id="L963"><span class="ln">963</span>                spectra[node, first, second] = value</span>
+<span class="line" id="L964"><span class="ln">964</span>                spectra[node, second, first] = value</span>
+<span class="line" id="L965"><span class="ln">965</span>                pair += 1</span></pre></details>
+</section>
+<section class='def' id='def-_finite_cov_nb'><h3><span id="L966"></span><span id="L967"></span><span id="L968"></span><span id="L969"></span><span class='kind'>function</span>_finite_cov_nb</h3>
+<p class='muted'>lines 970–978</p>
+<pre>def _finite_cov_nb(data):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of finite_cov&#x27;s scan: True when every element of the flat array is finite.
+
+Parameters: data [count], the values. Returns: True if none is NaN or infinite.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-finite_cov'>finite_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>math.isfinite</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L970"><span class="ln">970</span>def _finite_cov_nb(data):</span>
+<span class="line" id="L971"><span class="ln">971</span>    &quot;&quot;&quot;Numba kernel of finite_cov&#x27;s scan: True when every element of the flat array is finite.</span>
+<span class="line" id="L972"><span class="ln">972</span></span>
+<span class="line" id="L973"><span class="ln">973</span>    Parameters: data [count], the values. Returns: True if none is NaN or infinite.</span>
+<span class="line" id="L974"><span class="ln">974</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L975"><span class="ln">975</span>    for index in range(data.shape[0]):</span>
+<span class="line" id="L976"><span class="ln">976</span>        if not math.isfinite(data[index]):</span>
+<span class="line" id="L977"><span class="ln">977</span>            return False</span>
+<span class="line" id="L978"><span class="ln">978</span>    return True</span></pre></details>
+</section>
+<section class='def' id='def-_finite_cov_chunks_nb'><h3><span id="L979"></span><span id="L980"></span><span id="L981"></span><span class='kind'>function</span>_finite_cov_chunks_nb</h3>
+<p class='muted'>lines 982–1000</p>
+<pre>def _finite_cov_chunks_nb(data, nchunk):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Parallel Numba kernel of finite_cov&#x27;s scan for a large array: nchunk contiguous chunks spread over the
+threads (accel.threads), each counting its elements that are not finite (an integer count, with no exit inside
+the chunk, so the compiler can vectorize the scan); the answer does not depend on the number of threads.
+
+Parameters: data [count], the values; nchunk. Returns: True if none is NaN or infinite.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-finite_cov'>finite_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>kernels._accel.prange</code>, <code>math.isfinite</code>, <code>numpy.zeros</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L982"><span class="ln">982</span>def _finite_cov_chunks_nb(data, nchunk):</span>
+<span class="line" id="L983"><span class="ln">983</span>    &quot;&quot;&quot;Parallel Numba kernel of finite_cov&#x27;s scan for a large array: nchunk contiguous chunks spread over the</span>
+<span class="line" id="L984"><span class="ln">984</span>    threads (accel.threads), each counting its elements that are not finite (an integer count, with no exit inside</span>
+<span class="line" id="L985"><span class="ln">985</span>    the chunk, so the compiler can vectorize the scan); the answer does not depend on the number of threads.</span>
+<span class="line" id="L986"><span class="ln">986</span></span>
+<span class="line" id="L987"><span class="ln">987</span>    Parameters: data [count], the values; nchunk. Returns: True if none is NaN or infinite.</span>
+<span class="line" id="L988"><span class="ln">988</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L989"><span class="ln">989</span>    n = data.shape[0]</span>
+<span class="line" id="L990"><span class="ln">990</span>    bad = np.zeros(nchunk, dtype=np.int64)</span>
+<span class="line" id="L991"><span class="ln">991</span>    for chunk in accel.prange(nchunk):</span>
+<span class="line" id="L992"><span class="ln">992</span>        count = 0</span>
+<span class="line" id="L993"><span class="ln">993</span>        for index in range(chunk*n//nchunk, (chunk+1)*n//nchunk):</span>
+<span class="line" id="L994"><span class="ln">994</span>            if not math.isfinite(data[index]):</span>
+<span class="line" id="L995"><span class="ln">995</span>                count += 1</span>
+<span class="line" id="L996"><span class="ln">996</span>        bad[chunk] = count</span>
+<span class="line" id="L997"><span class="ln">997</span>    for chunk in range(nchunk):</span>
+<span class="line" id="L998"><span class="ln">998</span>        if bad[chunk] != 0:</span>
+<span class="line" id="L999"><span class="ln">999</span>            return False</span>
+<span class="line" id="L1000"><span class="ln">1000</span>    return True</span></pre></details>
+</section>
+</main></body></html>

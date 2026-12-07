@@ -68,7 +68,7 @@ over every integer $`L`$ in `cmb.lbp_kk`; the comment calls the offset the margi
 ## Tests to run
 
 1. **Low multipoles of $`C^{\kappa\kappa}`$** (the kk branches). Evaluate `C_kk_limber_nointerp` and `C_kk_limber` on both sides of `limits.LMIN_tab`; the switch is harmless if the two agree to 0.1% there.
-2. **The $`\theta`$ grid in the point-mass loop** (`add_calib_and_set_mask_X_N`). It calls `compute_binning_real_space` for every unmasked $`\gamma_t`$ entry at every likelihood call; time the real-space data vector with the grid built once per block, and if the saving is more than a few percent, keep it. Either way, the Python version builds the grid once, when the binning is set.
+2. **The $`\theta`$ grid in the point-mass loop** (`add_calib_and_set_mask_X_N`). It calls `compute_binning_real_space` for every unmasked $`\gamma_t`$ entry at every likelihood call; time the real-space data vector with the grid built once per block, and if the saving is more than a few percent, keep it. Either way, the Python version builds the grid once, when the binning is set. **Run (Dec 3, 2026):** In DC1, the mask keeps 769 of the 915 $`\gamma_t`$ entries, so the grid is rebuilt 769 times a vector. The grid's operations, timed in C with GCC 13.2.0 at `-O3`, cost 0.57 ms a vector rebuilt per entry against 3.0 µs built once, 0.17% of the C's 0.336 s a vector, below "a few percent." Not timed: the module's own allocation and its `debug()` calls.
 
 ## Bugs, by priority
 

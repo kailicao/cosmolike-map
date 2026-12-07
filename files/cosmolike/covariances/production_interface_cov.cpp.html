@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/production_interface_cov.cpp</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/production_interface_cov.cpp</h1>
 <p class='muted'>405 lines · 3 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/production_interface_cov.py</code>, 460 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 3 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/covariances/production_interface_cov.py</code>, 492 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (6)</summary><p><a href='../../../glossary.html#term-cosmology-chi' data-def='row 0 $z$, row 1 comoving distance $\chi(z)$ (installed in $\mathrm{Mpc}/h$; &lt;code&gt;chi(a)&lt;/code&gt; returns $c/H_0$ units); set by &lt;code&gt;set_distances&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L254-L257&quot;&gt;structs.h:254–257&lt;/a&gt;)'>cosmology.chi</a>, <a href='../../../glossary.html#term-cosmology-g' data-def='row 0 $z$, row 1 $G(z)$ with the linear growth factor $D = G\,a$, row 2 the growth rate $f = d\ln D/d\ln a$; set by &lt;code&gt;set_growth&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L278-L283&quot;&gt;structs.h:278–283&lt;/a&gt;)'>cosmology.G</a>, <a href='../../../glossary.html#term-cosmology-lnp' data-def='$\ln P_\mathrm{NL}(k,z)$ and $\ln P_\mathrm{lin}(k,z)$ tables, $k$ in $h/\mathrm{Mpc}$, $P$ in $(\mathrm{Mpc}/h)^3$; $\log_{10}k$ in the last column, $z$ in the last row; $P_\mathrm{NL}$ is $P_\mathrm{mm}$ of Krause &amp;amp; Eifler (&lt;a href=&quot;https://ui.adsabs.harvard.edu/abs/2017MNRAS.470.2100K&quot;&gt;2017&lt;/a&gt;) and $P_\delta$ of Fang et al.; set by &lt;code&gt;set_non_linear_power_spectrum&lt;/code&gt;, &lt;code&gt;set_linear_power_spectrum&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L195-L235&quot;&gt;structs.h:195–235&lt;/a&gt;)'>cosmology.lnP</a>, <a href='../../../glossary.html#term-cosmology-omega-b' data-def='$\Omega_b$; massive-neutrino density $\omega_\nu/h^2$ (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L181&quot;&gt;181&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L185&quot;&gt;185&lt;/a&gt;)'>cosmology.Omega_nu</a>, <a href='../../../glossary.html#term-nuisance-ia' data-def='IA redshift model (&lt;code&gt;NO_IA&lt;/code&gt;, &lt;code&gt;IA_NLA_LF&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_BINNING&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_EVOLUTION&lt;/code&gt;), NLA or TATT, C or Python FAST-PT; set by &lt;code&gt;init_IA_fastpt&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L338-L340&quot;&gt;structs.h:338–340&lt;/a&gt;)'>nuisance.IA_MODEL</a>, <a href='../../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L539&quot;&gt;539&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L551&quot;&gt;551&lt;/a&gt;)'>redshift.shear_nbin</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file creates the production submodule <code>covariance</code> of a project's Python module (for Roman, <code>cosmolike_roman_real_interface.covariance</code>) and registers in it the all-pairs spectrum builder, the one production binding defined here; the component and matrix bindings it registers come from <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html">cosmolike/covariances/components_interface_cov.cpp</a> and <a href="../../../files/cosmolike/covariances/matrix_interface_cov.cpp.html">cosmolike/covariances/matrix_interface_cov.cpp</a>. The production layer serves command-line runs: It borrows C-contiguous NumPy arrays without copying and returns arrays that own their memory (the covariance README, "Production interface and notebook wrappers"; the contract in <a href="../../../files/cosmolike/covariances/production_interface_cov.hpp.html">cosmolike/covariances/production_interface_cov.hpp</a>).</p>
 <p><strong>How it fits.</strong></p>
@@ -47,9 +49,10 @@
 <li><a href='#def-cosmolike_interface__bind_covariance_production'>cosmolike_interface::bind_covariance_production</a> <span class='muted'>function · Create the production submodule parent.covariance and fill it.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<section class='def' id='def-cosmolike_interface'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span class='kind'>namespace</span>cosmolike_interface</h3>
 <p class='muted'>lines 23–405 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L23-L405'>GitHub</a></p>
 <pre>namespace cosmolike_interface</pre>
+
 <details><summary>Source</summary><pre class='src'><span class="line" id="L23"><span class="ln">23</span>namespace cosmolike_interface {</span>
 <span class="line" id="L24"><span class="ln">24</span></span>
 <span class="line" id="L25"><span class="ln">25</span>// ---------------------------------------------------------------------------</span>
@@ -438,6 +441,7 @@
 <p class='muted'>lines 87–338 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L87-L338'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The production spectrum builder (method above). The triangle <code>triangular[npair][nell]</code> is a NumPy array whose rows are handed to C; <code>b_triangular</code> is one <code>malloc2d</code> block freed after the copy.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Expose covariance-owned spectra and their radial inputs as NumPy arrays.
 PHYSICAL QUANTITY
 A Gaussian covariance pairs the fields of two measured spectra AB and
@@ -762,6 +766,7 @@ geometry and window tables so it can audit the integration inputs.</pre></detail
 <p class='muted'>lines 353–404 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L353-L404'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Creates <code>parent.covariance</code>, calls <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html#def-cosmolike_interface__bind_production_components_cov"><code>bind_production_components_cov</code></a> and <a href="../../../files/cosmolike/covariances/matrix_interface_cov.cpp.html#def-cosmolike_interface__bind_production_matrices_cov"><code>bind_production_matrices_cov</code></a>, then registers <code>covariance_limber_spectra</code> with its docstring and the alias <code>covariance_spectra</code> (the same Python function object).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Create the production submodule parent.covariance and fill it.
 The component and matrix bindings come from components_interface_cov.cpp
 and matrix_interface_cov.cpp. The spectrum builder above is registered
@@ -835,8 +840,31 @@ the Armadillo notebook functions with the same names on parent itself.</pre></de
 <span class="line" id="L403"><span class="ln">403</span>  module.attr(&quot;covariance_spectra&quot;) = module.attr(&quot;covariance_limber_spectra&quot;);</span>
 <span class="line" id="L404"><span class="ln">404</span>}</span></pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-covariance_limber_spectra'><summary>Python version (pycosmolike): covariance_limber_spectra</summary><pre class='doc'>All lens/source Limber spectra C_AB(ell) on one common Gauss-Legendre rule over the scale-factor panels,
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-_spectra_matrix_cov_nb'><summary>Python version (pycosmolike, legacy): _spectra_matrix_cov_nb</summary><pre class='doc'>Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][field][field] layout:
+spectra[node][first][second] = spectra[node][second][first] = triangular[pair][node], the pairs in the upper
+triangle&#x27;s order (first, then second &gt;= first), one multipole after another, so that the writes run through
+the output&#x27;s memory in order.
+
+Parameters: triangular [npair][nell]; nfield; spectra [nell][nfield][nfield], written.
+Returns: nothing.</pre><pre class='src'><span class="ln">68</span>def _spectra_matrix_cov_nb(triangular, nfield, spectra):
+<span class="ln">69</span>    &quot;&quot;&quot;Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][field][field] layout:
+<span class="ln">70</span>    spectra[node][first][second] = spectra[node][second][first] = triangular[pair][node], the pairs in the upper
+<span class="ln">71</span>    triangle&#x27;s order (first, then second &gt;= first), one multipole after another, so that the writes run through
+<span class="ln">72</span>    the output&#x27;s memory in order.
+<span class="ln">73</span>
+<span class="ln">74</span>    Parameters: triangular [npair][nell]; nfield; spectra [nell][nfield][nfield], written.
+<span class="ln">75</span>    Returns: nothing.
+<span class="ln">76</span>    &quot;&quot;&quot;
+<span class="ln">77</span>    for node in range(spectra.shape[0]):
+<span class="ln">78</span>        pair = 0
+<span class="ln">79</span>        for first in range(nfield):
+<span class="ln">80</span>            for second in range(first, nfield):
+<span class="ln">81</span>                value = triangular[pair, node]
+<span class="ln">82</span>                spectra[node, first, second] = value
+<span class="ln">83</span>                spectra[node, second, first] = value
+<span class="ln">84</span>                pair += 1</pre></details>
+<details class='py' id='py-covariance_limber_spectra'><summary>Python version (pycosmolike, legacy): covariance_limber_spectra</summary><pre class='doc'>All lens/source Limber spectra C_AB(ell) on one common Gauss-Legendre rule over the scale-factor panels,
 optionally with the TATT terms and a non-Limber gg/gs correction, with copies of the radial geometry and windows.
 
 Translates: cosmolike/covariances/production_interface_cov.cpp#cosmolike_interface::covariance_limber_spectra
@@ -857,348 +885,360 @@ Returns: a dict of newly allocated arrays: spectra[nell,nfield,nfield], dimensio
 for shear) in the core C_ell convention, without noise; b_spectra, TATT B modes with the same axes, or None for
 NLA or disabled IA; geometry[4,nnode], a, chi, f_K (c/H0), dchi weight (c/H0); windows[3,nfield,nnode],
 density, lensing/magnification and signed NLA windows, in (c/H0)^-1; nlens, nsource, the field counts (nfield
-is their sum). nnode = npanel*nquad is the number of common radial nodes.</pre><pre class='src'><span class="ln">113</span>def covariance_limber_spectra(ell: np.ndarray, a_edges: np.ndarray, nquad: int, nwindow: int, include_ia: bool,
-<span class="ln">114</span>                              include_rsd: bool, linear: bool, nonlimber_lmax: int, nonlimber_nchi: int,
-<span class="ln">115</span>                              nonlimber_chi_min: float) -&gt; dict:
-<span class="ln">116</span>    &quot;&quot;&quot;All lens/source Limber spectra C_AB(ell) on one common Gauss-Legendre rule over the scale-factor panels,
-<span class="ln">117</span>    optionally with the TATT terms and a non-Limber gg/gs correction, with copies of the radial geometry and windows.
-<span class="ln">118</span>
-<span class="ln">119</span>    Translates: cosmolike/covariances/production_interface_cov.cpp#cosmolike_interface::covariance_limber_spectra
-<span class="ln">120</span>    (3ab49b0)
-<span class="ln">121</span>
-<span class="ln">122</span>    Parameters:
-<span class="ln">123</span>        ell: [nell] finite multipoles &gt;= 1 (borrowed C-contiguous float64).
-<span class="ln">124</span>        a_edges: [npanel+1] scale-factor panel edges, increasing in (0,1).
-<span class="ln">125</span>        nquad: Gaussian nodes per scale-factor panel.
-<span class="ln">126</span>        nwindow: uniform-a lensing-efficiency samples.
-<span class="ln">127</span>        include_ia: NLA window; with TATT also its E and B terms.
-<span class="ln">128</span>        include_rsd: include the lens redshift-distortion window.
-<span class="ln">129</span>        linear: 1: linear p_lin(k,a); 0: run-mode Pdelta(k,a).
-<span class="ln">130</span>        nonlimber_lmax: gg/gs correction through this ell; 0 disables.
-<span class="ln">131</span>        nonlimber_nchi: logarithmic radial samples, 2^n+1.
-<span class="ln">132</span>        nonlimber_chi_min: positive near distance in c/H0.
-<span class="ln">133</span>    Returns: a dict of newly allocated arrays: spectra[nell,nfield,nfield], dimensionless signal spectra (E modes
-<span class="ln">134</span>    for shear) in the core C_ell convention, without noise; b_spectra, TATT B modes with the same axes, or None for
-<span class="ln">135</span>    NLA or disabled IA; geometry[4,nnode], a, chi, f_K (c/H0), dchi weight (c/H0); windows[3,nfield,nnode],
-<span class="ln">136</span>    density, lensing/magnification and signed NLA windows, in (c/H0)^-1; nlens, nsource, the field counts (nfield
-<span class="ln">137</span>    is their sum). nnode = npanel*nquad is the number of common radial nodes.
-<span class="ln">138</span>    &quot;&quot;&quot;
-<span class="ln">139</span>    # Check the inputs and initialized state before any allocation or C
-<span class="ln">140</span>    # call. A C fatal check would stop the whole Python process; an
-<span class="ln">141</span>    # exception here only reports the mistake to the caller (C lines 100-110).
-<span class="ln">142</span>    # `cosmolike/covariances/production_interface_cov.cpp`, suspected bug 1: no exception is raised; every check below
-<span class="ln">143</span>    # exits the process.
-<span class="ln">144</span>    if (ell.ndim != 1
-<span class="ln">145</span>            or ell.size &lt; 1
-<span class="ln">146</span>            or a_edges.ndim != 1
-<span class="ln">147</span>            or a_edges.size &lt; 2):
-<span class="ln">148</span>        log.spdlog_critical(&quot;{}: covariance_limber_spectra needs 1D ell &quot;
-<span class="ln">149</span>                            &quot;and a_edges arrays, with at least one multipole and two scale-factor edges&quot;,
-<span class="ln">150</span>                            &quot;covariance_limber_spectra&quot;)
-<span class="ln">151</span>        raise SystemExit(1)
-<span class="ln">152</span>    # (C lines 111-114.)
-<span class="ln">153</span>    if nwindow &lt; 2:
-<span class="ln">154</span>        log.spdlog_critical(&quot;{}: nwindow must be at least 2&quot;, &quot;covariance_limber_spectra&quot;)
-<span class="ln">155</span>        raise SystemExit(1)
-<span class="ln">156</span>    # (C lines 115-125.)
-<span class="ln">157</span>    if (structs.cosmology.chi is None
-<span class="ln">158</span>            or structs.cosmology.G is None
-<span class="ln">159</span>            or structs.cosmology.lnPL is None
-<span class="ln">160</span>            or (not linear
-<span class="ln">161</span>                and structs.cosmology.lnP is None)
-<span class="ln">162</span>            or structs.redshift.clustering_nbin &lt; 1
-<span class="ln">163</span>            or structs.redshift.shear_nbin &lt; 1):
-<span class="ln">164</span>        log.spdlog_critical(&quot;{}: initialize lens/source samples and &quot;
-<span class="ln">165</span>                            &quot;set_cosmology before spectra&quot;, &quot;covariance_limber_spectra&quot;)
-<span class="ln">166</span>        raise SystemExit(1)
-<span class="ln">167</span>    # (C lines 126-132.)
-<span class="ln">168</span>    if (include_ia
-<span class="ln">169</span>            and structs.nuisance.IA_MODEL != IA.IA_MODEL_NLA
-<span class="ln">170</span>            and structs.nuisance.IA_MODEL != IA.IA_MODEL_TATT):
-<span class="ln">171</span>        log.spdlog_critical(&quot;{}: covariance_spectra supports NLA or &quot;
-<span class="ln">172</span>                            &quot;TATT; initialize IA model 0 or 1&quot;, &quot;covariance_limber_spectra&quot;)
-<span class="ln">173</span>        raise SystemExit(1)
-<span class="ln">174</span>
-<span class="ln">175</span>    # C accepts only finite ell &gt;= 1, where the shear spin factor
-<span class="ln">176</span>    # sqrt[(ell-1)ell(ell+1)(ell+2)] is real; check every entry here (C lines 134-143).
-<span class="ln">177</span>    for index in range(ell.size):
-<span class="ln">178</span>        if (not math.isfinite(ell.reshape(-1)[index])
-<span class="ln">179</span>                or ell.reshape(-1)[index] &lt; 1.0):
-<span class="ln">180</span>            log.spdlog_critical(&quot;{}: ell must contain finite values &gt;= 1&quot;,
-<span class="ln">181</span>                                &quot;covariance_limber_spectra&quot;)
-<span class="ln">182</span>            raise SystemExit(1)
-<span class="ln">183</span>
-<span class="ln">184</span>    # Each consecutive pair of edges is one Gauss-Legendre panel in scale
-<span class="ln">185</span>    # factor. Strictly increasing edges inside (0,1) give panels of positive
-<span class="ln">186</span>    # width between the far boundary and the observer at a=1 (C lines 145-158).
-<span class="ln">187</span>    for edge in range(a_edges.size):
-<span class="ln">188</span>        if (not math.isfinite(a_edges.reshape(-1)[edge])
-<span class="ln">189</span>                or a_edges.reshape(-1)[edge] &lt;= 0.0
-<span class="ln">190</span>                or a_edges.reshape(-1)[edge] &gt;= 1.0
-<span class="ln">191</span>                or (edge &gt; 0
-<span class="ln">192</span>                    and a_edges.reshape(-1)[edge] &lt;= a_edges.reshape(-1)[edge-1])):
-<span class="ln">193</span>            log.spdlog_critical(&quot;{}: a_edges must increase strictly inside (0,1)&quot;,
-<span class="ln">194</span>                                &quot;covariance_limber_spectra&quot;)
-<span class="ln">195</span>            raise SystemExit(1)
-<span class="ln">196</span>    # (C lines 159-171.)
-<span class="ln">197</span>    if (nquad != 64
-<span class="ln">198</span>            and nquad != 96
-<span class="ln">199</span>            and nquad != 128
-<span class="ln">200</span>            and nquad != 256
-<span class="ln">201</span>            and nquad != 512
-<span class="ln">202</span>            and nquad != 1024
-<span class="ln">203</span>            and nquad != 2048
-<span class="ln">204</span>            and nquad != 4096
-<span class="ln">205</span>            and nquad != 8192):
-<span class="ln">206</span>        log.spdlog_critical(&quot;{}: unsupported quadrature rule&quot;,
-<span class="ln">207</span>                            &quot;covariance_limber_spectra&quot;)
-<span class="ln">208</span>        raise SystemExit(1)
-<span class="ln">209</span>
-<span class="ln">210</span>    # The hybrid non-Limber correction starts at ell=2, so lmax is either 0
-<span class="ln">211</span>    # (disabled) or at least 2. FFTLog needs a power-of-two number of
-<span class="ln">212</span>    # log-distance intervals, nchi-1 = 2^n &gt;= 64: for m=nchi-1 the bit test
-<span class="ln">213</span>    # m&amp;(m-1) is zero exactly when m is a power of two (C lines 173-186).
-<span class="ln">214</span>    if (nonlimber_lmax &lt; 0
-<span class="ln">215</span>            or nonlimber_lmax == 1
-<span class="ln">216</span>            or nonlimber_nchi &lt; 65
-<span class="ln">217</span>            or ((nonlimber_nchi-1) &amp; (nonlimber_nchi-2)) != 0
-<span class="ln">218</span>            or not math.isfinite(nonlimber_chi_min)
-<span class="ln">219</span>            or nonlimber_chi_min &lt;= 0.0):
-<span class="ln">220</span>        log.spdlog_critical(&quot;{}: non-Limber requires lmax=0 or &gt;=2, &quot;
-<span class="ln">221</span>                            &quot;nchi=2^n+1 &gt;=65, chi_min&gt;0&quot;, &quot;covariance_limber_spectra&quot;)
-<span class="ln">222</span>        raise SystemExit(1)
-<span class="ln">223</span>    # (C lines 187-193.)
-<span class="ln">224</span>    if nonlimber_lmax &gt; 0:
-<span class="ln">225</span>        if (include_rsd
-<span class="ln">226</span>                or structs.cosmology.Omega_nu != 0.0):
-<span class="ln">227</span>            log.spdlog_critical(&quot;{}: non-Limber covariance currently requires no RSD and mnu=0&quot;,
-<span class="ln">228</span>                                &quot;covariance_limber_spectra&quot;)
-<span class="ln">229</span>            raise SystemExit(1)
-<span class="ln">230</span>
-<span class="ln">231</span>        # The correction is tabulated at integer multipoles 2..lmax and C
-<span class="ln">232</span>        # reads the entry (int) ell - 2. A fractional ell in that range would
-<span class="ln">233</span>        # silently receive the correction of a neighboring integer (C lines 195-207).
-<span class="ln">234</span>        for index in range(ell.size):
-<span class="ln">235</span>            value = ell.reshape(-1)[index]
-<span class="ln">236</span>            if (value &lt;= nonlimber_lmax
-<span class="ln">237</span>                    and value &gt;= 2.0
-<span class="ln">238</span>                    and value != math.floor(value)):
-<span class="ln">239</span>                log.spdlog_critical(&quot;{}: non-Limber correction requires integer &quot;
-<span class="ln">240</span>                                    &quot;ell below its cutoff&quot;, &quot;covariance_limber_spectra&quot;)
-<span class="ln">241</span>                raise SystemExit(1)
-<span class="ln">242</span>
-<span class="ln">243</span>    # (C lines 210-216.)
-<span class="ln">244</span>    if (include_ia
-<span class="ln">245</span>            and structs.nuisance.IA_MODEL == IA.IA_MODEL_TATT
-<span class="ln">246</span>            and include_rsd):
-<span class="ln">247</span>        log.spdlog_critical(&quot;{}: Gaussian TATT currently requires no RSD&quot;,
-<span class="ln">248</span>                            &quot;covariance_limber_spectra&quot;)
-<span class="ln">249</span>        raise SystemExit(1)
-<span class="ln">250</span>
-<span class="ln">251</span>    # --- 1. ALLOCATE ONE SPECTRUM PER UNORDERED FIELD PAIR ---
-<span class="ln">252</span>
-<span class="ln">253</span>    # (C lines 220-222.)
-<span class="ln">254</span>    nfield = structs.redshift.clustering_nbin+structs.redshift.shear_nbin
-<span class="ln">255</span>    npair = nfield*(nfield+1)//2
-<span class="ln">256</span>    nell = ell.size
-<span class="ln">257</span>
-<span class="ln">258</span>    # NumPy owns the values; rows only points to their starting addresses
-<span class="ln">259</span>    # for the C interface. The array stays alive throughout the calculation
-<span class="ln">260</span>    # (C lines 224-231).
-<span class="ln">261</span>    triangular = np.empty((npair, nell))
-<span class="ln">262</span>    rows = [None]*npair
-<span class="ln">263</span>
-<span class="ln">264</span>    for pair in range(npair):
-<span class="ln">265</span>        rows[pair] = triangular[pair]
-<span class="ln">266</span>
-<span class="ln">267</span>    # --- 2. BUILD THE RADIAL SNAPSHOT AND INTEGRATE ALL SPECTRA ---
-<span class="ln">268</span>
-<span class="ln">269</span>    # radial_inputs_cov samples a, chi, f_K, the dchi weight and every field
-<span class="ln">270</span>    # window on npanel*nquad Gauss-Legendre nodes. limber_spectra_cov then
-<span class="ln">271</span>    # integrates C_AB for all pairs into rows, in the i-major triangular
-<span class="ln">272</span>    # order (0,0),(0,1),...,(1,1),... of the field indices.
-<span class="ln">273</span>    #
-<span class="ln">274</span>    # unique_ptr is the sole owner of this temporary C snapshot. Its
-<span class="ln">275</span>    # specified cleanup function, free_radial_cov, runs when the owner
-<span class="ln">276</span>    # leaves scope, including if a later Python array allocation fails
-<span class="ln">277</span>    # (C lines 233-245): the try/finally below, which ends at the return.
-<span class="ln">278</span>    radial = spectra_cov.radial_inputs_cov(a_edges.size-1, a_edges.reshape(-1), nquad,
-<span class="ln">279</span>                                           nwindow, include_ia)
-<span class="ln">280</span>    try:
-<span class="ln">281</span>        # (C lines 247-248.)
-<span class="ln">282</span>        spectra_cov.limber_spectra_cov(radial, nell, ell.reshape(-1), linear, include_rsd,
-<span class="ln">283</span>                                       rows)
-<span class="ln">284</span>
-<span class="ln">285</span>        # TATT: add the E-mode terms beyond NLA to rows in place, and fill the
-<span class="ln">286</span>        # B modes from zero. Parity gives B only to source-source pairs; other
-<span class="ln">287</span>        # rows stay zero. b_triangular is one house malloc2d block [npair][nell]
-<span class="ln">288</span>        # (row pointers and values together), so a single free releases it
-<span class="ln">289</span>        # (C lines 250-259).
-<span class="ln">290</span>        b_triangular = None
-<span class="ln">291</span>        if (include_ia
-<span class="ln">292</span>                and structs.nuisance.IA_MODEL == IA.IA_MODEL_TATT):
-<span class="ln">293</span>            b_triangular = basics.malloc2d(npair, nell)
-<span class="ln">294</span>            ia_cov.tatt_spectra_cov(radial, nell, ell.reshape(-1), rows, b_triangular)
-<span class="ln">295</span>
-<span class="ln">296</span>        # Non-Limber: add exact-minus-matched separable linear spectra to every
-<span class="ln">297</span>        # row containing a lens field, at integer ell in [2,lmax]. Source-source
-<span class="ln">298</span>        # rows stay Limber. a_edges[0] is the far radial boundary of FFTLog
-<span class="ln">299</span>        # (C lines 261-268).
-<span class="ln">300</span>        if nonlimber_lmax &gt; 0:
-<span class="ln">301</span>            nonlimber_cov.apply_nonlimber_cov(radial, a_edges.reshape(-1)[0], nwindow, include_ia,
-<span class="ln">302</span>                                              nonlimber_lmax, nonlimber_nchi, nonlimber_chi_min,
-<span class="ln">303</span>                                              nell, ell.reshape(-1), rows)
-<span class="ln">304</span>
-<span class="ln">305</span>        # --- 3. EXPAND THE FIELD-PAIR TRIANGLE FOR PYTHON ---
-<span class="ln">306</span>
-<span class="ln">307</span>        # Store both triangles from the same computed number. This makes the
-<span class="ln">308</span>        # returned field matrix exactly symmetric, independent of thread count.
-<span class="ln">309</span>        # A default-constructed b_spectra has size zero; it stays empty without
-<span class="ln">310</span>        # TATT and is returned as None below (C lines 272-281).
-<span class="ln">311</span>        spectra = np.empty((nell, nfield, nfield))
-<span class="ln">312</span>        b_spectra = np.empty(0)
-<span class="ln">313</span>        if b_triangular is not None:
-<span class="ln">314</span>            b_spectra = np.empty((nell, nfield, nfield))
-<span class="ln">315</span>        pair = 0
-<span class="ln">316</span>
-<span class="ln">317</span>        # Visit the field pairs in the same i-major order that C used for its
-<span class="ln">318</span>        # rows, so rows[pair] holds the spectrum of (first,second). One
-<span class="ln">319</span>        # iteration of the inner loop copies one multipole of that pair into
-<span class="ln">320</span>        # the [ell][field][field] layout, at both (first,second) and its mirror
-<span class="ln">321</span>        # (C lines 283-299).
-<span class="ln">322</span>        for first in range(nfield):
-<span class="ln">323</span>            for second in range(first, nfield):
-<span class="ln">324</span>                if accel.USE_NUMBA:  # the same copies by NumPy
-<span class="ln">325</span>                    spectra[:, first, second] = rows[pair][:nell]
-<span class="ln">326</span>                    spectra[:, second, first] = rows[pair][:nell]
-<span class="ln">327</span>                    if b_triangular is not None:
-<span class="ln">328</span>                        b_spectra[:, first, second] = b_triangular[pair][:nell]
-<span class="ln">329</span>                        b_spectra[:, second, first] = b_triangular[pair][:nell]
-<span class="ln">330</span>                    pair += 1
-<span class="ln">331</span>                    continue
-<span class="ln">332</span>                for node in range(nell):
-<span class="ln">333</span>                    spectra[node, first, second] = rows[pair][node]
-<span class="ln">334</span>                    spectra[node, second, first] = rows[pair][node]
-<span class="ln">335</span>                    if b_triangular is not None:
-<span class="ln">336</span>                        b_spectra[node, first, second] = b_triangular[pair][node]
-<span class="ln">337</span>                        b_spectra[node, second, first] = b_triangular[pair][node]
-<span class="ln">338</span>                pair += 1
-<span class="ln">339</span>
-<span class="ln">340</span>        # free(b_triangular): nothing in Python (C line 301).
-<span class="ln">341</span>        b_triangular = None
-<span class="ln">342</span>
-<span class="ln">343</span>        # --- 4. COPY THE INTEGRATION INPUTS BEFORE RELEASING THE SNAPSHOT ---
-<span class="ln">344</span>
-<span class="ln">345</span>        # Geometry uses roles a, chi, f_K, dchi weight. Windows use density,
-<span class="ln">346</span>        # lensing/magnification and signed NLA roles, then field and radial node.
-<span class="ln">347</span>        # Distances and the dchi weight are in c/H0; windows are in (c/H0)^-1.
-<span class="ln">348</span>        # The signed NLA role is zero for lenses and whenever include_ia is off
-<span class="ln">349</span>        # (C lines 305-310).
-<span class="ln">350</span>        geometry = np.empty((4, radial.nnode))
-<span class="ln">351</span>        windows = np.empty((3, nfield, radial.nnode))
-<span class="ln">352</span>
-<span class="ln">353</span>        # Each iteration copies every geometry and window role at one radial
-<span class="ln">354</span>        # node from the C snapshot, which free_radial_cov releases at return
-<span class="ln">355</span>        # (C lines 312-324).
-<span class="ln">356</span>        for node in range(radial.nnode):
-<span class="ln">357</span>            for role in range(4):
-<span class="ln">358</span>                geometry[role, node] = radial.geometry[role][node]
-<span class="ln">359</span>            for role in range(3):
-<span class="ln">360</span>                for field in range(nfield):
-<span class="ln">361</span>                    windows[role, field, node] = \
-<span class="ln">362</span>                        radial.window[role][field][node]
-<span class="ln">363</span>
-<span class="ln">364</span>        # All returned arrays now own their values independently of the C state
-<span class="ln">365</span>        # (C lines 326-337).
-<span class="ln">366</span>        result = {}
-<span class="ln">367</span>        result[&quot;spectra&quot;] = spectra
-<span class="ln">368</span>        result[&quot;b_spectra&quot;] = None
-<span class="ln">369</span>        if b_spectra.size &gt; 0:
-<span class="ln">370</span>            result[&quot;b_spectra&quot;] = b_spectra
-<span class="ln">371</span>        result[&quot;geometry&quot;] = geometry
-<span class="ln">372</span>        result[&quot;windows&quot;] = windows
-<span class="ln">373</span>        result[&quot;nlens&quot;] = radial.nlens
-<span class="ln">374</span>        result[&quot;nsource&quot;] = radial.nsource
-<span class="ln">375</span>        return result
-<span class="ln">376</span>    finally:
-<span class="ln">377</span>        # The unique_ptr&#x27;s deleter, run as radial leaves scope (C line 245).
-<span class="ln">378</span>        spectra_cov.free_radial_cov(radial)</pre></details>
-<details class='py' id='py-bind_covariance_production'><summary>Python version (pycosmolike): bind_covariance_production</summary><pre class='doc'>Create parent.covariance (parent[&quot;covariance&quot;]); register the components, the matrix assemblers and
+is their sum). nnode = npanel*nquad is the number of common radial nodes.</pre><pre class='src'><span class="ln">133</span>def covariance_limber_spectra(ell: np.ndarray, a_edges: np.ndarray, nquad: int, nwindow: int, include_ia: bool,
+<span class="ln">134</span>                              include_rsd: bool, linear: bool, nonlimber_lmax: int, nonlimber_nchi: int,
+<span class="ln">135</span>                              nonlimber_chi_min: float) -&gt; dict:
+<span class="ln">136</span>    &quot;&quot;&quot;All lens/source Limber spectra C_AB(ell) on one common Gauss-Legendre rule over the scale-factor panels,
+<span class="ln">137</span>    optionally with the TATT terms and a non-Limber gg/gs correction, with copies of the radial geometry and windows.
+<span class="ln">138</span>
+<span class="ln">139</span>    Translates: cosmolike/covariances/production_interface_cov.cpp#cosmolike_interface::covariance_limber_spectra
+<span class="ln">140</span>    (3ab49b0)
+<span class="ln">141</span>
+<span class="ln">142</span>    Parameters:
+<span class="ln">143</span>        ell: [nell] finite multipoles &gt;= 1 (borrowed C-contiguous float64).
+<span class="ln">144</span>        a_edges: [npanel+1] scale-factor panel edges, increasing in (0,1).
+<span class="ln">145</span>        nquad: Gaussian nodes per scale-factor panel.
+<span class="ln">146</span>        nwindow: uniform-a lensing-efficiency samples.
+<span class="ln">147</span>        include_ia: NLA window; with TATT also its E and B terms.
+<span class="ln">148</span>        include_rsd: include the lens redshift-distortion window.
+<span class="ln">149</span>        linear: 1: linear p_lin(k,a); 0: run-mode Pdelta(k,a).
+<span class="ln">150</span>        nonlimber_lmax: gg/gs correction through this ell; 0 disables.
+<span class="ln">151</span>        nonlimber_nchi: logarithmic radial samples, 2^n+1.
+<span class="ln">152</span>        nonlimber_chi_min: positive near distance in c/H0.
+<span class="ln">153</span>    Returns: a dict of newly allocated arrays: spectra[nell,nfield,nfield], dimensionless signal spectra (E modes
+<span class="ln">154</span>    for shear) in the core C_ell convention, without noise; b_spectra, TATT B modes with the same axes, or None for
+<span class="ln">155</span>    NLA or disabled IA; geometry[4,nnode], a, chi, f_K (c/H0), dchi weight (c/H0); windows[3,nfield,nnode],
+<span class="ln">156</span>    density, lensing/magnification and signed NLA windows, in (c/H0)^-1; nlens, nsource, the field counts (nfield
+<span class="ln">157</span>    is their sum). nnode = npanel*nquad is the number of common radial nodes.
+<span class="ln">158</span>    &quot;&quot;&quot;
+<span class="ln">159</span>    # Check the inputs and initialized state before any allocation or C
+<span class="ln">160</span>    # call. A C fatal check would stop the whole Python process; an
+<span class="ln">161</span>    # exception here only reports the mistake to the caller (C lines 100-110).
+<span class="ln">162</span>    # `cosmolike/covariances/production_interface_cov.cpp`, suspected bug 1: no exception is raised; every check below
+<span class="ln">163</span>    # exits the process.
+<span class="ln">164</span>    if (ell.ndim != 1
+<span class="ln">165</span>            or ell.size &lt; 1
+<span class="ln">166</span>            or a_edges.ndim != 1
+<span class="ln">167</span>            or a_edges.size &lt; 2):
+<span class="ln">168</span>        log.spdlog_critical(&quot;{}: covariance_limber_spectra needs 1D ell &quot;
+<span class="ln">169</span>                            &quot;and a_edges arrays, with at least one multipole and two scale-factor edges&quot;,
+<span class="ln">170</span>                            &quot;covariance_limber_spectra&quot;)
+<span class="ln">171</span>        raise SystemExit(1)
+<span class="ln">172</span>    # (C lines 111-114.)
+<span class="ln">173</span>    if nwindow &lt; 2:
+<span class="ln">174</span>        log.spdlog_critical(&quot;{}: nwindow must be at least 2&quot;, &quot;covariance_limber_spectra&quot;)
+<span class="ln">175</span>        raise SystemExit(1)
+<span class="ln">176</span>    # (C lines 115-125.)
+<span class="ln">177</span>    if (structs.cosmology.chi is None
+<span class="ln">178</span>            or structs.cosmology.G is None
+<span class="ln">179</span>            or structs.cosmology.lnPL is None
+<span class="ln">180</span>            or (not linear
+<span class="ln">181</span>                and structs.cosmology.lnP is None)
+<span class="ln">182</span>            or structs.redshift.clustering_nbin &lt; 1
+<span class="ln">183</span>            or structs.redshift.shear_nbin &lt; 1):
+<span class="ln">184</span>        log.spdlog_critical(&quot;{}: initialize lens/source samples and &quot;
+<span class="ln">185</span>                            &quot;set_cosmology before spectra&quot;, &quot;covariance_limber_spectra&quot;)
+<span class="ln">186</span>        raise SystemExit(1)
+<span class="ln">187</span>    # (C lines 126-132.)
+<span class="ln">188</span>    if (include_ia
+<span class="ln">189</span>            and structs.nuisance.IA_MODEL != IA.IA_MODEL_NLA
+<span class="ln">190</span>            and structs.nuisance.IA_MODEL != IA.IA_MODEL_TATT):
+<span class="ln">191</span>        log.spdlog_critical(&quot;{}: covariance_spectra supports NLA or &quot;
+<span class="ln">192</span>                            &quot;TATT; initialize IA model 0 or 1&quot;, &quot;covariance_limber_spectra&quot;)
+<span class="ln">193</span>        raise SystemExit(1)
+<span class="ln">194</span>
+<span class="ln">195</span>    # C accepts only finite ell &gt;= 1, where the shear spin factor
+<span class="ln">196</span>    # sqrt[(ell-1)ell(ell+1)(ell+2)] is real; check every entry here (C lines 134-143).
+<span class="ln">197</span>    if accel.USE_NUMBA and ell.dtype == np.float64:  # the loop below as one test of the whole array
+<span class="ln">198</span>        if np.any(~np.isfinite(ell) | (ell &lt; 1.0)):
+<span class="ln">199</span>            log.spdlog_critical(&quot;{}: ell must contain finite values &gt;= 1&quot;,
+<span class="ln">200</span>                                &quot;covariance_limber_spectra&quot;)
+<span class="ln">201</span>            raise SystemExit(1)
+<span class="ln">202</span>    for index in range(0 if accel.USE_NUMBA and ell.dtype == np.float64 else ell.size):
+<span class="ln">203</span>        if (not math.isfinite(ell.reshape(-1)[index])
+<span class="ln">204</span>                or ell.reshape(-1)[index] &lt; 1.0):
+<span class="ln">205</span>            log.spdlog_critical(&quot;{}: ell must contain finite values &gt;= 1&quot;,
+<span class="ln">206</span>                                &quot;covariance_limber_spectra&quot;)
+<span class="ln">207</span>            raise SystemExit(1)
+<span class="ln">208</span>
+<span class="ln">209</span>    # Each consecutive pair of edges is one Gauss-Legendre panel in scale
+<span class="ln">210</span>    # factor. Strictly increasing edges inside (0,1) give panels of positive
+<span class="ln">211</span>    # width between the far boundary and the observer at a=1 (C lines 145-158).
+<span class="ln">212</span>    for edge in range(a_edges.size):
+<span class="ln">213</span>        if (not math.isfinite(a_edges.reshape(-1)[edge])
+<span class="ln">214</span>                or a_edges.reshape(-1)[edge] &lt;= 0.0
+<span class="ln">215</span>                or a_edges.reshape(-1)[edge] &gt;= 1.0
+<span class="ln">216</span>                or (edge &gt; 0
+<span class="ln">217</span>                    and a_edges.reshape(-1)[edge] &lt;= a_edges.reshape(-1)[edge-1])):
+<span class="ln">218</span>            log.spdlog_critical(&quot;{}: a_edges must increase strictly inside (0,1)&quot;,
+<span class="ln">219</span>                                &quot;covariance_limber_spectra&quot;)
+<span class="ln">220</span>            raise SystemExit(1)
+<span class="ln">221</span>    # (C lines 159-171.)
+<span class="ln">222</span>    if (nquad != 64
+<span class="ln">223</span>            and nquad != 96
+<span class="ln">224</span>            and nquad != 128
+<span class="ln">225</span>            and nquad != 256
+<span class="ln">226</span>            and nquad != 512
+<span class="ln">227</span>            and nquad != 1024
+<span class="ln">228</span>            and nquad != 2048
+<span class="ln">229</span>            and nquad != 4096
+<span class="ln">230</span>            and nquad != 8192):
+<span class="ln">231</span>        log.spdlog_critical(&quot;{}: unsupported quadrature rule&quot;,
+<span class="ln">232</span>                            &quot;covariance_limber_spectra&quot;)
+<span class="ln">233</span>        raise SystemExit(1)
+<span class="ln">234</span>
+<span class="ln">235</span>    # The hybrid non-Limber correction starts at ell=2, so lmax is either 0
+<span class="ln">236</span>    # (disabled) or at least 2. FFTLog needs a power-of-two number of
+<span class="ln">237</span>    # log-distance intervals, nchi-1 = 2^n &gt;= 64: for m=nchi-1 the bit test
+<span class="ln">238</span>    # m&amp;(m-1) is zero exactly when m is a power of two (C lines 173-186).
+<span class="ln">239</span>    if (nonlimber_lmax &lt; 0
+<span class="ln">240</span>            or nonlimber_lmax == 1
+<span class="ln">241</span>            or nonlimber_nchi &lt; 65
+<span class="ln">242</span>            or ((nonlimber_nchi-1) &amp; (nonlimber_nchi-2)) != 0
+<span class="ln">243</span>            or not math.isfinite(nonlimber_chi_min)
+<span class="ln">244</span>            or nonlimber_chi_min &lt;= 0.0):
+<span class="ln">245</span>        log.spdlog_critical(&quot;{}: non-Limber requires lmax=0 or &gt;=2, &quot;
+<span class="ln">246</span>                            &quot;nchi=2^n+1 &gt;=65, chi_min&gt;0&quot;, &quot;covariance_limber_spectra&quot;)
+<span class="ln">247</span>        raise SystemExit(1)
+<span class="ln">248</span>    # (C lines 187-193.)
+<span class="ln">249</span>    if nonlimber_lmax &gt; 0:
+<span class="ln">250</span>        if (include_rsd
+<span class="ln">251</span>                or structs.cosmology.Omega_nu != 0.0):
+<span class="ln">252</span>            log.spdlog_critical(&quot;{}: non-Limber covariance currently requires no RSD and mnu=0&quot;,
+<span class="ln">253</span>                                &quot;covariance_limber_spectra&quot;)
+<span class="ln">254</span>            raise SystemExit(1)
+<span class="ln">255</span>
+<span class="ln">256</span>        # The correction is tabulated at integer multipoles 2..lmax and C
+<span class="ln">257</span>        # reads the entry (int) ell - 2. A fractional ell in that range would
+<span class="ln">258</span>        # silently receive the correction of a neighboring integer (C lines 195-207).
+<span class="ln">259</span>        if accel.USE_NUMBA and ell.dtype == np.float64:  # the loop below as one test of the whole array
+<span class="ln">260</span>            if np.any((ell &lt;= nonlimber_lmax) &amp; (ell &gt;= 2.0) &amp; (ell != np.floor(ell))):
+<span class="ln">261</span>                log.spdlog_critical(&quot;{}: non-Limber correction requires integer &quot;
+<span class="ln">262</span>                                    &quot;ell below its cutoff&quot;, &quot;covariance_limber_spectra&quot;)
+<span class="ln">263</span>                raise SystemExit(1)
+<span class="ln">264</span>        for index in range(0 if accel.USE_NUMBA and ell.dtype == np.float64 else ell.size):
+<span class="ln">265</span>            value = ell.reshape(-1)[index]
+<span class="ln">266</span>            if (value &lt;= nonlimber_lmax
+<span class="ln">267</span>                    and value &gt;= 2.0
+<span class="ln">268</span>                    and value != math.floor(value)):
+<span class="ln">269</span>                log.spdlog_critical(&quot;{}: non-Limber correction requires integer &quot;
+<span class="ln">270</span>                                    &quot;ell below its cutoff&quot;, &quot;covariance_limber_spectra&quot;)
+<span class="ln">271</span>                raise SystemExit(1)
+<span class="ln">272</span>
+<span class="ln">273</span>    # (C lines 210-216.)
+<span class="ln">274</span>    if (include_ia
+<span class="ln">275</span>            and structs.nuisance.IA_MODEL == IA.IA_MODEL_TATT
+<span class="ln">276</span>            and include_rsd):
+<span class="ln">277</span>        log.spdlog_critical(&quot;{}: Gaussian TATT currently requires no RSD&quot;,
+<span class="ln">278</span>                            &quot;covariance_limber_spectra&quot;)
+<span class="ln">279</span>        raise SystemExit(1)
+<span class="ln">280</span>
+<span class="ln">281</span>    # --- 1. ALLOCATE ONE SPECTRUM PER UNORDERED FIELD PAIR ---
+<span class="ln">282</span>
+<span class="ln">283</span>    # (C lines 220-222.)
+<span class="ln">284</span>    nfield = structs.redshift.clustering_nbin+structs.redshift.shear_nbin
+<span class="ln">285</span>    npair = nfield*(nfield+1)//2
+<span class="ln">286</span>    nell = ell.size
+<span class="ln">287</span>
+<span class="ln">288</span>    # NumPy owns the values; rows only points to their starting addresses
+<span class="ln">289</span>    # for the C interface. The array stays alive throughout the calculation
+<span class="ln">290</span>    # (C lines 224-231).
+<span class="ln">291</span>    triangular = np.empty((npair, nell))
+<span class="ln">292</span>    rows = [None]*npair
+<span class="ln">293</span>
+<span class="ln">294</span>    for pair in range(npair):
+<span class="ln">295</span>        rows[pair] = triangular[pair]
+<span class="ln">296</span>
+<span class="ln">297</span>    # --- 2. BUILD THE RADIAL SNAPSHOT AND INTEGRATE ALL SPECTRA ---
+<span class="ln">298</span>
+<span class="ln">299</span>    # radial_inputs_cov samples a, chi, f_K, the dchi weight and every field
+<span class="ln">300</span>    # window on npanel*nquad Gauss-Legendre nodes. limber_spectra_cov then
+<span class="ln">301</span>    # integrates C_AB for all pairs into rows, in the i-major triangular
+<span class="ln">302</span>    # order (0,0),(0,1),...,(1,1),... of the field indices.
+<span class="ln">303</span>    #
+<span class="ln">304</span>    # unique_ptr is the sole owner of this temporary C snapshot. Its
+<span class="ln">305</span>    # specified cleanup function, free_radial_cov, runs when the owner
+<span class="ln">306</span>    # leaves scope, including if a later Python array allocation fails
+<span class="ln">307</span>    # (C lines 233-245): the try/finally below, which ends at the return.
+<span class="ln">308</span>    radial = spectra_cov.radial_inputs_cov(a_edges.size-1, a_edges.reshape(-1), nquad,
+<span class="ln">309</span>                                           nwindow, include_ia)
+<span class="ln">310</span>    try:
+<span class="ln">311</span>        # (C lines 247-248.)
+<span class="ln">312</span>        spectra_cov.limber_spectra_cov(radial, nell, ell.reshape(-1), linear, include_rsd,
+<span class="ln">313</span>                                       rows)
+<span class="ln">314</span>
+<span class="ln">315</span>        # TATT: add the E-mode terms beyond NLA to rows in place, and fill the
+<span class="ln">316</span>        # B modes from zero. Parity gives B only to source-source pairs; other
+<span class="ln">317</span>        # rows stay zero. b_triangular is one house malloc2d block [npair][nell]
+<span class="ln">318</span>        # (row pointers and values together), so a single free releases it
+<span class="ln">319</span>        # (C lines 250-259).
+<span class="ln">320</span>        b_triangular = None
+<span class="ln">321</span>        if (include_ia
+<span class="ln">322</span>                and structs.nuisance.IA_MODEL == IA.IA_MODEL_TATT):
+<span class="ln">323</span>            b_triangular = basics.malloc2d(npair, nell)
+<span class="ln">324</span>            ia_cov.tatt_spectra_cov(radial, nell, ell.reshape(-1), rows, b_triangular)
+<span class="ln">325</span>
+<span class="ln">326</span>        # Non-Limber: add exact-minus-matched separable linear spectra to every
+<span class="ln">327</span>        # row containing a lens field, at integer ell in [2,lmax]. Source-source
+<span class="ln">328</span>        # rows stay Limber. a_edges[0] is the far radial boundary of FFTLog
+<span class="ln">329</span>        # (C lines 261-268).
+<span class="ln">330</span>        if nonlimber_lmax &gt; 0:
+<span class="ln">331</span>            nonlimber_cov.apply_nonlimber_cov(radial, a_edges.reshape(-1)[0], nwindow, include_ia,
+<span class="ln">332</span>                                              nonlimber_lmax, nonlimber_nchi, nonlimber_chi_min,
+<span class="ln">333</span>                                              nell, ell.reshape(-1), rows)
+<span class="ln">334</span>
+<span class="ln">335</span>        # --- 3. EXPAND THE FIELD-PAIR TRIANGLE FOR PYTHON ---
+<span class="ln">336</span>
+<span class="ln">337</span>        # Store both triangles from the same computed number. This makes the
+<span class="ln">338</span>        # returned field matrix exactly symmetric, independent of thread count.
+<span class="ln">339</span>        # A default-constructed b_spectra has size zero; it stays empty without
+<span class="ln">340</span>        # TATT and is returned as None below (C lines 272-281).
+<span class="ln">341</span>        spectra = np.empty((nell, nfield, nfield))
+<span class="ln">342</span>        b_spectra = np.empty(0)
+<span class="ln">343</span>        if b_triangular is not None:
+<span class="ln">344</span>            b_spectra = np.empty((nell, nfield, nfield))
+<span class="ln">345</span>        pair = 0
+<span class="ln">346</span>
+<span class="ln">347</span>        # Visit the field pairs in the same i-major order that C used for its
+<span class="ln">348</span>        # rows, so rows[pair] holds the spectrum of (first,second). One
+<span class="ln">349</span>        # iteration of the inner loop copies one multipole of that pair into
+<span class="ln">350</span>        # the [ell][field][field] layout, at both (first,second) and its mirror
+<span class="ln">351</span>        # (C lines 283-299).
+<span class="ln">352</span>        if accel.USE_NUMBA:  # the same copies by a kernel, multipole by multipole (accel.py)
+<span class="ln">353</span>            _spectra_matrix_cov_nb(accel.rows_2d(rows, npair, nell), nfield, spectra)
+<span class="ln">354</span>            if b_triangular is not None:
+<span class="ln">355</span>                _spectra_matrix_cov_nb(accel.rows_2d(b_triangular, npair, nell), nfield, b_spectra)
+<span class="ln">356</span>        for first in range(0 if accel.USE_NUMBA else nfield):
+<span class="ln">357</span>            for second in range(first, nfield):
+<span class="ln">358</span>                for node in range(nell):
+<span class="ln">359</span>                    spectra[node, first, second] = rows[pair][node]
+<span class="ln">360</span>                    spectra[node, second, first] = rows[pair][node]
+<span class="ln">361</span>                    if b_triangular is not None:
+<span class="ln">362</span>                        b_spectra[node, first, second] = b_triangular[pair][node]
+<span class="ln">363</span>                        b_spectra[node, second, first] = b_triangular[pair][node]
+<span class="ln">364</span>                pair += 1
+<span class="ln">365</span>
+<span class="ln">366</span>        # free(b_triangular): nothing in Python (C line 301).
+<span class="ln">367</span>        b_triangular = None
+<span class="ln">368</span>
+<span class="ln">369</span>        # --- 4. COPY THE INTEGRATION INPUTS BEFORE RELEASING THE SNAPSHOT ---
+<span class="ln">370</span>
+<span class="ln">371</span>        # Geometry uses roles a, chi, f_K, dchi weight. Windows use density,
+<span class="ln">372</span>        # lensing/magnification and signed NLA roles, then field and radial node.
+<span class="ln">373</span>        # Distances and the dchi weight are in c/H0; windows are in (c/H0)^-1.
+<span class="ln">374</span>        # The signed NLA role is zero for lenses and whenever include_ia is off
+<span class="ln">375</span>        # (C lines 305-310).
+<span class="ln">376</span>        geometry = np.empty((4, radial.nnode))
+<span class="ln">377</span>        windows = np.empty((3, nfield, radial.nnode))
+<span class="ln">378</span>
+<span class="ln">379</span>        # Each iteration copies every geometry and window role at one radial
+<span class="ln">380</span>        # node from the C snapshot, which free_radial_cov releases at return
+<span class="ln">381</span>        # (C lines 312-324).
+<span class="ln">382</span>        if accel.USE_NUMBA:  # the copies below, role by role (the same values)
+<span class="ln">383</span>            for role in range(4):
+<span class="ln">384</span>                geometry[role, :] = radial.geometry[role][:radial.nnode]
+<span class="ln">385</span>            for role in range(3):
+<span class="ln">386</span>                for field in range(nfield):
+<span class="ln">387</span>                    windows[role, field, :] = radial.window[role][field][:radial.nnode]
+<span class="ln">388</span>        for node in range(0 if accel.USE_NUMBA else radial.nnode):
+<span class="ln">389</span>            for role in range(4):
+<span class="ln">390</span>                geometry[role, node] = radial.geometry[role][node]
+<span class="ln">391</span>            for role in range(3):
+<span class="ln">392</span>                for field in range(nfield):
+<span class="ln">393</span>                    windows[role, field, node] = \
+<span class="ln">394</span>                        radial.window[role][field][node]
+<span class="ln">395</span>
+<span class="ln">396</span>        # All returned arrays now own their values independently of the C state
+<span class="ln">397</span>        # (C lines 326-337).
+<span class="ln">398</span>        result = {}
+<span class="ln">399</span>        result[&quot;spectra&quot;] = spectra
+<span class="ln">400</span>        result[&quot;b_spectra&quot;] = None
+<span class="ln">401</span>        if b_spectra.size &gt; 0:
+<span class="ln">402</span>            result[&quot;b_spectra&quot;] = b_spectra
+<span class="ln">403</span>        result[&quot;geometry&quot;] = geometry
+<span class="ln">404</span>        result[&quot;windows&quot;] = windows
+<span class="ln">405</span>        result[&quot;nlens&quot;] = radial.nlens
+<span class="ln">406</span>        result[&quot;nsource&quot;] = radial.nsource
+<span class="ln">407</span>        return result
+<span class="ln">408</span>    finally:
+<span class="ln">409</span>        # The unique_ptr&#x27;s deleter, run as radial leaves scope (C line 245).
+<span class="ln">410</span>        spectra_cov.free_radial_cov(radial)</pre></details>
+<details class='py' id='py-bind_covariance_production'><summary>Python version (pycosmolike, legacy): bind_covariance_production</summary><pre class='doc'>Create parent.covariance (parent[&quot;covariance&quot;]); register the components, the matrix assemblers and
 covariance_limber_spectra (alias covariance_spectra) (header lines 27-29).
 
 Translates: cosmolike/covariances/production_interface_cov.cpp#cosmolike_interface::bind_covariance_production
 (3ab49b0)
 
 Parameters: parent, the project&#x27;s module (a dictionary), changed in place.
-Returns: nothing.</pre><pre class='src'><span class="ln">393</span>def bind_covariance_production(parent: dict) -&gt; None:
-<span class="ln">394</span>    &quot;&quot;&quot;Create parent.covariance (parent[&quot;covariance&quot;]); register the components, the matrix assemblers and
-<span class="ln">395</span>    covariance_limber_spectra (alias covariance_spectra) (header lines 27-29).
-<span class="ln">396</span>
-<span class="ln">397</span>    Translates: cosmolike/covariances/production_interface_cov.cpp#cosmolike_interface::bind_covariance_production
-<span class="ln">398</span>    (3ab49b0)
-<span class="ln">399</span>
-<span class="ln">400</span>    Parameters: parent, the project&#x27;s module (a dictionary), changed in place.
-<span class="ln">401</span>    Returns: nothing.
-<span class="ln">402</span>    &quot;&quot;&quot;
-<span class="ln">403</span>    # The submodule, a new dictionary stored in parent (C lines 355-358).
-<span class="ln">404</span>    module = {&quot;__doc__&quot;: &quot;Contiguous-array production bindings to the shared covariance C code.&quot;}
-<span class="ln">405</span>    parent[&quot;covariance&quot;] = module
-<span class="ln">406</span>    components_interface_cov.bind_production_components_cov(module)
-<span class="ln">407</span>    matrix_interface_cov.bind_production_matrices_cov(module)
-<span class="ln">408</span>
-<span class="ln">409</span>    # covariance_limber_spectra; ell and a_edges noconvert() (C lines 360-402).
-<span class="ln">410</span>    def covariance_limber_spectra(
-<span class="ln">411</span>            ell: np.ndarray,
-<span class="ln">412</span>            a_edges: np.ndarray,
-<span class="ln">413</span>            nquad: int,
-<span class="ln">414</span>            nwindow: int = 4097,
-<span class="ln">415</span>            include_ia: bool = True,
-<span class="ln">416</span>            include_rsd: bool = True,
-<span class="ln">417</span>            linear: bool = False,
-<span class="ln">418</span>            nonlimber_lmax: int = 0,
-<span class="ln">419</span>            nonlimber_nchi: int = 4097,
-<span class="ln">420</span>            nonlimber_chi_min: float = 1.e-6) -&gt; dict:
-<span class="ln">421</span>        &quot;&quot;&quot;Build all lens/source spectra, optionally correcting Gaussian gg/gs.
-<span class="ln">422</span>
-<span class="ln">423</span>Arguments:
-<span class="ln">424</span>    ell: float64 1D multipoles &gt;= 1; integer below a non-Limber cutoff.
-<span class="ln">425</span>    a_edges: float64 increasing panel edges inside (0,1). Include the
-<span class="ln">426</span>        full source/lens support and the foreground to a close to 1.
-<span class="ln">427</span>    nquad: nodes per panel from 64,96,128,256,512,1024,2048,4096,8192.
-<span class="ln">428</span>    nwindow: uniform-a nodes for covariance-owned lensing efficiencies.
-<span class="ln">429</span>    include_ia: include the configured NLA or TATT Gaussian spectra.
-<span class="ln">430</span>    include_rsd: use the same lens RSD window in every spectrum.
-<span class="ln">431</span>    linear: use linear total-matter P instead of the current Pdelta mode.
-<span class="ln">432</span>    nonlimber_lmax: 0 keeps Limber; &gt;=2 corrects all gg/gs pairs through
-<span class="ln">433</span>        that integer multipole. Shear-shear remains Limber.
-<span class="ln">434</span>    nonlimber_nchi: 2^n+1 log-distance samples, default 4097.
-<span class="ln">435</span>    nonlimber_chi_min: positive near distance in c/H0, default 1e-6.
-<span class="ln">436</span>        The far edge is a_edges[0]. Refine support and resolution separately.
-<span class="ln">437</span>        Non-Limber currently requires massless neutrinos and no RSD.
-<span class="ln">438</span>
-<span class="ln">439</span>Returns a dict of owned arrays:
-<span class="ln">440</span>    spectra [nell,nfield,nfield], dimensionless E, core C_ell convention;
-<span class="ln">441</span>    b_spectra: same axes for TATT B; None for NLA or disabled IA;
-<span class="ln">442</span>    geometry [4,nnode]: a, chi, f_K, positive dchi quadrature weights;
-<span class="ln">443</span>    windows [3,nfield,nnode]: density, lensing, signed NLA contributions;
-<span class="ln">444</span>    nlens, nsource: field counts. Lenses precede sources in nfield.
-<span class="ln">445</span>Distances use c/H0 and windows its inverse. Spectra contain no noise,
-<span class="ln">446</span>mask or pair exclusions. Bias is linear. The radial panels and node count
-<span class="ln">447</span>belong to covariance and do not modify the data-vector accuracy settings.
-<span class="ln">448</span>The non-Limber correction adds exact separable linear minus its matched
-<span class="ln">449</span>Limber approximation. Both use D(a)^2*P(k,1). Nonlinear residuals remain
-<span class="ln">450</span>Limber. covariance_spectra is the preferred name; covariance_limber_spectra
-<span class="ln">451</span>is retained for existing callers. This function does not compute SSC/cNG.
-<span class="ln">452</span>&quot;&quot;&quot;
-<span class="ln">453</span>        return production_interface_cov.covariance_limber_spectra(
-<span class="ln">454</span>            ell, a_edges, nquad, nwindow, include_ia, include_rsd, linear,
-<span class="ln">455</span>            nonlimber_lmax, nonlimber_nchi, nonlimber_chi_min)
-<span class="ln">456</span>
-<span class="ln">457</span>    module[&quot;covariance_limber_spectra&quot;] = covariance_limber_spectra
-<span class="ln">458</span>
-<span class="ln">459</span>    # The second name, the same function object (C line 403).
-<span class="ln">460</span>    module[&quot;covariance_spectra&quot;] = module[&quot;covariance_limber_spectra&quot;]</pre></details>
-<details class='py' id='py-bind_covariance_production.covariance_limber_spectra'><summary>Python version (pycosmolike): bind_covariance_production.covariance_limber_spectra</summary><pre class='doc'>Build all lens/source spectra, optionally correcting Gaussian gg/gs.
+Returns: nothing.</pre><pre class='src'><span class="ln">425</span>def bind_covariance_production(parent: dict) -&gt; None:
+<span class="ln">426</span>    &quot;&quot;&quot;Create parent.covariance (parent[&quot;covariance&quot;]); register the components, the matrix assemblers and
+<span class="ln">427</span>    covariance_limber_spectra (alias covariance_spectra) (header lines 27-29).
+<span class="ln">428</span>
+<span class="ln">429</span>    Translates: cosmolike/covariances/production_interface_cov.cpp#cosmolike_interface::bind_covariance_production
+<span class="ln">430</span>    (3ab49b0)
+<span class="ln">431</span>
+<span class="ln">432</span>    Parameters: parent, the project&#x27;s module (a dictionary), changed in place.
+<span class="ln">433</span>    Returns: nothing.
+<span class="ln">434</span>    &quot;&quot;&quot;
+<span class="ln">435</span>    # The submodule, a new dictionary stored in parent (C lines 355-358).
+<span class="ln">436</span>    module = {&quot;__doc__&quot;: &quot;Contiguous-array production bindings to the shared covariance C code.&quot;}
+<span class="ln">437</span>    parent[&quot;covariance&quot;] = module
+<span class="ln">438</span>    components_interface_cov.bind_production_components_cov(module)
+<span class="ln">439</span>    matrix_interface_cov.bind_production_matrices_cov(module)
+<span class="ln">440</span>
+<span class="ln">441</span>    # covariance_limber_spectra; ell and a_edges noconvert() (C lines 360-402).
+<span class="ln">442</span>    def covariance_limber_spectra(
+<span class="ln">443</span>            ell: np.ndarray,
+<span class="ln">444</span>            a_edges: np.ndarray,
+<span class="ln">445</span>            nquad: int,
+<span class="ln">446</span>            nwindow: int = 4097,
+<span class="ln">447</span>            include_ia: bool = True,
+<span class="ln">448</span>            include_rsd: bool = True,
+<span class="ln">449</span>            linear: bool = False,
+<span class="ln">450</span>            nonlimber_lmax: int = 0,
+<span class="ln">451</span>            nonlimber_nchi: int = 4097,
+<span class="ln">452</span>            nonlimber_chi_min: float = 1.e-6) -&gt; dict:
+<span class="ln">453</span>        &quot;&quot;&quot;Build all lens/source spectra, optionally correcting Gaussian gg/gs.
+<span class="ln">454</span>
+<span class="ln">455</span>Arguments:
+<span class="ln">456</span>    ell: float64 1D multipoles &gt;= 1; integer below a non-Limber cutoff.
+<span class="ln">457</span>    a_edges: float64 increasing panel edges inside (0,1). Include the
+<span class="ln">458</span>        full source/lens support and the foreground to a close to 1.
+<span class="ln">459</span>    nquad: nodes per panel from 64,96,128,256,512,1024,2048,4096,8192.
+<span class="ln">460</span>    nwindow: uniform-a nodes for covariance-owned lensing efficiencies.
+<span class="ln">461</span>    include_ia: include the configured NLA or TATT Gaussian spectra.
+<span class="ln">462</span>    include_rsd: use the same lens RSD window in every spectrum.
+<span class="ln">463</span>    linear: use linear total-matter P instead of the current Pdelta mode.
+<span class="ln">464</span>    nonlimber_lmax: 0 keeps Limber; &gt;=2 corrects all gg/gs pairs through
+<span class="ln">465</span>        that integer multipole. Shear-shear remains Limber.
+<span class="ln">466</span>    nonlimber_nchi: 2^n+1 log-distance samples, default 4097.
+<span class="ln">467</span>    nonlimber_chi_min: positive near distance in c/H0, default 1e-6.
+<span class="ln">468</span>        The far edge is a_edges[0]. Refine support and resolution separately.
+<span class="ln">469</span>        Non-Limber currently requires massless neutrinos and no RSD.
+<span class="ln">470</span>
+<span class="ln">471</span>Returns a dict of owned arrays:
+<span class="ln">472</span>    spectra [nell,nfield,nfield], dimensionless E, core C_ell convention;
+<span class="ln">473</span>    b_spectra: same axes for TATT B; None for NLA or disabled IA;
+<span class="ln">474</span>    geometry [4,nnode]: a, chi, f_K, positive dchi quadrature weights;
+<span class="ln">475</span>    windows [3,nfield,nnode]: density, lensing, signed NLA contributions;
+<span class="ln">476</span>    nlens, nsource: field counts. Lenses precede sources in nfield.
+<span class="ln">477</span>Distances use c/H0 and windows its inverse. Spectra contain no noise,
+<span class="ln">478</span>mask or pair exclusions. Bias is linear. The radial panels and node count
+<span class="ln">479</span>belong to covariance and do not modify the data-vector accuracy settings.
+<span class="ln">480</span>The non-Limber correction adds exact separable linear minus its matched
+<span class="ln">481</span>Limber approximation. Both use D(a)^2*P(k,1). Nonlinear residuals remain
+<span class="ln">482</span>Limber. covariance_spectra is the preferred name; covariance_limber_spectra
+<span class="ln">483</span>is retained for existing callers. This function does not compute SSC/cNG.
+<span class="ln">484</span>&quot;&quot;&quot;
+<span class="ln">485</span>        return production_interface_cov.covariance_limber_spectra(
+<span class="ln">486</span>            ell, a_edges, nquad, nwindow, include_ia, include_rsd, linear,
+<span class="ln">487</span>            nonlimber_lmax, nonlimber_nchi, nonlimber_chi_min)
+<span class="ln">488</span>
+<span class="ln">489</span>    module[&quot;covariance_limber_spectra&quot;] = covariance_limber_spectra
+<span class="ln">490</span>
+<span class="ln">491</span>    # The second name, the same function object (C line 403).
+<span class="ln">492</span>    module[&quot;covariance_spectra&quot;] = module[&quot;covariance_limber_spectra&quot;]</pre></details>
+<details class='py' id='py-bind_covariance_production.covariance_limber_spectra'><summary>Python version (pycosmolike, legacy): bind_covariance_production.covariance_limber_spectra</summary><pre class='doc'>Build all lens/source spectra, optionally correcting Gaussian gg/gs.
 
 Arguments:
     ell: float64 1D multipoles &gt;= 1; integer below a non-Limber cutoff.
@@ -1228,52 +1268,52 @@ belong to covariance and do not modify the data-vector accuracy settings.
 The non-Limber correction adds exact separable linear minus its matched
 Limber approximation. Both use D(a)^2*P(k,1). Nonlinear residuals remain
 Limber. covariance_spectra is the preferred name; covariance_limber_spectra
-is retained for existing callers. This function does not compute SSC/cNG.</pre><pre class='src'><span class="ln">410</span>    def covariance_limber_spectra(
-<span class="ln">411</span>            ell: np.ndarray,
-<span class="ln">412</span>            a_edges: np.ndarray,
-<span class="ln">413</span>            nquad: int,
-<span class="ln">414</span>            nwindow: int = 4097,
-<span class="ln">415</span>            include_ia: bool = True,
-<span class="ln">416</span>            include_rsd: bool = True,
-<span class="ln">417</span>            linear: bool = False,
-<span class="ln">418</span>            nonlimber_lmax: int = 0,
-<span class="ln">419</span>            nonlimber_nchi: int = 4097,
-<span class="ln">420</span>            nonlimber_chi_min: float = 1.e-6) -&gt; dict:
-<span class="ln">421</span>        &quot;&quot;&quot;Build all lens/source spectra, optionally correcting Gaussian gg/gs.
-<span class="ln">422</span>
-<span class="ln">423</span>Arguments:
-<span class="ln">424</span>    ell: float64 1D multipoles &gt;= 1; integer below a non-Limber cutoff.
-<span class="ln">425</span>    a_edges: float64 increasing panel edges inside (0,1). Include the
-<span class="ln">426</span>        full source/lens support and the foreground to a close to 1.
-<span class="ln">427</span>    nquad: nodes per panel from 64,96,128,256,512,1024,2048,4096,8192.
-<span class="ln">428</span>    nwindow: uniform-a nodes for covariance-owned lensing efficiencies.
-<span class="ln">429</span>    include_ia: include the configured NLA or TATT Gaussian spectra.
-<span class="ln">430</span>    include_rsd: use the same lens RSD window in every spectrum.
-<span class="ln">431</span>    linear: use linear total-matter P instead of the current Pdelta mode.
-<span class="ln">432</span>    nonlimber_lmax: 0 keeps Limber; &gt;=2 corrects all gg/gs pairs through
-<span class="ln">433</span>        that integer multipole. Shear-shear remains Limber.
-<span class="ln">434</span>    nonlimber_nchi: 2^n+1 log-distance samples, default 4097.
-<span class="ln">435</span>    nonlimber_chi_min: positive near distance in c/H0, default 1e-6.
-<span class="ln">436</span>        The far edge is a_edges[0]. Refine support and resolution separately.
-<span class="ln">437</span>        Non-Limber currently requires massless neutrinos and no RSD.
-<span class="ln">438</span>
-<span class="ln">439</span>Returns a dict of owned arrays:
-<span class="ln">440</span>    spectra [nell,nfield,nfield], dimensionless E, core C_ell convention;
-<span class="ln">441</span>    b_spectra: same axes for TATT B; None for NLA or disabled IA;
-<span class="ln">442</span>    geometry [4,nnode]: a, chi, f_K, positive dchi quadrature weights;
-<span class="ln">443</span>    windows [3,nfield,nnode]: density, lensing, signed NLA contributions;
-<span class="ln">444</span>    nlens, nsource: field counts. Lenses precede sources in nfield.
-<span class="ln">445</span>Distances use c/H0 and windows its inverse. Spectra contain no noise,
-<span class="ln">446</span>mask or pair exclusions. Bias is linear. The radial panels and node count
-<span class="ln">447</span>belong to covariance and do not modify the data-vector accuracy settings.
-<span class="ln">448</span>The non-Limber correction adds exact separable linear minus its matched
-<span class="ln">449</span>Limber approximation. Both use D(a)^2*P(k,1). Nonlinear residuals remain
-<span class="ln">450</span>Limber. covariance_spectra is the preferred name; covariance_limber_spectra
-<span class="ln">451</span>is retained for existing callers. This function does not compute SSC/cNG.
-<span class="ln">452</span>&quot;&quot;&quot;
-<span class="ln">453</span>        return production_interface_cov.covariance_limber_spectra(
-<span class="ln">454</span>            ell, a_edges, nquad, nwindow, include_ia, include_rsd, linear,
-<span class="ln">455</span>            nonlimber_lmax, nonlimber_nchi, nonlimber_chi_min)</pre></details>
+is retained for existing callers. This function does not compute SSC/cNG.</pre><pre class='src'><span class="ln">442</span>    def covariance_limber_spectra(
+<span class="ln">443</span>            ell: np.ndarray,
+<span class="ln">444</span>            a_edges: np.ndarray,
+<span class="ln">445</span>            nquad: int,
+<span class="ln">446</span>            nwindow: int = 4097,
+<span class="ln">447</span>            include_ia: bool = True,
+<span class="ln">448</span>            include_rsd: bool = True,
+<span class="ln">449</span>            linear: bool = False,
+<span class="ln">450</span>            nonlimber_lmax: int = 0,
+<span class="ln">451</span>            nonlimber_nchi: int = 4097,
+<span class="ln">452</span>            nonlimber_chi_min: float = 1.e-6) -&gt; dict:
+<span class="ln">453</span>        &quot;&quot;&quot;Build all lens/source spectra, optionally correcting Gaussian gg/gs.
+<span class="ln">454</span>
+<span class="ln">455</span>Arguments:
+<span class="ln">456</span>    ell: float64 1D multipoles &gt;= 1; integer below a non-Limber cutoff.
+<span class="ln">457</span>    a_edges: float64 increasing panel edges inside (0,1). Include the
+<span class="ln">458</span>        full source/lens support and the foreground to a close to 1.
+<span class="ln">459</span>    nquad: nodes per panel from 64,96,128,256,512,1024,2048,4096,8192.
+<span class="ln">460</span>    nwindow: uniform-a nodes for covariance-owned lensing efficiencies.
+<span class="ln">461</span>    include_ia: include the configured NLA or TATT Gaussian spectra.
+<span class="ln">462</span>    include_rsd: use the same lens RSD window in every spectrum.
+<span class="ln">463</span>    linear: use linear total-matter P instead of the current Pdelta mode.
+<span class="ln">464</span>    nonlimber_lmax: 0 keeps Limber; &gt;=2 corrects all gg/gs pairs through
+<span class="ln">465</span>        that integer multipole. Shear-shear remains Limber.
+<span class="ln">466</span>    nonlimber_nchi: 2^n+1 log-distance samples, default 4097.
+<span class="ln">467</span>    nonlimber_chi_min: positive near distance in c/H0, default 1e-6.
+<span class="ln">468</span>        The far edge is a_edges[0]. Refine support and resolution separately.
+<span class="ln">469</span>        Non-Limber currently requires massless neutrinos and no RSD.
+<span class="ln">470</span>
+<span class="ln">471</span>Returns a dict of owned arrays:
+<span class="ln">472</span>    spectra [nell,nfield,nfield], dimensionless E, core C_ell convention;
+<span class="ln">473</span>    b_spectra: same axes for TATT B; None for NLA or disabled IA;
+<span class="ln">474</span>    geometry [4,nnode]: a, chi, f_K, positive dchi quadrature weights;
+<span class="ln">475</span>    windows [3,nfield,nnode]: density, lensing, signed NLA contributions;
+<span class="ln">476</span>    nlens, nsource: field counts. Lenses precede sources in nfield.
+<span class="ln">477</span>Distances use c/H0 and windows its inverse. Spectra contain no noise,
+<span class="ln">478</span>mask or pair exclusions. Bias is linear. The radial panels and node count
+<span class="ln">479</span>belong to covariance and do not modify the data-vector accuracy settings.
+<span class="ln">480</span>The non-Limber correction adds exact separable linear minus its matched
+<span class="ln">481</span>Limber approximation. Both use D(a)^2*P(k,1). Nonlinear residuals remain
+<span class="ln">482</span>Limber. covariance_spectra is the preferred name; covariance_limber_spectra
+<span class="ln">483</span>is retained for existing callers. This function does not compute SSC/cNG.
+<span class="ln">484</span>&quot;&quot;&quot;
+<span class="ln">485</span>        return production_interface_cov.covariance_limber_spectra(
+<span class="ln">486</span>            ell, a_edges, nquad, nwindow, include_ia, include_rsd, linear,
+<span class="ln">487</span>            nonlimber_lmax, nonlimber_nchi, nonlimber_chi_min)</pre></details>
 <details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the defaults (<a href="#L393-L403">lines 393–403</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L393-L403' title='these lines on GitHub'>↗</a>, the alias at <a href="#L403">line 403</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L403' title='these lines on GitHub'>↗</a>), every check's <code>critical</code> message names <code>covariance_limber_spectra</code> (<a href="#L102-L214">lines 102–214</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L102-L214' title='these lines on GitHub'>↗</a>, so no helper here prints another function's name), the comment above the first check (<a href="#L102">line 102</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/production_interface_cov.cpp#L102' title='these lines on GitHub'>↗</a>), and the non-Limber and TATT conditions.</p>
 <p>No findings.</p>
 <p>No change.</p></div></details>

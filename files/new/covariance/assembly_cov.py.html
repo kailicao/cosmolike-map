@@ -1,0 +1,503 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/assembly_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/assembly_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/assembly_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 477 lines · 3 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The assembly of whole covariance matrices from the building blocks of gaussian_cov: the Gaussian matrix of every
+measured pair of catalogs, in angular bins or Fourier bands, and the connected (trispectrum) matrix, projected from
+radial nodes with the catalogs&#x27; windows.
+
+Translates cosmolike/covariances/assembly_cov.c and its header assembly_cov.h (cocoa-cosmolike-core, 3ab49b0). The
+header declares only the two functions (with C linkage); its shared contract (header lines 8-17, 35-37) is in the
+docstrings. The SIMDe vectors (simde__m128d, two doubles) go through `simde.py` by the C names; the OpenMP pragmas
+are comments, and the loops run in order, each &quot;worker&#x27;s private scratch&quot; allocated once. C&#x27;s pointer tables
+(`const double* const*`) are 2D arrays or lists of rows; `kernels+p*nbin` is the view `kernels[p*nbin:]`.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>function · The Gaussian covariance matrix of all measured catalog pairs: for each observable block (r</span></li>
+<li><a href='#def-_gaussian_matrix_cov_checks'>_gaussian_matrix_cov_checks</a> <span class='muted'>function · Not in the C: whether every call of gaussian_wick_cov and gaussian_noise_pair_cov in gauss</span></li>
+<li><a href='#def-connected_matrix_cov'>connected_matrix_cov</a> <span class='muted'>function · The connected (trispectrum) covariance matrix: for each pair of probes and angular bins, m</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-gaussian_matrix_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span class='kind'>function</span>gaussian_matrix_cov</h3>
+<p class='muted'>lines 69–311</p>
+<pre>def gaussian_matrix_cov(nell: int, nfield: int, nobs: int, nbin: int, rows: np.ndarray, spectra: np.ndarray,
+                        b_spectra: np.ndarray | None, noise: np.ndarray, kernels: np.ndarray, ell_min: int,
+                        area_sr: float, pair_area: np.ndarray | None, realspace: int,
+                        output: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The Gaussian covariance matrix of all measured catalog pairs: for each observable block (r &lt;= s), the Wick
+covariance G_rs(ell) projected on both sides by the bin operators, plus, in real space, the exact pair-count
+pure noise on equal bins and, for xi+-, the signed B-mode Wick term.
+
+Translates: cosmolike/covariances/assembly_cov.c#gaussian_matrix_cov (3ab49b0)
+
+Header (lines 14-17): Cov[(r,i),(s,j)] = sum_ell K_(p_r,i)(ell) G_rs(ell) K_(p_s,j)(ell), plus exact pair-count
+pure noise on equal real-space bins; realspace = 1 selects that split, 0 means Fourier bands, which keep all
+noise in the harmonic sum; fsky = area_sr/(4 pi).
+
+Parameters:
+    nell: the number of consecutive integer multipoles.
+    nfield: the number of lens plus source catalogs.
+    nobs: the number of measured catalog pairs.
+    nbin: the number of angular or Fourier bins.
+    rows: int, flat [nobs*3], (probe, A, B) of each observable.
+    spectra: [nfield*nfield][nell], the signal spectra of every catalog pair.
+    b_spectra: [nfield*nfield][nell], the optional BB rows; None for E only.
+    noise: [nfield], the white-noise powers.
+    kernels: [4*nbin][nell] (real space) or [nbin][nell] (Fourier), the bin operators.
+    ell_min: the first input multipole.
+    area_sr: the common footprint area, in sr.
+    pair_area: [nbin], the pair areas in sr^2; None for Fourier.
+    realspace: 1 for the exact real-space pure noise, 0 for Fourier bands.
+    output: [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing; the matrix is written into output.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_matrix_cov_checks'>_gaussian_matrix_cov_checks</a></li>
+<li><a href='../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_noise_pair_cov'>gaussian_noise_pair_cov</a> <span class='muted'>(new/covariance/gaussian_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_project_cov'>gaussian_project_cov</a> <span class='muted'>(new/covariance/gaussian_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_wick_cov'>gaussian_wick_cov</a> <span class='muted'>(new/covariance/gaussian_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-rows_2d'>rows_2d</a> <span class='muted'>(new/numerics/accel.py)</span> ×3</li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-threads'>threads</a> <span class='muted'>(new/numerics/accel.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc2d'>malloc2d</a> <span class='muted'>(new/numerics/basics.py)</span> ×3</li>
+<li><a href='../../../files/new/numerics/log.py.html#def-log_fatal'>log_fatal</a> <span class='muted'>(new/numerics/log.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_add_pd'>simde_mm_add_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_loadu_pd'>simde_mm_loadu_pd</a> <span class='muted'>(new/numerics/simde.py)</span> ×2</li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_mul_pd'>simde_mm_mul_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_set1_pd'>simde_mm_set1_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+<li><a href='../../../files/new/numerics/simde.py.html#def-simde_mm_storeu_pd'>simde_mm_storeu_pd</a> <span class='muted'>(new/numerics/simde.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/matrix_interface_cov.py.html#def-gaussian_matrix_cpp'>gaussian_matrix_cpp</a> <span class='muted'>(new/covariance/matrix_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>SystemExit</code>, <code>int</code> ×9, <code>numpy.array</code> ×3, <code>numpy.asarray</code> ×3, <code>numpy.empty</code> ×2, <code>numpy.zeros</code> ×2, <code>range</code> ×7</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L69"><span class="ln">69</span>def gaussian_matrix_cov(nell: int, nfield: int, nobs: int, nbin: int, rows: np.ndarray, spectra: np.ndarray,</span>
+<span class="line" id="L70"><span class="ln">70</span>                        b_spectra: np.ndarray | None, noise: np.ndarray, kernels: np.ndarray, ell_min: int,</span>
+<span class="line" id="L71"><span class="ln">71</span>                        area_sr: float, pair_area: np.ndarray | None, realspace: int,</span>
+<span class="line" id="L72"><span class="ln">72</span>                        output: np.ndarray) -&gt; None:</span>
+<span class="line" id="L73"><span class="ln">73</span>    &quot;&quot;&quot;The Gaussian covariance matrix of all measured catalog pairs: for each observable block (r &lt;= s), the Wick</span>
+<span class="line" id="L74"><span class="ln">74</span>    covariance G_rs(ell) projected on both sides by the bin operators, plus, in real space, the exact pair-count</span>
+<span class="line" id="L75"><span class="ln">75</span>    pure noise on equal bins and, for xi+-, the signed B-mode Wick term.</span>
+<span class="line" id="L76"><span class="ln">76</span></span>
+<span class="line" id="L77"><span class="ln">77</span>    Translates: cosmolike/covariances/assembly_cov.c#gaussian_matrix_cov (3ab49b0)</span>
+<span class="line" id="L78"><span class="ln">78</span></span>
+<span class="line" id="L79"><span class="ln">79</span>    Header (lines 14-17): Cov[(r,i),(s,j)] = sum_ell K_(p_r,i)(ell) G_rs(ell) K_(p_s,j)(ell), plus exact pair-count</span>
+<span class="line" id="L80"><span class="ln">80</span>    pure noise on equal real-space bins; realspace = 1 selects that split, 0 means Fourier bands, which keep all</span>
+<span class="line" id="L81"><span class="ln">81</span>    noise in the harmonic sum; fsky = area_sr/(4 pi).</span>
+<span class="line" id="L82"><span class="ln">82</span></span>
+<span class="line" id="L83"><span class="ln">83</span>    Parameters:</span>
+<span class="line" id="L84"><span class="ln">84</span>        nell: the number of consecutive integer multipoles.</span>
+<span class="line" id="L85"><span class="ln">85</span>        nfield: the number of lens plus source catalogs.</span>
+<span class="line" id="L86"><span class="ln">86</span>        nobs: the number of measured catalog pairs.</span>
+<span class="line" id="L87"><span class="ln">87</span>        nbin: the number of angular or Fourier bins.</span>
+<span class="line" id="L88"><span class="ln">88</span>        rows: int, flat [nobs*3], (probe, A, B) of each observable.</span>
+<span class="line" id="L89"><span class="ln">89</span>        spectra: [nfield*nfield][nell], the signal spectra of every catalog pair.</span>
+<span class="line" id="L90"><span class="ln">90</span>        b_spectra: [nfield*nfield][nell], the optional BB rows; None for E only.</span>
+<span class="line" id="L91"><span class="ln">91</span>        noise: [nfield], the white-noise powers.</span>
+<span class="line" id="L92"><span class="ln">92</span>        kernels: [4*nbin][nell] (real space) or [nbin][nell] (Fourier), the bin operators.</span>
+<span class="line" id="L93"><span class="ln">93</span>        ell_min: the first input multipole.</span>
+<span class="line" id="L94"><span class="ln">94</span>        area_sr: the common footprint area, in sr.</span>
+<span class="line" id="L95"><span class="ln">95</span>        pair_area: [nbin], the pair areas in sr^2; None for Fourier.</span>
+<span class="line" id="L96"><span class="ln">96</span>        realspace: 1 for the exact real-space pure noise, 0 for Fourier bands.</span>
+<span class="line" id="L97"><span class="ln">97</span>        output: [nobs*nbin][nobs*nbin], written in full.</span>
+<span class="line" id="L98"><span class="ln">98</span>    Returns: nothing; the matrix is written into output.</span>
+<span class="line" id="L99"><span class="ln">99</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L100"><span class="ln">100</span>    # Invalid sizes stop the program (C lines 74-80).</span>
+<span class="line" id="L101"><span class="ln">101</span>    if (nell &lt; 1</span>
+<span class="line" id="L102"><span class="ln">102</span>            or nfield &lt; 1</span>
+<span class="line" id="L103"><span class="ln">103</span>            or nobs &lt; 1</span>
+<span class="line" id="L104"><span class="ln">104</span>            or nbin &lt; 1):</span>
+<span class="line" id="L105"><span class="ln">105</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;gaussian_matrix_cov needs positive axis lengths&quot;)</span>
+<span class="line" id="L106"><span class="ln">106</span>        raise SystemExit(1)</span>
+<span class="line" id="L107"><span class="ln">107</span></span>
+<span class="line" id="L108"><span class="ln">108</span>    # --- 1. ENUMERATE DISTINCT OBSERVABLE BLOCKS ---</span>
+<span class="line" id="L109"><span class="ln">109</span></span>
+<span class="line" id="L110"><span class="ln">110</span>    # Cov(AB,CD)=Cov(CD,AB), so only blocks with first &lt;= second are</span>
+<span class="line" id="L111"><span class="ln">111</span>    # computed. The flat list holds (first, second) in tasks[2*task] and</span>
+<span class="line" id="L112"><span class="ln">112</span>    # tasks[2*task+1]. A flat triangle gives each worker similar numbers of</span>
+<span class="line" id="L113"><span class="ln">113</span>    # blocks; a loop over triangular rows would be unbalanced.</span>
+<span class="line" id="L114"><span class="ln">114</span>    # The task list (C lines 82-90).</span>
+<span class="line" id="L115"><span class="ln">115</span>    ntask = nobs*(nobs+1)//2  # distinct observable pairs</span>
+<span class="line" id="L116"><span class="ln">116</span>    tasks = np.empty(2*ntask, dtype=np.int32)  # two row IDs per task</span>
+<span class="line" id="L117"><span class="ln">117</span>    task = 0  # next unfilled task</span>
+<span class="line" id="L118"><span class="ln">118</span></span>
+<span class="line" id="L119"><span class="ln">119</span>    # The upper triangle of observable pairs, in row order (C lines 92-98).</span>
+<span class="line" id="L120"><span class="ln">120</span>    for first in range(nobs):</span>
+<span class="line" id="L121"><span class="ln">121</span>        for second in range(first, nobs):</span>
+<span class="line" id="L122"><span class="ln">122</span>            tasks[2*task] = first</span>
+<span class="line" id="L123"><span class="ln">123</span>            tasks[2*task+1] = second</span>
+<span class="line" id="L124"><span class="ln">124</span>            task += 1</span>
+<span class="line" id="L125"><span class="ln">125</span></span>
+<span class="line" id="L126"><span class="ln">126</span>    # --- 2. PROJECT COMPLETE BLOCKS WITH PRIVATE SCRATCH ---</span>
+<span class="line" id="L127"><span class="ln">127</span></span>
+<span class="line" id="L128"><span class="ln">128</span>    # Every task reads the same spectra/operators but writes disjoint cells:</span>
+<span class="line" id="L129"><span class="ln">129</span>    # its block and that block&#x27;s transpose. Keeping a complete ell sum on one</span>
+<span class="line" id="L130"><span class="ln">130</span>    # worker makes results independent of thread count. For a single</span>
+<span class="line" id="L131"><span class="ln">131</span>    # observable the if clause leaves this region inactive, and C</span>
+<span class="line" id="L132"><span class="ln">132</span>    # parallelizes its bins instead. Each worker&#x27;s private scratch, reused by</span>
+<span class="line" id="L133"><span class="ln">133</span>    # all its tasks: harmonics[0] (alias harmonic) holds the E-mode, later</span>
+<span class="line" id="L134"><span class="ln">134</span>    # combined, G(ell), and harmonics[1] the B-mode G(ell); weighted holds</span>
+<span class="line" id="L135"><span class="ln">135</span>    # K_left*G of one block; block holds the projected nbin-by-nbin result.</span>
+<span class="line" id="L136"><span class="ln">136</span>    # OpenMP: parallel if(nobs &gt; 1) (C line 110); the scratch below is each worker&#x27;s private copy.</span>
+<span class="line" id="L137"><span class="ln">137</span>    # The worker&#x27;s scratch (C lines 112-115).</span>
+<span class="line" id="L138"><span class="ln">138</span>    if <a href="#def-_gaussian_matrix_cov_checks" title="_gaussian_matrix_cov_checks in new/covariance/assembly_cov.py">_gaussian_matrix_cov_checks</a>(nobs, nbin, rows, noise, ell_min, area_sr, pair_area,</span>
+<span class="line" id="L139"><span class="ln">139</span>                                                      realspace):</span>
+<span class="line" id="L140"><span class="ln">140</span>        # One parallel Numba kernel over the tasks (accel.py), the checks of gaussian_wick_cov and</span>
+<span class="line" id="L141"><span class="ln">141</span>        # gaussian_noise_pair_cov made once above (a failing case is left to the plain loop below).</span>
+<span class="line" id="L142"><span class="ln">142</span>        nkernel = (4 if realspace else 1)*nbin</span>
+<span class="line" id="L143"><span class="ln">143</span>        out = np.empty((nobs*nbin, nobs*nbin))</span>
+<span class="line" id="L144"><span class="ln">144</span>        has_b = b_spectra is not None</span>
+<span class="line" id="L145"><span class="ln">145</span>        <a href="../../../files/new/kernels/covariance.py.html#def-_gaussian_matrix_cov_nb" title="_gaussian_matrix_cov_nb in new/kernels/covariance.py">_gaussian_matrix_cov_nb</a>(tasks, np.asarray(rows[:3*nobs], dtype=np.int64),</span>
+<span class="line" id="L146"><span class="ln">146</span>                                accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(spectra, nfield*nfield, nell),</span>
+<span class="line" id="L147"><span class="ln">147</span>                                accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(b_spectra, nfield*nfield, nell) if has_b else np.zeros((1, 1)), has_b,</span>
+<span class="line" id="L148"><span class="ln">148</span>                                np.asarray(noise[:nfield], dtype=np.float64), accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(kernels, nkernel, nell),</span>
+<span class="line" id="L149"><span class="ln">149</span>                                ell_min, nell, nbin, nfield, area_sr/(4.0*math.pi),</span>
+<span class="line" id="L150"><span class="ln">150</span>                                np.asarray(pair_area[:nbin], dtype=np.float64) if realspace else np.zeros(1),</span>
+<span class="line" id="L151"><span class="ln">151</span>                                realspace, accel.<a href="../../../files/new/numerics/accel.py.html#def-threads" title="threads in new/numerics/accel.py">threads</a>(), out)</span>
+<span class="line" id="L152"><span class="ln">152</span>        for row in range(nobs*nbin):</span>
+<span class="line" id="L153"><span class="ln">153</span>            output[row][:nobs*nbin] = out[row]</span>
+<span class="line" id="L154"><span class="ln">154</span>        return</span>
+<span class="line" id="L155"><span class="ln">155</span></span>
+<span class="line" id="L156"><span class="ln">156</span>    harmonics = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc2d" title="malloc2d in new/numerics/basics.py">malloc2d</a>(2, nell)  # E and B Wick power</span>
+<span class="line" id="L157"><span class="ln">157</span>    harmonic = harmonics[0]  # combined angular covariance</span>
+<span class="line" id="L158"><span class="ln">158</span>    weighted = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc2d" title="malloc2d in new/numerics/basics.py">malloc2d</a>(nbin, nell)  # left times power</span>
+<span class="line" id="L159"><span class="ln">159</span>    block = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc2d" title="malloc2d in new/numerics/basics.py">malloc2d</a>(nbin, nbin)  # one projected block</span>
+<span class="line" id="L160"><span class="ln">160</span></span>
+<span class="line" id="L161"><span class="ln">161</span>    # OpenMP: for over index, schedule(static) (C line 117)</span>
+<span class="line" id="L162"><span class="ln">162</span>    for index in range(ntask):</span>
+<span class="line" id="L163"><span class="ln">163</span>        # The block&#x27;s two observables, their catalogs, their operators, and the noise of the Wick pairings</span>
+<span class="line" id="L164"><span class="ln">164</span>        # (C lines 119-140).</span>
+<span class="line" id="L165"><span class="ln">165</span>        first = int(tasks[2*index])  # left observable</span>
+<span class="line" id="L166"><span class="ln">166</span>        second = int(tasks[2*index+1])  # right observable</span>
+<span class="line" id="L167"><span class="ln">167</span>        a = int(rows[3*first+1])  # first field of AB</span>
+<span class="line" id="L168"><span class="ln">168</span>        b = int(rows[3*first+2])  # second field of AB</span>
+<span class="line" id="L169"><span class="ln">169</span>        c = int(rows[3*second+1])  # first field of CD</span>
+<span class="line" id="L170"><span class="ln">170</span>        d = int(rows[3*second+2])  # second field of CD</span>
+<span class="line" id="L171"><span class="ln">171</span>        left_probe = int(rows[3*first]) if realspace else 0  # operator role</span>
+<span class="line" id="L172"><span class="ln">172</span>        right_probe = int(rows[3*second]) if realspace else 0  # role for CD</span>
+<span class="line" id="L173"><span class="ln">173</span>        fields = np.array([a, b, c, d], dtype=np.int32)  # pure-noise catalog IDs</span>
+<span class="line" id="L174"><span class="ln">174</span>        noise_ab = np.array([noise[a], noise[b]])  # AB white powers</span>
+<span class="line" id="L175"><span class="ln">175</span>        cross_noise = np.array([  # AC,BD,AD,BC in Wick order</span>
+<span class="line" id="L176"><span class="ln">176</span>            noise[a] if a == c else 0.0,</span>
+<span class="line" id="L177"><span class="ln">177</span>            noise[b] if b == d else 0.0,</span>
+<span class="line" id="L178"><span class="ln">178</span>            noise[a] if a == d else 0.0,</span>
+<span class="line" id="L179"><span class="ln">179</span>            noise[b] if b == c else 0.0</span>
+<span class="line" id="L180"><span class="ln">180</span>        ])</span>
+<span class="line" id="L181"><span class="ln">181</span>        cross = [  # contiguous ell rows, without copying</span>
+<span class="line" id="L182"><span class="ln">182</span>            spectra[a*nfield+c],</span>
+<span class="line" id="L183"><span class="ln">183</span>            spectra[b*nfield+d],</span>
+<span class="line" id="L184"><span class="ln">184</span>            spectra[a*nfield+d],</span>
+<span class="line" id="L185"><span class="ln">185</span>            spectra[b*nfield+c]</span>
+<span class="line" id="L186"><span class="ln">186</span>        ]</span>
+<span class="line" id="L187"><span class="ln">187</span></span>
+<span class="line" id="L188"><span class="ln">188</span>        # G_rs(ell) of the E modes (or scalar fields) into harmonic, with</span>
+<span class="line" id="L189"><span class="ln">189</span>        # fsky = area_sr/(4 pi). The flag !realspace keeps the pure-noise</span>
+<span class="line" id="L190"><span class="ln">190</span>        # product NN only for Fourier bands; real space adds it below from</span>
+<span class="line" id="L191"><span class="ln">191</span>        # pair counts.</span>
+<span class="line" id="L192"><span class="ln">192</span>        # The E-mode Wick covariance (C lines 142-147).</span>
+<span class="line" id="L193"><span class="ln">193</span>        gaussian_cov.<a href="../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_wick_cov" title="gaussian_wick_cov in new/covariance/gaussian_cov.py">gaussian_wick_cov</a>(ell_min, nell, area_sr/(4.0*math.pi), cross,</span>
+<span class="line" id="L194"><span class="ln">194</span>                                       cross_noise, int(not realspace), harmonic)</span>
+<span class="line" id="L195"><span class="ln">195</span>        if (realspace</span>
+<span class="line" id="L196"><span class="ln">196</span>                and b_spectra is not None</span>
+<span class="line" id="L197"><span class="ln">197</span>                and left_probe &lt;= gaussian_cov.XI_MINUS_COV</span>
+<span class="line" id="L198"><span class="ln">198</span>                and right_probe &lt;= gaussian_cov.XI_MINUS_COV):</span>
+<span class="line" id="L199"><span class="ln">199</span>            # xi+ measures EE+BB; xi- measures EE-BB. With parity-symmetric</span>
+<span class="line" id="L200"><span class="ln">200</span>            # fields EB vanishes, so their Gaussian covariances add with the</span>
+<span class="line" id="L201"><span class="ln">201</span>            # product of these signs: G^EE + sign*G^BB, with sign = +1 for</span>
+<span class="line" id="L202"><span class="ln">202</span>            # equal probes and -1 for xi+ with xi-. Shape-noise BB*BB is</span>
+<span class="line" id="L203"><span class="ln">203</span>            # already included in the analytic pair term below: add only BB</span>
+<span class="line" id="L204"><span class="ln">204</span>            # signal and B-noise, the C^BB C^BB and mixed C^BB N terms (flag 0</span>
+<span class="line" id="L205"><span class="ln">205</span>            # omits NN). Shape noise is the same for E and B modes, so</span>
+<span class="line" id="L206"><span class="ln">206</span>            # cross_noise serves both calls.</span>
+<span class="line" id="L207"><span class="ln">207</span>            # Question (see the page, question 1): the B-mode term is added only in real space, not for Fourier</span>
+<span class="line" id="L208"><span class="ln">208</span>            # bands of C^ee.</span>
+<span class="line" id="L209"><span class="ln">209</span>            # The B-mode Wick covariance and its sign (C lines 148-168).</span>
+<span class="line" id="L210"><span class="ln">210</span>            cross_b = [</span>
+<span class="line" id="L211"><span class="ln">211</span>                b_spectra[a*nfield+c],</span>
+<span class="line" id="L212"><span class="ln">212</span>                b_spectra[b*nfield+d],</span>
+<span class="line" id="L213"><span class="ln">213</span>                b_spectra[a*nfield+d],</span>
+<span class="line" id="L214"><span class="ln">214</span>                b_spectra[b*nfield+c]</span>
+<span class="line" id="L215"><span class="ln">215</span>            ]</span>
+<span class="line" id="L216"><span class="ln">216</span>            gaussian_cov.<a href="../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_wick_cov" title="gaussian_wick_cov in new/covariance/gaussian_cov.py">gaussian_wick_cov</a>(ell_min, nell, area_sr/(4.0*math.pi), cross_b,</span>
+<span class="line" id="L217"><span class="ln">217</span>                                           cross_noise, 0, harmonics[1])</span>
+<span class="line" id="L218"><span class="ln">218</span>            sign = 1.0 if left_probe == right_probe else -1.0</span>
+<span class="line" id="L219"><span class="ln">219</span></span>
+<span class="line" id="L220"><span class="ln">220</span>            # scalar: for (int ell=0; ell&lt;nell; ell++) {</span>
+<span class="line" id="L221"><span class="ln">221</span>            #           harmonic[ell] += sign*harmonics[1][ell];</span>
+<span class="line" id="L222"><span class="ln">222</span>            #         }</span>
+<span class="line" id="L223"><span class="ln">223</span>            # Here ell is a column index: column ell holds multipole</span>
+<span class="line" id="L224"><span class="ln">224</span>            # ell_min+ell. sign is +1 or -1, so sign*G^BB is exact and the</span>
+<span class="line" id="L225"><span class="ln">225</span>            # addition is the only rounding; fused or not, the scalar tail gives</span>
+<span class="line" id="L226"><span class="ln">226</span>            # the same double as the vector lanes. SIMD handles adjacent</span>
+<span class="line" id="L227"><span class="ln">227</span>            # multipoles, without changing either Wick contraction: lane 0 and</span>
+<span class="line" id="L228"><span class="ln">228</span>            # lane 1 are separate columns, never added to each other.</span>
+<span class="line" id="L229"><span class="ln">229</span></span>
+<span class="line" id="L230"><span class="ln">230</span>            # vsign = [sign, sign]: set1 copies the xi sign product into both</span>
+<span class="line" id="L231"><span class="ln">231</span>            # lanes.</span>
+<span class="line" id="L232"><span class="ln">232</span>            # The sign in both lanes (C lines 170-182).</span>
+<span class="line" id="L233"><span class="ln">233</span>            vsign = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_set1_pd" title="simde_mm_set1_pd in new/numerics/simde.py">simde_mm_set1_pd</a>(sign)</span>
+<span class="line" id="L234"><span class="ln">234</span></span>
+<span class="line" id="L235"><span class="ln">235</span>            # Two adjacent columns per step while both exist (ell+1 &lt; nell);</span>
+<span class="line" id="L236"><span class="ln">236</span>            # an odd nell leaves one column for the scalar remainder below.</span>
+<span class="line" id="L237"><span class="ln">237</span>            # The signed sum, two columns at a time; ell carries on past the loop (C lines 184-208).</span>
+<span class="line" id="L238"><span class="ln">238</span>            ell = 0</span>
+<span class="line" id="L239"><span class="ln">239</span>            while ell+1 &lt; nell:</span>
+<span class="line" id="L240"><span class="ln">240</span>                # ve = [G^EE at column ell, at column ell+1]: loadu reads</span>
+<span class="line" id="L241"><span class="ln">241</span>                # harmonic[ell] and harmonic[ell+1] from ordinary storage.</span>
+<span class="line" id="L242"><span class="ln">242</span>                ve = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_loadu_pd" title="simde_mm_loadu_pd in new/numerics/simde.py">simde_mm_loadu_pd</a>(harmonic[ell:])</span>
+<span class="line" id="L243"><span class="ln">243</span></span>
+<span class="line" id="L244"><span class="ln">244</span>                # vb = [G^BB at column ell, at ell+1]: load harmonics[1][ell] and</span>
+<span class="line" id="L245"><span class="ln">245</span>                # harmonics[1][ell+1] into matching lanes (loadu).</span>
+<span class="line" id="L246"><span class="ln">246</span>                vb = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_loadu_pd" title="simde_mm_loadu_pd in new/numerics/simde.py">simde_mm_loadu_pd</a>(harmonics[1][ell:])</span>
+<span class="line" id="L247"><span class="ln">247</span></span>
+<span class="line" id="L248"><span class="ln">248</span>                # vchange = sign*G^BB: mul applies the xi sign to each B</span>
+<span class="line" id="L249"><span class="ln">249</span>                # contribution independently; a product with +1 or -1 is exact.</span>
+<span class="line" id="L250"><span class="ln">250</span>                vchange = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_mul_pd" title="simde_mm_mul_pd in new/numerics/simde.py">simde_mm_mul_pd</a>(vsign, vb)</span>
+<span class="line" id="L251"><span class="ln">251</span></span>
+<span class="line" id="L252"><span class="ln">252</span>                # vtotal = G^EE + sign*G^BB: add combines E and signed B without</span>
+<span class="line" id="L253"><span class="ln">253</span>                # mixing the two multipoles, one rounding per lane.</span>
+<span class="line" id="L254"><span class="ln">254</span>                vtotal = simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_add_pd" title="simde_mm_add_pd in new/numerics/simde.py">simde_mm_add_pd</a>(ve, vchange)</span>
+<span class="line" id="L255"><span class="ln">255</span></span>
+<span class="line" id="L256"><span class="ln">256</span>                # storeu writes lane 0 to harmonic[ell] and lane 1 to</span>
+<span class="line" id="L257"><span class="ln">257</span>                # harmonic[ell+1], the harmonic projection input; no vector</span>
+<span class="line" id="L258"><span class="ln">258</span>                # alignment is needed.</span>
+<span class="line" id="L259"><span class="ln">259</span>                simde.<a href="../../../files/new/numerics/simde.py.html#def-simde_mm_storeu_pd" title="simde_mm_storeu_pd in new/numerics/simde.py">simde_mm_storeu_pd</a>(harmonic[ell:], vtotal)</span>
+<span class="line" id="L260"><span class="ln">260</span>                ell += 2</span>
+<span class="line" id="L261"><span class="ln">261</span></span>
+<span class="line" id="L262"><span class="ln">262</span>            # scalar remainder: the last column of an odd nell.</span>
+<span class="line" id="L263"><span class="ln">263</span>            # (C lines 210-213)</span>
+<span class="line" id="L264"><span class="ln">264</span>            if ell &lt; nell:</span>
+<span class="line" id="L265"><span class="ln">265</span>                harmonic[ell] += sign*harmonics[1][ell]</span>
+<span class="line" id="L266"><span class="ln">266</span></span>
+<span class="line" id="L267"><span class="ln">267</span>        # Both-sides contraction of this block (gaussian_project_cov):</span>
+<span class="line" id="L268"><span class="ln">268</span>        # block[i][j] = sum_ell K_left[i][ell] G(ell) K_right[j][ell], with K</span>
+<span class="line" id="L269"><span class="ln">269</span>        # the operator rows of each observable&#x27;s probe (kernels+probe*nbin;</span>
+<span class="line" id="L270"><span class="ln">270</span>        # probe 0 for Fourier bands). weighted is this worker&#x27;s K_left*G</span>
+<span class="line" id="L271"><span class="ln">271</span>        # scratch. Inside the team the helper runs on this worker alone and</span>
+<span class="line" id="L272"><span class="ln">272</span>        # sums each entry in increasing ell.</span>
+<span class="line" id="L273"><span class="ln">273</span>        # The projection (C lines 216-223).</span>
+<span class="line" id="L274"><span class="ln">274</span>        gaussian_cov.<a href="../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_project_cov" title="gaussian_project_cov in new/covariance/gaussian_cov.py">gaussian_project_cov</a>(nbin, nbin, nell, kernels[left_probe*nbin:],</span>
+<span class="line" id="L275"><span class="ln">275</span>                                          kernels[right_probe*nbin:], harmonic, weighted, block)</span>
+<span class="line" id="L276"><span class="ln">276</span></span>
+<span class="line" id="L277"><span class="ln">277</span>        if realspace:</span>
+<span class="line" id="L278"><span class="ln">278</span>            # Distinct angular bins do not share pure pair noise. Its diagonal</span>
+<span class="line" id="L279"><span class="ln">279</span>            # includes the entire white tail, rather than truncating at ell_max.</span>
+<span class="line" id="L280"><span class="ln">280</span>            # gaussian_noise_pair_cov returns the exact pair-count value, zero</span>
+<span class="line" id="L281"><span class="ln">281</span>            # unless the probes and catalogs match.</span>
+<span class="line" id="L282"><span class="ln">282</span>            # The pure pair noise on the block&#x27;s diagonal (C lines 225-234).</span>
+<span class="line" id="L283"><span class="ln">283</span>            for bin in range(nbin):</span>
+<span class="line" id="L284"><span class="ln">284</span>                block[bin, bin] += gaussian_cov.<a href="../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_noise_pair_cov" title="gaussian_noise_pair_cov in new/covariance/gaussian_cov.py">gaussian_noise_pair_cov</a>(</span>
+<span class="line" id="L285"><span class="ln">285</span>                    left_probe, right_probe, fields, noise_ab, pair_area[bin])</span>
+<span class="line" id="L286"><span class="ln">286</span></span>
+<span class="line" id="L287"><span class="ln">287</span>        # Copy the block to rows first*nbin+left and columns</span>
+<span class="line" id="L288"><span class="ln">288</span>        # second*nbin+right, and mirror it into the transpose. A diagonal</span>
+<span class="line" id="L289"><span class="ln">289</span>        # observable block needs only its bin triangle: it is symmetric</span>
+<span class="line" id="L290"><span class="ln">290</span>        # mathematically, but block[left][right] and block[right][left] round</span>
+<span class="line" id="L291"><span class="ln">291</span>        # their products differently. Choose that triangle explicitly, so</span>
+<span class="line" id="L292"><span class="ln">292</span>        # reversed products never overwrite it. Only this task writes these</span>
+<span class="line" id="L293"><span class="ln">293</span>        # cells.</span>
+<span class="line" id="L294"><span class="ln">294</span>        # The block and its mirror into the output (C lines 236-251).</span>
+<span class="line" id="L295"><span class="ln">295</span>        for left in range(nbin):</span>
+<span class="line" id="L296"><span class="ln">296</span>            start = left if first == second else 0  # distinct bin pair</span>
+<span class="line" id="L297"><span class="ln">297</span>            for right in range(start, nbin):</span>
+<span class="line" id="L298"><span class="ln">298</span>                i = first*nbin+left  # complete matrix row</span>
+<span class="line" id="L299"><span class="ln">299</span>                j = second*nbin+right  # complete matrix column</span>
+<span class="line" id="L300"><span class="ln">300</span>                output[i][j] = block[left, right]</span>
+<span class="line" id="L301"><span class="ln">301</span>                output[j][i] = block[left, right]</span>
+<span class="line" id="L302"><span class="ln">302</span></span>
+<span class="line" id="L303"><span class="ln">303</span>    # The worker&#x27;s scratch released, then the task list (C lines 253-257).</span>
+<span class="line" id="L304"><span class="ln">304</span>    # free(harmonics): nothing in Python</span>
+<span class="line" id="L305"><span class="ln">305</span>    harmonics = None</span>
+<span class="line" id="L306"><span class="ln">306</span>    # free(weighted): nothing in Python</span>
+<span class="line" id="L307"><span class="ln">307</span>    weighted = None</span>
+<span class="line" id="L308"><span class="ln">308</span>    # free(block): nothing in Python</span>
+<span class="line" id="L309"><span class="ln">309</span>    block = None</span>
+<span class="line" id="L310"><span class="ln">310</span>    # free(tasks): nothing in Python</span>
+<span class="line" id="L311"><span class="ln">311</span>    tasks = None</span></pre></details>
+</section>
+<section class='def' id='def-_gaussian_matrix_cov_checks'><h3><span id="L312"></span><span id="L313"></span><span id="L314"></span><span id="L315"></span><span id="L316"></span><span id="L317"></span><span id="L318"></span><span id="L319"></span><span id="L320"></span><span id="L321"></span><span id="L322"></span><span id="L323"></span><span id="L324"></span><span id="L325"></span><span id="L326"></span><span id="L327"></span><span id="L328"></span><span id="L329"></span><span id="L330"></span><span id="L331"></span><span id="L332"></span><span id="L333"></span><span id="L334"></span><span id="L335"></span><span id="L336"></span><span id="L337"></span><span id="L338"></span><span id="L339"></span><span id="L340"></span><span id="L341"></span><span id="L342"></span><span id="L343"></span><span id="L344"></span><span id="L345"></span><span id="L346"></span><span class='kind'>function</span>_gaussian_matrix_cov_checks</h3>
+<p class='muted'>lines 347–374</p>
+<pre>def _gaussian_matrix_cov_checks(nobs: int, nbin: int, rows: np.ndarray, noise: np.ndarray, ell_min: int,
+                                area_sr: float, pair_area: np.ndarray | None, realspace: int) -&gt; bool:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in the C: whether every call of gaussian_wick_cov and gaussian_noise_pair_cov in gaussian_matrix_cov&#x27;s
+loop passes its checks, so that the kernel, which makes none, may run (otherwise the plain loop reports the
+error as the C does).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gaussian_matrix_cov'>gaussian_matrix_cov</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>int</code> ×3, <code>math.isfinite</code> ×3, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L347"><span class="ln">347</span>def _gaussian_matrix_cov_checks(nobs: int, nbin: int, rows: np.ndarray, noise: np.ndarray, ell_min: int,</span>
+<span class="line" id="L348"><span class="ln">348</span>                                area_sr: float, pair_area: np.ndarray | None, realspace: int) -&gt; bool:</span>
+<span class="line" id="L349"><span class="ln">349</span>    &quot;&quot;&quot;Not in the C: whether every call of gaussian_wick_cov and gaussian_noise_pair_cov in gaussian_matrix_cov&#x27;s</span>
+<span class="line" id="L350"><span class="ln">350</span>    loop passes its checks, so that the kernel, which makes none, may run (otherwise the plain loop reports the</span>
+<span class="line" id="L351"><span class="ln">351</span>    error as the C does).&quot;&quot;&quot;</span>
+<span class="line" id="L352"><span class="ln">352</span>    fsky = area_sr/(4.0*math.pi)</span>
+<span class="line" id="L353"><span class="ln">353</span>    if (ell_min &lt; 0</span>
+<span class="line" id="L354"><span class="ln">354</span>            or not math.isfinite(fsky)</span>
+<span class="line" id="L355"><span class="ln">355</span>            or fsky &lt;= 0.0</span>
+<span class="line" id="L356"><span class="ln">356</span>            or fsky &gt; 1.0):</span>
+<span class="line" id="L357"><span class="ln">357</span>        return False</span>
+<span class="line" id="L358"><span class="ln">358</span>    if not realspace:</span>
+<span class="line" id="L359"><span class="ln">359</span>        return True</span>
+<span class="line" id="L360"><span class="ln">360</span>    for observable in range(nobs):</span>
+<span class="line" id="L361"><span class="ln">361</span>        probe = int(rows[3*observable])</span>
+<span class="line" id="L362"><span class="ln">362</span>        if (probe &lt; gaussian_cov.XI_PLUS_COV</span>
+<span class="line" id="L363"><span class="ln">363</span>                or probe &gt; gaussian_cov.W_THETA_COV):</span>
+<span class="line" id="L364"><span class="ln">364</span>            return False</span>
+<span class="line" id="L365"><span class="ln">365</span>        for field in (int(rows[3*observable+1]), int(rows[3*observable+2])):</span>
+<span class="line" id="L366"><span class="ln">366</span>            if (field &lt; 0</span>
+<span class="line" id="L367"><span class="ln">367</span>                    or not math.isfinite(noise[field])</span>
+<span class="line" id="L368"><span class="ln">368</span>                    or noise[field] &lt; 0.0):</span>
+<span class="line" id="L369"><span class="ln">369</span>                return False</span>
+<span class="line" id="L370"><span class="ln">370</span>    for bin in range(nbin):</span>
+<span class="line" id="L371"><span class="ln">371</span>        if (not math.isfinite(pair_area[bin])</span>
+<span class="line" id="L372"><span class="ln">372</span>                or pair_area[bin] &lt;= 0.0):</span>
+<span class="line" id="L373"><span class="ln">373</span>            return False</span>
+<span class="line" id="L374"><span class="ln">374</span>    return True</span></pre></details>
+</section>
+<section class='def' id='def-connected_matrix_cov'><h3><span id="L375"></span><span id="L376"></span><span class='kind'>function</span>connected_matrix_cov</h3>
+<p class='muted'>lines 377–477</p>
+<pre>def connected_matrix_cov(nobs: int, nbin: int, nnode: int, probes: np.ndarray, pair_window: np.ndarray,
+                         projected: np.ndarray, measure: np.ndarray, output: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The connected (trispectrum) covariance matrix: for each pair of probes and angular bins, measure*T at the
+radial nodes, contracted on both sides with the pair windows W_A*W_B of all catalog pairs of the two probes.
+
+Translates: cosmolike/covariances/assembly_cov.c#connected_matrix_cov (3ab49b0)
+
+Header (lines 35-37): C[(r,i),(s,j)] = sum_node W_r W_s T[p_r*nbin+i][p_s*nbin+j] measure, with W_r = W_A*W_B of
+observable r and T the angularly projected matter trispectrum, read only where p_r &lt;= p_s (i &lt;= j if
+p_r = p_s).
+
+Parameters:
+    nobs: the number of measured catalog pairs.
+    nbin: the number of bins for each observable.
+    nnode: the number of radial integration nodes.
+    probes: int [nobs], the statistic IDs 0..3.
+    pair_window: [nobs][nnode], W_A*W_B.
+    projected: [(4*nbin)^2][nnode], the matter T.
+    measure: [nnode], dchi/(area*f_K^6).
+    output: [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing; the matrix is written into output.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_connected_matrix_cov_nb'>_connected_matrix_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-rows_2d'>rows_2d</a> <span class='muted'>(new/numerics/accel.py)</span></li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-threads'>threads</a> <span class='muted'>(new/numerics/accel.py)</span></li>
+<li><a href='../../../files/new/numerics/log.py.html#def-log_fatal'>log_fatal</a> <span class='muted'>(new/numerics/log.py)</span> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/matrix_interface_cov.py.html#def-connected_matrix_cpp'>connected_matrix_cpp</a> <span class='muted'>(new/covariance/matrix_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>SystemExit</code> ×2, <code>int</code> ×3, <code>numpy.asarray</code>, <code>numpy.empty</code> ×3, <code>numpy.full</code>, <code>numpy.zeros</code> ×2, <code>range</code> ×7</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L377"><span class="ln">377</span>def connected_matrix_cov(nobs: int, nbin: int, nnode: int, probes: np.ndarray, pair_window: np.ndarray,</span>
+<span class="line" id="L378"><span class="ln">378</span>                         projected: np.ndarray, measure: np.ndarray, output: np.ndarray) -&gt; None:</span>
+<span class="line" id="L379"><span class="ln">379</span>    &quot;&quot;&quot;The connected (trispectrum) covariance matrix: for each pair of probes and angular bins, measure*T at the</span>
+<span class="line" id="L380"><span class="ln">380</span>    radial nodes, contracted on both sides with the pair windows W_A*W_B of all catalog pairs of the two probes.</span>
+<span class="line" id="L381"><span class="ln">381</span></span>
+<span class="line" id="L382"><span class="ln">382</span>    Translates: cosmolike/covariances/assembly_cov.c#connected_matrix_cov (3ab49b0)</span>
+<span class="line" id="L383"><span class="ln">383</span></span>
+<span class="line" id="L384"><span class="ln">384</span>    Header (lines 35-37): C[(r,i),(s,j)] = sum_node W_r W_s T[p_r*nbin+i][p_s*nbin+j] measure, with W_r = W_A*W_B of</span>
+<span class="line" id="L385"><span class="ln">385</span>    observable r and T the angularly projected matter trispectrum, read only where p_r &lt;= p_s (i &lt;= j if</span>
+<span class="line" id="L386"><span class="ln">386</span>    p_r = p_s).</span>
+<span class="line" id="L387"><span class="ln">387</span></span>
+<span class="line" id="L388"><span class="ln">388</span>    Parameters:</span>
+<span class="line" id="L389"><span class="ln">389</span>        nobs: the number of measured catalog pairs.</span>
+<span class="line" id="L390"><span class="ln">390</span>        nbin: the number of bins for each observable.</span>
+<span class="line" id="L391"><span class="ln">391</span>        nnode: the number of radial integration nodes.</span>
+<span class="line" id="L392"><span class="ln">392</span>        probes: int [nobs], the statistic IDs 0..3.</span>
+<span class="line" id="L393"><span class="ln">393</span>        pair_window: [nobs][nnode], W_A*W_B.</span>
+<span class="line" id="L394"><span class="ln">394</span>        projected: [(4*nbin)^2][nnode], the matter T.</span>
+<span class="line" id="L395"><span class="ln">395</span>        measure: [nnode], dchi/(area*f_K^6).</span>
+<span class="line" id="L396"><span class="ln">396</span>        output: [nobs*nbin][nobs*nbin], written in full.</span>
+<span class="line" id="L397"><span class="ln">397</span>    Returns: nothing; the matrix is written into output.</span>
+<span class="line" id="L398"><span class="ln">398</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L399"><span class="ln">399</span>    # Invalid sizes stop the program (C lines 302-307).</span>
+<span class="line" id="L400"><span class="ln">400</span>    if (nobs &lt; 1</span>
+<span class="line" id="L401"><span class="ln">401</span>            or nbin &lt; 1</span>
+<span class="line" id="L402"><span class="ln">402</span>            or nnode &lt; 1):</span>
+<span class="line" id="L403"><span class="ln">403</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;connected_matrix_cov needs positive axis lengths&quot;)</span>
+<span class="line" id="L404"><span class="ln">404</span>        raise SystemExit(1)</span>
+<span class="line" id="L405"><span class="ln">405</span></span>
+<span class="line" id="L406"><span class="ln">406</span>    # --- 1. GROUP CATALOG PAIRS BY THEIR MEASUREMENT OPERATOR ---</span>
+<span class="line" id="L407"><span class="ln">407</span></span>
+<span class="line" id="L408"><span class="ln">408</span>    # The four probes have different spin kernels. Within a probe, all</span>
+<span class="line" id="L409"><span class="ln">409</span>    # catalogs share one transformed matter function. Store their row IDs</span>
+<span class="line" id="L410"><span class="ln">410</span>    # and borrow their radial windows; no numerical table is duplicated.</span>
+<span class="line" id="L411"><span class="ln">411</span>    # Slot probe*nobs+k holds the k-th observable of that probe, in input</span>
+<span class="line" id="L412"><span class="ln">412</span>    # order: groups[] has its row ID and windows[] its W_A*W_B row.</span>
+<span class="line" id="L413"><span class="ln">413</span>    # The group tables (C lines 309-319).</span>
+<span class="line" id="L414"><span class="ln">414</span>    counts = np.zeros(4, dtype=np.int32)  # number of catalog pairs in each probe</span>
+<span class="line" id="L415"><span class="ln">415</span>    groups = np.empty(4*nobs, dtype=np.int32)  # IDs within groups</span>
+<span class="line" id="L416"><span class="ln">416</span>    windows = np.full(4*nobs, None, dtype=object)</span>
+<span class="line" id="L417"><span class="ln">417</span>    largest = 0  # maximum number of catalog pairs in one group</span>
+<span class="line" id="L418"><span class="ln">418</span></span>
+<span class="line" id="L419"><span class="ln">419</span>    # Each observable into its probe&#x27;s group (C lines 321-333).</span>
+<span class="line" id="L420"><span class="ln">420</span>    for row in range(nobs):</span>
+<span class="line" id="L421"><span class="ln">421</span>        probe = int(probes[row])  # statistic assigned to this catalog pair</span>
+<span class="line" id="L422"><span class="ln">422</span>        if (probe &lt; gaussian_cov.XI_PLUS_COV</span>
+<span class="line" id="L423"><span class="ln">423</span>                or probe &gt; gaussian_cov.W_THETA_COV):</span>
+<span class="line" id="L424"><span class="ln">424</span>            log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;connected_matrix_cov: probe %d is outside 0..3&quot;, probe)</span>
+<span class="line" id="L425"><span class="ln">425</span>            raise SystemExit(1)</span>
+<span class="line" id="L426"><span class="ln">426</span>        slot = probe*nobs+int(counts[probe])  # next entry in its group</span>
+<span class="line" id="L427"><span class="ln">427</span>        groups[slot] = row</span>
+<span class="line" id="L428"><span class="ln">428</span>        windows[slot] = pair_window[row]</span>
+<span class="line" id="L429"><span class="ln">429</span>        counts[probe] += 1</span>
+<span class="line" id="L430"><span class="ln">430</span>        if counts[probe] &gt; largest: largest = int(counts[probe])</span>
+<span class="line" id="L431"><span class="ln">431</span></span>
+<span class="line" id="L432"><span class="ln">432</span>    # --- 2. ENUMERATE DISTINCT PAIRS OF ANGULAR BINS AND PROBES ---</span>
+<span class="line" id="L433"><span class="ln">433</span></span>
+<span class="line" id="L434"><span class="ln">434</span>    # Equal probes need only the bin triangle. Different probes need every</span>
+<span class="line" id="L435"><span class="ln">435</span>    # bin pairing; swapping both observables supplies the transpose later.</span>
+<span class="line" id="L436"><span class="ln">436</span>    # At most 10 probe pairs times nbin*nbin bin pairs, four ints each,</span>
+<span class="line" id="L437"><span class="ln">437</span>    # bound the allocation. Probes without catalogs produce no tasks.</span>
+<span class="line" id="L438"><span class="ln">438</span>    # The task list (C lines 335-358).</span>
+<span class="line" id="L439"><span class="ln">439</span>    tasks = np.empty(40*nbin*nbin, dtype=np.int32)  # p,q,i,j per task</span>
+<span class="line" id="L440"><span class="ln">440</span>    ntask = 0  # filled entries of this upper-bound allocation</span>
+<span class="line" id="L441"><span class="ln">441</span>    for left in range(4):</span>
+<span class="line" id="L442"><span class="ln">442</span>        if counts[left] == 0: continue</span>
+<span class="line" id="L443"><span class="ln">443</span>        for right in range(left, 4):</span>
+<span class="line" id="L444"><span class="ln">444</span>            if counts[right] == 0: continue</span>
+<span class="line" id="L445"><span class="ln">445</span>            for first in range(nbin):</span>
+<span class="line" id="L446"><span class="ln">446</span>                start = first if left == right else 0  # first distinct bin</span>
+<span class="line" id="L447"><span class="ln">447</span>                for second in range(start, nbin):</span>
+<span class="line" id="L448"><span class="ln">448</span>                    tasks[4*ntask] = left</span>
+<span class="line" id="L449"><span class="ln">449</span>                    tasks[4*ntask+1] = right</span>
+<span class="line" id="L450"><span class="ln">450</span>                    tasks[4*ntask+2] = first</span>
+<span class="line" id="L451"><span class="ln">451</span>                    tasks[4*ntask+3] = second</span>
+<span class="line" id="L452"><span class="ln">452</span>                    ntask += 1</span>
+<span class="line" id="L453"><span class="ln">453</span></span>
+<span class="line" id="L454"><span class="ln">454</span>    # --- 3. INTEGRATE EACH ANGULAR BLOCK OVER ALL ITS CATALOG PAIRS ---</span>
+<span class="line" id="L455"><span class="ln">455</span></span>
+<span class="line" id="L456"><span class="ln">456</span>    # A worker receives whole blocks with private radial weights and matrix</span>
+<span class="line" id="L457"><span class="ln">457</span>    # scratch: weight holds measure*T at each node, weighted the left</span>
+<span class="line" id="L458"><span class="ln">458</span>    # windows times weight, and block one catalog block. One team serves all</span>
+<span class="line" id="L459"><span class="ln">459</span>    # blocks instead of one parallel region per small projection.</span>
+<span class="line" id="L460"><span class="ln">460</span>    # schedule(static, 1) deals tasks round-robin, task k to worker k modulo</span>
+<span class="line" id="L461"><span class="ln">461</span>    # the team size, spreading probe groups of very different catalog counts</span>
+<span class="line" id="L462"><span class="ln">462</span>    # over all workers. SIMD prepares two independent shells; the projection</span>
+<span class="line" id="L463"><span class="ln">463</span>    # still sums them in the established order and never divides a sum</span>
+<span class="line" id="L464"><span class="ln">464</span>    # among workers.</span>
+<span class="line" id="L465"><span class="ln">465</span>    # OpenMP: parallel if(ntask &gt; 1) (C line 371); the scratch below is each worker&#x27;s private copy.</span>
+<span class="line" id="L466"><span class="ln">466</span>    # The worker&#x27;s scratch (C lines 373-375).</span>
+<span class="line" id="L467"><span class="ln">467</span>    window_rows = np.zeros((4*nobs, nnode))</span>
+<span class="line" id="L468"><span class="ln">468</span>    for slot in range(4*nobs):</span>
+<span class="line" id="L469"><span class="ln">469</span>        if windows[slot] is not None:</span>
+<span class="line" id="L470"><span class="ln">470</span>            window_rows[slot] = windows[slot][:nnode]</span>
+<span class="line" id="L471"><span class="ln">471</span>    out = np.empty((nobs*nbin, nobs*nbin))</span>
+<span class="line" id="L472"><span class="ln">472</span>    <a href="../../../files/new/kernels/covariance.py.html#def-_connected_matrix_cov_nb" title="_connected_matrix_cov_nb in new/kernels/covariance.py">_connected_matrix_cov_nb</a>(tasks[:4*ntask], counts, groups, window_rows,</span>
+<span class="line" id="L473"><span class="ln">473</span>                             accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(projected, 16*nbin*nbin, nnode), np.asarray(measure[:nnode]), nobs,</span>
+<span class="line" id="L474"><span class="ln">474</span>                             nbin, largest, accel.<a href="../../../files/new/numerics/accel.py.html#def-threads" title="threads in new/numerics/accel.py">threads</a>(), out)</span>
+<span class="line" id="L475"><span class="ln">475</span>    for row in range(nobs*nbin):</span>
+<span class="line" id="L476"><span class="ln">476</span>        output[row][:nobs*nbin] = out[row]</span>
+<span class="line" id="L477"><span class="ln">477</span>    return</span></pre></details>
+</section>
+</main></body></html>

@@ -1,0 +1,452 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/model.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / model.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>model.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 173 lines · 9 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The model: the survey, the cosmology, and the tracers at one point of the parameter space.
+
+Classes
+-------
+Model : One point: `Model.from_config(cfg)` once per run, then `model.update(params, tables)` per point.
+
+Notes
+-----
+While the families run on the legacy translation (`pycosmolike._cosmolike`), they share CosmoLike&#x27;s global
+structures, so only one `Model` is active in a process at a time: `from_config` resets the globals
+(`initial_setup`) and every family then writes its state into them, in the order of the likelihood&#x27;s
+`initialize` (cocoa_roman_real&#x27;s `likelihood/_cosmolike_prototype_base.py`), which the legacy caches depend on.
+The rule is enforced (`pycosmolike.ownership`): once another `Model` is set up, or a covariance is made without a
+model, `update` and `compute_data_vector` of the earlier model raise `RuntimeError`; `activate` sets it up again and
+moves it back to its last point. The configuration&#x27;s `accuracy.cosmolike_version` is written into
+`pycosmolike.settings` at the setup (the legacy translation reads it there), and the model raises if the package&#x27;s
+setting is changed after it.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-Model'>Model</a> <span class='muted'>class · One point of the survey and the cosmology.</span></li>
+<li><a href='#def-Model.__init__'>Model.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-Model.from_config'>Model.from_config</a> <span class='muted'>method · Build the model and write its fixed part into the legacy globals (the setup, once per run)</span></li>
+<li><a href='#def-Model._setup'>Model._setup</a> <span class='muted'>method · The setup, in the order of the likelihood&#x27;s `initialize` (the legacy caches depend on it).</span></li>
+<li><a href='#def-Model.update'>Model.update</a> <span class='muted'>method · Move the model to a new point.</span></li>
+<li><a href='#def-Model.compute_data_vector'>Model.compute_data_vector</a> <span class='muted'>method · The theory vector in the layout&#x27;s order, zeros off the mask (every row computed without on</span></li>
+<li><a href='#def-Model.is_active'>Model.is_active</a> <span class='muted'>method · Whether this model set up CosmoLike&#x27;s global structures last (`pycosmolike.ownership`).</span></li>
+<li><a href='#def-Model.require_active'>Model.require_active</a> <span class='muted'>method · Raise `RuntimeError` unless this model is the active one (one active `Model` per process; </span></li>
+<li><a href='#def-Model.activate'>Model.activate</a> <span class='muted'>method · Set the model up again and move it back to its last point (every product recomputed), if a</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-Model'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span class='kind'>class</span>Model</h3>
+<p class='muted'>lines 34–173</p>
+<pre>class Model:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>One point of the survey and the cosmology.
+
+Attributes
+----------
+cfg : Config
+    The run&#x27;s settings.
+layout : Layout
+    What is measured, and its order.
+survey : Survey
+    The footprint and the samples, fixed for a run.
+cosmology : Cosmology
+    The parameters and the provider&#x27;s tables at the current point.
+halo : HaloModel
+    The halo model&#x27;s choices (not read by the DC1 data vectors).
+sources : Shear
+    The shear of the source sample.
+lenses : GalaxyDensity
+    The density of the lens sample.
+tracers : list of Tracer
+    `[sources, lenses]`.
+two_point : TwoPoint
+    The two-point functions of the fields.
+
+Class Methods
+-------------
+from_config : Build the model&#x27;s fixed part from a configuration.
+
+Methods
+-------
+update : Move the model to a new point (the provider&#x27;s tables and the parameters).
+compute_data_vector : The theory vector in the layout&#x27;s order.
+is_active : Whether this model set up CosmoLike&#x27;s global structures last.
+activate : Set the model up again, and move it back to its last point, if another took the globals.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L34"><span class="ln">34</span>class Model:</span>
+<span class="line" id="L35"><span class="ln">35</span>    &quot;&quot;&quot;One point of the survey and the cosmology.</span>
+<span class="line" id="L36"><span class="ln">36</span></span>
+<span class="line" id="L37"><span class="ln">37</span>    Attributes</span>
+<span class="line" id="L38"><span class="ln">38</span>    ----------</span>
+<span class="line" id="L39"><span class="ln">39</span>    cfg : Config</span>
+<span class="line" id="L40"><span class="ln">40</span>        The run&#x27;s settings.</span>
+<span class="line" id="L41"><span class="ln">41</span>    layout : Layout</span>
+<span class="line" id="L42"><span class="ln">42</span>        What is measured, and its order.</span>
+<span class="line" id="L43"><span class="ln">43</span>    survey : Survey</span>
+<span class="line" id="L44"><span class="ln">44</span>        The footprint and the samples, fixed for a run.</span>
+<span class="line" id="L45"><span class="ln">45</span>    cosmology : Cosmology</span>
+<span class="line" id="L46"><span class="ln">46</span>        The parameters and the provider&#x27;s tables at the current point.</span>
+<span class="line" id="L47"><span class="ln">47</span>    halo : HaloModel</span>
+<span class="line" id="L48"><span class="ln">48</span>        The halo model&#x27;s choices (not read by the DC1 data vectors).</span>
+<span class="line" id="L49"><span class="ln">49</span>    sources : Shear</span>
+<span class="line" id="L50"><span class="ln">50</span>        The shear of the source sample.</span>
+<span class="line" id="L51"><span class="ln">51</span>    lenses : GalaxyDensity</span>
+<span class="line" id="L52"><span class="ln">52</span>        The density of the lens sample.</span>
+<span class="line" id="L53"><span class="ln">53</span>    tracers : list of Tracer</span>
+<span class="line" id="L54"><span class="ln">54</span>        `[sources, lenses]`.</span>
+<span class="line" id="L55"><span class="ln">55</span>    two_point : TwoPoint</span>
+<span class="line" id="L56"><span class="ln">56</span>        The two-point functions of the fields.</span>
+<span class="line" id="L57"><span class="ln">57</span></span>
+<span class="line" id="L58"><span class="ln">58</span>    Class Methods</span>
+<span class="line" id="L59"><span class="ln">59</span>    -------------</span>
+<span class="line" id="L60"><span class="ln">60</span>    from_config : Build the model&#x27;s fixed part from a configuration.</span>
+<span class="line" id="L61"><span class="ln">61</span></span>
+<span class="line" id="L62"><span class="ln">62</span>    Methods</span>
+<span class="line" id="L63"><span class="ln">63</span>    -------</span>
+<span class="line" id="L64"><span class="ln">64</span>    update : Move the model to a new point (the provider&#x27;s tables and the parameters).</span>
+<span class="line" id="L65"><span class="ln">65</span>    compute_data_vector : The theory vector in the layout&#x27;s order.</span>
+<span class="line" id="L66"><span class="ln">66</span>    is_active : Whether this model set up CosmoLike&#x27;s global structures last.</span>
+<span class="line" id="L67"><span class="ln">67</span>    activate : Set the model up again, and move it back to its last point, if another took the globals.</span>
+<span class="line" id="L68"><span class="ln">68</span></span>
+<span class="line" id="L69"><span class="ln">69</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span>    def __init__(self, cfg: Config) -&gt; None:</span>
+<span class="line" id="L72"><span class="ln">72</span>        self.cfg = cfg</span>
+<span class="line" id="L73"><span class="ln">73</span>        self.layout = Layout(cfg)</span>
+<span class="line" id="L74"><span class="ln">74</span>        self.survey = Survey(cfg)</span>
+<span class="line" id="L75"><span class="ln">75</span>        self.cosmology = Cosmology(cfg)</span>
+<span class="line" id="L76"><span class="ln">76</span>        self.halo = HaloModel(cfg)</span>
+<span class="line" id="L77"><span class="ln">77</span>        self.sources = Shear(cfg, self.survey.sources)</span>
+<span class="line" id="L78"><span class="ln">78</span>        self.lenses = GalaxyDensity(cfg, self.survey.lenses, self.survey.sources)</span>
+<span class="line" id="L79"><span class="ln">79</span>        self.tracers = [self.sources, self.lenses]</span>
+<span class="line" id="L80"><span class="ln">80</span>        self.two_point = TwoPoint(cfg)</span>
+<span class="line" id="L81"><span class="ln">81</span>        self._token = None  # This model&#x27;s claim on the globals (`ownership`), taken by `_setup`.</span>
+<span class="line" id="L82"><span class="ln">82</span>        self._last = None  # (params, provider) of the last `update`, for `activate`.</span>
+<span class="line" id="L83"><span class="ln">83</span></span>
+<span class="line" id="L84"><span class="ln">84</span>    @classmethod</span>
+<span class="line" id="L85"><span class="ln">85</span>    def from_config(cls, cfg: Config) -&gt; &quot;Model&quot;:</span>
+<span class="line" id="L86"><span class="ln">86</span>        &quot;&quot;&quot;Build the model and write its fixed part into the legacy globals (the setup, once per run).&quot;&quot;&quot;</span>
+<span class="line" id="L87"><span class="ln">87</span>        model = cls(cfg)</span>
+<span class="line" id="L88"><span class="ln">88</span>        model._setup()</span>
+<span class="line" id="L89"><span class="ln">89</span>        return model</span>
+<span class="line" id="L90"><span class="ln">90</span></span>
+<span class="line" id="L91"><span class="ln">91</span>    def _setup(self) -&gt; None:</span>
+<span class="line" id="L92"><span class="ln">92</span>        &quot;&quot;&quot;The setup, in the order of the likelihood&#x27;s `initialize` (the legacy caches depend on it).&quot;&quot;&quot;</span>
+<span class="line" id="L93"><span class="ln">93</span>        from pycosmolike.numerics import log</span>
+<span class="line" id="L94"><span class="ln">94</span>        from pycosmolike._cosmolike.cosmolike import generic_interface as gi</span>
+<span class="line" id="L95"><span class="ln">95</span>        cfg = self.cfg</span>
+<span class="line" id="L96"><span class="ln">96</span>        self._token = ownership.claim()  # First: from here on, an earlier model&#x27;s globals are gone.</span>
+<span class="line" id="L97"><span class="ln">97</span>        settings.set_cosmolike_version(cfg.accuracy.cosmolike_version)  # For the legacy translation&#x27;s readers.</span>
+<span class="line" id="L98"><span class="ln">98</span>        gi.initial_setup()</span>
+<span class="line" id="L99"><span class="ln">99</span>        self.halo.apply()</span>
+<span class="line" id="L100"><span class="ln">100</span>        self.layout.apply()</span>
+<span class="line" id="L101"><span class="ln">101</span>        log.spdlog_set_level(log.spdlog_level_info)</span>
+<span class="line" id="L102"><span class="ln">102</span>        self.survey.apply_reconstruction()</span>
+<span class="line" id="L103"><span class="ln">103</span>        self.two_point.apply_switches()</span>
+<span class="line" id="L104"><span class="ln">104</span>        self.lenses.apply_switches()</span>
+<span class="line" id="L105"><span class="ln">105</span>        self.sources.apply_switches()</span>
+<span class="line" id="L106"><span class="ln">106</span>        cfg.apply_accuracy()</span>
+<span class="line" id="L107"><span class="ln">107</span>        self.cosmology.apply_runmode()</span>
+<span class="line" id="L108"><span class="ln">108</span>        self.survey.apply()</span>
+<span class="line" id="L109"><span class="ln">109</span>        self.layout.set_pairs(self.survey)</span>
+<span class="line" id="L110"><span class="ln">110</span>        self.layout.apply_pairs()</span>
+<span class="line" id="L111"><span class="ln">111</span>        for tracer in self.tracers:</span>
+<span class="line" id="L112"><span class="ln">112</span>            tracer.apply_models()</span>
+<span class="line" id="L113"><span class="ln">113</span>        self.two_point.setup(self.layout, self.cosmology, self.sources, self.lenses)</span>
+<span class="line" id="L114"><span class="ln">114</span></span>
+<span class="line" id="L115"><span class="ln">115</span>    def update(self, params: dict, tables: &quot;dict | Provider&quot;, force: bool = False) -&gt; None:</span>
+<span class="line" id="L116"><span class="ln">116</span>        &quot;&quot;&quot;Move the model to a new point.</span>
+<span class="line" id="L117"><span class="ln">117</span></span>
+<span class="line" id="L118"><span class="ln">118</span>        Parameters</span>
+<span class="line" id="L119"><span class="ln">119</span>        ----------</span>
+<span class="line" id="L120"><span class="ln">120</span>        params : dict</span>
+<span class="line" id="L121"><span class="ln">121</span>            The sampled parameters by name (the nuisance parameters `&lt;prefix&gt;&lt;name&gt;&lt;bin&gt;`, as in the yaml).</span>
+<span class="line" id="L122"><span class="ln">122</span>        tables : dict or Provider</span>
+<span class="line" id="L123"><span class="ln">123</span>            A provider, or its tables (CAMB&#x27;s, in the likelihood&#x27;s grids and units): `omegam`, `omegab`, `omegan2`,</span>
+<span class="line" id="L124"><span class="ln">124</span>            `H0`, `log10k_2D`, `z_2D`, `lnP_linear`, `lnP_linear_cb`, `lnP_nonlinear`, `G`, `z_G`, `z_1D`, `chi`;</span>
+<span class="line" id="L125"><span class="ln">125</span>            with `tracers.IA_code` 1, also `IA_PS` and `bias_PS` (Python FAST-PT&#x27;s tables).</span>
+<span class="line" id="L126"><span class="ln">126</span>        force : bool, default: False</span>
+<span class="line" id="L127"><span class="ln">127</span>            Recompute every product even where the inputs did not change (for timing).</span>
+<span class="line" id="L128"><span class="ln">128</span></span>
+<span class="line" id="L129"><span class="ln">129</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L130"><span class="ln">130</span>        self.require_active(&quot;update&quot;)</span>
+<span class="line" id="L131"><span class="ln">131</span>        provider = tables if isinstance(tables, Provider) else TablesProvider(tables)</span>
+<span class="line" id="L132"><span class="ln">132</span>        self._last = (dict(params), provider)</span>
+<span class="line" id="L133"><span class="ln">133</span>        self.cosmology.update(provider, force=force)</span>
+<span class="line" id="L134"><span class="ln">134</span>        if self.sources.IA_code == 1:  # The one-loop tables from Python&#x27;s FAST-PT, after the cosmology (its units).</span>
+<span class="line" id="L135"><span class="ln">135</span>            t = self.cosmology.last_tables</span>
+<span class="line" id="L136"><span class="ln">136</span>            if &quot;IA_PS&quot; not in t or &quot;bias_PS&quot; not in t:</span>
+<span class="line" id="L137"><span class="ln">137</span>                raise ValueError(&quot;Model.update: tracers.IA_code 1 needs the tables IA_PS and bias_PS&quot;)</span>
+<span class="line" id="L138"><span class="ln">138</span>            self.cosmology.one_loop.set_python_tables(t[&quot;IA_PS&quot;], t[&quot;bias_PS&quot;])</span>
+<span class="line" id="L139"><span class="ln">139</span>        self.sources.update(params, force=force)</span>
+<span class="line" id="L140"><span class="ln">140</span>        self.lenses.update(params, force=force)</span>
+<span class="line" id="L141"><span class="ln">141</span></span>
+<span class="line" id="L142"><span class="ln">142</span>    def compute_data_vector(self, mask: np.array = None) -&gt; np.array:</span>
+<span class="line" id="L143"><span class="ln">143</span>        &quot;&quot;&quot;The theory vector in the layout&#x27;s order, zeros off the mask (every row computed without one).&quot;&quot;&quot;</span>
+<span class="line" id="L144"><span class="ln">144</span>        return DataVector(self, mask).compute()</span>
+<span class="line" id="L145"><span class="ln">145</span></span>
+<span class="line" id="L146"><span class="ln">146</span>    def is_active(self) -&gt; bool:</span>
+<span class="line" id="L147"><span class="ln">147</span>        &quot;&quot;&quot;Whether this model set up CosmoLike&#x27;s global structures last (`pycosmolike.ownership`).&quot;&quot;&quot;</span>
+<span class="line" id="L148"><span class="ln">148</span>        return ownership.holds(self._token)</span>
+<span class="line" id="L149"><span class="ln">149</span></span>
+<span class="line" id="L150"><span class="ln">150</span>    def require_active(self, what: str) -&gt; None:</span>
+<span class="line" id="L151"><span class="ln">151</span>        &quot;&quot;&quot;Raise `RuntimeError` unless this model is the active one (one active `Model` per process; README, The</span>
+<span class="line" id="L152"><span class="ln">152</span>        object-oriented package).&quot;&quot;&quot;</span>
+<span class="line" id="L153"><span class="ln">153</span>        if self._token is None:</span>
+<span class="line" id="L154"><span class="ln">154</span>            raise RuntimeError(f&quot;Model.{what}: the model is not set up (build it with Model.from_config)&quot;)</span>
+<span class="line" id="L155"><span class="ln">155</span>        if not ownership.holds(self._token):</span>
+<span class="line" id="L156"><span class="ln">156</span>            raise RuntimeError(f&quot;Model.{what}: another Model (or a covariance made without one) set up CosmoLike&#x27;s &quot;</span>
+<span class="line" id="L157"><span class="ln">157</span>                               &quot;global structures after this one, so this model&#x27;s state is gone; call &quot;</span>
+<span class="line" id="L158"><span class="ln">158</span>                               &quot;model.activate() to set it up again (one active Model per process)&quot;)</span>
+<span class="line" id="L159"><span class="ln">159</span>        if settings.cosmolike_version != self.cfg.accuracy.cosmolike_version:</span>
+<span class="line" id="L160"><span class="ln">160</span>            raise RuntimeError(f&quot;Model.{what}: pycosmolike.settings.cosmolike_version is &quot;</span>
+<span class="line" id="L161"><span class="ln">161</span>                               f&quot;{settings.cosmolike_version!r}, but this model was set up with &quot;</span>
+<span class="line" id="L162"><span class="ln">162</span>                               f&quot;{self.cfg.accuracy.cosmolike_version!r} (accuracy.cosmolike_version); the version &quot;</span>
+<span class="line" id="L163"><span class="ln">163</span>                               &quot;is fixed for a model, its caches are not keyed on it&quot;)</span>
+<span class="line" id="L164"><span class="ln">164</span></span>
+<span class="line" id="L165"><span class="ln">165</span>    def activate(self) -&gt; None:</span>
+<span class="line" id="L166"><span class="ln">166</span>        &quot;&quot;&quot;Set the model up again and move it back to its last point (every product recomputed), if another model</span>
+<span class="line" id="L167"><span class="ln">167</span>        or a covariance took CosmoLike&#x27;s global structures since; nothing if this model is still the active one.&quot;&quot;&quot;</span>
+<span class="line" id="L168"><span class="ln">168</span>        if self._token is not None and ownership.holds(self._token):</span>
+<span class="line" id="L169"><span class="ln">169</span>            return</span>
+<span class="line" id="L170"><span class="ln">170</span>        self._setup()</span>
+<span class="line" id="L171"><span class="ln">171</span>        if self._last is not None:</span>
+<span class="line" id="L172"><span class="ln">172</span>            params, provider = self._last</span>
+<span class="line" id="L173"><span class="ln">173</span>            self.update(params, provider, force=True)</span></pre></details>
+</section>
+<section class='def' id='def-Model.__init__'><h3><span class='kind'>method</span>Model.__init__</h3>
+<p class='muted'>lines 71–82</p>
+<pre>def __init__(self, cfg: Config) -&gt; None:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/cosmology/__init__.py.html#def-Cosmology'>Cosmology</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+<li><a href='../../files/new/halo/__init__.py.html#def-HaloModel'>HaloModel</a> <span class='muted'>(new/halo/__init__.py)</span></li>
+<li><a href='../../files/new/layout.py.html#def-Layout'>Layout</a> <span class='muted'>(new/layout.py)</span></li>
+<li><a href='../../files/new/survey/__init__.py.html#def-Survey'>Survey</a> <span class='muted'>(new/survey/__init__.py)</span></li>
+<li><a href='../../files/new/tracers/__init__.py.html#def-GalaxyDensity'>GalaxyDensity</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+<li><a href='../../files/new/tracers/__init__.py.html#def-Shear'>Shear</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+<li><a href='../../files/new/twopoint/__init__.py.html#def-TwoPoint'>TwoPoint</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L71"><span class="ln">71</span>    def __init__(self, cfg: Config) -&gt; None:</span>
+<span class="line" id="L72"><span class="ln">72</span>        self.cfg = cfg</span>
+<span class="line" id="L73"><span class="ln">73</span>        self.layout = <a href="../../files/new/layout.py.html#def-Layout" title="Layout in new/layout.py">Layout</a>(cfg)</span>
+<span class="line" id="L74"><span class="ln">74</span>        self.survey = <a href="../../files/new/survey/__init__.py.html#def-Survey" title="Survey in new/survey/__init__.py">Survey</a>(cfg)</span>
+<span class="line" id="L75"><span class="ln">75</span>        self.cosmology = <a href="../../files/new/cosmology/__init__.py.html#def-Cosmology" title="Cosmology in new/cosmology/__init__.py">Cosmology</a>(cfg)</span>
+<span class="line" id="L76"><span class="ln">76</span>        self.halo = <a href="../../files/new/halo/__init__.py.html#def-HaloModel" title="HaloModel in new/halo/__init__.py">HaloModel</a>(cfg)</span>
+<span class="line" id="L77"><span class="ln">77</span>        self.sources = <a href="../../files/new/tracers/__init__.py.html#def-Shear" title="Shear in new/tracers/__init__.py">Shear</a>(cfg, self.survey.sources)</span>
+<span class="line" id="L78"><span class="ln">78</span>        self.lenses = <a href="../../files/new/tracers/__init__.py.html#def-GalaxyDensity" title="GalaxyDensity in new/tracers/__init__.py">GalaxyDensity</a>(cfg, self.survey.lenses, self.survey.sources)</span>
+<span class="line" id="L79"><span class="ln">79</span>        self.tracers = [self.sources, self.lenses]</span>
+<span class="line" id="L80"><span class="ln">80</span>        self.two_point = <a href="../../files/new/twopoint/__init__.py.html#def-TwoPoint" title="TwoPoint in new/twopoint/__init__.py">TwoPoint</a>(cfg)</span>
+<span class="line" id="L81"><span class="ln">81</span>        self._token = None  # This model&#x27;s claim on the globals (`ownership`), taken by `_setup`.</span>
+<span class="line" id="L82"><span class="ln">82</span>        self._last = None  # (params, provider) of the last `update`, for `activate`.</span></pre></details>
+</section>
+<section class='def' id='def-Model.from_config'><h3><span class='kind'>method</span>Model.from_config</h3>
+<p class='muted'>lines 85–89</p>
+<pre>def from_config(cls, cfg: Config) -&gt; &quot;Model&quot;:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Build the model and write its fixed part into the legacy globals (the setup, once per run).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/new/cobaya.py.html#def-CosmolikeLikelihood.initialize'>CosmolikeLikelihood.initialize</a> <span class='muted'>(new/cobaya.py)</span></li>
+<li><a href='../../files/new/forecast.py.html#def-covariance_from_forecast'>covariance_from_forecast</a> <span class='muted'>(new/forecast.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>cls</code>, <code>model._setup</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L85"><span class="ln">85</span>    def from_config(cls, cfg: Config) -&gt; &quot;Model&quot;:</span>
+<span class="line" id="L86"><span class="ln">86</span>        &quot;&quot;&quot;Build the model and write its fixed part into the legacy globals (the setup, once per run).&quot;&quot;&quot;</span>
+<span class="line" id="L87"><span class="ln">87</span>        model = cls(cfg)</span>
+<span class="line" id="L88"><span class="ln">88</span>        model._setup()</span>
+<span class="line" id="L89"><span class="ln">89</span>        return model</span></pre></details>
+</section>
+<section class='def' id='def-Model._setup'><h3><span class='kind'>method</span>Model._setup</h3>
+<p class='muted'>lines 91–113</p>
+<pre>def _setup(self) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The setup, in the order of the likelihood&#x27;s `initialize` (the legacy caches depend on it).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/cosmology/__init__.py.html#def-Cosmology.apply_runmode'>Cosmology.apply_runmode</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+<li><a href='../../files/new/halo/__init__.py.html#def-HaloModel.apply'>HaloModel.apply</a> <span class='muted'>(new/halo/__init__.py)</span></li>
+<li><a href='../../files/new/layout.py.html#def-Layout.apply'>Layout.apply</a> <span class='muted'>(new/layout.py)</span></li>
+<li><a href='../../files/new/layout.py.html#def-Layout.apply_pairs'>Layout.apply_pairs</a> <span class='muted'>(new/layout.py)</span></li>
+<li><a href='../../files/new/layout.py.html#def-Layout.set_pairs'>Layout.set_pairs</a> <span class='muted'>(new/layout.py)</span></li>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_set_level'>spdlog_set_level</a> <span class='muted'>(new/numerics/log.py)</span></li>
+<li><a href='../../files/new/ownership.py.html#def-claim'>claim</a> <span class='muted'>(new/ownership.py)</span></li>
+<li><a href='../../files/new/settings.py.html#def-set_cosmolike_version'>set_cosmolike_version</a> <span class='muted'>(new/settings.py)</span></li>
+<li><a href='../../files/new/survey/__init__.py.html#def-Survey.apply'>Survey.apply</a> <span class='muted'>(new/survey/__init__.py)</span></li>
+<li><a href='../../files/new/survey/__init__.py.html#def-Survey.apply_reconstruction'>Survey.apply_reconstruction</a> <span class='muted'>(new/survey/__init__.py)</span></li>
+<li><a href='../../files/new/tracers/__init__.py.html#def-GalaxyDensity.apply_switches'>GalaxyDensity.apply_switches</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+<li><a href='../../files/new/tracers/__init__.py.html#def-Shear.apply_switches'>Shear.apply_switches</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+<li><a href='../../files/new/twopoint/__init__.py.html#def-TwoPoint.apply_switches'>TwoPoint.apply_switches</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../files/new/twopoint/__init__.py.html#def-TwoPoint.setup'>TwoPoint.setup</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Model.activate'>Model.activate</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>cfg.apply_accuracy</code>, <code>pycosmolike._cosmolike.cosmolike.generic_interface.initial_setup</code>, <code>tracer.apply_models</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L91"><span class="ln">91</span>    def _setup(self) -&gt; None:</span>
+<span class="line" id="L92"><span class="ln">92</span>        &quot;&quot;&quot;The setup, in the order of the likelihood&#x27;s `initialize` (the legacy caches depend on it).&quot;&quot;&quot;</span>
+<span class="line" id="L93"><span class="ln">93</span>        from pycosmolike.numerics import log</span>
+<span class="line" id="L94"><span class="ln">94</span>        from pycosmolike._cosmolike.cosmolike import generic_interface as gi</span>
+<span class="line" id="L95"><span class="ln">95</span>        cfg = self.cfg</span>
+<span class="line" id="L96"><span class="ln">96</span>        self._token = ownership.<a href="../../files/new/ownership.py.html#def-claim" title="claim in new/ownership.py">claim</a>()  # First: from here on, an earlier model&#x27;s globals are gone.</span>
+<span class="line" id="L97"><span class="ln">97</span>        settings.<a href="../../files/new/settings.py.html#def-set_cosmolike_version" title="set_cosmolike_version in new/settings.py">set_cosmolike_version</a>(cfg.accuracy.cosmolike_version)  # For the legacy translation&#x27;s readers.</span>
+<span class="line" id="L98"><span class="ln">98</span>        gi.initial_setup()</span>
+<span class="line" id="L99"><span class="ln">99</span>        self.halo.<a href="../../files/new/halo/__init__.py.html#def-HaloModel.apply" title="HaloModel.apply in new/halo/__init__.py">apply</a>()</span>
+<span class="line" id="L100"><span class="ln">100</span>        self.layout.<a href="../../files/new/layout.py.html#def-Layout.apply" title="Layout.apply in new/layout.py">apply</a>()</span>
+<span class="line" id="L101"><span class="ln">101</span>        log.<a href="../../files/new/numerics/log.py.html#def-spdlog_set_level" title="spdlog_set_level in new/numerics/log.py">spdlog_set_level</a>(log.spdlog_level_info)</span>
+<span class="line" id="L102"><span class="ln">102</span>        self.survey.<a href="../../files/new/survey/__init__.py.html#def-Survey.apply_reconstruction" title="Survey.apply_reconstruction in new/survey/__init__.py">apply_reconstruction</a>()</span>
+<span class="line" id="L103"><span class="ln">103</span>        self.two_point.<a href="../../files/new/twopoint/__init__.py.html#def-TwoPoint.apply_switches" title="TwoPoint.apply_switches in new/twopoint/__init__.py">apply_switches</a>()</span>
+<span class="line" id="L104"><span class="ln">104</span>        self.lenses.<a href="../../files/new/tracers/__init__.py.html#def-GalaxyDensity.apply_switches" title="GalaxyDensity.apply_switches in new/tracers/__init__.py">apply_switches</a>()</span>
+<span class="line" id="L105"><span class="ln">105</span>        self.sources.<a href="../../files/new/tracers/__init__.py.html#def-Shear.apply_switches" title="Shear.apply_switches in new/tracers/__init__.py">apply_switches</a>()</span>
+<span class="line" id="L106"><span class="ln">106</span>        cfg.apply_accuracy()</span>
+<span class="line" id="L107"><span class="ln">107</span>        self.cosmology.<a href="../../files/new/cosmology/__init__.py.html#def-Cosmology.apply_runmode" title="Cosmology.apply_runmode in new/cosmology/__init__.py">apply_runmode</a>()</span>
+<span class="line" id="L108"><span class="ln">108</span>        self.survey.<a href="../../files/new/survey/__init__.py.html#def-Survey.apply" title="Survey.apply in new/survey/__init__.py">apply</a>()</span>
+<span class="line" id="L109"><span class="ln">109</span>        self.layout.<a href="../../files/new/layout.py.html#def-Layout.set_pairs" title="Layout.set_pairs in new/layout.py">set_pairs</a>(self.survey)</span>
+<span class="line" id="L110"><span class="ln">110</span>        self.layout.<a href="../../files/new/layout.py.html#def-Layout.apply_pairs" title="Layout.apply_pairs in new/layout.py">apply_pairs</a>()</span>
+<span class="line" id="L111"><span class="ln">111</span>        for tracer in self.tracers:</span>
+<span class="line" id="L112"><span class="ln">112</span>            tracer.apply_models()</span>
+<span class="line" id="L113"><span class="ln">113</span>        self.two_point.<a href="../../files/new/twopoint/__init__.py.html#def-TwoPoint.setup" title="TwoPoint.setup in new/twopoint/__init__.py">setup</a>(self.layout, self.cosmology, self.sources, self.lenses)</span></pre></details>
+</section>
+<section class='def' id='def-Model.update'><h3><span class='kind'>method</span>Model.update</h3>
+<p class='muted'>lines 115–140</p>
+<pre>def update(self, params: dict, tables: &quot;dict | Provider&quot;, force: bool = False) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Move the model to a new point.
+
+Parameters
+----------
+params : dict
+    The sampled parameters by name (the nuisance parameters `&lt;prefix&gt;&lt;name&gt;&lt;bin&gt;`, as in the yaml).
+tables : dict or Provider
+    A provider, or its tables (CAMB&#x27;s, in the likelihood&#x27;s grids and units): `omegam`, `omegab`, `omegan2`,
+    `H0`, `log10k_2D`, `z_2D`, `lnP_linear`, `lnP_linear_cb`, `lnP_nonlinear`, `G`, `z_G`, `z_1D`, `chi`;
+    with `tracers.IA_code` 1, also `IA_PS` and `bias_PS` (Python FAST-PT&#x27;s tables).
+force : bool, default: False
+    Recompute every product even where the inputs did not change (for timing).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Model.require_active'>Model.require_active</a></li>
+<li><a href='../../files/new/cosmology/__init__.py.html#def-Cosmology.update'>Cosmology.update</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+<li><a href='../../files/new/cosmology/__init__.py.html#def-TablesProvider'>TablesProvider</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+<li><a href='../../files/new/tracers/__init__.py.html#def-GalaxyDensity.update'>GalaxyDensity.update</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+<li><a href='../../files/new/tracers/__init__.py.html#def-Shear.update'>Shear.update</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Model.activate'>Model.activate</a></li>
+</ul>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='../../files/new/cosmology/__init__.py.html#def-Provider'>Provider</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>ValueError</code>, <code>dict</code>, <code>isinstance</code>, <code>self.cosmology.one_loop.set_python_tables</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L115"><span class="ln">115</span>    def update(self, params: dict, tables: &quot;dict | Provider&quot;, force: bool = False) -&gt; None:</span>
+<span class="line" id="L116"><span class="ln">116</span>        &quot;&quot;&quot;Move the model to a new point.</span>
+<span class="line" id="L117"><span class="ln">117</span></span>
+<span class="line" id="L118"><span class="ln">118</span>        Parameters</span>
+<span class="line" id="L119"><span class="ln">119</span>        ----------</span>
+<span class="line" id="L120"><span class="ln">120</span>        params : dict</span>
+<span class="line" id="L121"><span class="ln">121</span>            The sampled parameters by name (the nuisance parameters `&lt;prefix&gt;&lt;name&gt;&lt;bin&gt;`, as in the yaml).</span>
+<span class="line" id="L122"><span class="ln">122</span>        tables : dict or Provider</span>
+<span class="line" id="L123"><span class="ln">123</span>            A provider, or its tables (CAMB&#x27;s, in the likelihood&#x27;s grids and units): `omegam`, `omegab`, `omegan2`,</span>
+<span class="line" id="L124"><span class="ln">124</span>            `H0`, `log10k_2D`, `z_2D`, `lnP_linear`, `lnP_linear_cb`, `lnP_nonlinear`, `G`, `z_G`, `z_1D`, `chi`;</span>
+<span class="line" id="L125"><span class="ln">125</span>            with `tracers.IA_code` 1, also `IA_PS` and `bias_PS` (Python FAST-PT&#x27;s tables).</span>
+<span class="line" id="L126"><span class="ln">126</span>        force : bool, default: False</span>
+<span class="line" id="L127"><span class="ln">127</span>            Recompute every product even where the inputs did not change (for timing).</span>
+<span class="line" id="L128"><span class="ln">128</span></span>
+<span class="line" id="L129"><span class="ln">129</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L130"><span class="ln">130</span>        self.<a href="#def-Model.require_active" title="Model.require_active in new/model.py">require_active</a>(&quot;update&quot;)</span>
+<span class="line" id="L131"><span class="ln">131</span>        provider = tables if isinstance(tables, Provider) else <a href="../../files/new/cosmology/__init__.py.html#def-TablesProvider" title="TablesProvider in new/cosmology/__init__.py">TablesProvider</a>(tables)</span>
+<span class="line" id="L132"><span class="ln">132</span>        self._last = (dict(params), provider)</span>
+<span class="line" id="L133"><span class="ln">133</span>        self.cosmology.<a href="../../files/new/cosmology/__init__.py.html#def-Cosmology.update" title="Cosmology.update in new/cosmology/__init__.py">update</a>(provider, force=force)</span>
+<span class="line" id="L134"><span class="ln">134</span>        if self.sources.IA_code == 1:  # The one-loop tables from Python&#x27;s FAST-PT, after the cosmology (its units).</span>
+<span class="line" id="L135"><span class="ln">135</span>            t = self.cosmology.last_tables</span>
+<span class="line" id="L136"><span class="ln">136</span>            if &quot;IA_PS&quot; not in t or &quot;bias_PS&quot; not in t:</span>
+<span class="line" id="L137"><span class="ln">137</span>                raise ValueError(&quot;Model.update: tracers.IA_code 1 needs the tables IA_PS and bias_PS&quot;)</span>
+<span class="line" id="L138"><span class="ln">138</span>            self.cosmology.one_loop.set_python_tables(t[&quot;IA_PS&quot;], t[&quot;bias_PS&quot;])</span>
+<span class="line" id="L139"><span class="ln">139</span>        self.sources.<a href="../../files/new/tracers/__init__.py.html#def-Shear.update" title="Shear.update in new/tracers/__init__.py">update</a>(params, force=force)</span>
+<span class="line" id="L140"><span class="ln">140</span>        self.lenses.<a href="../../files/new/tracers/__init__.py.html#def-GalaxyDensity.update" title="GalaxyDensity.update in new/tracers/__init__.py">update</a>(params, force=force)</span></pre></details>
+</section>
+<section class='def' id='def-Model.compute_data_vector'><h3><span class='kind'>method</span>Model.compute_data_vector</h3>
+<p class='muted'>lines 142–144</p>
+<pre>def compute_data_vector(self, mask: np.array = None) -&gt; np.array:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The theory vector in the layout&#x27;s order, zeros off the mask (every row computed without one).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/datavector.py.html#def-DataVector'>DataVector</a> <span class='muted'>(new/datavector.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L142"><span class="ln">142</span>    def compute_data_vector(self, mask: np.array = None) -&gt; np.array:</span>
+<span class="line" id="L143"><span class="ln">143</span>        &quot;&quot;&quot;The theory vector in the layout&#x27;s order, zeros off the mask (every row computed without one).&quot;&quot;&quot;</span>
+<span class="line" id="L144"><span class="ln">144</span>        return <a href="../../files/new/datavector.py.html#def-DataVector" title="DataVector in new/datavector.py">DataVector</a>(self, mask).compute()</span></pre></details>
+</section>
+<section class='def' id='def-Model.is_active'><h3><span class='kind'>method</span>Model.is_active</h3>
+<p class='muted'>lines 146–148</p>
+<pre>def is_active(self) -&gt; bool:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Whether this model set up CosmoLike&#x27;s global structures last (`pycosmolike.ownership`).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/ownership.py.html#def-holds'>holds</a> <span class='muted'>(new/ownership.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L146"><span class="ln">146</span>    def is_active(self) -&gt; bool:</span>
+<span class="line" id="L147"><span class="ln">147</span>        &quot;&quot;&quot;Whether this model set up CosmoLike&#x27;s global structures last (`pycosmolike.ownership`).&quot;&quot;&quot;</span>
+<span class="line" id="L148"><span class="ln">148</span>        return ownership.<a href="../../files/new/ownership.py.html#def-holds" title="holds in new/ownership.py">holds</a>(self._token)</span></pre></details>
+</section>
+<section class='def' id='def-Model.require_active'><h3><span class='kind'>method</span>Model.require_active</h3>
+<p class='muted'>lines 150–163</p>
+<pre>def require_active(self, what: str) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Raise `RuntimeError` unless this model is the active one (one active `Model` per process; README, The
+object-oriented package).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/ownership.py.html#def-holds'>holds</a> <span class='muted'>(new/ownership.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Model.update'>Model.update</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>RuntimeError</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L150"><span class="ln">150</span>    def require_active(self, what: str) -&gt; None:</span>
+<span class="line" id="L151"><span class="ln">151</span>        &quot;&quot;&quot;Raise `RuntimeError` unless this model is the active one (one active `Model` per process; README, The</span>
+<span class="line" id="L152"><span class="ln">152</span>        object-oriented package).&quot;&quot;&quot;</span>
+<span class="line" id="L153"><span class="ln">153</span>        if self._token is None:</span>
+<span class="line" id="L154"><span class="ln">154</span>            raise RuntimeError(f&quot;Model.{what}: the model is not set up (build it with Model.from_config)&quot;)</span>
+<span class="line" id="L155"><span class="ln">155</span>        if not ownership.<a href="../../files/new/ownership.py.html#def-holds" title="holds in new/ownership.py">holds</a>(self._token):</span>
+<span class="line" id="L156"><span class="ln">156</span>            raise RuntimeError(f&quot;Model.{what}: another Model (or a covariance made without one) set up CosmoLike&#x27;s &quot;</span>
+<span class="line" id="L157"><span class="ln">157</span>                               &quot;global structures after this one, so this model&#x27;s state is gone; call &quot;</span>
+<span class="line" id="L158"><span class="ln">158</span>                               &quot;model.activate() to set it up again (one active Model per process)&quot;)</span>
+<span class="line" id="L159"><span class="ln">159</span>        if settings.cosmolike_version != self.cfg.accuracy.cosmolike_version:</span>
+<span class="line" id="L160"><span class="ln">160</span>            raise RuntimeError(f&quot;Model.{what}: pycosmolike.settings.cosmolike_version is &quot;</span>
+<span class="line" id="L161"><span class="ln">161</span>                               f&quot;{settings.cosmolike_version!r}, but this model was set up with &quot;</span>
+<span class="line" id="L162"><span class="ln">162</span>                               f&quot;{self.cfg.accuracy.cosmolike_version!r} (accuracy.cosmolike_version); the version &quot;</span>
+<span class="line" id="L163"><span class="ln">163</span>                               &quot;is fixed for a model, its caches are not keyed on it&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-Model.activate'><h3><span class='kind'>method</span>Model.activate</h3>
+<p class='muted'>lines 165–173</p>
+<pre>def activate(self) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Set the model up again and move it back to its last point (every product recomputed), if another model
+or a covariance took CosmoLike&#x27;s global structures since; nothing if this model is still the active one.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Model._setup'>Model._setup</a></li>
+<li><a href='#def-Model.update'>Model.update</a></li>
+<li><a href='../../files/new/ownership.py.html#def-holds'>holds</a> <span class='muted'>(new/ownership.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L165"><span class="ln">165</span>    def activate(self) -&gt; None:</span>
+<span class="line" id="L166"><span class="ln">166</span>        &quot;&quot;&quot;Set the model up again and move it back to its last point (every product recomputed), if another model</span>
+<span class="line" id="L167"><span class="ln">167</span>        or a covariance took CosmoLike&#x27;s global structures since; nothing if this model is still the active one.&quot;&quot;&quot;</span>
+<span class="line" id="L168"><span class="ln">168</span>        if self._token is not None and ownership.<a href="../../files/new/ownership.py.html#def-holds" title="holds in new/ownership.py">holds</a>(self._token):</span>
+<span class="line" id="L169"><span class="ln">169</span>            return</span>
+<span class="line" id="L170"><span class="ln">170</span>        self.<a href="#def-Model._setup" title="Model._setup in new/model.py">_setup</a>()</span>
+<span class="line" id="L171"><span class="ln">171</span>        if self._last is not None:</span>
+<span class="line" id="L172"><span class="ln">172</span>            params, provider = self._last</span>
+<span class="line" id="L173"><span class="ln">173</span>            self.<a href="#def-Model.update" title="Model.update in new/model.py">update</a>(params, provider, force=True)</span></pre></details>
+</section>
+</main></body></html>

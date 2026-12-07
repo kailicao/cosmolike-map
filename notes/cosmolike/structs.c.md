@@ -28,7 +28,7 @@
 
 ## Tests to run
 
-1. **Keys not reset** (`reset_nuisance_struct`, `reset_Ntable_struct`). Run `initial_setup` twice in one process with different galaxy-bias and gas settings, and compare with a fresh process; the data vectors should agree to machine precision.
+1. **Keys not reset** (`reset_nuisance_struct`, `reset_Ntable_struct`). Run `initial_setup` twice in one process with different galaxy-bias and gas settings, and compare with a fresh process; the data vectors should agree to machine precision. **Run (Dec 3, 2026), with pycosmolike's translation:** The whole setup run twice in one process, first with other settings (TATT, the first-order biases times 1.1, magnification biases of 0.3, a vector computed in between), then with DC1's own, gives the fresh process's vector byte for byte. Not varied: the gas settings.
 
 ## Bugs, by priority
 

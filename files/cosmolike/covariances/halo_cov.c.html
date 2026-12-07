@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/halo_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/halo_cov.c</h1>
 <p class='muted'>825 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/halo_cov.py</code>, 1087 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 2 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/covariances/halo_cov.py</code>, 1119 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (5)</summary><p><a href='../../../glossary.html#term-cosmology-rho-crit' data-def='critical density $\rho_\mathrm{cr} = 3H_0^2/8\pi G = 7.4775\times10^{21}\,(M_\odot/h)/(c/H_0)^3$ (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L188&quot;&gt;structs.h:188&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L96&quot;&gt;structs.c:96&lt;/a&gt;)'>cosmology.rho_crit</a>, <a href='../../../glossary.html#term-like-halo-model' data-def='the halo-model menu, &lt;code&gt;[0]&lt;/code&gt; mass function (&lt;code&gt;HMF_TINKER_2010&lt;/code&gt;, &lt;code&gt;HMF_TINKER_2008&lt;/code&gt;), &lt;code&gt;[1]&lt;/code&gt; halo bias (&lt;code&gt;HALO_BIAS_TINKER_2010&lt;/code&gt;, &lt;code&gt;HALO_BIAS_SHETH_MO_TORMEN_2001&lt;/code&gt;), &lt;code&gt;[2]&lt;/code&gt; concentration (&lt;code&gt;CONCENTRATION_BHATTACHARYA_2013&lt;/code&gt;, &lt;code&gt;CONCENTRATION_DUFFY_2008&lt;/code&gt;), &lt;code&gt;[3]&lt;/code&gt; profile (&lt;code&gt;HALO_PROFILE_NFW&lt;/code&gt;); codes in &lt;code&gt;halo.h&lt;/code&gt;, all 0 by default (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L87-L90&quot;&gt;structs.c:87–90&lt;/a&gt;); no Python setter yet (developers&#x27; working notes, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/halo_model_options.md&quot;&gt;&lt;code&gt;references/halo_model_options.md&lt;/code&gt;&lt;/a&gt;)'>like.halo_model</a>, <a href='../../../glossary.html#term-limits-a-min' data-def='smallest scale factor of the distance and growth tables, $1/41$ ($z = 40$, for CMB lensing) (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L33&quot;&gt;structs.h:33&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L39&quot;&gt;structs.c:39&lt;/a&gt;)'>limits.a_min</a>, <a href='../../../glossary.html#term-limits-halo-m' data-def='the halo-model mass range, $10^4$ to $10^{17}\,M_\odot/h$ (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L43&quot;&gt;structs.c:43&lt;/a&gt;)'>limits.halo_m</a>, <a href='../../../glossary.html#term-limits-halo-sigma-min' data-def='lowest mass of the $\sigma^2(M,a)$ tables, $10^{-40}\,M_\odot/h$, below the halo-model range &lt;code&gt;limits.halo_m&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L46&quot;&gt;structs.h:46&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L44&quot;&gt;structs.c:44&lt;/a&gt;)'>limits.halo_sigma_min</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file integrates the halo model over mass for the non-Gaussian covariance: the one-profile biased moment $I_1^1(k)$, needed by the two-halo terms and the super-sample response, and five pair moments with two to four profiles of one halo, needed by the halo trispectrum. They are moments of the cb field (cold dark matter plus baryons), normalized by $M/\bar\rho_\mathrm{cb}$, following the definition of Takada &amp; Hu (<a href="https://ui.adsabs.harvard.edu/abs/2013PhRvD..87l3504T">2013</a>, arXiv:1302.6994, Eq. 25), as the comment cites. The file computes on its own mass panels and node counts and reuses the core's halo readers without changing any core setting (the comment, <a href="#L186">line 186</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L186' title='these lines on GitHub'>↗</a>: "The core Ntable settings are never modified"; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L514-L536">lines 514–536</a>, "Halo mass integrals").</p>
 <p><strong>How it fits.</strong></p>
@@ -36,9 +38,9 @@ $$I_2^0 = \sum dn\,V^2u_Ku_Q,\ \ I_2^1 = \sum dn\,bV^2u_Ku_Q,\ \ I_3^1(K,Q,Q) = 
 <div class='notes'><p>None remain: This page's questions were moved to the tests, marked as not called on the paths documented here, or dropped (Nov 6, 2026).</p></div>
 <h2 id='tests'>Tests to run</h2>
 <div class='notes'><ol>
-<li><strong>$a = 1$ excluded.</strong> Find the largest $a$ the radial rules of the Roman shells request; if it stays below 1, the check never acts.</li>
-<li><strong>The total mass integral.</strong> Compute $\int f\thinspace d\nu$ on the default tail; if it exceeds 1, compare $I_2^0$ and $I_4^0$ with the tail cut so that it equals 1, a change above 0.1% showing that it matters.</li>
-<li><strong>$\delta_c = 1.686$ hard-coded.</strong> Replace it by its cosmology-dependent value and compare the halo moments; a change above 0.1% shows that it matters.</li>
+<li><strong>$a = 1$ excluded.</strong> Find the largest $a$ the radial rules of the Roman shells request; if it stays below 1, the check never acts. <strong>Run (Dec 3, 2026), with pycosmolike's translation:</strong> In DC1's covariance at full accuracy, <code>halo_moments_cov</code> receives 1,344 scale factors in 168 calls, from 0.20002 to 0.99996, so the check on $a \ge 1$ never acts.</li>
+<li><strong>The total mass integral.</strong> Compute $\int f\thinspace d\nu$ on the default tail; if it exceeds 1, compare $I_2^0$ and $I_4^0$ with the tail cut so that it equals 1, a change above 0.1% showing that it matters. <strong>Run (Dec 3, 2026), with the translation:</strong> From the mass weights of every call in DC1's full covariance (672 values of $a$ from 0.2 to 0.99996), the mass fraction in halos never exceeds 1 on the default tail: at most 0.9963 down to $10^{-40}\,M_\odot/h$. So the second half of the test has nothing to cut.</li>
+<li><strong>$\delta_c = 1.686$ hard-coded.</strong> Replace it by its cosmology-dependent value and compare the halo moments; a change above 0.1% shows that it matters. <strong>Run (Dec 3, 2026), with the translation:</strong> With the cosmology-dependent $\delta_c(a)$ of Nakamura &amp; Suto (1997) in the halo bias's peak height (the mass function left as a function of $\sigma$), DC1's super-sample covariance changes by 1.3% at the median, the connected part by up to 1.5%, and the $\chi^2$ of a draw by 0.23: The value matters for the covariance. The halo moments themselves were not compared.</li>
 <li><strong>The NFW radius with massive neutrinos</strong> (the halo terms). At $\sum m_\nu = 0.06$ and $0.3$ $\mathrm{eV}$, compute the halo terms of the covariance with $r_{200}$ from $\bar\rho_\mathrm{cb}$ and from $\bar\rho_\mathrm m$, and compare the diagonal over the scales kept; a change below 1% means the choice does not matter. Castorina et al. define the mass with $\bar\rho_\mathrm{cdm}$ but no spherical-overdensity radius (Castorina et al. <a href="https://ui.adsabs.harvard.edu/abs/2014JCAP...02..049C">2014</a>, arXiv:1311.1212, Eq. 2.16).</li>
 </ol></div>
 <h2>Contents</h2><ul class='toc'>
@@ -46,9 +48,10 @@ $$I_2^0 = \sum dn\,V^2u_Ku_Q,\ \ I_2^1 = \sum dn\,bV^2u_Ku_Q,\ \ I_3^1(K,Q,Q) = 
 <li><a href='#def-halo_moments_cov'>halo_moments_cov</a> <span class='muted'>function · Build the mass moments shared by halo-model SSC and connected covariance.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-halo_wynn_cov'><h3><span class='kind'>function</span>halo_wynn_cov</h3>
+<section class='def' id='def-halo_wynn_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span class='kind'>function</span>halo_wynn_cov</h3>
 <p class='muted'>lines 71–116 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L71-L116'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Estimate the limit of eleven integrals with progressively smaller M_min.
 The integrals omit a slowly decreasing low-mass remainder. Wynn&#x27;s epsilon
 algorithm removes successive geometric parts of that remainder without
@@ -127,7 +130,7 @@ the highest finite order. This does not rescale any halo mass or bias.</pre></de
 <span class="line" id="L114"><span class="ln">114</span>  }</span>
 <span class="line" id="L115"><span class="ln">115</span>  return estimate;</span>
 <span class="line" id="L116"><span class="ln">116</span>}</span></pre></details>
-<details class='py' id='py-halo_wynn_cov'><summary>Python version (pycosmolike): halo_wynn_cov</summary><pre class='doc'>Wynn&#x27;s epsilon extrapolation of eleven partial mass integrals with decreasing lower mass, keeping the last
+<details class='py' id='py-halo_wynn_cov'><summary>Python version (pycosmolike, legacy): halo_wynn_cov</summary><pre class='doc'>Wynn&#x27;s epsilon extrapolation of eleven partial mass integrals with decreasing lower mass, keeping the last
 estimate whose correction has not grown (static in C).
 
 Translates: cosmolike/covariances/halo_cov.c#halo_wynn_cov (3ab49b0)
@@ -182,9 +185,10 @@ Returns: the extrapolated integral.</pre><pre class='src'><span class="ln">77</s
 <span class="ln">122</span>            last_change = change
 <span class="ln">123</span>    return estimate</pre></details>
 </section>
-<section class='def' id='def-halo_moments_cov'><h3><span class='kind'>function</span>halo_moments_cov</h3>
+<section class='def' id='def-halo_moments_cov'><h3><span id="L117"></span><span id="L118"></span><span id="L119"></span><span id="L120"></span><span id="L121"></span><span id="L122"></span><span id="L123"></span><span id="L124"></span><span id="L125"></span><span id="L126"></span><span id="L127"></span><span id="L128"></span><span id="L129"></span><span id="L130"></span><span id="L131"></span><span id="L132"></span><span id="L133"></span><span id="L134"></span><span id="L135"></span><span id="L136"></span><span id="L137"></span><span id="L138"></span><span id="L139"></span><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span id="L145"></span><span id="L146"></span><span id="L147"></span><span id="L148"></span><span id="L149"></span><span id="L150"></span><span id="L151"></span><span id="L152"></span><span id="L153"></span><span id="L154"></span><span id="L155"></span><span id="L156"></span><span id="L157"></span><span id="L158"></span><span id="L159"></span><span id="L160"></span><span id="L161"></span><span id="L162"></span><span id="L163"></span><span id="L164"></span><span id="L165"></span><span id="L166"></span><span id="L167"></span><span id="L168"></span><span id="L169"></span><span id="L170"></span><span id="L171"></span><span id="L172"></span><span id="L173"></span><span id="L174"></span><span id="L175"></span><span id="L176"></span><span id="L177"></span><span id="L178"></span><span id="L179"></span><span id="L180"></span><span id="L181"></span><span id="L182"></span><span id="L183"></span><span id="L184"></span><span id="L185"></span><span id="L186"></span><span id="L187"></span><span id="L188"></span><span id="L189"></span><span id="L190"></span><span id="L191"></span><span id="L192"></span><span id="L193"></span><span id="L194"></span><span id="L195"></span><span id="L196"></span><span id="L197"></span><span id="L198"></span><span id="L199"></span><span id="L200"></span><span id="L201"></span><span id="L202"></span><span id="L203"></span><span id="L204"></span><span id="L205"></span><span id="L206"></span><span id="L207"></span><span id="L208"></span><span id="L209"></span><span id="L210"></span><span id="L211"></span><span id="L212"></span><span id="L213"></span><span id="L214"></span><span id="L215"></span><span id="L216"></span><span id="L217"></span><span id="L218"></span><span id="L219"></span><span id="L220"></span><span id="L221"></span><span id="L222"></span><span id="L223"></span><span id="L224"></span><span id="L225"></span><span class='kind'>function</span>halo_moments_cov</h3>
 <p class='muted'>lines 226–825 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L226-L825'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Build the mass moments shared by halo-model SSC and connected covariance.
 A halo of mass M contributes its normalized Fourier profile u(k|M).
 Correlating mu density legs in the same halo gives one profile per leg:
@@ -896,7 +900,7 @@ included in the eventual covariance accuracy scan.</pre></details>
 <span class="line" id="L823"><span class="ln">823</span>  free(pairs);</span>
 <span class="line" id="L824"><span class="ln">824</span>  free(mass);</span>
 <span class="line" id="L825"><span class="ln">825</span>}</span></pre></details>
-<details class='py' id='py-halo_moments_cov'><summary>Python version (pycosmolike): halo_moments_cov</summary><pre class='doc'>The halo mass moments of the cb field shared by halo-model SSC and the connected covariance: I11 = I_1^1(k),
+<details class='py' id='py-halo_moments_cov'><summary>Python version (pycosmolike, legacy): halo_moments_cov</summary><pre class='doc'>The halo mass moments of the cb field shared by halo-model SSC and the connected covariance: I11 = I_1^1(k),
 with its M_min completion (and the Wynn extrapolation of the default tail), and the five pair moments.
 
 Translates: cosmolike/covariances/halo_cov.c#halo_moments_cov (3ab49b0)
@@ -1572,8 +1576,8 @@ Returns: nothing; the results are written into i11 and moments.</pre><pre class=
 <span class="ln">890</span>    # free(mass): nothing in Python
 <span class="ln">891</span>    mass = None</pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-_halo_wynn_cov_nb'><summary>Python version (pycosmolike): _halo_wynn_cov_nb</summary><pre class='doc'>Numba twin of halo_wynn_cov, for the kernels of halo_moments_cov: the same table, guards and operations.
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-_halo_wynn_cov_nb'><summary>Python version (pycosmolike, legacy): _halo_wynn_cov_nb</summary><pre class='doc'>Numba twin of halo_wynn_cov, for the kernels of halo_moments_cov: the same table, guards and operations.
 
 Parameters: partial [11], the partial integrals. Returns: the extrapolated integral.</pre><pre class='src'><span class="ln">127</span>def _halo_wynn_cov_nb(partial):
 <span class="ln">128</span>    &quot;&quot;&quot;Numba twin of halo_wynn_cov, for the kernels of halo_moments_cov: the same table, guards and operations.
@@ -1601,7 +1605,7 @@ Parameters: partial [11], the partial integrals. Returns: the extrapolated integ
 <span class="ln">150</span>            estimate = epsilon[column, 11-column]
 <span class="ln">151</span>            last_change = change
 <span class="ln">152</span>    return estimate</pre></details>
-<details class='py' id='py-_halo_moments_cov_numba'><summary>Python version (pycosmolike): _halo_moments_cov_numba</summary><pre class='doc'>Stages 2-4 of halo_moments_cov through its Numba kernels, after stage 1 and the readers&#x27; setup: packs the
+<details class='py' id='py-_halo_moments_cov_numba'><summary>Python version (pycosmolike, legacy): _halo_moments_cov_numba</summary><pre class='doc'>Stages 2-4 of halo_moments_cov through its Numba kernels, after stage 1 and the readers&#x27; setup: packs the
 readers&#x27; tables and per-row coefficients (hb1nu_params_at, fnu_params_at at each a, which do not depend on M),
 runs the kernels, and writes i11 and moments as the plain loops do. Not a C function.</pre><pre class='src'><span class="ln">894</span>def _halo_moments_cov_numba(na, a, nk, k, nmass, tail_nodes, ntail, tail_nquad, npair, mass, mass_min, pairs, i11,
 <span class="ln">895</span>                            moments):
@@ -1644,11 +1648,13 @@ runs the kernels, and writes i11 and moments as the plain loops do. Not a C func
 <span class="ln">932</span>            i11[row][index] = out[row, index]
 <span class="ln">933</span>    if npair &gt; 0:
 <span class="ln">934</span>        pair_out = np.empty((5, na, npair))
-<span class="ln">935</span>        _halo_moments_cov_pairs_nb(profile, weights, np.asarray(pairs, dtype=np.int64), pair_out)
-<span class="ln">936</span>        for role in range(5):
-<span class="ln">937</span>            for row in range(na):
-<span class="ln">938</span>                moments[role][row][:npair] = pair_out[role, row]</pre></details>
-<details class='py' id='py-_halo_moments_cov_weights_nb'><summary>Python version (pycosmolike): _halo_moments_cov_weights_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 2: the five mass weights and the concentration at each (a, M), then
+<span class="ln">935</span>        if npair != nk*(nk+1)//2:
+<span class="ln">936</span>            raise ValueError(&quot;the pair moments&#x27; kernel takes the upper triangle of the wavenumber pairs&quot;)
+<span class="ln">937</span>        _halo_moments_cov_pairs_nb(profile, weights, pair_out)
+<span class="ln">938</span>        for role in range(5):
+<span class="ln">939</span>            for row in range(na):
+<span class="ln">940</span>                moments[role][row][:npair] = pair_out[role, row]</pre></details>
+<details class='py' id='py-_halo_moments_cov_weights_nb'><summary>Python version (pycosmolike, legacy): _halo_moments_cov_weights_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 2: the five mass weights and the concentration at each (a, M), then
 the completion weight of each row (with Wynn&#x27;s extrapolation on the default tail) and the M_min concentration,
 in the plain loops&#x27; operations and order; sigma2, hb1nu, fnu, dlognudlogm and conc through their twins.
 
@@ -1657,162 +1663,195 @@ Parameters: a [na]; mass [3][nmass]; hb [na][11], fp [na][10], the packed bias a
     cosmo3D.sigma_fields_ (ln(sigma^2/a^2), dln sigma/dlnM) and their grid fields lnm0 ... tna; tail_nodes,
     ntail, tail_nquad, as halo_moments_cov; mass_min; weights [5][na][nmass], concentration [na][nmass+1],
     completion [na], written.
-Returns: nothing.</pre><pre class='src'><span class="ln">942</span>def _halo_moments_cov_weights_nb(a, mass, hb, fp, model, variance_table, slope_table, lnm0, lnm1, dlnm, amin, da,
-<span class="ln">943</span>                                 tnmass, tna, tail_nodes, ntail, tail_nquad, mass_min, weights, concentration,
-<span class="ln">944</span>                                 completion):
-<span class="ln">945</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 2: the five mass weights and the concentration at each (a, M), then
-<span class="ln">946</span>    the completion weight of each row (with Wynn&#x27;s extrapolation on the default tail) and the M_min concentration,
-<span class="ln">947</span>    in the plain loops&#x27; operations and order; sigma2, hb1nu, fnu, dlognudlogm and conc through their twins.
-<span class="ln">948</span>
-<span class="ln">949</span>    Parameters: a [na]; mass [3][nmass]; hb [na][11], fp [na][10], the packed bias and multiplicity coefficients at
-<span class="ln">950</span>        each a; model, like.halo_model[2]; variance_table, slope_table [tna][tnmass], the cb tables of
-<span class="ln">951</span>        cosmo3D.sigma_fields_ (ln(sigma^2/a^2), dln sigma/dlnM) and their grid fields lnm0 ... tna; tail_nodes,
-<span class="ln">952</span>        ntail, tail_nquad, as halo_moments_cov; mass_min; weights [5][na][nmass], concentration [na][nmass+1],
-<span class="ln">953</span>        completion [na], written.
-<span class="ln">954</span>    Returns: nothing.
-<span class="ln">955</span>    &quot;&quot;&quot;
-<span class="ln">956</span>    na = a.shape[0]
-<span class="ln">957</span>    nmass = mass.shape[1]
-<span class="ln">958</span>    for row in range(na):
-<span class="ln">959</span>        for node in range(nmass):
-<span class="ln">960</span>            m = mass[0, node]
-<span class="ln">961</span>            volume = mass[1, node]
-<span class="ln">962</span>            nu = 1.686/math.sqrt(math.exp(cosmo3D._sigma2_field_read_nb(variance_table, lnm0, lnm1, dlnm, amin, da,
-<span class="ln">963</span>                                                                       tnmass, tna, m, a[row]))*a[row]*a[row])
-<span class="ln">964</span>            bias = halo._hb1nu_core_nb(nu, hb[row])
-<span class="ln">965</span>            number = (mass[2, node]*halo._fnu_core_nb(nu, fp[row])*nu
-<span class="ln">966</span>                      * -cosmo3D._sigma2_field_read_nb(slope_table, lnm0, lnm1, dlnm, amin, da, tnmass, tna, m,
-<span class="ln">967</span>                                                       a[row]))
-<span class="ln">968</span>            volume2 = volume*volume
-<span class="ln">969</span>            weights[0, row, node] = number*bias*volume
-<span class="ln">970</span>            weights[1, row, node] = number*volume2
-<span class="ln">971</span>            weights[2, row, node] = number*bias*volume2
-<span class="ln">972</span>            weights[3, row, node] = weights[2, row, node]*volume
-<span class="ln">973</span>            weights[4, row, node] = weights[1, row, node]*volume2
-<span class="ln">974</span>            concentration[row, node] = halo._conc_nb(model, variance_table, lnm0, lnm1, dlnm, amin, da, tnmass,
-<span class="ln">975</span>                                                     tna, m, a[row])
-<span class="ln">976</span>    for row in range(na):
-<span class="ln">977</span>        resolved = 0.0
-<span class="ln">978</span>        for node in range(tail_nodes, nmass):
-<span class="ln">979</span>            resolved += weights[0, row, node]
-<span class="ln">980</span>        if ntail &gt; 0:
-<span class="ln">981</span>            partial = np.zeros(11)
-<span class="ln">982</span>            for panel in range(ntail-1, -1, -1):
-<span class="ln">983</span>                for node in range(panel*tail_nquad, (panel+1)*tail_nquad):
-<span class="ln">984</span>                    resolved += weights[0, row, node]
-<span class="ln">985</span>                partial[ntail-1-panel] = resolved
-<span class="ln">986</span>            resolved = _halo_wynn_cov_nb(partial)
-<span class="ln">987</span>        completion[row] = 1.0-resolved
-<span class="ln">988</span>        concentration[row, nmass] = halo._conc_nb(model, variance_table, lnm0, lnm1, dlnm, amin, da, tnmass, tna,
-<span class="ln">989</span>                                                  mass_min, a[row])</pre></details>
-<details class='py' id='py-_halo_moments_cov_profile_nb'><summary>Python version (pycosmolike): _halo_moments_cov_profile_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 3: u(k|M) at every (a, k, M) and at the M_min completion halo (1 at
-k = 0), through the twin of u_nfw_c; the chunks of the plain loop only partition the masses, so one pass over
-them writes the same values. The (a, k) points are spread over the threads (accel.prange).
+Returns: nothing.</pre><pre class='src'><span class="ln">944</span>def _halo_moments_cov_weights_nb(a, mass, hb, fp, model, variance_table, slope_table, lnm0, lnm1, dlnm, amin, da,
+<span class="ln">945</span>                                 tnmass, tna, tail_nodes, ntail, tail_nquad, mass_min, weights, concentration,
+<span class="ln">946</span>                                 completion):
+<span class="ln">947</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 2: the five mass weights and the concentration at each (a, M), then
+<span class="ln">948</span>    the completion weight of each row (with Wynn&#x27;s extrapolation on the default tail) and the M_min concentration,
+<span class="ln">949</span>    in the plain loops&#x27; operations and order; sigma2, hb1nu, fnu, dlognudlogm and conc through their twins.
+<span class="ln">950</span>
+<span class="ln">951</span>    Parameters: a [na]; mass [3][nmass]; hb [na][11], fp [na][10], the packed bias and multiplicity coefficients at
+<span class="ln">952</span>        each a; model, like.halo_model[2]; variance_table, slope_table [tna][tnmass], the cb tables of
+<span class="ln">953</span>        cosmo3D.sigma_fields_ (ln(sigma^2/a^2), dln sigma/dlnM) and their grid fields lnm0 ... tna; tail_nodes,
+<span class="ln">954</span>        ntail, tail_nquad, as halo_moments_cov; mass_min; weights [5][na][nmass], concentration [na][nmass+1],
+<span class="ln">955</span>        completion [na], written.
+<span class="ln">956</span>    Returns: nothing.
+<span class="ln">957</span>    &quot;&quot;&quot;
+<span class="ln">958</span>    na = a.shape[0]
+<span class="ln">959</span>    nmass = mass.shape[1]
+<span class="ln">960</span>    for row in range(na):
+<span class="ln">961</span>        for node in range(nmass):
+<span class="ln">962</span>            m = mass[0, node]
+<span class="ln">963</span>            volume = mass[1, node]
+<span class="ln">964</span>            nu = 1.686/math.sqrt(math.exp(cosmo3D._sigma2_field_read_nb(variance_table, lnm0, lnm1, dlnm, amin, da,
+<span class="ln">965</span>                                                                       tnmass, tna, m, a[row]))*a[row]*a[row])
+<span class="ln">966</span>            bias = halo._hb1nu_core_nb(nu, hb[row])
+<span class="ln">967</span>            number = (mass[2, node]*halo._fnu_core_nb(nu, fp[row])*nu
+<span class="ln">968</span>                      * -cosmo3D._sigma2_field_read_nb(slope_table, lnm0, lnm1, dlnm, amin, da, tnmass, tna, m,
+<span class="ln">969</span>                                                       a[row]))
+<span class="ln">970</span>            volume2 = volume*volume
+<span class="ln">971</span>            weights[0, row, node] = number*bias*volume
+<span class="ln">972</span>            weights[1, row, node] = number*volume2
+<span class="ln">973</span>            weights[2, row, node] = number*bias*volume2
+<span class="ln">974</span>            weights[3, row, node] = weights[2, row, node]*volume
+<span class="ln">975</span>            weights[4, row, node] = weights[1, row, node]*volume2
+<span class="ln">976</span>            concentration[row, node] = halo._conc_nb(model, variance_table, lnm0, lnm1, dlnm, amin, da, tnmass,
+<span class="ln">977</span>                                                     tna, m, a[row])
+<span class="ln">978</span>    for row in range(na):
+<span class="ln">979</span>        resolved = 0.0
+<span class="ln">980</span>        for node in range(tail_nodes, nmass):
+<span class="ln">981</span>            resolved += weights[0, row, node]
+<span class="ln">982</span>        if ntail &gt; 0:
+<span class="ln">983</span>            partial = np.zeros(11)
+<span class="ln">984</span>            for panel in range(ntail-1, -1, -1):
+<span class="ln">985</span>                for node in range(panel*tail_nquad, (panel+1)*tail_nquad):
+<span class="ln">986</span>                    resolved += weights[0, row, node]
+<span class="ln">987</span>                partial[ntail-1-panel] = resolved
+<span class="ln">988</span>            resolved = _halo_wynn_cov_nb(partial)
+<span class="ln">989</span>        completion[row] = 1.0-resolved
+<span class="ln">990</span>        concentration[row, nmass] = halo._conc_nb(model, variance_table, lnm0, lnm1, dlnm, amin, da, tnmass, tna,
+<span class="ln">991</span>                                                  mass_min, a[row])</pre></details>
+<details class='py' id='py-_halo_moments_cov_profile_nb'><summary>Python version (pycosmolike, legacy): _halo_moments_cov_profile_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 3: u(k|M) at every (a, k, M) and at the M_min completion halo (1 at
+k = 0), by the operations of the twin of u_nfw_c (halo._u_nfw_c_nb); the chunks of the plain loop only
+partition the masses, so one pass over them writes the same values. What does not depend on k is formed once:
+the halo radius of each mass, and log(1+c) and the normalization of each (a, mass). The a rows are spread over
+the threads (accel.prange).
 
 Parameters: k [na][nk]; mass [3][nmass]; mass_min; concentration [na][nmass+1]; tab, lim0, inv_spacing,
     n_nodes, the nfw_ table; rho_delta = Delta*rho_crit*Omega_m; profile [na][nk][nmass+1], written.
-Returns: nothing.</pre><pre class='src'><span class="ln">993</span>def _halo_moments_cov_profile_nb(k, mass, mass_min, concentration, tab, lim0, inv_spacing, n_nodes, rho_delta,
-<span class="ln">994</span>                                 profile):
-<span class="ln">995</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 3: u(k|M) at every (a, k, M) and at the M_min completion halo (1 at
-<span class="ln">996</span>    k = 0), through the twin of u_nfw_c; the chunks of the plain loop only partition the masses, so one pass over
-<span class="ln">997</span>    them writes the same values. The (a, k) points are spread over the threads (accel.prange).
-<span class="ln">998</span>
-<span class="ln">999</span>    Parameters: k [na][nk]; mass [3][nmass]; mass_min; concentration [na][nmass+1]; tab, lim0, inv_spacing,
-<span class="ln">1000</span>        n_nodes, the nfw_ table; rho_delta = Delta*rho_crit*Omega_m; profile [na][nk][nmass+1], written.
-<span class="ln">1001</span>    Returns: nothing.
-<span class="ln">1002</span>    &quot;&quot;&quot;
-<span class="ln">1003</span>    na = k.shape[0]
-<span class="ln">1004</span>    nk = k.shape[1]
-<span class="ln">1005</span>    nmass = mass.shape[1]
-<span class="ln">1006</span>    for point in accel.prange(na*nk):
-<span class="ln">1007</span>        row = point // nk
-<span class="ln">1008</span>        index = point % nk
-<span class="ln">1009</span>        for node in range(nmass+1):
-<span class="ln">1010</span>            m = mass[0, node] if node &lt; nmass else mass_min
-<span class="ln">1011</span>            value = 1.0
-<span class="ln">1012</span>            if k[row, index] &gt; 0.0:
-<span class="ln">1013</span>                value = halo._u_nfw_c_nb(tab, lim0, inv_spacing, n_nodes, rho_delta, concentration[row, node],
-<span class="ln">1014</span>                                         k[row, index], m)
-<span class="ln">1015</span>            profile[row, index, node] = value</pre></details>
-<details class='py' id='py-_halo_moments_cov_i11_nb'><summary>Python version (pycosmolike): _halo_moments_cov_i11_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 4a: each I11 sum (one SIMD lane of the plain loop: fused
+Returns: nothing.</pre><pre class='src'><span class="ln">995</span>def _halo_moments_cov_profile_nb(k, mass, mass_min, concentration, tab, lim0, inv_spacing, n_nodes, rho_delta,
+<span class="ln">996</span>                                 profile):
+<span class="ln">997</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 3: u(k|M) at every (a, k, M) and at the M_min completion halo (1 at
+<span class="ln">998</span>    k = 0), by the operations of the twin of u_nfw_c (halo._u_nfw_c_nb); the chunks of the plain loop only
+<span class="ln">999</span>    partition the masses, so one pass over them writes the same values. What does not depend on k is formed once:
+<span class="ln">1000</span>    the halo radius of each mass, and log(1+c) and the normalization of each (a, mass). The a rows are spread over
+<span class="ln">1001</span>    the threads (accel.prange).
+<span class="ln">1002</span>
+<span class="ln">1003</span>    Parameters: k [na][nk]; mass [3][nmass]; mass_min; concentration [na][nmass+1]; tab, lim0, inv_spacing,
+<span class="ln">1004</span>        n_nodes, the nfw_ table; rho_delta = Delta*rho_crit*Omega_m; profile [na][nk][nmass+1], written.
+<span class="ln">1005</span>    Returns: nothing.
+<span class="ln">1006</span>    &quot;&quot;&quot;
+<span class="ln">1007</span>    na = k.shape[0]
+<span class="ln">1008</span>    nk = k.shape[1]
+<span class="ln">1009</span>    nmass = mass.shape[1]
+<span class="ln">1010</span>    radius = np.empty(nmass+1)
+<span class="ln">1011</span>    for node in range(nmass+1):
+<span class="ln">1012</span>        m = mass[0, node] if node &lt; nmass else mass_min
+<span class="ln">1013</span>        radius[node] = math.pow(3./(4.0*math.pi)*(m/rho_delta), 1./3.)
+<span class="ln">1014</span>    for row in accel.prange(na):
+<span class="ln">1015</span>        ln1c = np.empty(nmass+1)
+<span class="ln">1016</span>        norm = np.empty(nmass+1)
+<span class="ln">1017</span>        for node in range(nmass+1):
+<span class="ln">1018</span>            c = concentration[row, node]
+<span class="ln">1019</span>            ln1c[node] = math.log1p(c)
+<span class="ln">1020</span>            norm[node] = ln1c[node] - c/(1.0 + c)
+<span class="ln">1021</span>        for index in range(nk):
+<span class="ln">1022</span>            wavenumber = k[row, index]
+<span class="ln">1023</span>            for node in range(nmass+1):
+<span class="ln">1024</span>                value = 1.0
+<span class="ln">1025</span>                if wavenumber &gt; 0.0:
+<span class="ln">1026</span>                    c = concentration[row, node]
+<span class="ln">1027</span>                    x = wavenumber * radius[node] / c
+<span class="ln">1028</span>                    value = halo._nfw_um_nb(tab, lim0, inv_spacing, n_nodes, c, x, math.log(x),
+<span class="ln">1029</span>                                            ln1c[node])/norm[node]
+<span class="ln">1030</span>                profile[row, index, node] = value</pre></details>
+<details class='py' id='py-_halo_moments_cov_i11_nb'><summary>Python version (pycosmolike, legacy): _halo_moments_cov_i11_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 4a: each I11 sum (one SIMD lane of the plain loop: fused
 multiply-adds over the nodes above the tail, then the tail panels downward, Wynn&#x27;s extrapolation of the partial
 sums), plus the completion term.
 
 Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; completion [na]; tail_nodes, ntail, tail_nquad;
     i11 [na][nk], written.
-Returns: nothing.</pre><pre class='src'><span class="ln">1019</span>def _halo_moments_cov_i11_nb(profile, weights, completion, tail_nodes, ntail, tail_nquad, i11):
-<span class="ln">1020</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 4a: each I11 sum (one SIMD lane of the plain loop: fused
-<span class="ln">1021</span>    multiply-adds over the nodes above the tail, then the tail panels downward, Wynn&#x27;s extrapolation of the partial
-<span class="ln">1022</span>    sums), plus the completion term.
-<span class="ln">1023</span>
-<span class="ln">1024</span>    Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; completion [na]; tail_nodes, ntail, tail_nquad;
-<span class="ln">1025</span>        i11 [na][nk], written.
-<span class="ln">1026</span>    Returns: nothing.
-<span class="ln">1027</span>    &quot;&quot;&quot;
-<span class="ln">1028</span>    na = profile.shape[0]
-<span class="ln">1029</span>    nk = profile.shape[1]
-<span class="ln">1030</span>    nmass = weights.shape[2]
-<span class="ln">1031</span>    for row in range(na):
-<span class="ln">1032</span>        weight = weights[0, row]
-<span class="ln">1033</span>        for index in range(nk):
-<span class="ln">1034</span>            u = profile[row, index]
-<span class="ln">1035</span>            total = 0.0
-<span class="ln">1036</span>            for node in range(tail_nodes, nmass):
-<span class="ln">1037</span>                total = accel.fma(u[node], weight[node], total)
-<span class="ln">1038</span>            result = total
-<span class="ln">1039</span>            if ntail &gt; 0:
-<span class="ln">1040</span>                partial = np.zeros(11)
-<span class="ln">1041</span>                for panel in range(ntail-1, -1, -1):
-<span class="ln">1042</span>                    for node in range(panel*tail_nquad, (panel+1)*tail_nquad):
-<span class="ln">1043</span>                        total = accel.fma(u[node], weight[node], total)
-<span class="ln">1044</span>                    partial[ntail-1-panel] = total
-<span class="ln">1045</span>                result = _halo_wynn_cov_nb(partial)
-<span class="ln">1046</span>            i11[row, index] = result+completion[row]*u[nmass]</pre></details>
-<details class='py' id='py-_halo_moments_cov_pairs_nb'><summary>Python version (pycosmolike): _halo_moments_cov_pairs_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 4b: the five pair moments of each (K, Q) pair (one SIMD lane of the
-plain loop: the products u(K)u(Q), times u(Q), times u(K), squared, each a rounded product, then a fused
-multiply-add per moment and mass node, in increasing mass). The (a, pair) points are spread over the threads
-(accel.prange), each pair&#x27;s sums computed serially by one thread.
+Returns: nothing.</pre><pre class='src'><span class="ln">1034</span>def _halo_moments_cov_i11_nb(profile, weights, completion, tail_nodes, ntail, tail_nquad, i11):
+<span class="ln">1035</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 4a: each I11 sum (one SIMD lane of the plain loop: fused
+<span class="ln">1036</span>    multiply-adds over the nodes above the tail, then the tail panels downward, Wynn&#x27;s extrapolation of the partial
+<span class="ln">1037</span>    sums), plus the completion term.
+<span class="ln">1038</span>
+<span class="ln">1039</span>    Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; completion [na]; tail_nodes, ntail, tail_nquad;
+<span class="ln">1040</span>        i11 [na][nk], written.
+<span class="ln">1041</span>    Returns: nothing.
+<span class="ln">1042</span>    &quot;&quot;&quot;
+<span class="ln">1043</span>    na = profile.shape[0]
+<span class="ln">1044</span>    nk = profile.shape[1]
+<span class="ln">1045</span>    nmass = weights.shape[2]
+<span class="ln">1046</span>    for row in range(na):
+<span class="ln">1047</span>        weight = weights[0, row]
+<span class="ln">1048</span>        for index in range(nk):
+<span class="ln">1049</span>            u = profile[row, index]
+<span class="ln">1050</span>            total = 0.0
+<span class="ln">1051</span>            for node in range(tail_nodes, nmass):
+<span class="ln">1052</span>                total = accel.fma(u[node], weight[node], total)
+<span class="ln">1053</span>            result = total
+<span class="ln">1054</span>            if ntail &gt; 0:
+<span class="ln">1055</span>                partial = np.zeros(11)
+<span class="ln">1056</span>                for panel in range(ntail-1, -1, -1):
+<span class="ln">1057</span>                    for node in range(panel*tail_nquad, (panel+1)*tail_nquad):
+<span class="ln">1058</span>                        total = accel.fma(u[node], weight[node], total)
+<span class="ln">1059</span>                    partial[ntail-1-panel] = total
+<span class="ln">1060</span>                result = _halo_wynn_cov_nb(partial)
+<span class="ln">1061</span>            i11[row, index] = result+completion[row]*u[nmass]</pre></details>
+<details class='py' id='py-_halo_moments_cov_pairs_nb'><summary>Python version (pycosmolike, legacy): _halo_moments_cov_pairs_nb</summary><pre class='doc'>Numba kernel of halo_moments_cov&#x27;s stage 4b: the five pair moments of each (K, Q) pair of the upper triangle
+(Q &gt;= K, in halo_moments_cov&#x27;s order: K by K, Q increasing). Each moment is one SIMD lane of the plain loop: the
+products u(K)u(Q), times u(Q), times u(K), squared, each a rounded product, then a fused multiply-add per moment
+and mass node, in increasing mass. For each a the profile is transposed once to (mass, k), and for one K the
+chains of all Q &gt;= K advance together, mass node by mass node, over contiguous memory. The a rows are spread
+over the threads (accel.prange).
 
-Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; pairs [2][npair]; moments [5][na][npair],
-    written.
-Returns: nothing.</pre><pre class='src'><span class="ln">1050</span>def _halo_moments_cov_pairs_nb(profile, weights, pairs, moments):
-<span class="ln">1051</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 4b: the five pair moments of each (K, Q) pair (one SIMD lane of the
-<span class="ln">1052</span>    plain loop: the products u(K)u(Q), times u(Q), times u(K), squared, each a rounded product, then a fused
-<span class="ln">1053</span>    multiply-add per moment and mass node, in increasing mass). The (a, pair) points are spread over the threads
-<span class="ln">1054</span>    (accel.prange), each pair&#x27;s sums computed serially by one thread.
-<span class="ln">1055</span>
-<span class="ln">1056</span>    Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; pairs [2][npair]; moments [5][na][npair],
-<span class="ln">1057</span>        written.
-<span class="ln">1058</span>    Returns: nothing.
-<span class="ln">1059</span>    &quot;&quot;&quot;
-<span class="ln">1060</span>    na = profile.shape[0]
-<span class="ln">1061</span>    nmass = weights.shape[2]
-<span class="ln">1062</span>    npair = pairs.shape[1]
-<span class="ln">1063</span>    for point in accel.prange(na*npair):
-<span class="ln">1064</span>        row = point // npair
-<span class="ln">1065</span>        pair = point % npair
-<span class="ln">1066</span>        uk = profile[row, pairs[0, pair]]
-<span class="ln">1067</span>        uq = profile[row, pairs[1, pair]]
-<span class="ln">1068</span>        s0 = 0.0
-<span class="ln">1069</span>        s1 = 0.0
-<span class="ln">1070</span>        s2 = 0.0
-<span class="ln">1071</span>        s3 = 0.0
-<span class="ln">1072</span>        s4 = 0.0
-<span class="ln">1073</span>        for node in range(nmass):
-<span class="ln">1074</span>            product = uk[node]*uq[node]
-<span class="ln">1075</span>            kqq = product*uq[node]
-<span class="ln">1076</span>            kkq = product*uk[node]
-<span class="ln">1077</span>            kkqq = product*product
-<span class="ln">1078</span>            s0 = accel.fma(product, weights[1, row, node], s0)
-<span class="ln">1079</span>            s1 = accel.fma(product, weights[2, row, node], s1)
-<span class="ln">1080</span>            s2 = accel.fma(kqq, weights[3, row, node], s2)
-<span class="ln">1081</span>            s3 = accel.fma(kkq, weights[3, row, node], s3)
-<span class="ln">1082</span>            s4 = accel.fma(kkqq, weights[4, row, node], s4)
-<span class="ln">1083</span>        moments[0, row, pair] = s0
-<span class="ln">1084</span>        moments[1, row, pair] = s1
-<span class="ln">1085</span>        moments[2, row, pair] = s2
-<span class="ln">1086</span>        moments[3, row, pair] = s3
-<span class="ln">1087</span>        moments[4, row, pair] = s4</pre></details>
+Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; moments [5][na][nk(nk+1)/2], written.
+Returns: nothing.</pre><pre class='src'><span class="ln">1065</span>def _halo_moments_cov_pairs_nb(profile, weights, moments):
+<span class="ln">1066</span>    &quot;&quot;&quot;Numba kernel of halo_moments_cov&#x27;s stage 4b: the five pair moments of each (K, Q) pair of the upper triangle
+<span class="ln">1067</span>    (Q &gt;= K, in halo_moments_cov&#x27;s order: K by K, Q increasing). Each moment is one SIMD lane of the plain loop: the
+<span class="ln">1068</span>    products u(K)u(Q), times u(Q), times u(K), squared, each a rounded product, then a fused multiply-add per moment
+<span class="ln">1069</span>    and mass node, in increasing mass. For each a the profile is transposed once to (mass, k), and for one K the
+<span class="ln">1070</span>    chains of all Q &gt;= K advance together, mass node by mass node, over contiguous memory. The a rows are spread
+<span class="ln">1071</span>    over the threads (accel.prange).
+<span class="ln">1072</span>
+<span class="ln">1073</span>    Parameters: profile [na][nk][nmass+1]; weights [5][na][nmass]; moments [5][na][nk(nk+1)/2], written.
+<span class="ln">1074</span>    Returns: nothing.
+<span class="ln">1075</span>    &quot;&quot;&quot;
+<span class="ln">1076</span>    na = profile.shape[0]
+<span class="ln">1077</span>    nk = profile.shape[1]
+<span class="ln">1078</span>    nmass = weights.shape[2]
+<span class="ln">1079</span>    for row in accel.prange(na):
+<span class="ln">1080</span>        turned = np.empty((nmass, nk))
+<span class="ln">1081</span>        for index in range(nk):
+<span class="ln">1082</span>            for node in range(nmass):
+<span class="ln">1083</span>                turned[node, index] = profile[row, index, node]
+<span class="ln">1084</span>        s0 = np.empty(nk)
+<span class="ln">1085</span>        s1 = np.empty(nk)
+<span class="ln">1086</span>        s2 = np.empty(nk)
+<span class="ln">1087</span>        s3 = np.empty(nk)
+<span class="ln">1088</span>        s4 = np.empty(nk)
+<span class="ln">1089</span>        offset = 0
+<span class="ln">1090</span>        for first in range(nk):
+<span class="ln">1091</span>            count = nk - first
+<span class="ln">1092</span>            for j in range(count):
+<span class="ln">1093</span>                s0[j] = 0.0
+<span class="ln">1094</span>                s1[j] = 0.0
+<span class="ln">1095</span>                s2[j] = 0.0
+<span class="ln">1096</span>                s3[j] = 0.0
+<span class="ln">1097</span>                s4[j] = 0.0
+<span class="ln">1098</span>            for node in range(nmass):
+<span class="ln">1099</span>                uk = turned[node, first]
+<span class="ln">1100</span>                w1 = weights[1, row, node]
+<span class="ln">1101</span>                w2 = weights[2, row, node]
+<span class="ln">1102</span>                w3 = weights[3, row, node]
+<span class="ln">1103</span>                w4 = weights[4, row, node]
+<span class="ln">1104</span>                line = turned[node, first:]
+<span class="ln">1105</span>                for j in range(count):
+<span class="ln">1106</span>                    uq = line[j]
+<span class="ln">1107</span>                    product = uk*uq
+<span class="ln">1108</span>                    s0[j] = accel.fma(product, w1, s0[j])
+<span class="ln">1109</span>                    s1[j] = accel.fma(product, w2, s1[j])
+<span class="ln">1110</span>                    s2[j] = accel.fma(product*uq, w3, s2[j])
+<span class="ln">1111</span>                    s3[j] = accel.fma(product*uk, w3, s3[j])
+<span class="ln">1112</span>                    s4[j] = accel.fma(product*product, w4, s4[j])
+<span class="ln">1113</span>            for j in range(count):
+<span class="ln">1114</span>                moments[0, row, offset+j] = s0[j]
+<span class="ln">1115</span>                moments[1, row, offset+j] = s1[j]
+<span class="ln">1116</span>                moments[2, row, offset+j] = s2[j]
+<span class="ln">1117</span>                moments[3, row, offset+j] = s3[j]
+<span class="ln">1118</span>                moments[4, row, offset+j] = s4[j]
+<span class="ln">1119</span>            offset += count</pre></details>
 <details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked against the code: the validity checks (<a href="#L238-L289">lines 238–289</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L238-L289' title='these lines on GitHub'>↗</a>), the tail detection (edges $\ln 10^{-40+4e}$ within $10^{-12}$, <a href="#L294-L305">lines 294–305</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L294-L305' title='these lines on GitHub'>↗</a>), the tail rule (32 nodes for <code>nquad</code> $\le96$, else <code>nquad</code>/2, <a href="#L310">line 310</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L310' title='these lines on GitHub'>↗</a>), $\nu = 1.686/\sigma_\mathrm{cb}$ and the five weights (<a href="#L429-L455">lines 429–455</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L429-L455' title='these lines on GitHub'>↗</a>), the completion $1-E(0)$ (<a href="#L489">line 489</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/halo_cov.c#L489' title='these lines on GitHub'>↗</a>), the developers' convergence table (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/.claude/skills/cosmolike-dev/references/covariance_halo.md"><code>references/covariance_halo.md</code></a>), and the README's cutoff table (below $2.4\times10^{-7}$). The callers match <code>callgraph.json</code>.</p>
 <ol>
 <li><strong>Unclear:</strong> "the first twelve edges are $\ln(10^{-40+4e})$, …, to $10^{-12}$" reads as an upper edge of $10^{-12}$. <strong>Fix:</strong> "(within $10^{-12}$ in $\ln M$)".</li>

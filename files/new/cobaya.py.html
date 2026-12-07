@@ -1,0 +1,490 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/cobaya.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / cobaya.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>cobaya.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 227 lines · 10 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The Cobaya adapter: a Cobaya likelihood over `Model` and `Likelihood`.
+
+Classes
+-------
+CobayaTables : A provider of the cosmology&#x27;s tables from Cobaya&#x27;s theory code (CAMB through Cobaya).
+CosmolikeLikelihood : The Cobaya likelihood: the model moved to each point, its data vector, and chi^2.
+
+Notes
+-----
+Cobaya is an optional dependency (it is not in pycosmolike&#x27;s tested environment); the module imports it when it is
+loaded. The likelihood takes its configuration from a YAML file of pycosmolike (`configs/roman_real.yaml` is the
+model) or from today&#x27;s `.dataset` file, and the cosmology&#x27;s tables from one of two sources:
+
+- &quot;camb&quot; (the default): Cobaya&#x27;s theory code, through the requirements and the grids of cocoa_roman_real&#x27;s
+  likelihood at accuracy boost 1 (`_cosmolike_prototype_base.py`: `initialize`, `get_requirements`,
+  `set_cosmo_related`), as pycosmolike&#x27;s `tests/camb_inputs.py` builds them from CAMB directly;
+- &quot;tables&quot;: a theory component that provides `pycosmolike_tables`, the tables themselves (the keys of
+  `cosmology.TablesProvider`), as the tests do with saved CAMB tables.
+
+The nuisance parameters are the model&#x27;s (`&lt;prefix&gt;&lt;name&gt;&lt;bin&gt;`, the yaml&#x27;s `tracers.param_prefix`), declared as this
+likelihood&#x27;s input parameters in the run&#x27;s `params` block; the log-likelihood is -chi^2/2. As in cocoa_roman_real,
+the likelihood can add baryonic principal components to the theory vector (`use_baryon_pca`), take the one-loop tables
+from Python&#x27;s FAST-PT (`tracers.IA_code` 1), and multiply the nonlinear P(k, z) by a theory block&#x27;s baryonic
+suppression (`external_baryon_suppression`, with &quot;camb&quot; tables).</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-CobayaTables'>CobayaTables</a> <span class='muted'>class · The cosmology&#x27;s tables from Cobaya&#x27;s theory code, in the likelihood&#x27;s grids and units.</span></li>
+<li><a href='#def-CobayaTables.__init__'>CobayaTables.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-CobayaTables.requirements'>CobayaTables.requirements</a> <span class='muted'>method · The theory code&#x27;s products the tables are made of (cocoa_roman_real&#x27;s `get_requirements` f</span></li>
+<li><a href='#def-CobayaTables.add_suppression'>CobayaTables.add_suppression</a> <span class='muted'>method · Add ln S(k, z) to the flattened nonlinear ln P (z fastest), each redshift of `z_2D` that `</span></li>
+<li><a href='#def-CobayaTables.tables'>CobayaTables.tables</a> <span class='muted'>method · The tables at the current point: ln P in (Mpc/h)^3 on log10 k in h/Mpc and `z_2D` (z faste</span></li>
+<li><a href='#def-CobayaTables.tables.interp'>CobayaTables.tables.interp</a> <span class='muted'>function</span></li>
+<li><a href='#def-CosmolikeLikelihood'>CosmolikeLikelihood</a> <span class='muted'>class · pycosmolike&#x27;s likelihood in Cobaya.</span></li>
+<li><a href='#def-CosmolikeLikelihood.initialize'>CosmolikeLikelihood.initialize</a> <span class='muted'>method</span></li>
+<li><a href='#def-CosmolikeLikelihood.get_requirements'>CosmolikeLikelihood.get_requirements</a> <span class='muted'>method</span></li>
+<li><a href='#def-CosmolikeLikelihood.logp'>CosmolikeLikelihood.logp</a> <span class='muted'>method</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-CobayaTables'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span class='kind'>class</span>CobayaTables</h3>
+<p class='muted'>lines 40–149</p>
+<pre>class CobayaTables(Provider):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The cosmology&#x27;s tables from Cobaya&#x27;s theory code, in the likelihood&#x27;s grids and units.
+
+Attributes
+----------
+z_1D, z_2D, log10k : np.array
+    The grids of the distances, of P(k, z), and of log10 k in 1/Mpc (cocoa_roman_real&#x27;s `z_interp_1D`,
+    `z_interp_2D`, `log10k_interp_2D` at accuracy boost 1).
+provider : object
+    Cobaya&#x27;s provider of the current point (set by the likelihood).
+python_fastpt, baryon_suppression : bool
+    Whether the tables include Python FAST-PT&#x27;s, and whether a theory block&#x27;s S(k, z) multiplies the nonlinear P
+    (both set by the likelihood).
+log : logging.Logger or None
+    The likelihood&#x27;s logger, for the suppression&#x27;s warnings.
+
+Methods
+-------
+requirements : What the tables need from the theory code.
+add_suppression : Add ln S(k, z) to the nonlinear ln P.
+tables : The tables at the current point.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-CosmolikeLikelihood.initialize'>CosmolikeLikelihood.initialize</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L40"><span class="ln">40</span>class CobayaTables(Provider):</span>
+<span class="line" id="L41"><span class="ln">41</span>    &quot;&quot;&quot;The cosmology&#x27;s tables from Cobaya&#x27;s theory code, in the likelihood&#x27;s grids and units.</span>
+<span class="line" id="L42"><span class="ln">42</span></span>
+<span class="line" id="L43"><span class="ln">43</span>    Attributes</span>
+<span class="line" id="L44"><span class="ln">44</span>    ----------</span>
+<span class="line" id="L45"><span class="ln">45</span>    z_1D, z_2D, log10k : np.array</span>
+<span class="line" id="L46"><span class="ln">46</span>        The grids of the distances, of P(k, z), and of log10 k in 1/Mpc (cocoa_roman_real&#x27;s `z_interp_1D`,</span>
+<span class="line" id="L47"><span class="ln">47</span>        `z_interp_2D`, `log10k_interp_2D` at accuracy boost 1).</span>
+<span class="line" id="L48"><span class="ln">48</span>    provider : object</span>
+<span class="line" id="L49"><span class="ln">49</span>        Cobaya&#x27;s provider of the current point (set by the likelihood).</span>
+<span class="line" id="L50"><span class="ln">50</span>    python_fastpt, baryon_suppression : bool</span>
+<span class="line" id="L51"><span class="ln">51</span>        Whether the tables include Python FAST-PT&#x27;s, and whether a theory block&#x27;s S(k, z) multiplies the nonlinear P</span>
+<span class="line" id="L52"><span class="ln">52</span>        (both set by the likelihood).</span>
+<span class="line" id="L53"><span class="ln">53</span>    log : logging.Logger or None</span>
+<span class="line" id="L54"><span class="ln">54</span>        The likelihood&#x27;s logger, for the suppression&#x27;s warnings.</span>
+<span class="line" id="L55"><span class="ln">55</span></span>
+<span class="line" id="L56"><span class="ln">56</span>    Methods</span>
+<span class="line" id="L57"><span class="ln">57</span>    -------</span>
+<span class="line" id="L58"><span class="ln">58</span>    requirements : What the tables need from the theory code.</span>
+<span class="line" id="L59"><span class="ln">59</span>    add_suppression : Add ln S(k, z) to the nonlinear ln P.</span>
+<span class="line" id="L60"><span class="ln">60</span>    tables : The tables at the current point.</span>
+<span class="line" id="L61"><span class="ln">61</span></span>
+<span class="line" id="L62"><span class="ln">62</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L63"><span class="ln">63</span></span>
+<span class="line" id="L64"><span class="ln">64</span>    ACCURACY_BOOST = 1.0</span>
+<span class="line" id="L65"><span class="ln">65</span>    EXTRAP_KMIN = 1.0e-6  # The interpolators&#x27; extrapolation limits, in 1/Mpc (the upper one times the boost).</span>
+<span class="line" id="L66"><span class="ln">66</span>    EXTRAP_KMAX = 2.5e2</span>
+<span class="line" id="L67"><span class="ln">67</span>    GROWTH_K = 0.05  # The growth factor&#x27;s wavenumber, in 1/Mpc.</span>
+<span class="line" id="L68"><span class="ln">68</span></span>
+<span class="line" id="L69"><span class="ln">69</span>    def __init__(self, kmax_boltzmann: float = 5.0) -&gt; None:</span>
+<span class="line" id="L70"><span class="ln">70</span>        b = self.ACCURACY_BOOST</span>
+<span class="line" id="L71"><span class="ln">71</span>        self.kmax_boltzmann = float(kmax_boltzmann)</span>
+<span class="line" id="L72"><span class="ln">72</span>        tmp = int(1000 + 250*b)</span>
+<span class="line" id="L73"><span class="ln">73</span>        self.z_1D = np.concatenate((np.linspace(0.0, 3.0, max(100, int(0.80*tmp)), endpoint=False),</span>
+<span class="line" id="L74"><span class="ln">74</span>                                    np.linspace(3.0, 50.1, max(100, int(0.40*tmp)), endpoint=False),</span>
+<span class="line" id="L75"><span class="ln">75</span>                                    np.linspace(1070, 1100, max(50, int(0.10*tmp)))), axis=0)</span>
+<span class="line" id="L76"><span class="ln">76</span>        m = int(min(2**np.ceil(np.log2(max(1.0, b))), 16))</span>
+<span class="line" id="L77"><span class="ln">77</span>        self.z_2D = np.concatenate((np.linspace(0, 3.0, 105*m, endpoint=False), np.linspace(3.0, 49.99, 34*m + 1)),</span>
+<span class="line" id="L78"><span class="ln">78</span>                                   axis=0)</span>
+<span class="line" id="L79"><span class="ln">79</span>        # CAMB&#x27;s transfer module takes at most 256 redshifts: P(k, z) is requested on the 140-node grid and read</span>
+<span class="line" id="L80"><span class="ln">80</span>        # on z_2D (the same at boost 1).</span>
+<span class="line" id="L81"><span class="ln">81</span>        self.z_camb = np.concatenate((np.linspace(0, 3.0, 105, endpoint=False), np.linspace(3.0, 49.99, 35)), axis=0)</span>
+<span class="line" id="L82"><span class="ln">82</span>        self.log10k = np.linspace(-4.99, 2.0, int(1250 + 250*b))</span>
+<span class="line" id="L83"><span class="ln">83</span>        self.provider = None</span>
+<span class="line" id="L84"><span class="ln">84</span>        self.python_fastpt = False</span>
+<span class="line" id="L85"><span class="ln">85</span>        self.baryon_suppression = False</span>
+<span class="line" id="L86"><span class="ln">86</span>        self.log = None</span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span>    def requirements(self) -&gt; dict:</span>
+<span class="line" id="L89"><span class="ln">89</span>        &quot;&quot;&quot;The theory code&#x27;s products the tables are made of (cocoa_roman_real&#x27;s `get_requirements` for CAMB): the</span>
+<span class="line" id="L90"><span class="ln">90</span>        nonlinear and linear P(k, z) of all matter and of cold matter and baryons up to kmax_boltzmann times the</span>
+<span class="line" id="L91"><span class="ln">91</span>        boost, chi(z) on `z_1D`, the parameters, and the CMB spectrum the likelihood asks for alongside.&quot;&quot;&quot;</span>
+<span class="line" id="L92"><span class="ln">92</span>        return {</span>
+<span class="line" id="L93"><span class="ln">93</span>            &quot;Pk_interpolator&quot;: {&quot;z&quot;: self.z_camb, &quot;k_max&quot;: self.kmax_boltzmann*self.ACCURACY_BOOST,</span>
+<span class="line" id="L94"><span class="ln">94</span>                                &quot;nonlinear&quot;: (True, False),</span>
+<span class="line" id="L95"><span class="ln">95</span>                                &quot;vars_pairs&quot;: [(&quot;delta_tot&quot;, &quot;delta_tot&quot;), (&quot;delta_nonu&quot;, &quot;delta_nonu&quot;)]},</span>
+<span class="line" id="L96"><span class="ln">96</span>            &quot;comoving_radial_distance&quot;: {&quot;z&quot;: self.z_1D},</span>
+<span class="line" id="L97"><span class="ln">97</span>            &quot;Cl&quot;: {&quot;tt&quot;: 0},</span>
+<span class="line" id="L98"><span class="ln">98</span>            &quot;H0&quot;: None, &quot;omegam&quot;: None, &quot;omegab&quot;: None, &quot;omnuh2&quot;: None,</span>
+<span class="line" id="L99"><span class="ln">99</span>            **({&quot;IA_PS&quot;: None, &quot;bias_PS&quot;: None} if self.python_fastpt else {}),</span>
+<span class="line" id="L100"><span class="ln">100</span>            **({&quot;baryon_suppression&quot;: {&quot;z&quot;: self.z_2D, &quot;k&quot;: 10.0**self.log10k}} if self.baryon_suppression else {}),</span>
+<span class="line" id="L101"><span class="ln">101</span>        }</span>
+<span class="line" id="L102"><span class="ln">102</span></span>
+<span class="line" id="L103"><span class="ln">103</span>    def add_suppression(self, lnPNL: np.array, supp: dict) -&gt; list:</span>
+<span class="line" id="L104"><span class="ln">104</span>        &quot;&quot;&quot;Add ln S(k, z) to the flattened nonlinear ln P (z fastest), each redshift of `z_2D` that `supp` holds (a</span>
+<span class="line" id="L105"><span class="ln">105</span>        dict from z to S on the k grid, as the theory block returns it); the redshifts it lacks are returned, and</span>
+<span class="line" id="L106"><span class="ln">106</span>        left unsuppressed, as in cocoa_roman_real&#x27;s `set_cosmo_related`.</span>
+<span class="line" id="L107"><span class="ln">107</span></span>
+<span class="line" id="L108"><span class="ln">108</span>        Replaces: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.set_cosmo_related</span>
+<span class="line" id="L109"><span class="ln">109</span>        (the suppression).</span>
+<span class="line" id="L110"><span class="ln">110</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L111"><span class="ln">111</span>        nz, missing = len(self.z_2D), []</span>
+<span class="line" id="L112"><span class="ln">112</span>        for i, z in enumerate(self.z_2D):</span>
+<span class="line" id="L113"><span class="ln">113</span>            if z in supp:</span>
+<span class="line" id="L114"><span class="ln">114</span>                lnPNL[i::nz] += np.log(supp[z])</span>
+<span class="line" id="L115"><span class="ln">115</span>            else:</span>
+<span class="line" id="L116"><span class="ln">116</span>                missing.append(z)</span>
+<span class="line" id="L117"><span class="ln">117</span>        return missing</span>
+<span class="line" id="L118"><span class="ln">118</span></span>
+<span class="line" id="L119"><span class="ln">119</span>    def tables(self) -&gt; dict:</span>
+<span class="line" id="L120"><span class="ln">120</span>        &quot;&quot;&quot;The tables at the current point: ln P in (Mpc/h)^3 on log10 k in h/Mpc and `z_2D` (z fastest), G(z) =</span>
+<span class="line" id="L121"><span class="ln">121</span>        sqrt(P_lin(k_G, z)/P_lin(k_G, 0)) (1 + z) on the distances&#x27; grid up to the last node of `z_2D`, normalized</span>
+<span class="line" id="L122"><span class="ln">122</span>        there, and chi(z) in Mpc/h. Replaces: cocoa_roman_real&#x27;s `set_cosmo_related` (CAMB without the emulators).&quot;&quot;&quot;</span>
+<span class="line" id="L123"><span class="ln">123</span>        p = self.provider</span>
+<span class="line" id="L124"><span class="ln">124</span>        h = p.get_param(&quot;H0&quot;)/100.0</span>
+<span class="line" id="L125"><span class="ln">125</span>        k = 10.0**self.log10k</span>
+<span class="line" id="L126"><span class="ln">126</span>        extrap = self.EXTRAP_KMAX*self.ACCURACY_BOOST</span>
+<span class="line" id="L127"><span class="ln">127</span></span>
+<span class="line" id="L128"><span class="ln">128</span>        def interp(var: str, nonlinear: bool) -&gt; &quot;object&quot;:</span>
+<span class="line" id="L129"><span class="ln">129</span>            return p.get_Pk_interpolator((var, var), nonlinear=nonlinear, extrap_kmin=self.EXTRAP_KMIN,</span>
+<span class="line" id="L130"><span class="ln">130</span>                                         extrap_kmax=extrap)</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>        PKL = interp(&quot;delta_tot&quot;, False)</span>
+<span class="line" id="L133"><span class="ln">133</span>        lnPL = PKL.logP(self.z_2D, k).flatten(order=&quot;F&quot;) + np.log(h**3)</span>
+<span class="line" id="L134"><span class="ln">134</span>        lnPNL = interp(&quot;delta_tot&quot;, True).logP(self.z_2D, k).flatten(order=&quot;F&quot;) + np.log(h**3)</span>
+<span class="line" id="L135"><span class="ln">135</span>        if self.baryon_suppression:  # Before the neutrinos&#x27; inputs, as in cocoa_roman_real.</span>
+<span class="line" id="L136"><span class="ln">136</span>            missing = self.add_suppression(lnPNL, p.get_result(&quot;baryon_suppression&quot;))</span>
+<span class="line" id="L137"><span class="ln">137</span>            if missing and self.log is not None:</span>
+<span class="line" id="L138"><span class="ln">138</span>                self.log.warning(&quot;baryon_suppression has no S(k) at %d redshifts of z_2D (first z=%.3f); those are &quot;</span>
+<span class="line" id="L139"><span class="ln">139</span>                                 &quot;not suppressed&quot;, len(missing), missing[0])</span>
+<span class="line" id="L140"><span class="ln">140</span>        lnPL_cb = interp(&quot;delta_nonu&quot;, False).logP(self.z_2D, k).flatten(order=&quot;F&quot;) + np.log(h**3)</span>
+<span class="line" id="L141"><span class="ln">141</span>        zg = self.z_1D[self.z_1D &lt;= self.z_2D[-1]]</span>
+<span class="line" id="L142"><span class="ln">142</span>        gk = self.GROWTH_K</span>
+<span class="line" id="L143"><span class="ln">143</span>        G = np.sqrt(PKL.P(zg, gk, grid=False)/PKL.P(0, gk))*(1 + zg)</span>
+<span class="line" id="L144"><span class="ln">144</span>        G /= np.sqrt(PKL.P(self.z_2D[-1], gk)/PKL.P(0, gk))*(1 + self.z_2D[-1])</span>
+<span class="line" id="L145"><span class="ln">145</span>        return {&quot;omegam&quot;: p.get_param(&quot;omegam&quot;), &quot;omegab&quot;: p.get_param(&quot;omegab&quot;), &quot;omegan2&quot;: p.get_param(&quot;omnuh2&quot;),</span>
+<span class="line" id="L146"><span class="ln">146</span>                &quot;H0&quot;: p.get_param(&quot;H0&quot;), &quot;log10k_2D&quot;: self.log10k - np.log10(h), &quot;z_2D&quot;: self.z_2D,</span>
+<span class="line" id="L147"><span class="ln">147</span>                &quot;lnP_linear&quot;: lnPL, &quot;lnP_linear_cb&quot;: lnPL_cb, &quot;lnP_nonlinear&quot;: lnPNL, &quot;G&quot;: G, &quot;z_G&quot;: zg,</span>
+<span class="line" id="L148"><span class="ln">148</span>                &quot;z_1D&quot;: self.z_1D, &quot;chi&quot;: p.get_comoving_radial_distance(self.z_1D)*h,</span>
+<span class="line" id="L149"><span class="ln">149</span>                **({&quot;IA_PS&quot;: p.get_IA_PS(), &quot;bias_PS&quot;: p.get_bias_PS()} if self.python_fastpt else {})}</span></pre></details>
+</section>
+<section class='def' id='def-CobayaTables.__init__'><h3><span class='kind'>method</span>CobayaTables.__init__</h3>
+<p class='muted'>lines 69–86</p>
+<pre>def __init__(self, kmax_boltzmann: float = 5.0) -&gt; None:</pre>
+
+<details><summary>External calls (8)</summary><p><code>float</code>, <code>int</code> ×6, <code>max</code> ×4, <code>min</code>, <code>numpy.ceil</code>, <code>numpy.concatenate</code> ×3, <code>numpy.linspace</code> ×8, <code>numpy.log2</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L69"><span class="ln">69</span>    def __init__(self, kmax_boltzmann: float = 5.0) -&gt; None:</span>
+<span class="line" id="L70"><span class="ln">70</span>        b = self.ACCURACY_BOOST</span>
+<span class="line" id="L71"><span class="ln">71</span>        self.kmax_boltzmann = float(kmax_boltzmann)</span>
+<span class="line" id="L72"><span class="ln">72</span>        tmp = int(1000 + 250*b)</span>
+<span class="line" id="L73"><span class="ln">73</span>        self.z_1D = np.concatenate((np.linspace(0.0, 3.0, max(100, int(0.80*tmp)), endpoint=False),</span>
+<span class="line" id="L74"><span class="ln">74</span>                                    np.linspace(3.0, 50.1, max(100, int(0.40*tmp)), endpoint=False),</span>
+<span class="line" id="L75"><span class="ln">75</span>                                    np.linspace(1070, 1100, max(50, int(0.10*tmp)))), axis=0)</span>
+<span class="line" id="L76"><span class="ln">76</span>        m = int(min(2**np.ceil(np.log2(max(1.0, b))), 16))</span>
+<span class="line" id="L77"><span class="ln">77</span>        self.z_2D = np.concatenate((np.linspace(0, 3.0, 105*m, endpoint=False), np.linspace(3.0, 49.99, 34*m + 1)),</span>
+<span class="line" id="L78"><span class="ln">78</span>                                   axis=0)</span>
+<span class="line" id="L79"><span class="ln">79</span>        # CAMB&#x27;s transfer module takes at most 256 redshifts: P(k, z) is requested on the 140-node grid and read</span>
+<span class="line" id="L80"><span class="ln">80</span>        # on z_2D (the same at boost 1).</span>
+<span class="line" id="L81"><span class="ln">81</span>        self.z_camb = np.concatenate((np.linspace(0, 3.0, 105, endpoint=False), np.linspace(3.0, 49.99, 35)), axis=0)</span>
+<span class="line" id="L82"><span class="ln">82</span>        self.log10k = np.linspace(-4.99, 2.0, int(1250 + 250*b))</span>
+<span class="line" id="L83"><span class="ln">83</span>        self.provider = None</span>
+<span class="line" id="L84"><span class="ln">84</span>        self.python_fastpt = False</span>
+<span class="line" id="L85"><span class="ln">85</span>        self.baryon_suppression = False</span>
+<span class="line" id="L86"><span class="ln">86</span>        self.log = None</span></pre></details>
+</section>
+<section class='def' id='def-CobayaTables.requirements'><h3><span class='kind'>method</span>CobayaTables.requirements</h3>
+<p class='muted'>lines 88–101</p>
+<pre>def requirements(self) -&gt; dict:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The theory code&#x27;s products the tables are made of (cocoa_roman_real&#x27;s `get_requirements` for CAMB): the
+nonlinear and linear P(k, z) of all matter and of cold matter and baryons up to kmax_boltzmann times the
+boost, chi(z) on `z_1D`, the parameters, and the CMB spectrum the likelihood asks for alongside.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L88"><span class="ln">88</span>    def requirements(self) -&gt; dict:</span>
+<span class="line" id="L89"><span class="ln">89</span>        &quot;&quot;&quot;The theory code&#x27;s products the tables are made of (cocoa_roman_real&#x27;s `get_requirements` for CAMB): the</span>
+<span class="line" id="L90"><span class="ln">90</span>        nonlinear and linear P(k, z) of all matter and of cold matter and baryons up to kmax_boltzmann times the</span>
+<span class="line" id="L91"><span class="ln">91</span>        boost, chi(z) on `z_1D`, the parameters, and the CMB spectrum the likelihood asks for alongside.&quot;&quot;&quot;</span>
+<span class="line" id="L92"><span class="ln">92</span>        return {</span>
+<span class="line" id="L93"><span class="ln">93</span>            &quot;Pk_interpolator&quot;: {&quot;z&quot;: self.z_camb, &quot;k_max&quot;: self.kmax_boltzmann*self.ACCURACY_BOOST,</span>
+<span class="line" id="L94"><span class="ln">94</span>                                &quot;nonlinear&quot;: (True, False),</span>
+<span class="line" id="L95"><span class="ln">95</span>                                &quot;vars_pairs&quot;: [(&quot;delta_tot&quot;, &quot;delta_tot&quot;), (&quot;delta_nonu&quot;, &quot;delta_nonu&quot;)]},</span>
+<span class="line" id="L96"><span class="ln">96</span>            &quot;comoving_radial_distance&quot;: {&quot;z&quot;: self.z_1D},</span>
+<span class="line" id="L97"><span class="ln">97</span>            &quot;Cl&quot;: {&quot;tt&quot;: 0},</span>
+<span class="line" id="L98"><span class="ln">98</span>            &quot;H0&quot;: None, &quot;omegam&quot;: None, &quot;omegab&quot;: None, &quot;omnuh2&quot;: None,</span>
+<span class="line" id="L99"><span class="ln">99</span>            **({&quot;IA_PS&quot;: None, &quot;bias_PS&quot;: None} if self.python_fastpt else {}),</span>
+<span class="line" id="L100"><span class="ln">100</span>            **({&quot;baryon_suppression&quot;: {&quot;z&quot;: self.z_2D, &quot;k&quot;: 10.0**self.log10k}} if self.baryon_suppression else {}),</span>
+<span class="line" id="L101"><span class="ln">101</span>        }</span></pre></details>
+</section>
+<section class='def' id='def-CobayaTables.add_suppression'><h3><span class='kind'>method</span>CobayaTables.add_suppression</h3>
+<p class='muted'>lines 103–117</p>
+<pre>def add_suppression(self, lnPNL: np.array, supp: dict) -&gt; list:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Add ln S(k, z) to the flattened nonlinear ln P (z fastest), each redshift of `z_2D` that `supp` holds (a
+dict from z to S on the k grid, as the theory block returns it); the redshifts it lacks are returned, and
+left unsuppressed, as in cocoa_roman_real&#x27;s `set_cosmo_related`.
+
+Replaces: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.set_cosmo_related
+(the suppression).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html#def-_cosmolike_prototype_base.set_cosmo_related'>_cosmolike_prototype_base.set_cosmo_related</a> <span class='muted'>(roman_real/likelihood/_cosmolike_prototype_base.py)</span> (the suppression)</li></ul>
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-CobayaTables.tables'>CobayaTables.tables</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>enumerate</code>, <code>len</code>, <code>missing.append</code>, <code>numpy.log</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L103"><span class="ln">103</span>    def add_suppression(self, lnPNL: np.array, supp: dict) -&gt; list:</span>
+<span class="line" id="L104"><span class="ln">104</span>        &quot;&quot;&quot;Add ln S(k, z) to the flattened nonlinear ln P (z fastest), each redshift of `z_2D` that `supp` holds (a</span>
+<span class="line" id="L105"><span class="ln">105</span>        dict from z to S on the k grid, as the theory block returns it); the redshifts it lacks are returned, and</span>
+<span class="line" id="L106"><span class="ln">106</span>        left unsuppressed, as in cocoa_roman_real&#x27;s `set_cosmo_related`.</span>
+<span class="line" id="L107"><span class="ln">107</span></span>
+<span class="line" id="L108"><span class="ln">108</span>        Replaces: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.set_cosmo_related</span>
+<span class="line" id="L109"><span class="ln">109</span>        (the suppression).</span>
+<span class="line" id="L110"><span class="ln">110</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L111"><span class="ln">111</span>        nz, missing = len(self.z_2D), []</span>
+<span class="line" id="L112"><span class="ln">112</span>        for i, z in enumerate(self.z_2D):</span>
+<span class="line" id="L113"><span class="ln">113</span>            if z in supp:</span>
+<span class="line" id="L114"><span class="ln">114</span>                lnPNL[i::nz] += np.log(supp[z])</span>
+<span class="line" id="L115"><span class="ln">115</span>            else:</span>
+<span class="line" id="L116"><span class="ln">116</span>                missing.append(z)</span>
+<span class="line" id="L117"><span class="ln">117</span>        return missing</span></pre></details>
+</section>
+<section class='def' id='def-CobayaTables.tables'><h3><span class='kind'>method</span>CobayaTables.tables</h3>
+<p class='muted'>lines 119–149</p>
+<pre>def tables(self) -&gt; dict:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The tables at the current point: ln P in (Mpc/h)^3 on log10 k in h/Mpc and `z_2D` (z fastest), G(z) =
+sqrt(P_lin(k_G, z)/P_lin(k_G, 0)) (1 + z) on the distances&#x27; grid up to the last node of `z_2D`, normalized
+there, and chi(z) in Mpc/h. Replaces: cocoa_roman_real&#x27;s `set_cosmo_related` (CAMB without the emulators).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-CobayaTables.add_suppression'>CobayaTables.add_suppression</a></li>
+</ul>
+<details><summary>External calls (13)</summary><p><code>PKL.P</code> ×4, <code>PKL.logP</code>, <code>interp</code> ×3, <code>len</code>, <code>numpy.log</code> ×3, <code>numpy.log10</code>, <code>numpy.sqrt</code> ×2, <code>p.get_IA_PS</code>, <code>p.get_bias_PS</code>, <code>p.get_comoving_radial_distance</code>, <code>p.get_param</code> ×5, <code>p.get_result</code>, <code>self.log.warning</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L119"><span class="ln">119</span>    def tables(self) -&gt; dict:</span>
+<span class="line" id="L120"><span class="ln">120</span>        &quot;&quot;&quot;The tables at the current point: ln P in (Mpc/h)^3 on log10 k in h/Mpc and `z_2D` (z fastest), G(z) =</span>
+<span class="line" id="L121"><span class="ln">121</span>        sqrt(P_lin(k_G, z)/P_lin(k_G, 0)) (1 + z) on the distances&#x27; grid up to the last node of `z_2D`, normalized</span>
+<span class="line" id="L122"><span class="ln">122</span>        there, and chi(z) in Mpc/h. Replaces: cocoa_roman_real&#x27;s `set_cosmo_related` (CAMB without the emulators).&quot;&quot;&quot;</span>
+<span class="line" id="L123"><span class="ln">123</span>        p = self.provider</span>
+<span class="line" id="L124"><span class="ln">124</span>        h = p.get_param(&quot;H0&quot;)/100.0</span>
+<span class="line" id="L125"><span class="ln">125</span>        k = 10.0**self.log10k</span>
+<span class="line" id="L126"><span class="ln">126</span>        extrap = self.EXTRAP_KMAX*self.ACCURACY_BOOST</span>
+<span class="line" id="L127"><span class="ln">127</span></span>
+<span class="line" id="L128"><span class="ln">128</span>        def interp(var: str, nonlinear: bool) -&gt; &quot;object&quot;:</span>
+<span class="line" id="L129"><span class="ln">129</span>            return p.get_Pk_interpolator((var, var), nonlinear=nonlinear, extrap_kmin=self.EXTRAP_KMIN,</span>
+<span class="line" id="L130"><span class="ln">130</span>                                         extrap_kmax=extrap)</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>        PKL = interp(&quot;delta_tot&quot;, False)</span>
+<span class="line" id="L133"><span class="ln">133</span>        lnPL = PKL.logP(self.z_2D, k).flatten(order=&quot;F&quot;) + np.log(h**3)</span>
+<span class="line" id="L134"><span class="ln">134</span>        lnPNL = interp(&quot;delta_tot&quot;, True).logP(self.z_2D, k).flatten(order=&quot;F&quot;) + np.log(h**3)</span>
+<span class="line" id="L135"><span class="ln">135</span>        if self.baryon_suppression:  # Before the neutrinos&#x27; inputs, as in cocoa_roman_real.</span>
+<span class="line" id="L136"><span class="ln">136</span>            missing = self.<a href="#def-CobayaTables.add_suppression" title="CobayaTables.add_suppression in new/cobaya.py">add_suppression</a>(lnPNL, p.get_result(&quot;baryon_suppression&quot;))</span>
+<span class="line" id="L137"><span class="ln">137</span>            if missing and self.log is not None:</span>
+<span class="line" id="L138"><span class="ln">138</span>                self.log.warning(&quot;baryon_suppression has no S(k) at %d redshifts of z_2D (first z=%.3f); those are &quot;</span>
+<span class="line" id="L139"><span class="ln">139</span>                                 &quot;not suppressed&quot;, len(missing), missing[0])</span>
+<span class="line" id="L140"><span class="ln">140</span>        lnPL_cb = interp(&quot;delta_nonu&quot;, False).logP(self.z_2D, k).flatten(order=&quot;F&quot;) + np.log(h**3)</span>
+<span class="line" id="L141"><span class="ln">141</span>        zg = self.z_1D[self.z_1D &lt;= self.z_2D[-1]]</span>
+<span class="line" id="L142"><span class="ln">142</span>        gk = self.GROWTH_K</span>
+<span class="line" id="L143"><span class="ln">143</span>        G = np.sqrt(PKL.P(zg, gk, grid=False)/PKL.P(0, gk))*(1 + zg)</span>
+<span class="line" id="L144"><span class="ln">144</span>        G /= np.sqrt(PKL.P(self.z_2D[-1], gk)/PKL.P(0, gk))*(1 + self.z_2D[-1])</span>
+<span class="line" id="L145"><span class="ln">145</span>        return {&quot;omegam&quot;: p.get_param(&quot;omegam&quot;), &quot;omegab&quot;: p.get_param(&quot;omegab&quot;), &quot;omegan2&quot;: p.get_param(&quot;omnuh2&quot;),</span>
+<span class="line" id="L146"><span class="ln">146</span>                &quot;H0&quot;: p.get_param(&quot;H0&quot;), &quot;log10k_2D&quot;: self.log10k - np.log10(h), &quot;z_2D&quot;: self.z_2D,</span>
+<span class="line" id="L147"><span class="ln">147</span>                &quot;lnP_linear&quot;: lnPL, &quot;lnP_linear_cb&quot;: lnPL_cb, &quot;lnP_nonlinear&quot;: lnPNL, &quot;G&quot;: G, &quot;z_G&quot;: zg,</span>
+<span class="line" id="L148"><span class="ln">148</span>                &quot;z_1D&quot;: self.z_1D, &quot;chi&quot;: p.get_comoving_radial_distance(self.z_1D)*h,</span>
+<span class="line" id="L149"><span class="ln">149</span>                **({&quot;IA_PS&quot;: p.get_IA_PS(), &quot;bias_PS&quot;: p.get_bias_PS()} if self.python_fastpt else {})}</span></pre></details>
+</section>
+<section class='def' id='def-CobayaTables.tables.interp'><h3><span class='kind'>function</span>CobayaTables.tables.interp</h3>
+<p class='muted'>lines 128–130</p>
+<pre>def interp(var: str, nonlinear: bool) -&gt; &quot;object&quot;:</pre>
+
+<details><summary>External calls (1)</summary><p><code>p.get_Pk_interpolator</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L128"><span class="ln">128</span>        def interp(var: str, nonlinear: bool) -&gt; &quot;object&quot;:</span>
+<span class="line" id="L129"><span class="ln">129</span>            return p.get_Pk_interpolator((var, var), nonlinear=nonlinear, extrap_kmin=self.EXTRAP_KMIN,</span>
+<span class="line" id="L130"><span class="ln">130</span>                                         extrap_kmax=extrap)</span></pre></details>
+</section>
+<section class='def' id='def-CosmolikeLikelihood'><h3><span id="L150"></span><span id="L151"></span><span class='kind'>class</span>CosmolikeLikelihood</h3>
+<p class='muted'>lines 152–227</p>
+<pre>class CosmolikeLikelihood(_CobayaLikelihood):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>pycosmolike&#x27;s likelihood in Cobaya.
+
+Options (the likelihood&#x27;s block of a Cobaya run)
+-------------------------------------------------
+config : str
+    A pycosmolike YAML configuration, or a `.dataset` file (today&#x27;s format; its folder holds its files).
+cosmology_tables : str, default: &quot;camb&quot;
+    &quot;camb&quot; (Cobaya&#x27;s theory code, `CobayaTables`) or &quot;tables&quot; (a theory component providing
+    `pycosmolike_tables`).
+kmax_boltzmann : float, default: 5.0
+    The theory code&#x27;s k_max in 1/Mpc (the data challenge&#x27;s, as pycosmolike&#x27;s `tests/camb_inputs.py`).
+force : bool, default: False
+    Recompute every product at every point (for timing).
+use_baryon_pca : bool, default: False
+    Add the baryonic principal components of the configuration&#x27;s `likelihood.baryon_pca_file` to the theory
+    vector, with the amplitudes `&lt;prefix&gt;BARYON_Q1` to `Q4` (sets `likelihood.use_baryon_pca`).
+external_baryon_suppression : bool, default: False
+    Multiply the nonlinear P(k, z) by S(k, z) = P_baryons/P_dark-matter-only from a theory block that provides
+    `baryon_suppression` (with &quot;camb&quot; tables only); the baryonic principal components are then not added, as in
+    cocoa_roman_real.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L152"><span class="ln">152</span>class CosmolikeLikelihood(_CobayaLikelihood):</span>
+<span class="line" id="L153"><span class="ln">153</span>    &quot;&quot;&quot;pycosmolike&#x27;s likelihood in Cobaya.</span>
+<span class="line" id="L154"><span class="ln">154</span></span>
+<span class="line" id="L155"><span class="ln">155</span>    Options (the likelihood&#x27;s block of a Cobaya run)</span>
+<span class="line" id="L156"><span class="ln">156</span>    -------------------------------------------------</span>
+<span class="line" id="L157"><span class="ln">157</span>    config : str</span>
+<span class="line" id="L158"><span class="ln">158</span>        A pycosmolike YAML configuration, or a `.dataset` file (today&#x27;s format; its folder holds its files).</span>
+<span class="line" id="L159"><span class="ln">159</span>    cosmology_tables : str, default: &quot;camb&quot;</span>
+<span class="line" id="L160"><span class="ln">160</span>        &quot;camb&quot; (Cobaya&#x27;s theory code, `CobayaTables`) or &quot;tables&quot; (a theory component providing</span>
+<span class="line" id="L161"><span class="ln">161</span>        `pycosmolike_tables`).</span>
+<span class="line" id="L162"><span class="ln">162</span>    kmax_boltzmann : float, default: 5.0</span>
+<span class="line" id="L163"><span class="ln">163</span>        The theory code&#x27;s k_max in 1/Mpc (the data challenge&#x27;s, as pycosmolike&#x27;s `tests/camb_inputs.py`).</span>
+<span class="line" id="L164"><span class="ln">164</span>    force : bool, default: False</span>
+<span class="line" id="L165"><span class="ln">165</span>        Recompute every product at every point (for timing).</span>
+<span class="line" id="L166"><span class="ln">166</span>    use_baryon_pca : bool, default: False</span>
+<span class="line" id="L167"><span class="ln">167</span>        Add the baryonic principal components of the configuration&#x27;s `likelihood.baryon_pca_file` to the theory</span>
+<span class="line" id="L168"><span class="ln">168</span>        vector, with the amplitudes `&lt;prefix&gt;BARYON_Q1` to `Q4` (sets `likelihood.use_baryon_pca`).</span>
+<span class="line" id="L169"><span class="ln">169</span>    external_baryon_suppression : bool, default: False</span>
+<span class="line" id="L170"><span class="ln">170</span>        Multiply the nonlinear P(k, z) by S(k, z) = P_baryons/P_dark-matter-only from a theory block that provides</span>
+<span class="line" id="L171"><span class="ln">171</span>        `baryon_suppression` (with &quot;camb&quot; tables only); the baryonic principal components are then not added, as in</span>
+<span class="line" id="L172"><span class="ln">172</span>        cocoa_roman_real.</span>
+<span class="line" id="L173"><span class="ln">173</span></span>
+<span class="line" id="L174"><span class="ln">174</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>    config: str = None</span>
+<span class="line" id="L177"><span class="ln">177</span>    cosmology_tables: str = &quot;camb&quot;</span>
+<span class="line" id="L178"><span class="ln">178</span>    kmax_boltzmann: float = 5.0</span>
+<span class="line" id="L179"><span class="ln">179</span>    force: bool = False</span>
+<span class="line" id="L180"><span class="ln">180</span>    use_baryon_pca: bool = False</span>
+<span class="line" id="L181"><span class="ln">181</span>    external_baryon_suppression: bool = False</span>
+<span class="line" id="L182"><span class="ln">182</span></span>
+<span class="line" id="L183"><span class="ln">183</span>    def initialize(self) -&gt; None:</span>
+<span class="line" id="L184"><span class="ln">184</span>        if not self.config:</span>
+<span class="line" id="L185"><span class="ln">185</span>            raise ValueError(&quot;CosmolikeLikelihood: no config (a pycosmolike yaml or a .dataset file)&quot;)</span>
+<span class="line" id="L186"><span class="ln">186</span>        if self.cosmology_tables not in (&quot;camb&quot;, &quot;tables&quot;):</span>
+<span class="line" id="L187"><span class="ln">187</span>            raise ValueError(f&quot;CosmolikeLikelihood.cosmology_tables: {self.cosmology_tables!r} (camb or tables)&quot;)</span>
+<span class="line" id="L188"><span class="ln">188</span>        path = os.path.abspath(self.config)</span>
+<span class="line" id="L189"><span class="ln">189</span>        if path.endswith(&quot;.dataset&quot;):</span>
+<span class="line" id="L190"><span class="ln">190</span>            self.cfg = Config.from_dataset(os.path.dirname(path), os.path.basename(path))</span>
+<span class="line" id="L191"><span class="ln">191</span>        else:</span>
+<span class="line" id="L192"><span class="ln">192</span>            self.cfg = Config.from_yaml(path)</span>
+<span class="line" id="L193"><span class="ln">193</span>        if self.use_baryon_pca:</span>
+<span class="line" id="L194"><span class="ln">194</span>            self.cfg.likelihood.update({&quot;use_baryon_pca&quot;: True})</span>
+<span class="line" id="L195"><span class="ln">195</span>        self.model = Model.from_config(self.cfg)</span>
+<span class="line" id="L196"><span class="ln">196</span>        self.like = Likelihood.from_config(self.cfg, self.model.layout)</span>
+<span class="line" id="L197"><span class="ln">197</span>        self.like.apply()</span>
+<span class="line" id="L198"><span class="ln">198</span>        self.cobaya_tables = CobayaTables(self.kmax_boltzmann) if self.cosmology_tables == &quot;camb&quot; else None</span>
+<span class="line" id="L199"><span class="ln">199</span>        if self.external_baryon_suppression and self.cobaya_tables is None:</span>
+<span class="line" id="L200"><span class="ln">200</span>            raise ValueError(&quot;CosmolikeLikelihood.external_baryon_suppression needs cosmology_tables: camb&quot;)</span>
+<span class="line" id="L201"><span class="ln">201</span>        if self.cobaya_tables is not None:</span>
+<span class="line" id="L202"><span class="ln">202</span>            self.cobaya_tables.python_fastpt = self.model.sources.IA_code == 1</span>
+<span class="line" id="L203"><span class="ln">203</span>            self.cobaya_tables.baryon_suppression = bool(self.external_baryon_suppression)</span>
+<span class="line" id="L204"><span class="ln">204</span>            self.cobaya_tables.log = self.log</span>
+<span class="line" id="L205"><span class="ln">205</span>        self.theory_vector = None</span>
+<span class="line" id="L206"><span class="ln">206</span></span>
+<span class="line" id="L207"><span class="ln">207</span>    def get_requirements(self) -&gt; dict:</span>
+<span class="line" id="L208"><span class="ln">208</span>        if self.cosmology_tables == &quot;tables&quot;:</span>
+<span class="line" id="L209"><span class="ln">209</span>            return {&quot;pycosmolike_tables&quot;: None}</span>
+<span class="line" id="L210"><span class="ln">210</span>        return self.cobaya_tables.requirements()</span>
+<span class="line" id="L211"><span class="ln">211</span></span>
+<span class="line" id="L212"><span class="ln">212</span>    def logp(self, **params_values) -&gt; float:</span>
+<span class="line" id="L213"><span class="ln">213</span>        if self.cosmology_tables == &quot;tables&quot;:</span>
+<span class="line" id="L214"><span class="ln">214</span>            tables = self.provider.get_result(&quot;pycosmolike_tables&quot;)</span>
+<span class="line" id="L215"><span class="ln">215</span>        else:</span>
+<span class="line" id="L216"><span class="ln">216</span>            self.cobaya_tables.provider = self.provider</span>
+<span class="line" id="L217"><span class="ln">217</span>            tables = self.cobaya_tables</span>
+<span class="line" id="L218"><span class="ln">218</span>        params = {k: v for k, v in params_values.items() if k != &quot;_derived&quot;}</span>
+<span class="line" id="L219"><span class="ln">219</span>        # Nothing unless another Model took the globals since (one active Model per process; README, The</span>
+<span class="line" id="L220"><span class="ln">220</span>        # object-oriented package).</span>
+<span class="line" id="L221"><span class="ln">221</span>        self.model.activate()</span>
+<span class="line" id="L222"><span class="ln">222</span>        self.model.update(params, tables, force=self.force)</span>
+<span class="line" id="L223"><span class="ln">223</span>        self.theory_vector = self.model.compute_data_vector(self.like.mask)</span>
+<span class="line" id="L224"><span class="ln">224</span>        if self.like.baryon_pcs is not None and not self.external_baryon_suppression:  # The principal components.</span>
+<span class="line" id="L225"><span class="ln">225</span>            Q = self.like.baryon_amplitudes(params, self.model.cfg.tracers.param_prefix)</span>
+<span class="line" id="L226"><span class="ln">226</span>            self.theory_vector = self.like.add_baryon_pcs(self.theory_vector, Q)</span>
+<span class="line" id="L227"><span class="ln">227</span>        return -0.5*self.like.chi2(self.theory_vector)</span></pre></details>
+</section>
+<section class='def' id='def-CosmolikeLikelihood.initialize'><h3><span class='kind'>method</span>CosmolikeLikelihood.initialize</h3>
+<p class='muted'>lines 183–205</p>
+<pre>def initialize(self) -&gt; None:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-CobayaTables'>CobayaTables</a></li>
+<li><a href='../../files/new/config.py.html#def-Config.from_dataset'>Config.from_dataset</a> <span class='muted'>(new/config.py)</span></li>
+<li><a href='../../files/new/config.py.html#def-Config.from_yaml'>Config.from_yaml</a> <span class='muted'>(new/config.py)</span></li>
+<li><a href='../../files/new/likelihood.py.html#def-Likelihood.from_config'>Likelihood.from_config</a> <span class='muted'>(new/likelihood.py)</span></li>
+<li><a href='../../files/new/model.py.html#def-Model.from_config'>Model.from_config</a> <span class='muted'>(new/model.py)</span></li>
+</ul>
+<details><summary>External calls (8)</summary><p><code>ValueError</code> ×3, <code>bool</code>, <code>os.path.abspath</code>, <code>os.path.basename</code>, <code>os.path.dirname</code>, <code>path.endswith</code>, <code>self.cfg.likelihood.update</code>, <code>self.like.apply</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L183"><span class="ln">183</span>    def initialize(self) -&gt; None:</span>
+<span class="line" id="L184"><span class="ln">184</span>        if not self.config:</span>
+<span class="line" id="L185"><span class="ln">185</span>            raise ValueError(&quot;CosmolikeLikelihood: no config (a pycosmolike yaml or a .dataset file)&quot;)</span>
+<span class="line" id="L186"><span class="ln">186</span>        if self.cosmology_tables not in (&quot;camb&quot;, &quot;tables&quot;):</span>
+<span class="line" id="L187"><span class="ln">187</span>            raise ValueError(f&quot;CosmolikeLikelihood.cosmology_tables: {self.cosmology_tables!r} (camb or tables)&quot;)</span>
+<span class="line" id="L188"><span class="ln">188</span>        path = os.path.abspath(self.config)</span>
+<span class="line" id="L189"><span class="ln">189</span>        if path.endswith(&quot;.dataset&quot;):</span>
+<span class="line" id="L190"><span class="ln">190</span>            self.cfg = Config.<a href="../../files/new/config.py.html#def-Config.from_dataset" title="Config.from_dataset in new/config.py">from_dataset</a>(os.path.dirname(path), os.path.basename(path))</span>
+<span class="line" id="L191"><span class="ln">191</span>        else:</span>
+<span class="line" id="L192"><span class="ln">192</span>            self.cfg = Config.<a href="../../files/new/config.py.html#def-Config.from_yaml" title="Config.from_yaml in new/config.py">from_yaml</a>(path)</span>
+<span class="line" id="L193"><span class="ln">193</span>        if self.use_baryon_pca:</span>
+<span class="line" id="L194"><span class="ln">194</span>            self.cfg.likelihood.update({&quot;use_baryon_pca&quot;: True})</span>
+<span class="line" id="L195"><span class="ln">195</span>        self.model = Model.<a href="../../files/new/model.py.html#def-Model.from_config" title="Model.from_config in new/model.py">from_config</a>(self.cfg)</span>
+<span class="line" id="L196"><span class="ln">196</span>        self.like = Likelihood.<a href="../../files/new/likelihood.py.html#def-Likelihood.from_config" title="Likelihood.from_config in new/likelihood.py">from_config</a>(self.cfg, self.model.layout)</span>
+<span class="line" id="L197"><span class="ln">197</span>        self.like.apply()</span>
+<span class="line" id="L198"><span class="ln">198</span>        self.cobaya_tables = <a href="#def-CobayaTables" title="CobayaTables in new/cobaya.py">CobayaTables</a>(self.kmax_boltzmann) if self.cosmology_tables == &quot;camb&quot; else None</span>
+<span class="line" id="L199"><span class="ln">199</span>        if self.external_baryon_suppression and self.cobaya_tables is None:</span>
+<span class="line" id="L200"><span class="ln">200</span>            raise ValueError(&quot;CosmolikeLikelihood.external_baryon_suppression needs cosmology_tables: camb&quot;)</span>
+<span class="line" id="L201"><span class="ln">201</span>        if self.cobaya_tables is not None:</span>
+<span class="line" id="L202"><span class="ln">202</span>            self.cobaya_tables.python_fastpt = self.model.sources.IA_code == 1</span>
+<span class="line" id="L203"><span class="ln">203</span>            self.cobaya_tables.baryon_suppression = bool(self.external_baryon_suppression)</span>
+<span class="line" id="L204"><span class="ln">204</span>            self.cobaya_tables.log = self.log</span>
+<span class="line" id="L205"><span class="ln">205</span>        self.theory_vector = None</span></pre></details>
+</section>
+<section class='def' id='def-CosmolikeLikelihood.get_requirements'><h3><span class='kind'>method</span>CosmolikeLikelihood.get_requirements</h3>
+<p class='muted'>lines 207–210</p>
+<pre>def get_requirements(self) -&gt; dict:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.cobaya_tables.requirements</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L207"><span class="ln">207</span>    def get_requirements(self) -&gt; dict:</span>
+<span class="line" id="L208"><span class="ln">208</span>        if self.cosmology_tables == &quot;tables&quot;:</span>
+<span class="line" id="L209"><span class="ln">209</span>            return {&quot;pycosmolike_tables&quot;: None}</span>
+<span class="line" id="L210"><span class="ln">210</span>        return self.cobaya_tables.requirements()</span></pre></details>
+</section>
+<section class='def' id='def-CosmolikeLikelihood.logp'><h3><span class='kind'>method</span>CosmolikeLikelihood.logp</h3>
+<p class='muted'>lines 212–227</p>
+<pre>def logp(self, **params_values) -&gt; float:</pre>
+
+<details><summary>External calls (8)</summary><p><code>params_values.items</code>, <code>self.like.add_baryon_pcs</code>, <code>self.like.baryon_amplitudes</code>, <code>self.like.chi2</code>, <code>self.model.activate</code>, <code>self.model.compute_data_vector</code>, <code>self.model.update</code>, <code>self.provider.get_result</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L212"><span class="ln">212</span>    def logp(self, **params_values) -&gt; float:</span>
+<span class="line" id="L213"><span class="ln">213</span>        if self.cosmology_tables == &quot;tables&quot;:</span>
+<span class="line" id="L214"><span class="ln">214</span>            tables = self.provider.get_result(&quot;pycosmolike_tables&quot;)</span>
+<span class="line" id="L215"><span class="ln">215</span>        else:</span>
+<span class="line" id="L216"><span class="ln">216</span>            self.cobaya_tables.provider = self.provider</span>
+<span class="line" id="L217"><span class="ln">217</span>            tables = self.cobaya_tables</span>
+<span class="line" id="L218"><span class="ln">218</span>        params = {k: v for k, v in params_values.items() if k != &quot;_derived&quot;}</span>
+<span class="line" id="L219"><span class="ln">219</span>        # Nothing unless another Model took the globals since (one active Model per process; README, The</span>
+<span class="line" id="L220"><span class="ln">220</span>        # object-oriented package).</span>
+<span class="line" id="L221"><span class="ln">221</span>        self.model.activate()</span>
+<span class="line" id="L222"><span class="ln">222</span>        self.model.update(params, tables, force=self.force)</span>
+<span class="line" id="L223"><span class="ln">223</span>        self.theory_vector = self.model.compute_data_vector(self.like.mask)</span>
+<span class="line" id="L224"><span class="ln">224</span>        if self.like.baryon_pcs is not None and not self.external_baryon_suppression:  # The principal components.</span>
+<span class="line" id="L225"><span class="ln">225</span>            Q = self.like.baryon_amplitudes(params, self.model.cfg.tracers.param_prefix)</span>
+<span class="line" id="L226"><span class="ln">226</span>            self.theory_vector = self.like.add_baryon_pcs(self.theory_vector, Q)</span>
+<span class="line" id="L227"><span class="ln">227</span>        return -0.5*self.like.chi2(self.theory_vector)</span></pre></details>
+</section>
+</main></body></html>

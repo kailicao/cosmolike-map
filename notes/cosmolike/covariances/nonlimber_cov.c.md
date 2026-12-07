@@ -48,5 +48,5 @@ None remain: This page's questions were moved to the tests, marked as not called
 
 ## Tests to run
 
-1. **The foreground below $`\chi_\mathrm{min}`$** ($`10^{-6}\ c/H_0`$). Lower `chi_min` by a factor of 100; the corrected lensing and magnification spectra at $`\ell \le 10`$ should change by less than 0.1%.
+1. **The foreground below $`\chi_\mathrm{min}`$** ($`10^{-6}\ c/H_0`$). Lower `chi_min` by a factor of 100; the corrected lensing and magnification spectra at $`\ell \le 10`$ should change by less than 0.1%. **Run (Dec 3, 2026), with pycosmolike's translation:** With $`\chi_\mathrm{min}`$ lowered by a factor of 100, the corrected spectra at $`\ell \le 10`$ change by at most $`6.3\times10^{-5}`$ of the fields' auto spectra (relative to themselves, by up to 0.8%, on cross spectra near zero); DC1's Gaussian covariance changes by up to 0.37% on its smallest elements (median $`3\times10^{-8}`$), and the $`\chi^2`$ of a draw by 0.008.
 2. **Negative modes of the hybrid.** Compute the noiseless field matrices with the ss pairs corrected too; if the negative low-$`\ell`$ modes vanish, they come from correcting gg and gs alone.

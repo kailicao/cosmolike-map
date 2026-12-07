@@ -1,0 +1,275 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/kernels/legendre.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / kernels/legendre.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>kernels/legendre.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 185 lines · 6 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The real-space operators and the Legendre sums.
+
+From the translation&#x27;s Numba kernels (the `legacy` branch&#x27;s pycosmolike/legacy/cosmolike/, the module named above each),
+in their operations: array-in, array-out functions with no state, the twins each kernel inlines included. The
+translation&#x27;s modules in `_cosmolike/` import them from here; the `legacy` branch keeps its own copies beside their
+plain loops, the reference.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-_xi_pm_tomo_kernels_nb'>_xi_pm_tomo_kernels_nb</a> <span class='muted'>function · Numba kernel of xi_pm_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernels Gl_+ an</span></li>
+<li><a href='#def-_w_gg_tomo_kernel_nb'>_w_gg_tomo_kernel_nb</a> <span class='muted'>function · Numba kernel of w_gg_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernel of w, in </span></li>
+<li><a href='#def-_w_gammat_tomo_kernel_nb'>_w_gammat_tomo_kernel_nb</a> <span class='muted'>function · Numba kernel of w_gammat_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernel of ga</span></li>
+<li><a href='#def-_legendre_sums_nb'>_legendre_sums_nb</a> <span class='muted'>function · Numba kernel of legendre_sums: every sum w[nz][i] = sum over l of Pl[i][l] Cl[nz][l], each</span></li>
+<li><a href='#def-_legendre_sums_xipm_nb'>_legendre_sums_xipm_nb</a> <span class='muted'>function · Numba kernel of legendre_sums_xipm: EE + BB and EE - BB formed per l as the plain loop for</span></li>
+<li><a href='#def-_legendre_Pl_deriv_array_nb'>_legendre_Pl_deriv_array_nb</a> <span class='muted'>function · Numba kernel of gsl_sf_legendre_Pl_deriv_array&#x27;s recurrences, in their operations and orde</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_xi_pm_tomo_kernels_nb'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span class='kind'>function</span>_xi_pm_tomo_kernels_nb</h3>
+<p class='muted'>lines 21–49</p>
+<pre>def _xi_pm_tomo_kernels_nb(Ntheta, lmin, LMAX, xmin, xmax, Pmin, Pmax, dPmin, dPmax, Glp, Glm):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of xi_pm_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernels Gl_+ and Gl_-, in the plain
+loop&#x27;s expressions (integer factors as Python ints, then made doubles where the plain loop&#x27;s are).
+
+Parameters: Ntheta, lmin, LMAX; xmin, xmax [Ntheta]; Pmin, Pmax, dPmin, dPmax [Ntheta][LMAX+1]; Glp, Glm
+    [Ntheta][LMAX], written at l = lmin..LMAX-1.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.setup'>TwoPoint.setup</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L21"><span class="ln">21</span>def _xi_pm_tomo_kernels_nb(Ntheta, lmin, LMAX, xmin, xmax, Pmin, Pmax, dPmin, dPmax, Glp, Glm):</span>
+<span class="line" id="L22"><span class="ln">22</span>    &quot;&quot;&quot;Numba kernel of xi_pm_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernels Gl_+ and Gl_-, in the plain</span>
+<span class="line" id="L23"><span class="ln">23</span>    loop&#x27;s expressions (integer factors as Python ints, then made doubles where the plain loop&#x27;s are).</span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span>    Parameters: Ntheta, lmin, LMAX; xmin, xmax [Ntheta]; Pmin, Pmax, dPmin, dPmax [Ntheta][LMAX+1]; Glp, Glm</span>
+<span class="line" id="L26"><span class="ln">26</span>        [Ntheta][LMAX], written at l = lmin..LMAX-1.</span>
+<span class="line" id="L27"><span class="ln">27</span>    Returns: nothing.</span>
+<span class="line" id="L28"><span class="ln">28</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L29"><span class="ln">29</span>    for i in range(Ntheta):</span>
+<span class="line" id="L30"><span class="ln">30</span>        for l in range(lmin, LMAX):</span>
+<span class="line" id="L31"><span class="ln">31</span>            Glp[i, l] = (2.*l+1)/(2.*math.pi*l*l*(l+1)*(l+1))*(</span>
+<span class="line" id="L32"><span class="ln">32</span>                -l*(l-1.)/2*(l+2./(2*l+1)) * (Pmin[i, l-1]-Pmax[i, l-1])</span>
+<span class="line" id="L33"><span class="ln">33</span>                - l*(l-1.)*(2.-l)/2 * (xmin[i]*Pmin[i, l]-xmax[i]*Pmax[i, l])</span>
+<span class="line" id="L34"><span class="ln">34</span>                + l*(l-1.)/(2.*l+1) * (Pmin[i, l+1]-Pmax[i, l+1])</span>
+<span class="line" id="L35"><span class="ln">35</span>                + (4-l)*(dPmin[i, l]-dPmax[i, l])</span>
+<span class="line" id="L36"><span class="ln">36</span>                + (l+2)*(xmin[i]*dPmin[i, l-1] - xmax[i]*dPmax[i, l-1] - Pmin[i, l-1] + Pmax[i, l-1])</span>
+<span class="line" id="L37"><span class="ln">37</span>                + 2*(l-1)*(xmin[i]*dPmin[i, l] - xmax[i]*dPmax[i, l] - Pmin[i, l] + Pmax[i, l])</span>
+<span class="line" id="L38"><span class="ln">38</span>                - 2*(l+2)*(dPmin[i, l-1]-dPmax[i, l-1])</span>
+<span class="line" id="L39"><span class="ln">39</span>            )/(xmin[i]-xmax[i])</span>
+<span class="line" id="L40"><span class="ln">40</span></span>
+<span class="line" id="L41"><span class="ln">41</span>            Glm[i, l] = (2.*l+1)/(2.*math.pi*l*l*(l+1)*(l+1))*(</span>
+<span class="line" id="L42"><span class="ln">42</span>                -l*(l-1.)/2*(l+2./(2*l+1)) * (Pmin[i, l-1]-Pmax[i, l-1])</span>
+<span class="line" id="L43"><span class="ln">43</span>                - l*(l-1.)*(2.-l)/2 * (xmin[i]*Pmin[i, l]-xmax[i]*Pmax[i, l])</span>
+<span class="line" id="L44"><span class="ln">44</span>                + l*(l-1.)/(2.*l+1) * (Pmin[i, l+1]-Pmax[i, l+1])</span>
+<span class="line" id="L45"><span class="ln">45</span>                + (4-l)*(dPmin[i, l]-dPmax[i, l])</span>
+<span class="line" id="L46"><span class="ln">46</span>                + (l+2)*(xmin[i]*dPmin[i, l-1] - xmax[i]*dPmax[i, l-1] - Pmin[i, l-1] + Pmax[i, l-1])</span>
+<span class="line" id="L47"><span class="ln">47</span>                - 2*(l-1)*(xmin[i]*dPmin[i, l] - xmax[i]*dPmax[i, l] - Pmin[i, l] + Pmax[i, l])</span>
+<span class="line" id="L48"><span class="ln">48</span>                + 2*(l+2)*(dPmin[i, l-1]-dPmax[i, l-1])</span>
+<span class="line" id="L49"><span class="ln">49</span>            )/(xmin[i]-xmax[i])</span></pre></details>
+</section>
+<section class='def' id='def-_w_gg_tomo_kernel_nb'><h3><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span class='kind'>function</span>_w_gg_tomo_kernel_nb</h3>
+<p class='muted'>lines 54–66</p>
+<pre>def _w_gg_tomo_kernel_nb(Ntheta, lmin, LMAX, xmin, xmax, Pmin, Pmax, Pl):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of w_gg_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernel of w, in the plain loop&#x27;s
+expression.
+
+Parameters: Ntheta, lmin, LMAX; xmin, xmax [Ntheta]; Pmin, Pmax [Ntheta][LMAX+1]; Pl [Ntheta][LMAX], written at
+    l = lmin..LMAX-1.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.setup'>TwoPoint.setup</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L54"><span class="ln">54</span>def _w_gg_tomo_kernel_nb(Ntheta, lmin, LMAX, xmin, xmax, Pmin, Pmax, Pl):</span>
+<span class="line" id="L55"><span class="ln">55</span>    &quot;&quot;&quot;Numba kernel of w_gg_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernel of w, in the plain loop&#x27;s</span>
+<span class="line" id="L56"><span class="ln">56</span>    expression.</span>
+<span class="line" id="L57"><span class="ln">57</span></span>
+<span class="line" id="L58"><span class="ln">58</span>    Parameters: Ntheta, lmin, LMAX; xmin, xmax [Ntheta]; Pmin, Pmax [Ntheta][LMAX+1]; Pl [Ntheta][LMAX], written at</span>
+<span class="line" id="L59"><span class="ln">59</span>        l = lmin..LMAX-1.</span>
+<span class="line" id="L60"><span class="ln">60</span>    Returns: nothing.</span>
+<span class="line" id="L61"><span class="ln">61</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L62"><span class="ln">62</span>    for i in range(Ntheta):</span>
+<span class="line" id="L63"><span class="ln">63</span>        for l in range(lmin, LMAX):</span>
+<span class="line" id="L64"><span class="ln">64</span>            tmp = (1.0/(xmin[i] - xmax[i]))*(1. / (4.0 * math.pi))</span>
+<span class="line" id="L65"><span class="ln">65</span>            Pl[i, l] = tmp*(Pmin[i, l + 1] - Pmax[i, l + 1]</span>
+<span class="line" id="L66"><span class="ln">66</span>                            - Pmin[i, l - 1] + Pmax[i, l - 1])</span></pre></details>
+</section>
+<section class='def' id='def-_w_gammat_tomo_kernel_nb'><h3><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span class='kind'>function</span>_w_gammat_tomo_kernel_nb</h3>
+<p class='muted'>lines 71–84</p>
+<pre>def _w_gammat_tomo_kernel_nb(Ntheta, lmin, LMAX, xmin, xmax, Pmin, Pmax, Pl):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of w_gammat_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernel of gamma_t, in the plain
+loop&#x27;s expression.
+
+Parameters: Ntheta, lmin, LMAX; xmin, xmax [Ntheta]; Pmin, Pmax [Ntheta][LMAX+1]; Pl [Ntheta][LMAX], written at
+    l = lmin..LMAX-1.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.setup'>TwoPoint.setup</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L71"><span class="ln">71</span>def _w_gammat_tomo_kernel_nb(Ntheta, lmin, LMAX, xmin, xmax, Pmin, Pmax, Pl):</span>
+<span class="line" id="L72"><span class="ln">72</span>    &quot;&quot;&quot;Numba kernel of w_gammat_tomo&#x27;s loop over (i, l) that builds the bin-averaged kernel of gamma_t, in the plain</span>
+<span class="line" id="L73"><span class="ln">73</span>    loop&#x27;s expression.</span>
+<span class="line" id="L74"><span class="ln">74</span></span>
+<span class="line" id="L75"><span class="ln">75</span>    Parameters: Ntheta, lmin, LMAX; xmin, xmax [Ntheta]; Pmin, Pmax [Ntheta][LMAX+1]; Pl [Ntheta][LMAX], written at</span>
+<span class="line" id="L76"><span class="ln">76</span>        l = lmin..LMAX-1.</span>
+<span class="line" id="L77"><span class="ln">77</span>    Returns: nothing.</span>
+<span class="line" id="L78"><span class="ln">78</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L79"><span class="ln">79</span>    for i in range(Ntheta):</span>
+<span class="line" id="L80"><span class="ln">80</span>        for l in range(lmin, LMAX):</span>
+<span class="line" id="L81"><span class="ln">81</span>            Pl[i, l] = ((2.*l+1)/(4.*math.pi*l*(l+1)*(xmin[i]-xmax[i]))</span>
+<span class="line" id="L82"><span class="ln">82</span>                        * ((l+2./(2*l+1.))*(Pmin[i, l-1]-Pmax[i, l-1])</span>
+<span class="line" id="L83"><span class="ln">83</span>                           + (2-l)*(xmin[i]*Pmin[i, l]-xmax[i]*Pmax[i, l])</span>
+<span class="line" id="L84"><span class="ln">84</span>                           - 2./(2*l+1.)*(Pmin[i, l+1]-Pmax[i, l+1])))</span></pre></details>
+</section>
+<section class='def' id='def-_legendre_sums_nb'><h3><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span class='kind'>function</span>_legendre_sums_nb</h3>
+<p class='muted'>lines 89–118</p>
+<pre>def _legendre_sums_nb(NSIZE, ntheta, lmin, lmax, Pl, Cl, w_vec):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of legendre_sums: every sum w[nz][i] = sum over l of Pl[i][l] Cl[nz][l], each in increasing l, as
+the plain loop adds it (its groups of four by four only share the reads). The multipoles are taken in blocks of
+LEGENDRE_LBLOCK, the block&#x27;s kernel transposed to [l][i], so that the sums of all theta bins of one spectrum
+advance together in a contiguous innermost loop (vector instructions), each still adding its own products in
+the same order.
+The sums are kept in W = ntheta rounded up to a multiple of 8 lanes: the innermost loops then run over whole
+vectors, and the padded lanes (zeros times the spectrum) are dropped at the end.
+Parameters: NSIZE, ntheta, lmin, lmax: as legendre_sums&#x27;; Pl [ntheta][&gt;=lmax]; Cl [NSIZE][&gt;=lmax]; w_vec
+    [NSIZE*ntheta], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._legendre_sums'>TwoPoint._legendre_sums</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>min</code>, <code>numpy.zeros</code> ×2, <code>range</code> ×8</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L89"><span class="ln">89</span>def _legendre_sums_nb(NSIZE, ntheta, lmin, lmax, Pl, Cl, w_vec):</span>
+<span class="line" id="L90"><span class="ln">90</span>    &quot;&quot;&quot;Numba kernel of legendre_sums: every sum w[nz][i] = sum over l of Pl[i][l] Cl[nz][l], each in increasing l, as</span>
+<span class="line" id="L91"><span class="ln">91</span>    the plain loop adds it (its groups of four by four only share the reads). The multipoles are taken in blocks of</span>
+<span class="line" id="L92"><span class="ln">92</span>    LEGENDRE_LBLOCK, the block&#x27;s kernel transposed to [l][i], so that the sums of all theta bins of one spectrum</span>
+<span class="line" id="L93"><span class="ln">93</span>    advance together in a contiguous innermost loop (vector instructions), each still adding its own products in</span>
+<span class="line" id="L94"><span class="ln">94</span>    the same order.</span>
+<span class="line" id="L95"><span class="ln">95</span>    The sums are kept in W = ntheta rounded up to a multiple of 8 lanes: the innermost loops then run over whole</span>
+<span class="line" id="L96"><span class="ln">96</span>    vectors, and the padded lanes (zeros times the spectrum) are dropped at the end.</span>
+<span class="line" id="L97"><span class="ln">97</span>    Parameters: NSIZE, ntheta, lmin, lmax: as legendre_sums&#x27;; Pl [ntheta][&gt;=lmax]; Cl [NSIZE][&gt;=lmax]; w_vec</span>
+<span class="line" id="L98"><span class="ln">98</span>        [NSIZE*ntheta], written.</span>
+<span class="line" id="L99"><span class="ln">99</span>    Returns: nothing.</span>
+<span class="line" id="L100"><span class="ln">100</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L101"><span class="ln">101</span>    W = (ntheta + 7)//8*8</span>
+<span class="line" id="L102"><span class="ln">102</span>    acc = np.zeros((NSIZE, W))</span>
+<span class="line" id="L103"><span class="ln">103</span>    pt = np.zeros((LEGENDRE_LBLOCK, W))</span>
+<span class="line" id="L104"><span class="ln">104</span>    for l0 in range(lmin, lmax, LEGENDRE_LBLOCK):</span>
+<span class="line" id="L105"><span class="ln">105</span>        l1 = min(l0 + LEGENDRE_LBLOCK, lmax)</span>
+<span class="line" id="L106"><span class="ln">106</span>        for i in range(ntheta):</span>
+<span class="line" id="L107"><span class="ln">107</span>            for l in range(l0, l1):</span>
+<span class="line" id="L108"><span class="ln">108</span>                pt[l-l0, i] = Pl[i, l]</span>
+<span class="line" id="L109"><span class="ln">109</span>        for nz in range(NSIZE):</span>
+<span class="line" id="L110"><span class="ln">110</span>            a = acc[nz]</span>
+<span class="line" id="L111"><span class="ln">111</span>            for l in range(l0, l1):</span>
+<span class="line" id="L112"><span class="ln">112</span>                c = Cl[nz, l]</span>
+<span class="line" id="L113"><span class="ln">113</span>                p = pt[l-l0]</span>
+<span class="line" id="L114"><span class="ln">114</span>                for i in range(W):</span>
+<span class="line" id="L115"><span class="ln">115</span>                    a[i] += p[i] * c</span>
+<span class="line" id="L116"><span class="ln">116</span>    for nz in range(NSIZE):</span>
+<span class="line" id="L117"><span class="ln">117</span>        for i in range(ntheta):</span>
+<span class="line" id="L118"><span class="ln">118</span>            w_vec[nz*ntheta + i] = acc[nz, i]</span></pre></details>
+</section>
+<section class='def' id='def-_legendre_sums_xipm_nb'><h3><span id="L119"></span><span id="L120"></span><span id="L121"></span><span id="L122"></span><span class='kind'>function</span>_legendre_sums_xipm_nb</h3>
+<p class='muted'>lines 123–162</p>
+<pre>def _legendre_sums_xipm_nb(NSIZE, ntheta, lmin, lmax, Glp, Glm, Cl_EE, Cl_BB, xip, xim):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of legendre_sums_xipm: EE + BB and EE - BB formed per l as the plain loop forms them, and every
+sum over l in increasing l, as the plain loop adds it (its groups of two pairs by four theta bins only share the
+reads). The multipoles are taken in blocks of LEGENDRE_LBLOCK with the kernels transposed, as in
+_legendre_sums_nb, so that the sums of all theta bins of one pair advance together in contiguous innermost loops.
+The sums are kept in W = ntheta rounded up to a multiple of 8 lanes: the innermost loops then run over whole
+vectors, and the padded lanes (zeros times the spectrum) are dropped at the end.
+Parameters: NSIZE, ntheta, lmin, lmax: as legendre_sums_xipm&#x27;s; Glp, Glm [ntheta][&gt;=lmax]; Cl_EE, Cl_BB
+    [NSIZE][&gt;=lmax]; xip, xim [NSIZE*ntheta], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.xi_pm'>TwoPoint.xi_pm</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>min</code>, <code>numpy.zeros</code> ×4, <code>range</code> ×9</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L123"><span class="ln">123</span>def _legendre_sums_xipm_nb(NSIZE, ntheta, lmin, lmax, Glp, Glm, Cl_EE, Cl_BB, xip, xim):</span>
+<span class="line" id="L124"><span class="ln">124</span>    &quot;&quot;&quot;Numba kernel of legendre_sums_xipm: EE + BB and EE - BB formed per l as the plain loop forms them, and every</span>
+<span class="line" id="L125"><span class="ln">125</span>    sum over l in increasing l, as the plain loop adds it (its groups of two pairs by four theta bins only share the</span>
+<span class="line" id="L126"><span class="ln">126</span>    reads). The multipoles are taken in blocks of LEGENDRE_LBLOCK with the kernels transposed, as in</span>
+<span class="line" id="L127"><span class="ln">127</span>    _legendre_sums_nb, so that the sums of all theta bins of one pair advance together in contiguous innermost loops.</span>
+<span class="line" id="L128"><span class="ln">128</span>    The sums are kept in W = ntheta rounded up to a multiple of 8 lanes: the innermost loops then run over whole</span>
+<span class="line" id="L129"><span class="ln">129</span>    vectors, and the padded lanes (zeros times the spectrum) are dropped at the end.</span>
+<span class="line" id="L130"><span class="ln">130</span>    Parameters: NSIZE, ntheta, lmin, lmax: as legendre_sums_xipm&#x27;s; Glp, Glm [ntheta][&gt;=lmax]; Cl_EE, Cl_BB</span>
+<span class="line" id="L131"><span class="ln">131</span>        [NSIZE][&gt;=lmax]; xip, xim [NSIZE*ntheta], written.</span>
+<span class="line" id="L132"><span class="ln">132</span>    Returns: nothing.</span>
+<span class="line" id="L133"><span class="ln">133</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L134"><span class="ln">134</span>    W = (ntheta + 7)//8*8</span>
+<span class="line" id="L135"><span class="ln">135</span>    accp = np.zeros((NSIZE, W))</span>
+<span class="line" id="L136"><span class="ln">136</span>    accm = np.zeros((NSIZE, W))</span>
+<span class="line" id="L137"><span class="ln">137</span>    gp = np.zeros((LEGENDRE_LBLOCK, W))</span>
+<span class="line" id="L138"><span class="ln">138</span>    gm = np.zeros((LEGENDRE_LBLOCK, W))</span>
+<span class="line" id="L139"><span class="ln">139</span>    for l0 in range(lmin, lmax, LEGENDRE_LBLOCK):</span>
+<span class="line" id="L140"><span class="ln">140</span>        l1 = min(l0 + LEGENDRE_LBLOCK, lmax)</span>
+<span class="line" id="L141"><span class="ln">141</span>        for i in range(ntheta):</span>
+<span class="line" id="L142"><span class="ln">142</span>            for l in range(l0, l1):</span>
+<span class="line" id="L143"><span class="ln">143</span>                gp[l-l0, i] = Glp[i, l]</span>
+<span class="line" id="L144"><span class="ln">144</span>                gm[l-l0, i] = Glm[i, l]</span>
+<span class="line" id="L145"><span class="ln">145</span>        for nz in range(NSIZE):</span>
+<span class="line" id="L146"><span class="ln">146</span>            ap = accp[nz]</span>
+<span class="line" id="L147"><span class="ln">147</span>            am = accm[nz]</span>
+<span class="line" id="L148"><span class="ln">148</span>            for l in range(l0, l1):</span>
+<span class="line" id="L149"><span class="ln">149</span>                ee = Cl_EE[nz, l]</span>
+<span class="line" id="L150"><span class="ln">150</span>                bb = Cl_BB[nz, l]</span>
+<span class="line" id="L151"><span class="ln">151</span>                sum_eb = ee + bb</span>
+<span class="line" id="L152"><span class="ln">152</span>                dif_eb = ee - bb</span>
+<span class="line" id="L153"><span class="ln">153</span>                g1 = gp[l-l0]</span>
+<span class="line" id="L154"><span class="ln">154</span>                g2 = gm[l-l0]</span>
+<span class="line" id="L155"><span class="ln">155</span>                for i in range(W):</span>
+<span class="line" id="L156"><span class="ln">156</span>                    ap[i] += g1[i] * sum_eb</span>
+<span class="line" id="L157"><span class="ln">157</span>                for i in range(W):</span>
+<span class="line" id="L158"><span class="ln">158</span>                    am[i] += g2[i] * dif_eb</span>
+<span class="line" id="L159"><span class="ln">159</span>    for nz in range(NSIZE):</span>
+<span class="line" id="L160"><span class="ln">160</span>        for i in range(ntheta):</span>
+<span class="line" id="L161"><span class="ln">161</span>            xip[nz*ntheta + i] = accp[nz, i]</span>
+<span class="line" id="L162"><span class="ln">162</span>            xim[nz*ntheta + i] = accm[nz, i]</span></pre></details>
+</section>
+<section class='def' id='def-_legendre_Pl_deriv_array_nb'><h3><span id="L163"></span><span id="L164"></span><span id="L165"></span><span id="L166"></span><span class='kind'>function</span>_legendre_Pl_deriv_array_nb</h3>
+<p class='muted'>lines 167–185</p>
+<pre>def _legendre_Pl_deriv_array_nb(lmax, x, result_array, result_deriv_array):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of gsl_sf_legendre_Pl_deriv_array&#x27;s recurrences, in their operations and order.
+
+Parameters: lmax &gt;= 0; x in [-1, 1]; result_array, result_deriv_array [&gt;= lmax+1], written at 0..lmax.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/gsl.py.html#def-gsl_sf_legendre_Pl_deriv_array'>gsl_sf_legendre_Pl_deriv_array</a> <span class='muted'>(new/numerics/gsl.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L167"><span class="ln">167</span>def _legendre_Pl_deriv_array_nb(lmax, x, result_array, result_deriv_array):</span>
+<span class="line" id="L168"><span class="ln">168</span>    &quot;&quot;&quot;Numba kernel of gsl_sf_legendre_Pl_deriv_array&#x27;s recurrences, in their operations and order.</span>
+<span class="line" id="L169"><span class="ln">169</span></span>
+<span class="line" id="L170"><span class="ln">170</span>    Parameters: lmax &gt;= 0; x in [-1, 1]; result_array, result_deriv_array [&gt;= lmax+1], written at 0..lmax.</span>
+<span class="line" id="L171"><span class="ln">171</span>    Returns: nothing.</span>
+<span class="line" id="L172"><span class="ln">172</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L173"><span class="ln">173</span>    result_array[0] = 1.0</span>
+<span class="line" id="L174"><span class="ln">174</span>    result_deriv_array[0] = 0.0</span>
+<span class="line" id="L175"><span class="ln">175</span>    if lmax &gt;= 1:</span>
+<span class="line" id="L176"><span class="ln">176</span>        result_array[1] = x</span>
+<span class="line" id="L177"><span class="ln">177</span>        result_deriv_array[1] = 1.0</span>
+<span class="line" id="L178"><span class="ln">178</span>        p_prev = 1.0</span>
+<span class="line" id="L179"><span class="ln">179</span>        p = x</span>
+<span class="line" id="L180"><span class="ln">180</span>        dp = 1.0</span>
+<span class="line" id="L181"><span class="ln">181</span>        for ell in range(1, lmax):</span>
+<span class="line" id="L182"><span class="ln">182</span>            dp = x * dp + (ell + 1) * p</span>
+<span class="line" id="L183"><span class="ln">183</span>            p_prev, p = p, ((2 * ell + 1) * x * p - ell * p_prev) / (ell + 1)</span>
+<span class="line" id="L184"><span class="ln">184</span>            result_array[ell+1] = p</span>
+<span class="line" id="L185"><span class="ln">185</span>            result_deriv_array[ell+1] = dp</span></pre></details>
+</section>
+</main></body></html>

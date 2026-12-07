@@ -1,0 +1,267 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/numerics/helpers.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / numerics/helpers.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>numerics/helpers.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 213 lines · 10 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The interface&#x27;s general helpers, from `generic_interface.hpp` and `generic_interface.cpp`.
+
+`ScopedSerialAlgebra` (one OpenMP thread for the scope of a dense factorization), `RandomNumber` (the nonces that
+mark a changed input, so that the caches keyed on them are rebuilt), `almost_equal` (a comparison within a number of
+units in the last place), and `set_blas_single_threaded` (one thread for the linked OpenBLAS). Moved unchanged from
+`_cosmolike/cosmolike/generic_interface.py`, which imports them under the same names.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-ScopedSerialAlgebra'>ScopedSerialAlgebra</a> <span class='muted'>class · A guard that runs one scope on a single OpenMP thread: the constructor caps the team at on</span></li>
+<li><a href='#def-ScopedSerialAlgebra.__init__'>ScopedSerialAlgebra.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-ScopedSerialAlgebra.__enter__'>ScopedSerialAlgebra.__enter__</a> <span class='muted'>method</span></li>
+<li><a href='#def-ScopedSerialAlgebra.__exit__'>ScopedSerialAlgebra.__exit__</a> <span class='muted'>method</span></li>
+<li><a href='#def-RandomNumber'>RandomNumber</a> <span class='muted'>class · Singleton class that holds a random number generator: the cache keys, uniform on [1, 2^64 </span></li>
+<li><a href='#def-RandomNumber.get_instance'>RandomNumber.get_instance</a> <span class='muted'>method</span></li>
+<li><a href='#def-RandomNumber.get'>RandomNumber.get</a> <span class='muted'>method</span></li>
+<li><a href='#def-RandomNumber.__init__'>RandomNumber.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-almost_equal'>almost_equal</a> <span class='muted'>function · Floating-point equality to ulp units in the last place (cppreference&#x27;s example).</span></li>
+<li><a href='#def-set_blas_single_threaded'>set_blas_single_threaded</a> <span class='muted'>function · Ask the linked OpenBLAS for one thread, if its openblas_set_num_threads can be found in th</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-ScopedSerialAlgebra'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span class='kind'>class</span>ScopedSerialAlgebra</h3>
+<p class='muted'>lines 34–51</p>
+<pre>class ScopedSerialAlgebra:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A guard that runs one scope on a single OpenMP thread: the constructor caps the team at one, the end of the
+scope (here the end of a `with` block, for the C++ destructor) restores the team it found.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::ScopedSerialAlgebra (3ab49b0)</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/likelihood.py.html#def-Likelihood._invert'>Likelihood._invert</a> <span class='muted'>(new/likelihood.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L34"><span class="ln">34</span>class ScopedSerialAlgebra:</span>
+<span class="line" id="L35"><span class="ln">35</span>    &quot;&quot;&quot;A guard that runs one scope on a single OpenMP thread: the constructor caps the team at one, the end of the</span>
+<span class="line" id="L36"><span class="ln">36</span>    scope (here the end of a `with` block, for the C++ destructor) restores the team it found.</span>
+<span class="line" id="L37"><span class="ln">37</span></span>
+<span class="line" id="L38"><span class="ln">38</span>    Translates: cosmolike/generic_interface.hpp#cosmolike_interface::ScopedSerialAlgebra (3ab49b0)</span>
+<span class="line" id="L39"><span class="ln">39</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L40"><span class="ln">40</span></span>
+<span class="line" id="L41"><span class="ln">41</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L42"><span class="ln">42</span>        # #ifdef _OPENMP: the build defines it (header lines 79-81): the member team, then the constructor.</span>
+<span class="line" id="L43"><span class="ln">43</span>        self.team: int = omp.omp_get_max_threads()</span>
+<span class="line" id="L44"><span class="ln">44</span>        omp.omp_set_num_threads(1)</span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span>    def __enter__(self) -&gt; &quot;ScopedSerialAlgebra&quot;:</span>
+<span class="line" id="L47"><span class="ln">47</span>        return self</span>
+<span class="line" id="L48"><span class="ln">48</span></span>
+<span class="line" id="L49"><span class="ln">49</span>    def __exit__(self, exc_type: object, exc: object, tb: object) -&gt; None:</span>
+<span class="line" id="L50"><span class="ln">50</span>        # The destructor (header line 82); without OpenMP the struct is empty and the guard is a no-op (line 84).</span>
+<span class="line" id="L51"><span class="ln">51</span>        omp.omp_set_num_threads(self.team)</span></pre></details>
+</section>
+<section class='def' id='def-ScopedSerialAlgebra.__init__'><h3><span class='kind'>method</span>ScopedSerialAlgebra.__init__</h3>
+<p class='muted'>lines 41–44</p>
+<pre>def __init__(self) -&gt; None:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/omp.py.html#def-omp_get_max_threads'>omp_get_max_threads</a> <span class='muted'>(new/numerics/omp.py)</span></li>
+<li><a href='../../../files/new/numerics/omp.py.html#def-omp_set_num_threads'>omp_set_num_threads</a> <span class='muted'>(new/numerics/omp.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L41"><span class="ln">41</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L42"><span class="ln">42</span>        # #ifdef _OPENMP: the build defines it (header lines 79-81): the member team, then the constructor.</span>
+<span class="line" id="L43"><span class="ln">43</span>        self.team: int = omp.<a href="../../../files/new/numerics/omp.py.html#def-omp_get_max_threads" title="omp_get_max_threads in new/numerics/omp.py">omp_get_max_threads</a>()</span>
+<span class="line" id="L44"><span class="ln">44</span>        omp.<a href="../../../files/new/numerics/omp.py.html#def-omp_set_num_threads" title="omp_set_num_threads in new/numerics/omp.py">omp_set_num_threads</a>(1)</span></pre></details>
+</section>
+<section class='def' id='def-ScopedSerialAlgebra.__enter__'><h3><span class='kind'>method</span>ScopedSerialAlgebra.__enter__</h3>
+<p class='muted'>lines 46–47</p>
+<pre>def __enter__(self) -&gt; &quot;ScopedSerialAlgebra&quot;:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L46"><span class="ln">46</span>    def __enter__(self) -&gt; &quot;ScopedSerialAlgebra&quot;:</span>
+<span class="line" id="L47"><span class="ln">47</span>        return self</span></pre></details>
+</section>
+<section class='def' id='def-ScopedSerialAlgebra.__exit__'><h3><span class='kind'>method</span>ScopedSerialAlgebra.__exit__</h3>
+<p class='muted'>lines 49–51</p>
+<pre>def __exit__(self, exc_type: object, exc: object, tb: object) -&gt; None:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/omp.py.html#def-omp_set_num_threads'>omp_set_num_threads</a> <span class='muted'>(new/numerics/omp.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L49"><span class="ln">49</span>    def __exit__(self, exc_type: object, exc: object, tb: object) -&gt; None:</span>
+<span class="line" id="L50"><span class="ln">50</span>        # The destructor (header line 82); without OpenMP the struct is empty and the guard is a no-op (line 84).</span>
+<span class="line" id="L51"><span class="ln">51</span>        omp.<a href="../../../files/new/numerics/omp.py.html#def-omp_set_num_threads" title="omp_set_num_threads in new/numerics/omp.py">omp_set_num_threads</a>(self.team)</span></pre></details>
+</section>
+<section class='def' id='def-RandomNumber'><h3><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span class='kind'>class</span>RandomNumber</h3>
+<p class='muted'>lines 83–111</p>
+<pre>class RandomNumber:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Singleton class that holds a random number generator: the cache keys, uniform on [1, 2^64 - 1].
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::RandomNumber (3ab49b0)
+
+std::random_device is `random.SystemRandom`; std::mt19937_64 is Python&#x27;s `random.Random`, a 32-bit Mersenne
+Twister (Python has no 64-bit one), seeded with one 32-bit draw of the device as rd_() gives; the draws differ
+from the C++&#x27;s in any case, since the seed is random. The private constructor and the deleted copy constructor
+(header lines 133-139) are not enforced in Python: use get_instance().</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-RandomNumber.get_instance'>RandomNumber.get_instance</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L83"><span class="ln">83</span>class RandomNumber:</span>
+<span class="line" id="L84"><span class="ln">84</span>    &quot;&quot;&quot;Singleton class that holds a random number generator: the cache keys, uniform on [1, 2^64 - 1].</span>
+<span class="line" id="L85"><span class="ln">85</span></span>
+<span class="line" id="L86"><span class="ln">86</span>    Translates: cosmolike/generic_interface.hpp#cosmolike_interface::RandomNumber (3ab49b0)</span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span>    std::random_device is `random.SystemRandom`; std::mt19937_64 is Python&#x27;s `random.Random`, a 32-bit Mersenne</span>
+<span class="line" id="L89"><span class="ln">89</span>    Twister (Python has no 64-bit one), seeded with one 32-bit draw of the device as rd_() gives; the draws differ</span>
+<span class="line" id="L90"><span class="ln">90</span>    from the C++&#x27;s in any case, since the seed is random. The private constructor and the deleted copy constructor</span>
+<span class="line" id="L91"><span class="ln">91</span>    (header lines 133-139) are not enforced in Python: use get_instance().</span>
+<span class="line" id="L92"><span class="ln">92</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L93"><span class="ln">93</span></span>
+<span class="line" id="L94"><span class="ln">94</span>    @staticmethod</span>
+<span class="line" id="L95"><span class="ln">95</span>    def get_instance() -&gt; &quot;RandomNumber&quot;:</span>
+<span class="line" id="L96"><span class="ln">96</span>        # The one instance, created on the first call (header lines 122-125).</span>
+<span class="line" id="L97"><span class="ln">97</span>        global _RandomNumber_get_instance_instance</span>
+<span class="line" id="L98"><span class="ln">98</span>        if _RandomNumber_get_instance_instance is None:</span>
+<span class="line" id="L99"><span class="ln">99</span>            _RandomNumber_get_instance_instance = RandomNumber()</span>
+<span class="line" id="L100"><span class="ln">100</span>        return _RandomNumber_get_instance_instance</span>
+<span class="line" id="L101"><span class="ln">101</span></span>
+<span class="line" id="L102"><span class="ln">102</span>    def get(self) -&gt; int:</span>
+<span class="line" id="L103"><span class="ln">103</span>        # One draw of the distribution (header lines 126-128).</span>
+<span class="line" id="L104"><span class="ln">104</span>        return self.mt_.randint(self.dist_[0], self.dist_[1])</span>
+<span class="line" id="L105"><span class="ln">105</span></span>
+<span class="line" id="L106"><span class="ln">106</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L107"><span class="ln">107</span>        # The protected members and the private constructor (header lines 129-138): the device, the generator</span>
+<span class="line" id="L108"><span class="ln">108</span>        # seeded from it, and the distribution&#x27;s bounds [1, numeric_limits&lt;uint64_t&gt;::max()].</span>
+<span class="line" id="L109"><span class="ln">109</span>        self.rd_ = random.SystemRandom()</span>
+<span class="line" id="L110"><span class="ln">110</span>        self.mt_ = random.Random(self.rd_.getrandbits(32))</span>
+<span class="line" id="L111"><span class="ln">111</span>        self.dist_ = (1, 2**64 - 1)</span></pre></details>
+</section>
+<section class='def' id='def-RandomNumber.get_instance'><h3><span class='kind'>method</span>RandomNumber.get_instance</h3>
+<p class='muted'>lines 95–100</p>
+<pre>def get_instance() -&gt; &quot;RandomNumber&quot;:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-RandomNumber'>RandomNumber</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/config.py.html#def-Config.apply_accuracy'>Config.apply_accuracy</a> <span class='muted'>(new/config.py)</span></li>
+<li><a href='../../../files/new/cosmology/__init__.py.html#def-Cosmology._new_key'>Cosmology._new_key</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+<li><a href='../../../files/new/layout.py.html#def-Layout.apply'>Layout.apply</a> <span class='muted'>(new/layout.py)</span> ×2</li>
+<li><a href='../../../files/new/layout.py.html#def-Layout.apply_pairs'>Layout.apply_pairs</a> <span class='muted'>(new/layout.py)</span></li>
+<li><a href='../../../files/new/survey/__init__.py.html#def-Sample.apply'>Sample.apply</a> <span class='muted'>(new/survey/__init__.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/__init__.py.html#def-Survey.apply_reconstruction'>Survey.apply_reconstruction</a> <span class='muted'>(new/survey/__init__.py)</span></li>
+<li><a href='../../../files/new/tracers/__init__.py.html#def-Tracer._new_key'>Tracer._new_key</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L95"><span class="ln">95</span>    def get_instance() -&gt; &quot;RandomNumber&quot;:</span>
+<span class="line" id="L96"><span class="ln">96</span>        # The one instance, created on the first call (header lines 122-125).</span>
+<span class="line" id="L97"><span class="ln">97</span>        global _RandomNumber_get_instance_instance</span>
+<span class="line" id="L98"><span class="ln">98</span>        if _RandomNumber_get_instance_instance is None:</span>
+<span class="line" id="L99"><span class="ln">99</span>            _RandomNumber_get_instance_instance = <a href="#def-RandomNumber" title="RandomNumber in new/numerics/helpers.py">RandomNumber</a>()</span>
+<span class="line" id="L100"><span class="ln">100</span>        return _RandomNumber_get_instance_instance</span></pre></details>
+</section>
+<section class='def' id='def-RandomNumber.get'><h3><span class='kind'>method</span>RandomNumber.get</h3>
+<p class='muted'>lines 102–104</p>
+<pre>def get(self) -&gt; int:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.mt_.randint</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L102"><span class="ln">102</span>    def get(self) -&gt; int:</span>
+<span class="line" id="L103"><span class="ln">103</span>        # One draw of the distribution (header lines 126-128).</span>
+<span class="line" id="L104"><span class="ln">104</span>        return self.mt_.randint(self.dist_[0], self.dist_[1])</span></pre></details>
+</section>
+<section class='def' id='def-RandomNumber.__init__'><h3><span class='kind'>method</span>RandomNumber.__init__</h3>
+<p class='muted'>lines 106–111</p>
+<pre>def __init__(self) -&gt; None:</pre>
+
+<details><summary>External calls (3)</summary><p><code>random.Random</code>, <code>random.SystemRandom</code>, <code>self.rd_.getrandbits</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L106"><span class="ln">106</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L107"><span class="ln">107</span>        # The protected members and the private constructor (header lines 129-138): the device, the generator</span>
+<span class="line" id="L108"><span class="ln">108</span>        # seeded from it, and the distribution&#x27;s bounds [1, numeric_limits&lt;uint64_t&gt;::max()].</span>
+<span class="line" id="L109"><span class="ln">109</span>        self.rd_ = random.SystemRandom()</span>
+<span class="line" id="L110"><span class="ln">110</span>        self.mt_ = random.Random(self.rd_.getrandbits(32))</span>
+<span class="line" id="L111"><span class="ln">111</span>        self.dist_ = (1, 2**64 - 1)</span></pre></details>
+</section>
+<section class='def' id='def-almost_equal'><h3><span id="L112"></span><span id="L113"></span><span id="L114"></span><span class='kind'>function</span>almost_equal</h3>
+<p class='muted'>lines 115–131</p>
+<pre>def almost_equal(x: float, y: float, ulp: int = 100) -&gt; bool:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Floating-point equality to ulp units in the last place (cppreference&#x27;s example).
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::almost_equal (3ab49b0)
+
+The template parameter T is deduced from the arguments (only double is used), so it takes no leading argument;
+std::enable_if restricts it to non-integer types.
+
+Parameters: x, y, the values; ulp, the precision in units in the last place (default 100).
+Returns: True if |x-y| &lt;= epsilon |x+y| ulp, or |x-y| is below the smallest normal double.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/tracers/__init__.py.html#def-GalaxyDensity.update'>GalaxyDensity.update</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>math.fabs</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L115"><span class="ln">115</span>def almost_equal(x: float, y: float, ulp: int = 100) -&gt; bool:</span>
+<span class="line" id="L116"><span class="ln">116</span>    &quot;&quot;&quot;Floating-point equality to ulp units in the last place (cppreference&#x27;s example).</span>
+<span class="line" id="L117"><span class="ln">117</span></span>
+<span class="line" id="L118"><span class="ln">118</span>    Translates: cosmolike/generic_interface.hpp#cosmolike_interface::almost_equal (3ab49b0)</span>
+<span class="line" id="L119"><span class="ln">119</span></span>
+<span class="line" id="L120"><span class="ln">120</span>    The template parameter T is deduced from the arguments (only double is used), so it takes no leading argument;</span>
+<span class="line" id="L121"><span class="ln">121</span>    std::enable_if restricts it to non-integer types.</span>
+<span class="line" id="L122"><span class="ln">122</span></span>
+<span class="line" id="L123"><span class="ln">123</span>    Parameters: x, y, the values; ulp, the precision in units in the last place (default 100).</span>
+<span class="line" id="L124"><span class="ln">124</span>    Returns: True if |x-y| &lt;= epsilon |x+y| ulp, or |x-y| is below the smallest normal double.</span>
+<span class="line" id="L125"><span class="ln">125</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L126"><span class="ln">126</span>    # the machine epsilon has to be scaled to the magnitude of the values used</span>
+<span class="line" id="L127"><span class="ln">127</span>    # and multiplied by the desired precision in ULPs (units in the last place)</span>
+<span class="line" id="L128"><span class="ln">128</span>    # (header lines 623-632)</span>
+<span class="line" id="L129"><span class="ln">129</span>    return (math.fabs(x-y) &lt;= sys.float_info.epsilon * math.fabs(x+y) * ulp</span>
+<span class="line" id="L130"><span class="ln">130</span>            # unless the result is subnormal</span>
+<span class="line" id="L131"><span class="ln">131</span>            or math.fabs(x-y) &lt; sys.float_info.min)</span></pre></details>
+</section>
+<section class='def' id='def-set_blas_single_threaded'><h3><span id="L132"></span><span id="L133"></span><span id="L134"></span><span id="L135"></span><span id="L136"></span><span id="L137"></span><span id="L138"></span><span id="L139"></span><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span id="L145"></span><span id="L146"></span><span id="L147"></span><span id="L148"></span><span id="L149"></span><span id="L150"></span><span id="L151"></span><span id="L152"></span><span id="L153"></span><span id="L154"></span><span id="L155"></span><span id="L156"></span><span id="L157"></span><span id="L158"></span><span id="L159"></span><span id="L160"></span><span id="L161"></span><span id="L162"></span><span id="L163"></span><span id="L164"></span><span id="L165"></span><span id="L166"></span><span id="L167"></span><span id="L168"></span><span id="L169"></span><span id="L170"></span><span id="L171"></span><span id="L172"></span><span id="L173"></span><span id="L174"></span><span id="L175"></span><span id="L176"></span><span id="L177"></span><span id="L178"></span><span id="L179"></span><span id="L180"></span><span id="L181"></span><span id="L182"></span><span id="L183"></span><span id="L184"></span><span class='kind'>function</span>set_blas_single_threaded</h3>
+<p class='muted'>lines 185–213</p>
+<pre>def set_blas_single_threaded() -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Ask the linked OpenBLAS for one thread, if its openblas_set_num_threads can be found in the loaded libraries.
+
+Translates: cosmolike/generic_interface.cpp#cosmolike_interface::set_blas_single_threaded (3ab49b0)
+
+dlsym(RTLD_DEFAULT, name) is ctypes&#x27; lookup in the process&#x27;s global symbol table (`ctypes.CDLL(None)`); an
+OpenBLAS loaded privately (as NumPy&#x27;s bundled one, under a prefixed name) is not found, as dlsym would not find it.
+
+Parameters: none. Returns: nothing; changes the linked OpenBLAS thread limit, when available.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/__init__.py.html#def-Covariance._covariance_bindings'>Covariance._covariance_bindings</a> <span class='muted'>(new/covariance/__init__.py)</span></li>
+<li><a href='../../../files/new/likelihood.py.html#def-Likelihood._invert'>Likelihood._invert</a> <span class='muted'>(new/likelihood.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>ctypes.CDLL</code>, <code>set_threads</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L185"><span class="ln">185</span>def set_blas_single_threaded() -&gt; None:</span>
+<span class="line" id="L186"><span class="ln">186</span>    &quot;&quot;&quot;Ask the linked OpenBLAS for one thread, if its openblas_set_num_threads can be found in the loaded libraries.</span>
+<span class="line" id="L187"><span class="ln">187</span></span>
+<span class="line" id="L188"><span class="ln">188</span>    Translates: cosmolike/generic_interface.cpp#cosmolike_interface::set_blas_single_threaded (3ab49b0)</span>
+<span class="line" id="L189"><span class="ln">189</span></span>
+<span class="line" id="L190"><span class="ln">190</span>    dlsym(RTLD_DEFAULT, name) is ctypes&#x27; lookup in the process&#x27;s global symbol table (`ctypes.CDLL(None)`); an</span>
+<span class="line" id="L191"><span class="ln">191</span>    OpenBLAS loaded privately (as NumPy&#x27;s bundled one, under a prefixed name) is not found, as dlsym would not find it.</span>
+<span class="line" id="L192"><span class="ln">192</span></span>
+<span class="line" id="L193"><span class="ln">193</span>    Parameters: none. Returns: nothing; changes the linked OpenBLAS thread limit, when available.</span>
+<span class="line" id="L194"><span class="ln">194</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L195"><span class="ln">195</span>    global _set_blas_single_threaded_set_threads, _set_blas_single_threaded_set_threads_init</span>
+<span class="line" id="L196"><span class="ln">196</span></span>
+<span class="line" id="L197"><span class="ln">197</span>    # The address returned by dlsym is callable as a function taking one</span>
+<span class="line" id="L198"><span class="ln">198</span>    # integer (the thread limit) and returning no value.</span>
+<span class="line" id="L199"><span class="ln">199</span>    # (C lines 93-98: the static is looked up once.)</span>
+<span class="line" id="L200"><span class="ln">200</span>    if not _set_blas_single_threaded_set_threads_init:</span>
+<span class="line" id="L201"><span class="ln">201</span>        try:</span>
+<span class="line" id="L202"><span class="ln">202</span>            _set_blas_single_threaded_set_threads = ctypes.CDLL(None).openblas_set_num_threads</span>
+<span class="line" id="L203"><span class="ln">203</span>            _set_blas_single_threaded_set_threads.argtypes = [ctypes.c_int]</span>
+<span class="line" id="L204"><span class="ln">204</span>            _set_blas_single_threaded_set_threads.restype = None</span>
+<span class="line" id="L205"><span class="ln">205</span>        except AttributeError:</span>
+<span class="line" id="L206"><span class="ln">206</span>            _set_blas_single_threaded_set_threads = None  # dlsym returns nullptr</span>
+<span class="line" id="L207"><span class="ln">207</span>        _set_blas_single_threaded_set_threads_init = True</span>
+<span class="line" id="L208"><span class="ln">208</span>    set_threads = _set_blas_single_threaded_set_threads</span>
+<span class="line" id="L209"><span class="ln">209</span></span>
+<span class="line" id="L210"><span class="ln">210</span>    # A different BLAS backend need not provide this OpenBLAS entry point.</span>
+<span class="line" id="L211"><span class="ln">211</span>    # (C lines 100-103)</span>
+<span class="line" id="L212"><span class="ln">212</span>    if set_threads is not None:</span>
+<span class="line" id="L213"><span class="ln">213</span>        set_threads(1)</span></pre></details>
+</section>
+</main></body></html>

@@ -1,0 +1,340 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/components_wrapper_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/components_wrapper_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/components_wrapper_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 135 lines · 18 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The notebook (Armadillo) layer of the covariance components: one *_cpp wrapper for each production binding of
+components_interface_cov.cpp, plus the notebook&#x27;s spectrum builder, covariance_limber_spectra_cpp. Each wrapper
+checks its inputs, copies them into padded C workspaces (malloc2d, malloc3d) with contiguous rows, calls the same C
+routine as the production layer, and copies the result back.
+
+Translates cosmolike/covariances/components_wrapper_cov.cpp (cocoa-cosmolike-core, 3ab49b0), namespace
+cosmolike_interface. Its declarations are in covariance_wrapper_cov.hpp, translated with covariance_wrapper_cov.cpp.
+Armadillo&#x27;s columns, matrices, and cubes are NumPy arrays of the same shape and indices (`spectra(node, first,
+second)` is `spectra[node, first, second]`; the size constructors zero-fill, as `np.zeros`; `set_size` leaves the
+values unset, as `np.empty`; `n_elem` is `.size`, `n_rows` and `n_cols` are `.shape[0]` and `.shape[1]`;
+`memptr()` is the array itself); an `arma::Col&lt;int&gt;` is an `np.int32` array. CARMA&#x27;s conversions
+(`carma::cube_to_arr`, `carma::mat_to_arr`) are `np.asfortranarray`; a result returned as an Armadillo object is
+converted by CARMA at the pybind11 boundary, which is not part of these functions. A `py::dict` is a dict, a
+`py::tuple` a tuple, `py::none()` is None. spdlog&#x27;s `critical` goes through `log.py` by the C name
+(`log.spdlog_critical`, its `{}` format kept); `exit(1)` is `raise SystemExit(1)`. `free` is a comment, the
+workspace set to None.
+
+File comment (C lines 36-59):
+
+  Armadillo notebook wrappers of the covariance components.
+
+  Each function below exposes one step of the covariance calculation:
+
+    NumPy argument (C order, Fortran order, a sliced view or read-only)
+      -&gt; notebook_input_cov, called by the binding: a private copy in an
+         owning arma::Col, arma::Mat or arma::Cube; the caller&#x27;s array is
+         never written or aliased
+      -&gt; wrapper here: shape and physical-domain checks, then a short copy
+         into a padded malloc2d/malloc3d C workspace with contiguous rows
+      -&gt; shared C routine: every integral, SIMD loop and OpenMP team, the
+         same routine that the production interface calls
+      -&gt; copy back into Armadillo; CARMA exports the result to NumPy,
+         where it owns its memory independently of later calls.
+
+  Checks print through the shared logger and end the process (critical
+  and exit), exactly as the C routines do on the inputs they check
+  themselves; the wrappers test shapes, physical domains and
+  initialization first, so the C routines can trust the rest. Core
+  units: distances
+  in c/H0, wavenumbers in (c/H0)^-1, matter power in (c/H0)^3 and white
+  noise in steradians.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-covariance_limber_spectra_cpp'>covariance_limber_spectra_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_integration_rule_cpp'>covariance_integration_rule_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_project_cpp'>covariance_project_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_gaussian_wick_cpp'>covariance_gaussian_wick_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_realspace_operator_cpp'>covariance_realspace_operator_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_bandpower_operator_cpp'>covariance_bandpower_operator_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_noise_pair_cpp'>covariance_noise_pair_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_mask_pair_area_cpp'>covariance_mask_pair_area_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_ssc_mask_variance_cpp'>covariance_ssc_mask_variance_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_ssc_shell_response_cpp'>covariance_ssc_shell_response_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_halo_moments_cpp'>covariance_halo_moments_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_power_cpp'>covariance_power_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_power_vector_cpp'>covariance_power_vector_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_power_logk_cpp'>covariance_power_logk_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_tree_averages_logk_cpp'>covariance_tree_averages_logk_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_tree_averages_cpp'>covariance_tree_averages_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_halo_trispectrum_cpp'>covariance_halo_trispectrum_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-covariance_halo_response_cpp'>covariance_halo_response_cpp</a> <span class='muted'>function · Not in main (see the error).</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-covariance_limber_spectra_cpp'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span class='kind'>function</span>covariance_limber_spectra_cpp</h3>
+<p class='muted'>lines 48–50</p>
+<pre>def covariance_limber_spectra_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/generic_interface_cov.py.html#def-bind_covariance.covariance_limber_spectra'>bind_covariance.covariance_limber_spectra</a> <span class='muted'>(new/covariance/generic_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L48"><span class="ln">48</span>def covariance_limber_spectra_cpp(*args, **kwargs):</span>
+<span class="line" id="L49"><span class="ln">49</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L50"><span class="ln">50</span>    raise NotImplementedError(&quot;covariance_limber_spectra_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_limber_spectra_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_integration_rule_cpp'><h3><span id="L51"></span><span id="L52"></span><span class='kind'>function</span>covariance_integration_rule_cpp</h3>
+<p class='muted'>lines 53–55</p>
+<pre>def covariance_integration_rule_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_integration_rule'>bind_covariance_components.covariance_integration_rule</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L53"><span class="ln">53</span>def covariance_integration_rule_cpp(*args, **kwargs):</span>
+<span class="line" id="L54"><span class="ln">54</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L55"><span class="ln">55</span>    raise NotImplementedError(&quot;covariance_integration_rule_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_integration_rule_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_project_cpp'><h3><span id="L56"></span><span id="L57"></span><span class='kind'>function</span>covariance_project_cpp</h3>
+<p class='muted'>lines 58–60</p>
+<pre>def covariance_project_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_project'>bind_covariance_components.covariance_project</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L58"><span class="ln">58</span>def covariance_project_cpp(*args, **kwargs):</span>
+<span class="line" id="L59"><span class="ln">59</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L60"><span class="ln">60</span>    raise NotImplementedError(&quot;covariance_project_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_project_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_gaussian_wick_cpp'><h3><span id="L61"></span><span id="L62"></span><span class='kind'>function</span>covariance_gaussian_wick_cpp</h3>
+<p class='muted'>lines 63–65</p>
+<pre>def covariance_gaussian_wick_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_gaussian_wick'>bind_covariance_components.covariance_gaussian_wick</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L63"><span class="ln">63</span>def covariance_gaussian_wick_cpp(*args, **kwargs):</span>
+<span class="line" id="L64"><span class="ln">64</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L65"><span class="ln">65</span>    raise NotImplementedError(&quot;covariance_gaussian_wick_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_gaussian_wick_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_realspace_operator_cpp'><h3><span id="L66"></span><span id="L67"></span><span class='kind'>function</span>covariance_realspace_operator_cpp</h3>
+<p class='muted'>lines 68–70</p>
+<pre>def covariance_realspace_operator_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_realspace_operator'>bind_covariance_components.covariance_realspace_operator</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L68"><span class="ln">68</span>def covariance_realspace_operator_cpp(*args, **kwargs):</span>
+<span class="line" id="L69"><span class="ln">69</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L70"><span class="ln">70</span>    raise NotImplementedError(&quot;covariance_realspace_operator_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_realspace_operator_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_bandpower_operator_cpp'><h3><span id="L71"></span><span id="L72"></span><span class='kind'>function</span>covariance_bandpower_operator_cpp</h3>
+<p class='muted'>lines 73–75</p>
+<pre>def covariance_bandpower_operator_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_bandpower_operator'>bind_covariance_components.covariance_bandpower_operator</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L73"><span class="ln">73</span>def covariance_bandpower_operator_cpp(*args, **kwargs):</span>
+<span class="line" id="L74"><span class="ln">74</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L75"><span class="ln">75</span>    raise NotImplementedError(&quot;covariance_bandpower_operator_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_bandpower_operator_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_noise_pair_cpp'><h3><span id="L76"></span><span id="L77"></span><span class='kind'>function</span>covariance_noise_pair_cpp</h3>
+<p class='muted'>lines 78–80</p>
+<pre>def covariance_noise_pair_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_noise_pair'>bind_covariance_components.covariance_noise_pair</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L78"><span class="ln">78</span>def covariance_noise_pair_cpp(*args, **kwargs):</span>
+<span class="line" id="L79"><span class="ln">79</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L80"><span class="ln">80</span>    raise NotImplementedError(&quot;covariance_noise_pair_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_noise_pair_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_mask_pair_area_cpp'><h3><span id="L81"></span><span id="L82"></span><span class='kind'>function</span>covariance_mask_pair_area_cpp</h3>
+<p class='muted'>lines 83–85</p>
+<pre>def covariance_mask_pair_area_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_mask_pair_area'>bind_covariance_components.covariance_mask_pair_area</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L83"><span class="ln">83</span>def covariance_mask_pair_area_cpp(*args, **kwargs):</span>
+<span class="line" id="L84"><span class="ln">84</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L85"><span class="ln">85</span>    raise NotImplementedError(&quot;covariance_mask_pair_area_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_mask_pair_area_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_ssc_mask_variance_cpp'><h3><span id="L86"></span><span id="L87"></span><span class='kind'>function</span>covariance_ssc_mask_variance_cpp</h3>
+<p class='muted'>lines 88–90</p>
+<pre>def covariance_ssc_mask_variance_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_ssc_mask_variance'>bind_covariance_components.covariance_ssc_mask_variance</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L88"><span class="ln">88</span>def covariance_ssc_mask_variance_cpp(*args, **kwargs):</span>
+<span class="line" id="L89"><span class="ln">89</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L90"><span class="ln">90</span>    raise NotImplementedError(&quot;covariance_ssc_mask_variance_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_ssc_mask_variance_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_ssc_shell_response_cpp'><h3><span id="L91"></span><span id="L92"></span><span class='kind'>function</span>covariance_ssc_shell_response_cpp</h3>
+<p class='muted'>lines 93–95</p>
+<pre>def covariance_ssc_shell_response_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_ssc_shell_response'>bind_covariance_components.covariance_ssc_shell_response</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L93"><span class="ln">93</span>def covariance_ssc_shell_response_cpp(*args, **kwargs):</span>
+<span class="line" id="L94"><span class="ln">94</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L95"><span class="ln">95</span>    raise NotImplementedError(&quot;covariance_ssc_shell_response_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_ssc_shell_response_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_halo_moments_cpp'><h3><span id="L96"></span><span id="L97"></span><span class='kind'>function</span>covariance_halo_moments_cpp</h3>
+<p class='muted'>lines 98–100</p>
+<pre>def covariance_halo_moments_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_halo_moments'>bind_covariance_components.covariance_halo_moments</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L98"><span class="ln">98</span>def covariance_halo_moments_cpp(*args, **kwargs):</span>
+<span class="line" id="L99"><span class="ln">99</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L100"><span class="ln">100</span>    raise NotImplementedError(&quot;covariance_halo_moments_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_halo_moments_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_power_cpp'><h3><span id="L101"></span><span id="L102"></span><span class='kind'>function</span>covariance_power_cpp</h3>
+<p class='muted'>lines 103–105</p>
+<pre>def covariance_power_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_power'>bind_covariance_components.covariance_power</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L103"><span class="ln">103</span>def covariance_power_cpp(*args, **kwargs):</span>
+<span class="line" id="L104"><span class="ln">104</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L105"><span class="ln">105</span>    raise NotImplementedError(&quot;covariance_power_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_power_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_power_vector_cpp'><h3><span id="L106"></span><span id="L107"></span><span class='kind'>function</span>covariance_power_vector_cpp</h3>
+<p class='muted'>lines 108–110</p>
+<pre>def covariance_power_vector_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_power'>bind_covariance_components.covariance_power</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L108"><span class="ln">108</span>def covariance_power_vector_cpp(*args, **kwargs):</span>
+<span class="line" id="L109"><span class="ln">109</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L110"><span class="ln">110</span>    raise NotImplementedError(&quot;covariance_power_vector_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_power_vector_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_power_logk_cpp'><h3><span id="L111"></span><span id="L112"></span><span class='kind'>function</span>covariance_power_logk_cpp</h3>
+<p class='muted'>lines 113–115</p>
+<pre>def covariance_power_logk_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_power_logk'>bind_covariance_components.covariance_power_logk</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L113"><span class="ln">113</span>def covariance_power_logk_cpp(*args, **kwargs):</span>
+<span class="line" id="L114"><span class="ln">114</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L115"><span class="ln">115</span>    raise NotImplementedError(&quot;covariance_power_logk_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_power_logk_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_tree_averages_logk_cpp'><h3><span id="L116"></span><span id="L117"></span><span class='kind'>function</span>covariance_tree_averages_logk_cpp</h3>
+<p class='muted'>lines 118–120</p>
+<pre>def covariance_tree_averages_logk_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_tree_averages_logk'>bind_covariance_components.covariance_tree_averages_logk</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L118"><span class="ln">118</span>def covariance_tree_averages_logk_cpp(*args, **kwargs):</span>
+<span class="line" id="L119"><span class="ln">119</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L120"><span class="ln">120</span>    raise NotImplementedError(&quot;covariance_tree_averages_logk_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_tree_averages_logk_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_tree_averages_cpp'><h3><span id="L121"></span><span id="L122"></span><span class='kind'>function</span>covariance_tree_averages_cpp</h3>
+<p class='muted'>lines 123–125</p>
+<pre>def covariance_tree_averages_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_tree_averages'>bind_covariance_components.covariance_tree_averages</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L123"><span class="ln">123</span>def covariance_tree_averages_cpp(*args, **kwargs):</span>
+<span class="line" id="L124"><span class="ln">124</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L125"><span class="ln">125</span>    raise NotImplementedError(&quot;covariance_tree_averages_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_tree_averages_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_halo_trispectrum_cpp'><h3><span id="L126"></span><span id="L127"></span><span class='kind'>function</span>covariance_halo_trispectrum_cpp</h3>
+<p class='muted'>lines 128–130</p>
+<pre>def covariance_halo_trispectrum_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_halo_trispectrum'>bind_covariance_components.covariance_halo_trispectrum</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L128"><span class="ln">128</span>def covariance_halo_trispectrum_cpp(*args, **kwargs):</span>
+<span class="line" id="L129"><span class="ln">129</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L130"><span class="ln">130</span>    raise NotImplementedError(&quot;covariance_halo_trispectrum_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_halo_trispectrum_cpp)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-covariance_halo_response_cpp'><h3><span id="L131"></span><span id="L132"></span><span class='kind'>function</span>covariance_halo_response_cpp</h3>
+<p class='muted'>lines 133–135</p>
+<pre>def covariance_halo_response_cpp(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/python_components_cov.py.html#def-bind_covariance_components.covariance_halo_response'>bind_covariance_components.covariance_halo_response</a> <span class='muted'>(new/covariance/python_components_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L133"><span class="ln">133</span>def covariance_halo_response_cpp(*args, **kwargs):</span>
+<span class="line" id="L134"><span class="ln">134</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L135"><span class="ln">135</span>    raise NotImplementedError(&quot;covariance_halo_response_cpp: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/components_wrapper_cov.py, covariance_halo_response_cpp)&quot;)</span></pre></details>
+</section>
+</main></body></html>

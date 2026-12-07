@@ -1,0 +1,673 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/matrix_interface_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/matrix_interface_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/matrix_interface_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 462 lines · 6 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The production layer&#x27;s bindings of the two covariance matrix assemblers: the complete Gaussian matrix, in real
+space or in Fourier bands, and the connected (cNG) matrix from an angularly projected trispectrum. Each checks the
+NumPy arrays, borrows their memory, and calls the shared C assembler of assembly_cov; the matrices come back as new
+arrays.
+
+Translates cosmolike/covariances/matrix_interface_cov.cpp (cocoa-cosmolike-core, 3ab49b0), namespace
+cosmolike_interface; bind_production_matrices_cov is declared in production_interface_cov.hpp. A pybind11 module
+is a dictionary of the names it exposes; `module.def(name, f, doc, py::arg...)` becomes a nested function of that
+name, with the binding&#x27;s docstring and defaults, stored in the dictionary. pybind11&#x27;s `py::array_t&lt;T,
+py::array::c_style&gt;` is a C-contiguous NumPy array: `.ndim()` is `.ndim`, `.shape(i)` is `.shape[i]`, `.size()` is
+`.size`, `.data()[i]` the flat element `.reshape(-1)[i]`, `.at(i, j)` is `[i, j]`, and a row pointer
+(`.data(row, 0)`, `.mutable_data(row, 0)`, `.data()+row*n`) a view. A `std::vector` of row pointers is a list of
+views. spdlog goes through `log.py` by the C names (`critical` is `log.spdlog_critical`, its `{}` format kept);
+`std::exit(1)` is `raise SystemExit(1)`.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-gaussian_matrix_cpp'>gaussian_matrix_cpp</a> <span class='muted'>function · Check the arrays of a Gaussian matrix, transpose the spectra once into contiguous field-pa</span></li>
+<li><a href='#def-connected_matrix_cpp'>connected_matrix_cpp</a> <span class='muted'>function · Check the arrays of the connected matrix, borrow their radial rows, and call the shared as</span></li>
+<li><a href='#def-bind_production_matrices_cov'>bind_production_matrices_cov</a> <span class='muted'>function · Register covariance_project_connected, covariance_gaussian_real and covariance_gaussian_fo</span></li>
+<li><a href='#def-bind_production_matrices_cov.covariance_project_connected'>bind_production_matrices_cov.covariance_project_connected</a> <span class='muted'>function · Project a connected matter table through every catalog pair.</span></li>
+<li><a href='#def-bind_production_matrices_cov.covariance_gaussian_real'>bind_production_matrices_cov.covariance_gaussian_real</a> <span class='muted'>function · Compute a real-space Gaussian matrix from supplied field spectra.</span></li>
+<li><a href='#def-bind_production_matrices_cov.covariance_gaussian_fourier'>bind_production_matrices_cov.covariance_gaussian_fourier</a> <span class='muted'>function · Compute a Gaussian bandpower matrix from supplied field spectra.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-gaussian_matrix_cpp'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span class='kind'>function</span>gaussian_matrix_cpp</h3>
+<p class='muted'>lines 59–258</p>
+<pre>def gaussian_matrix_cpp(spectra: matrix_array_cov, noise: matrix_array_cov, rows: index_array_cov,
+                        operators: matrix_array_cov, ell_min: int, area_sr: float, pair_area: matrix_array_cov,
+                        realspace: bool, b_spectra: matrix_array_cov) -&gt; matrix_array_cov:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Check the arrays of a Gaussian matrix, transpose the spectra once into contiguous field-pair rows, and call
+the shared assembler gaussian_matrix_cov (static in C).
+
+Translates: cosmolike/covariances/matrix_interface_cov.cpp#cosmolike_interface::gaussian_matrix_cpp (3ab49b0)
+
+Arrays crossing the boundary (C lines 48-66):
+  spectra[nell,nfield,nfield]  signal C_AB at ell_min..ell_min+nell-1,
+                               with shear legs in the observed-shear
+                               convention; dimensionless
+  noise[nfield]                white noise 1/n or sigma_component^2/n,
+                               n per steradian; nonnegative
+  rows[nobs,3] or [nobs,2]     int32 (probe,A,B) in real space, (A,B)
+                               for Fourier bands; probe 0..3 is xi+,
+                               xi-, gamma_t, w
+  operators[4,nbin,nell]       real-space bin operators, or
+  operators[nbin,nell]         Fourier band weights
+  pair_area[nbin]              real space: ordered-pair area in sr^2
+  b_spectra                    empty, or [nell,nfield,nfield] BB
+                               signal (real space only)
+  output[nobs*nbin,nobs*nbin]  owned matrix, bin inside observable
+Validation: ranks and shapes, finite values, ell_min &gt;= 0 (&gt;= 2 in real
+space), 0 &lt; area_sr &lt;= 4 pi, nonnegative noise, probe IDs in 0..3,
+field IDs below nfield and positive pair areas. No lazy core table is
+read, so no warm-up is needed; the conversion calls no BLAS routine.
+
+Parameters:
+    spectra: [ell][field][field], the observed signal.
+    noise: [field], the nonnegative white powers.
+    rows: int32, real: [probe,A,B]; Fourier: [A,B].
+    operators: real [4,bin,ell], Fourier [bin,ell].
+    ell_min: the first consecutive input multipole.
+    area_sr: the common footprint area, in steradians.
+    pair_area: real: [bin], the ordered-pair area in sr^2.
+    realspace: selects the stated noise convention.
+    b_spectra: empty or [ell,field,field], the BB spectra.
+Returns: the owned matrix [nobs*nbin, nobs*nbin], bin inside observable.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+<li><a href='../../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span> ×11</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-bind_production_matrices_cov.covariance_gaussian_fourier'>bind_production_matrices_cov.covariance_gaussian_fourier</a></li>
+<li><a href='#def-bind_production_matrices_cov.covariance_gaussian_real'>bind_production_matrices_cov.covariance_gaussian_real</a></li>
+</ul>
+<details><summary>External calls (15)</summary><p><code>SystemExit</code> ×11, <code>b_power.reshape</code>, <code>int</code> ×2, <code>len</code> ×3, <code>math.isfinite</code>, <code>noise.reshape</code>, <code>numpy.all</code> ×2, <code>numpy.empty</code>, <code>numpy.isfinite</code> ×2, <code>numpy.transpose</code> ×2, <code>numpy.zeros</code> ×4, <code>operators.reshape</code>, <code>pair_area.reshape</code>, <code>power.reshape</code>, <code>range</code> ×8</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L59"><span class="ln">59</span>def gaussian_matrix_cpp(spectra: matrix_array_cov, noise: matrix_array_cov, rows: index_array_cov,</span>
+<span class="line" id="L60"><span class="ln">60</span>                        operators: matrix_array_cov, ell_min: int, area_sr: float, pair_area: matrix_array_cov,</span>
+<span class="line" id="L61"><span class="ln">61</span>                        realspace: bool, b_spectra: matrix_array_cov) -&gt; matrix_array_cov:</span>
+<span class="line" id="L62"><span class="ln">62</span>    &quot;&quot;&quot;Check the arrays of a Gaussian matrix, transpose the spectra once into contiguous field-pair rows, and call</span>
+<span class="line" id="L63"><span class="ln">63</span>    the shared assembler gaussian_matrix_cov (static in C).</span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span>    Translates: cosmolike/covariances/matrix_interface_cov.cpp#cosmolike_interface::gaussian_matrix_cpp (3ab49b0)</span>
+<span class="line" id="L66"><span class="ln">66</span></span>
+<span class="line" id="L67"><span class="ln">67</span>    Arrays crossing the boundary (C lines 48-66):</span>
+<span class="line" id="L68"><span class="ln">68</span>      spectra[nell,nfield,nfield]  signal C_AB at ell_min..ell_min+nell-1,</span>
+<span class="line" id="L69"><span class="ln">69</span>                                   with shear legs in the observed-shear</span>
+<span class="line" id="L70"><span class="ln">70</span>                                   convention; dimensionless</span>
+<span class="line" id="L71"><span class="ln">71</span>      noise[nfield]                white noise 1/n or sigma_component^2/n,</span>
+<span class="line" id="L72"><span class="ln">72</span>                                   n per steradian; nonnegative</span>
+<span class="line" id="L73"><span class="ln">73</span>      rows[nobs,3] or [nobs,2]     int32 (probe,A,B) in real space, (A,B)</span>
+<span class="line" id="L74"><span class="ln">74</span>                                   for Fourier bands; probe 0..3 is xi+,</span>
+<span class="line" id="L75"><span class="ln">75</span>                                   xi-, gamma_t, w</span>
+<span class="line" id="L76"><span class="ln">76</span>      operators[4,nbin,nell]       real-space bin operators, or</span>
+<span class="line" id="L77"><span class="ln">77</span>      operators[nbin,nell]         Fourier band weights</span>
+<span class="line" id="L78"><span class="ln">78</span>      pair_area[nbin]              real space: ordered-pair area in sr^2</span>
+<span class="line" id="L79"><span class="ln">79</span>      b_spectra                    empty, or [nell,nfield,nfield] BB</span>
+<span class="line" id="L80"><span class="ln">80</span>                                   signal (real space only)</span>
+<span class="line" id="L81"><span class="ln">81</span>      output[nobs*nbin,nobs*nbin]  owned matrix, bin inside observable</span>
+<span class="line" id="L82"><span class="ln">82</span>    Validation: ranks and shapes, finite values, ell_min &gt;= 0 (&gt;= 2 in real</span>
+<span class="line" id="L83"><span class="ln">83</span>    space), 0 &lt; area_sr &lt;= 4 pi, nonnegative noise, probe IDs in 0..3,</span>
+<span class="line" id="L84"><span class="ln">84</span>    field IDs below nfield and positive pair areas. No lazy core table is</span>
+<span class="line" id="L85"><span class="ln">85</span>    read, so no warm-up is needed; the conversion calls no BLAS routine.</span>
+<span class="line" id="L86"><span class="ln">86</span></span>
+<span class="line" id="L87"><span class="ln">87</span>    Parameters:</span>
+<span class="line" id="L88"><span class="ln">88</span>        spectra: [ell][field][field], the observed signal.</span>
+<span class="line" id="L89"><span class="ln">89</span>        noise: [field], the nonnegative white powers.</span>
+<span class="line" id="L90"><span class="ln">90</span>        rows: int32, real: [probe,A,B]; Fourier: [A,B].</span>
+<span class="line" id="L91"><span class="ln">91</span>        operators: real [4,bin,ell], Fourier [bin,ell].</span>
+<span class="line" id="L92"><span class="ln">92</span>        ell_min: the first consecutive input multipole.</span>
+<span class="line" id="L93"><span class="ln">93</span>        area_sr: the common footprint area, in steradians.</span>
+<span class="line" id="L94"><span class="ln">94</span>        pair_area: real: [bin], the ordered-pair area in sr^2.</span>
+<span class="line" id="L95"><span class="ln">95</span>        realspace: selects the stated noise convention.</span>
+<span class="line" id="L96"><span class="ln">96</span>        b_spectra: empty or [ell,field,field], the BB spectra.</span>
+<span class="line" id="L97"><span class="ln">97</span>    Returns: the owned matrix [nobs*nbin, nobs*nbin], bin inside observable.</span>
+<span class="line" id="L98"><span class="ln">98</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L99"><span class="ln">99</span>    # --- 1. CHECK THE ARRAY CONTRACT BEFORE ALLOCATION OR C CALLS ---</span>
+<span class="line" id="L100"><span class="ln">100</span></span>
+<span class="line" id="L101"><span class="ln">101</span>    # Ranks and shapes of spectra, noise and rows (C lines 82-94).</span>
+<span class="line" id="L102"><span class="ln">102</span>    if (spectra.ndim != 3</span>
+<span class="line" id="L103"><span class="ln">103</span>            or spectra.shape[0] &lt; 1</span>
+<span class="line" id="L104"><span class="ln">104</span>            or spectra.shape[1] &lt; 1</span>
+<span class="line" id="L105"><span class="ln">105</span>            or spectra.shape[1] != spectra.shape[2]</span>
+<span class="line" id="L106"><span class="ln">106</span>            or noise.ndim != 1</span>
+<span class="line" id="L107"><span class="ln">107</span>            or noise.size != spectra.shape[1]</span>
+<span class="line" id="L108"><span class="ln">108</span>            or rows.ndim != 2</span>
+<span class="line" id="L109"><span class="ln">109</span>            or rows.shape[0] &lt; 1</span>
+<span class="line" id="L110"><span class="ln">110</span>            or rows.shape[1] != (3 if realspace else 2)):</span>
+<span class="line" id="L111"><span class="ln">111</span>        log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: need spectra[ell,field,field], &quot;</span>
+<span class="line" id="L112"><span class="ln">112</span>                            &quot;noise[field] and observable rows&quot;, &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L113"><span class="ln">113</span>        raise SystemExit(1)</span>
+<span class="line" id="L114"><span class="ln">114</span>    # The first multipole and the area (C lines 95-101).</span>
+<span class="line" id="L115"><span class="ln">115</span>    if (ell_min &lt; 0</span>
+<span class="line" id="L116"><span class="ln">116</span>            or not math.isfinite(area_sr)</span>
+<span class="line" id="L117"><span class="ln">117</span>            or area_sr &lt;= 0.0</span>
+<span class="line" id="L118"><span class="ln">118</span>            or area_sr &gt; 4.0*math.pi):</span>
+<span class="line" id="L119"><span class="ln">119</span>        log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: need ell_min&gt;=0 and 0&lt;area_sr&lt;=4*pi&quot;, &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L120"><span class="ln">120</span>        raise SystemExit(1)</span>
+<span class="line" id="L121"><span class="ln">121</span>    # The operators and pair areas of each mode (C lines 102-120).</span>
+<span class="line" id="L122"><span class="ln">122</span>    if realspace:</span>
+<span class="line" id="L123"><span class="ln">123</span>        if (operators.ndim != 3</span>
+<span class="line" id="L124"><span class="ln">124</span>                or operators.shape[0] != 4</span>
+<span class="line" id="L125"><span class="ln">125</span>                or operators.shape[1] &lt; 1</span>
+<span class="line" id="L126"><span class="ln">126</span>                or operators.shape[2] != spectra.shape[0]</span>
+<span class="line" id="L127"><span class="ln">127</span>                or pair_area.ndim != 1</span>
+<span class="line" id="L128"><span class="ln">128</span>                or pair_area.size != operators.shape[1]</span>
+<span class="line" id="L129"><span class="ln">129</span>                or ell_min &lt; 2):</span>
+<span class="line" id="L130"><span class="ln">130</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: real-space needs operators[4,bin,ell], &quot;</span>
+<span class="line" id="L131"><span class="ln">131</span>                                &quot;pair_area[bin], ell_min&gt;=2&quot;, &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L132"><span class="ln">132</span>            raise SystemExit(1)</span>
+<span class="line" id="L133"><span class="ln">133</span>    elif (operators.ndim != 2</span>
+<span class="line" id="L134"><span class="ln">134</span>          or operators.shape[0] &lt; 1</span>
+<span class="line" id="L135"><span class="ln">135</span>          or operators.shape[1] != spectra.shape[0]):</span>
+<span class="line" id="L136"><span class="ln">136</span>        log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: Fourier operators must have shape [bin,ell]&quot;,</span>
+<span class="line" id="L137"><span class="ln">137</span>                            &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L138"><span class="ln">138</span>        raise SystemExit(1)</span>
+<span class="line" id="L139"><span class="ln">139</span></span>
+<span class="line" id="L140"><span class="ln">140</span>    # The sizes (C lines 122-127).</span>
+<span class="line" id="L141"><span class="ln">141</span>    nell = spectra.shape[0]  # shared integer-multipole count</span>
+<span class="line" id="L142"><span class="ln">142</span>    nfield = noise.size  # number of catalogs/observed fields</span>
+<span class="line" id="L143"><span class="ln">143</span>    nobs = rows.shape[0]  # number of measured field pairs</span>
+<span class="line" id="L144"><span class="ln">144</span>    nbin = operators.shape[1 if realspace else 0]  # bins per observable</span>
+<span class="line" id="L145"><span class="ln">145</span>    offset = 1 if realspace else 0  # first field column in the row map</span>
+<span class="line" id="L146"><span class="ln">146</span>    ndata = nobs*nbin  # dimension of the returned covariance</span>
+<span class="line" id="L147"><span class="ln">147</span></span>
+<span class="line" id="L148"><span class="ln">148</span>    # These four numeric arrays enter arithmetic directly. Reject NaN/Inf</span>
+<span class="line" id="L149"><span class="ln">149</span>    # here so the production caller gets an exception before a C primitive</span>
+<span class="line" id="L150"><span class="ln">150</span>    # runs. The outer loop visits each array once; the inner loop scans its</span>
+<span class="line" id="L151"><span class="ln">151</span>    # flat C-order storage.</span>
+<span class="line" id="L152"><span class="ln">152</span>    # (C lines 129-141.)</span>
+<span class="line" id="L153"><span class="ln">153</span>    # `cosmolike/covariances/production_interface_cov.cpp`, suspected bug 1: the comment promises an exception, but</span>
+<span class="line" id="L154"><span class="ln">154</span>    # spdlog&#x27;s critical and exit(1) end the process.</span>
+<span class="line" id="L155"><span class="ln">155</span>    for array in (spectra, noise, operators, pair_area):</span>
+<span class="line" id="L156"><span class="ln">156</span>        if not np.all(np.isfinite(array)):</span>
+<span class="line" id="L157"><span class="ln">157</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: Gaussian matrix inputs must be finite&quot;,</span>
+<span class="line" id="L158"><span class="ln">158</span>                                &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L159"><span class="ln">159</span>            raise SystemExit(1)</span>
+<span class="line" id="L160"><span class="ln">160</span>        continue</span>
+<span class="line" id="L161"><span class="ln">161</span>    # Nonnegative noise (C lines 142-148).</span>
+<span class="line" id="L162"><span class="ln">162</span>    for field in range(nfield):</span>
+<span class="line" id="L163"><span class="ln">163</span>        if noise.reshape(-1)[field] &lt; 0.0:</span>
+<span class="line" id="L164"><span class="ln">164</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: white noise powers must be nonnegative&quot;,</span>
+<span class="line" id="L165"><span class="ln">165</span>                                &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L166"><span class="ln">166</span>            raise SystemExit(1)</span>
+<span class="line" id="L167"><span class="ln">167</span></span>
+<span class="line" id="L168"><span class="ln">168</span>    # C indexes spectra[A*nfield+B] and the operator role by probe, so an</span>
+<span class="line" id="L169"><span class="ln">169</span>    # out-of-range ID would read outside the supplied arrays.</span>
+<span class="line" id="L170"><span class="ln">170</span>    # (C lines 150-169.)</span>
+<span class="line" id="L171"><span class="ln">171</span>    for observable in range(nobs):</span>
+<span class="line" id="L172"><span class="ln">172</span>        if (realspace</span>
+<span class="line" id="L173"><span class="ln">173</span>                and (rows[observable, 0] &lt; gaussian_cov.XI_PLUS_COV</span>
+<span class="line" id="L174"><span class="ln">174</span>                     or rows[observable, 0] &gt; gaussian_cov.W_THETA_COV)):</span>
+<span class="line" id="L175"><span class="ln">175</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: real-space probe IDs must lie in 0..3&quot;,</span>
+<span class="line" id="L176"><span class="ln">176</span>                                &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L177"><span class="ln">177</span>            raise SystemExit(1)</span>
+<span class="line" id="L178"><span class="ln">178</span>        for leg in range(2):</span>
+<span class="line" id="L179"><span class="ln">179</span>            field = int(rows[observable, offset+leg])</span>
+<span class="line" id="L180"><span class="ln">180</span>            if (field &lt; 0</span>
+<span class="line" id="L181"><span class="ln">181</span>                    or field &gt;= nfield):</span>
+<span class="line" id="L182"><span class="ln">182</span>                log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: observable field ID exceeds spectra&quot;,</span>
+<span class="line" id="L183"><span class="ln">183</span>                                    &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L184"><span class="ln">184</span>                raise SystemExit(1)</span>
+<span class="line" id="L185"><span class="ln">185</span>    # Positive pair areas in real space (C lines 170-178).</span>
+<span class="line" id="L186"><span class="ln">186</span>    if realspace:</span>
+<span class="line" id="L187"><span class="ln">187</span>        for bin in range(nbin):</span>
+<span class="line" id="L188"><span class="ln">188</span>            if pair_area.reshape(-1)[bin] &lt;= 0.0:</span>
+<span class="line" id="L189"><span class="ln">189</span>                log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: ordered-pair areas must be positive&quot;,</span>
+<span class="line" id="L190"><span class="ln">190</span>                                    &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L191"><span class="ln">191</span>                raise SystemExit(1)</span>
+<span class="line" id="L192"><span class="ln">192</span></span>
+<span class="line" id="L193"><span class="ln">193</span>    # The optional B spectra: their shape and finite values (C lines 180-194).</span>
+<span class="line" id="L194"><span class="ln">194</span>    if b_spectra.size != 0:</span>
+<span class="line" id="L195"><span class="ln">195</span>        if (b_spectra.ndim != 3</span>
+<span class="line" id="L196"><span class="ln">196</span>                or b_spectra.shape[0] != nell</span>
+<span class="line" id="L197"><span class="ln">197</span>                or b_spectra.shape[1] != nfield</span>
+<span class="line" id="L198"><span class="ln">198</span>                or b_spectra.shape[2] != nfield):</span>
+<span class="line" id="L199"><span class="ln">199</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: b_spectra must match spectra&quot;, &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L200"><span class="ln">200</span>            raise SystemExit(1)</span>
+<span class="line" id="L201"><span class="ln">201</span>        if not np.all(np.isfinite(b_spectra)):</span>
+<span class="line" id="L202"><span class="ln">202</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: b_spectra must be finite&quot;, &quot;gaussian_matrix_cpp&quot;)</span>
+<span class="line" id="L203"><span class="ln">203</span>            raise SystemExit(1)</span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span>    # --- 2. PREPARE CONTIGUOUS SPECTRA AND REUSABLE BLOCK SCRATCH ---</span>
+<span class="line" id="L206"><span class="ln">206</span></span>
+<span class="line" id="L207"><span class="ln">207</span>    # C integrates along ell. In the input, adjacent values instead belong</span>
+<span class="line" id="L208"><span class="ln">208</span>    # to different fields. This one transpose gives each Wick input a full</span>
+<span class="line" id="L209"><span class="ln">209</span>    # contiguous ell row, reused by every observable that needs that pair.</span>
+<span class="line" id="L210"><span class="ln">210</span>    # The transposed copies are temporary vectors owned by this call; row</span>
+<span class="line" id="L211"><span class="ln">211</span>    # A*nfield+B of power holds C_AB(ell) for every ell (B modes likewise).</span>
+<span class="line" id="L212"><span class="ln">212</span>    # (C lines 198-209; a std::vector of n doubles is zero-filled, an empty one has size 0.)</span>
+<span class="line" id="L213"><span class="ln">213</span>    power = np.zeros(nfield*nfield*nell)</span>
+<span class="line" id="L214"><span class="ln">214</span>    b_power = np.zeros(0)</span>
+<span class="line" id="L215"><span class="ln">215</span>    b_rows = []</span>
+<span class="line" id="L216"><span class="ln">216</span>    if b_spectra.size != 0:</span>
+<span class="line" id="L217"><span class="ln">217</span>        b_power = np.zeros(power.size)</span>
+<span class="line" id="L218"><span class="ln">218</span>        b_rows = [None]*(nfield*nfield)</span>
+<span class="line" id="L219"><span class="ln">219</span>    # The transpose (C lines 210-221).</span>
+<span class="line" id="L220"><span class="ln">220</span>    power.reshape(nfield, nfield, nell)[:] = np.transpose(spectra[:nell, :nfield, :nfield], (1, 2, 0))</span>
+<span class="line" id="L221"><span class="ln">221</span>    if b_power.size != 0:</span>
+<span class="line" id="L222"><span class="ln">222</span>        b_power.reshape(nfield, nfield, nell)[:] = np.transpose(b_spectra[:nell, :nfield, :nfield], (1, 2, 0))</span>
+<span class="line" id="L223"><span class="ln">223</span></span>
+<span class="line" id="L224"><span class="ln">224</span>    # Row maps borrow the contiguous values above. Kernel rows already</span>
+<span class="line" id="L225"><span class="ln">225</span>    # have ell as their last axis, so only their addresses are collected.</span>
+<span class="line" id="L226"><span class="ln">226</span>    # (C lines 223-235.)</span>
+<span class="line" id="L227"><span class="ln">227</span>    power_rows = [None]*(nfield*nfield)</span>
+<span class="line" id="L228"><span class="ln">228</span>    kernel_rows = [None]*((4 if realspace else 1)*nbin)</span>
+<span class="line" id="L229"><span class="ln">229</span>    layout = np.zeros(3*nobs, dtype=np.int32)</span>
+<span class="line" id="L230"><span class="ln">230</span>    output = np.empty((ndata, ndata))</span>
+<span class="line" id="L231"><span class="ln">231</span>    output_rows = [None]*ndata</span>
+<span class="line" id="L232"><span class="ln">232</span>    for pair in range(nfield*nfield):</span>
+<span class="line" id="L233"><span class="ln">233</span>        power_rows[pair] = power[pair*nell:]</span>
+<span class="line" id="L234"><span class="ln">234</span>        if len(b_rows) != 0:</span>
+<span class="line" id="L235"><span class="ln">235</span>            b_rows[pair] = b_power[pair*nell:]</span>
+<span class="line" id="L236"><span class="ln">236</span>    # The operator rows, from the flat storage (C lines 236-238).</span>
+<span class="line" id="L237"><span class="ln">237</span>    for row in range(len(kernel_rows)):</span>
+<span class="line" id="L238"><span class="ln">238</span>        kernel_rows[row] = operators.reshape(-1)[row*nell:]</span>
+<span class="line" id="L239"><span class="ln">239</span></span>
+<span class="line" id="L240"><span class="ln">240</span>    # C reads one flat [nobs,3] (probe,A,B) map in both modes. Fourier rows</span>
+<span class="line" id="L241"><span class="ln">241</span>    # carry no probe column, so their probe slot is 0: the single operator</span>
+<span class="line" id="L242"><span class="ln">242</span>    # role [nbin,nell].</span>
+<span class="line" id="L243"><span class="ln">243</span>    # (C lines 240-247.)</span>
+<span class="line" id="L244"><span class="ln">244</span>    for row in range(nobs):</span>
+<span class="line" id="L245"><span class="ln">245</span>        layout[3*row] = rows[row, 0] if realspace else 0</span>
+<span class="line" id="L246"><span class="ln">246</span>        layout[3*row+1] = rows[row, offset]</span>
+<span class="line" id="L247"><span class="ln">247</span>        layout[3*row+2] = rows[row, offset+1]</span>
+<span class="line" id="L248"><span class="ln">248</span>    # The output rows (C lines 248-250).</span>
+<span class="line" id="L249"><span class="ln">249</span>    for row in range(ndata):</span>
+<span class="line" id="L250"><span class="ln">250</span>        output_rows[row] = output[row]</span>
+<span class="line" id="L251"><span class="ln">251</span></span>
+<span class="line" id="L252"><span class="ln">252</span>    # The shared assembler (C lines 252-257).</span>
+<span class="line" id="L253"><span class="ln">253</span>    assembly_cov.<a href="../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov" title="gaussian_matrix_cov in new/covariance/assembly_cov.py">gaussian_matrix_cov</a>(nell, nfield, nobs, nbin, layout,</span>
+<span class="line" id="L254"><span class="ln">254</span>                                     power_rows, None if len(b_rows) == 0 else b_rows,</span>
+<span class="line" id="L255"><span class="ln">255</span>                                     noise, kernel_rows, ell_min,</span>
+<span class="line" id="L256"><span class="ln">256</span>                                     area_sr, pair_area if realspace else None, int(realspace),</span>
+<span class="line" id="L257"><span class="ln">257</span>                                     output_rows)</span>
+<span class="line" id="L258"><span class="ln">258</span>    return output</span></pre></details>
+</section>
+<section class='def' id='def-connected_matrix_cpp'><h3><span id="L259"></span><span id="L260"></span><span id="L261"></span><span id="L262"></span><span id="L263"></span><span id="L264"></span><span id="L265"></span><span id="L266"></span><span id="L267"></span><span id="L268"></span><span id="L269"></span><span id="L270"></span><span id="L271"></span><span id="L272"></span><span id="L273"></span><span id="L274"></span><span id="L275"></span><span id="L276"></span><span id="L277"></span><span id="L278"></span><span class='kind'>function</span>connected_matrix_cpp</h3>
+<p class='muted'>lines 279–366</p>
+<pre>def connected_matrix_cpp(probes: index_array_cov, pair_window: matrix_array_cov, projected: matrix_array_cov,
+                         measure: matrix_array_cov) -&gt; matrix_array_cov:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Check the arrays of the connected matrix, borrow their radial rows, and call the shared assembler
+connected_matrix_cov (static in C).
+
+Translates: cosmolike/covariances/matrix_interface_cov.cpp#cosmolike_interface::connected_matrix_cpp (3ab49b0)
+
+Arrays crossing the boundary (C lines 278-290):
+  probes[nobs]                    int32 probe of each observable, 0..3
+  pair_window[nobs,nnode]         W_A W_B, in (c/H0)^-2
+  projected[4*nbin,4*nbin,nnode]  T after both angular/band transforms,
+                                  in (c/H0)^9; C reads only entries whose
+                                  combined row index t &lt;= column index
+  measure[nnode]                  dchi/(area*f_K^6), in (c/H0)^-5
+  output[nobs*nbin,nobs*nbin]     dimensionless, bin inside observable;
+                                  each computed entry is mirrored
+Validation: ranks and shapes (projected square with a multiple of four
+rows), probe IDs in 0..3 and finite values. C runs one OpenMP team over
+(probe,bin) blocks with private scratch and reads no core table; the
+conversion calls no BLAS routine.
+
+Parameters:
+    probes: int32 [observable], the probe IDs 0..3.
+    pair_window: [observable,node], W_A W_B.
+    projected: [4*bin,4*bin,node], the transformed T.
+    measure: [node], dchi/(area*f_K^6).
+Returns: the owned matrix [nobs*nbin, nobs*nbin], bin inside observable.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-connected_matrix_cov'>connected_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+<li><a href='../../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span> ×3</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-bind_production_matrices_cov.covariance_project_connected'>bind_production_matrices_cov.covariance_project_connected</a></li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>SystemExit</code> ×3, <code>numpy.all</code>, <code>numpy.empty</code>, <code>numpy.isfinite</code>, <code>probes.reshape</code> ×2, <code>projected.reshape</code>, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L279"><span class="ln">279</span>def connected_matrix_cpp(probes: index_array_cov, pair_window: matrix_array_cov, projected: matrix_array_cov,</span>
+<span class="line" id="L280"><span class="ln">280</span>                         measure: matrix_array_cov) -&gt; matrix_array_cov:</span>
+<span class="line" id="L281"><span class="ln">281</span>    &quot;&quot;&quot;Check the arrays of the connected matrix, borrow their radial rows, and call the shared assembler</span>
+<span class="line" id="L282"><span class="ln">282</span>    connected_matrix_cov (static in C).</span>
+<span class="line" id="L283"><span class="ln">283</span></span>
+<span class="line" id="L284"><span class="ln">284</span>    Translates: cosmolike/covariances/matrix_interface_cov.cpp#cosmolike_interface::connected_matrix_cpp (3ab49b0)</span>
+<span class="line" id="L285"><span class="ln">285</span></span>
+<span class="line" id="L286"><span class="ln">286</span>    Arrays crossing the boundary (C lines 278-290):</span>
+<span class="line" id="L287"><span class="ln">287</span>      probes[nobs]                    int32 probe of each observable, 0..3</span>
+<span class="line" id="L288"><span class="ln">288</span>      pair_window[nobs,nnode]         W_A W_B, in (c/H0)^-2</span>
+<span class="line" id="L289"><span class="ln">289</span>      projected[4*nbin,4*nbin,nnode]  T after both angular/band transforms,</span>
+<span class="line" id="L290"><span class="ln">290</span>                                      in (c/H0)^9; C reads only entries whose</span>
+<span class="line" id="L291"><span class="ln">291</span>                                      combined row index t &lt;= column index</span>
+<span class="line" id="L292"><span class="ln">292</span>      measure[nnode]                  dchi/(area*f_K^6), in (c/H0)^-5</span>
+<span class="line" id="L293"><span class="ln">293</span>      output[nobs*nbin,nobs*nbin]     dimensionless, bin inside observable;</span>
+<span class="line" id="L294"><span class="ln">294</span>                                      each computed entry is mirrored</span>
+<span class="line" id="L295"><span class="ln">295</span>    Validation: ranks and shapes (projected square with a multiple of four</span>
+<span class="line" id="L296"><span class="ln">296</span>    rows), probe IDs in 0..3 and finite values. C runs one OpenMP team over</span>
+<span class="line" id="L297"><span class="ln">297</span>    (probe,bin) blocks with private scratch and reads no core table; the</span>
+<span class="line" id="L298"><span class="ln">298</span>    conversion calls no BLAS routine.</span>
+<span class="line" id="L299"><span class="ln">299</span></span>
+<span class="line" id="L300"><span class="ln">300</span>    Parameters:</span>
+<span class="line" id="L301"><span class="ln">301</span>        probes: int32 [observable], the probe IDs 0..3.</span>
+<span class="line" id="L302"><span class="ln">302</span>        pair_window: [observable,node], W_A W_B.</span>
+<span class="line" id="L303"><span class="ln">303</span>        projected: [4*bin,4*bin,node], the transformed T.</span>
+<span class="line" id="L304"><span class="ln">304</span>        measure: [node], dchi/(area*f_K^6).</span>
+<span class="line" id="L305"><span class="ln">305</span>    Returns: the owned matrix [nobs*nbin, nobs*nbin], bin inside observable.</span>
+<span class="line" id="L306"><span class="ln">306</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L307"><span class="ln">307</span>    # --- 1. CHECK SHAPES AND VALUES BEFORE ALLOCATION OR PARALLEL WORK ---</span>
+<span class="line" id="L308"><span class="ln">308</span></span>
+<span class="line" id="L309"><span class="ln">309</span>    # Ranks and shapes (C lines 301-316).</span>
+<span class="line" id="L310"><span class="ln">310</span>    if (probes.ndim != 1</span>
+<span class="line" id="L311"><span class="ln">311</span>            or probes.size &lt; 1</span>
+<span class="line" id="L312"><span class="ln">312</span>            or measure.ndim != 1</span>
+<span class="line" id="L313"><span class="ln">313</span>            or measure.size &lt; 1</span>
+<span class="line" id="L314"><span class="ln">314</span>            or pair_window.ndim != 2</span>
+<span class="line" id="L315"><span class="ln">315</span>            or pair_window.shape[0] != probes.size</span>
+<span class="line" id="L316"><span class="ln">316</span>            or pair_window.shape[1] != measure.size</span>
+<span class="line" id="L317"><span class="ln">317</span>            or projected.ndim != 3</span>
+<span class="line" id="L318"><span class="ln">318</span>            or projected.shape[0] &lt; 4</span>
+<span class="line" id="L319"><span class="ln">319</span>            or projected.shape[0] % 4 != 0</span>
+<span class="line" id="L320"><span class="ln">320</span>            or projected.shape[1] != projected.shape[0]</span>
+<span class="line" id="L321"><span class="ln">321</span>            or projected.shape[2] != measure.size):</span>
+<span class="line" id="L322"><span class="ln">322</span>        log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: need probes[observable], &quot;</span>
+<span class="line" id="L323"><span class="ln">323</span>                            &quot;pair_window[observable,node], projected[4*bin,4*bin,node] and measure[node]&quot;,</span>
+<span class="line" id="L324"><span class="ln">324</span>                            &quot;connected_matrix_cpp&quot;)</span>
+<span class="line" id="L325"><span class="ln">325</span>        raise SystemExit(1)</span>
+<span class="line" id="L326"><span class="ln">326</span>    # The probe IDs (C lines 317-324).</span>
+<span class="line" id="L327"><span class="ln">327</span>    for row in range(probes.size):</span>
+<span class="line" id="L328"><span class="ln">328</span>        if (probes.reshape(-1)[row] &lt; gaussian_cov.XI_PLUS_COV</span>
+<span class="line" id="L329"><span class="ln">329</span>                or probes.reshape(-1)[row] &gt; gaussian_cov.W_THETA_COV):</span>
+<span class="line" id="L330"><span class="ln">330</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: connected probe IDs must lie in 0..3&quot;,</span>
+<span class="line" id="L331"><span class="ln">331</span>                                &quot;connected_matrix_cpp&quot;)</span>
+<span class="line" id="L332"><span class="ln">332</span>            raise SystemExit(1)</span>
+<span class="line" id="L333"><span class="ln">333</span>    # Finite values (C lines 325-333).</span>
+<span class="line" id="L334"><span class="ln">334</span>    for array in (pair_window, projected, measure):</span>
+<span class="line" id="L335"><span class="ln">335</span>        if not np.all(np.isfinite(array)):</span>
+<span class="line" id="L336"><span class="ln">336</span>            log.<a href="../../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(&quot;{}: connected projection inputs must be finite&quot;,</span>
+<span class="line" id="L337"><span class="ln">337</span>                                &quot;connected_matrix_cpp&quot;)</span>
+<span class="line" id="L338"><span class="ln">338</span>            raise SystemExit(1)</span>
+<span class="line" id="L339"><span class="ln">339</span>        continue</span>
+<span class="line" id="L340"><span class="ln">340</span></span>
+<span class="line" id="L341"><span class="ln">341</span>    # The sizes (C lines 335-339).</span>
+<span class="line" id="L342"><span class="ln">342</span>    nobs = probes.size  # measured field-pair count</span>
+<span class="line" id="L343"><span class="ln">343</span>    nnode = measure.size  # common radial sample count</span>
+<span class="line" id="L344"><span class="ln">344</span>    ntransform = projected.shape[0]  # four probes times bin count</span>
+<span class="line" id="L345"><span class="ln">345</span>    nbin = ntransform//4  # bins within each observable</span>
+<span class="line" id="L346"><span class="ln">346</span>    ndata = nobs*nbin  # complete covariance dimension</span>
+<span class="line" id="L347"><span class="ln">347</span></span>
+<span class="line" id="L348"><span class="ln">348</span>    # Borrow radial rows in their original order. Grouping catalogs and</span>
+<span class="line" id="L349"><span class="ln">349</span>    # assigning blocks to workers belong to C, shared with the notebook API.</span>
+<span class="line" id="L350"><span class="ln">350</span>    # Row t*ntransform+u of matter is the radial T row of the combined</span>
+<span class="line" id="L351"><span class="ln">351</span>    # indices (t,u), which is how C addresses projected.</span>
+<span class="line" id="L352"><span class="ln">352</span>    # (C lines 341-357.)</span>
+<span class="line" id="L353"><span class="ln">353</span>    windows = [None]*nobs</span>
+<span class="line" id="L354"><span class="ln">354</span>    matter = [None]*(ntransform*ntransform)</span>
+<span class="line" id="L355"><span class="ln">355</span>    output = np.empty((ndata, ndata))</span>
+<span class="line" id="L356"><span class="ln">356</span>    result = [None]*ndata</span>
+<span class="line" id="L357"><span class="ln">357</span>    for row in range(nobs):</span>
+<span class="line" id="L358"><span class="ln">358</span>        windows[row] = pair_window[row]</span>
+<span class="line" id="L359"><span class="ln">359</span>    for row in range(ntransform*ntransform):</span>
+<span class="line" id="L360"><span class="ln">360</span>        matter[row] = projected.reshape(-1)[row*nnode:]</span>
+<span class="line" id="L361"><span class="ln">361</span>    for row in range(ndata):</span>
+<span class="line" id="L362"><span class="ln">362</span>        result[row] = output[row]</span>
+<span class="line" id="L363"><span class="ln">363</span>    # The shared assembler (C lines 358-360).</span>
+<span class="line" id="L364"><span class="ln">364</span>    assembly_cov.<a href="../../../files/new/covariance/assembly_cov.py.html#def-connected_matrix_cov" title="connected_matrix_cov in new/covariance/assembly_cov.py">connected_matrix_cov</a>(nobs, nbin, nnode, probes, windows,</span>
+<span class="line" id="L365"><span class="ln">365</span>                                      matter, measure, result)</span>
+<span class="line" id="L366"><span class="ln">366</span>    return output</span></pre></details>
+</section>
+<section class='def' id='def-bind_production_matrices_cov'><h3><span id="L367"></span><span id="L368"></span><span id="L369"></span><span id="L370"></span><span id="L371"></span><span id="L372"></span><span id="L373"></span><span class='kind'>function</span>bind_production_matrices_cov</h3>
+<p class='muted'>lines 374–462</p>
+<pre>def bind_production_matrices_cov(module: dict) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Register covariance_project_connected, covariance_gaussian_real and covariance_gaussian_fourier on the
+production submodule.
+
+Translates: cosmolike/covariances/matrix_interface_cov.cpp#cosmolike_interface::bind_production_matrices_cov
+(3ab49b0)
+
+Parameters: module, the production submodule (a dictionary), changed in place.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/production_interface_cov.py.html#def-bind_covariance_production'>bind_covariance_production</a> <span class='muted'>(new/covariance/production_interface_cov.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L374"><span class="ln">374</span>def bind_production_matrices_cov(module: dict) -&gt; None:</span>
+<span class="line" id="L375"><span class="ln">375</span>    &quot;&quot;&quot;Register covariance_project_connected, covariance_gaussian_real and covariance_gaussian_fourier on the</span>
+<span class="line" id="L376"><span class="ln">376</span>    production submodule.</span>
+<span class="line" id="L377"><span class="ln">377</span></span>
+<span class="line" id="L378"><span class="ln">378</span>    Translates: cosmolike/covariances/matrix_interface_cov.cpp#cosmolike_interface::bind_production_matrices_cov</span>
+<span class="line" id="L379"><span class="ln">379</span>    (3ab49b0)</span>
+<span class="line" id="L380"><span class="ln">380</span></span>
+<span class="line" id="L381"><span class="ln">381</span>    Parameters: module, the production submodule (a dictionary), changed in place.</span>
+<span class="line" id="L382"><span class="ln">382</span>    Returns: nothing.</span>
+<span class="line" id="L383"><span class="ln">383</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L384"><span class="ln">384</span>    # covariance_project_connected, bound to connected_matrix_cpp; every argument noconvert() (C lines 370-388).</span>
+<span class="line" id="L385"><span class="ln">385</span>    def covariance_project_connected(probes: index_array_cov, pair_window: matrix_array_cov,</span>
+<span class="line" id="L386"><span class="ln">386</span>                                     projected: matrix_array_cov, measure: matrix_array_cov) -&gt; matrix_array_cov:</span>
+<span class="line" id="L387"><span class="ln">387</span>        &quot;&quot;&quot;Project a connected matter table through every catalog pair.</span>
+<span class="line" id="L388"><span class="ln">388</span></span>
+<span class="line" id="L389"><span class="ln">389</span>probes[observable] is contiguous int32: 0 xi+, 1 xi-, 2 gamma_t, 3 w.</span>
+<span class="line" id="L390"><span class="ln">390</span>pair_window[observable,node] contains W_A*W_B in (c/H0)^-2.</span>
+<span class="line" id="L391"><span class="ln">391</span>projected[4*nbin,4*nbin,node] contains the already angularly/band-projected</span>
+<span class="line" id="L392"><span class="ln">392</span>matter trispectrum in (c/H0)^9, with bin inside probe on both axes.</span>
+<span class="line" id="L393"><span class="ln">393</span>Only its probe/bin upper triangle is consumed and mirrored in the result.</span>
+<span class="line" id="L394"><span class="ln">394</span>measure[node] supplies dchi/(area*f_K^6), in (c/H0)^-5. These three arrays</span>
+<span class="line" id="L395"><span class="ln">395</span>are contiguous float64 and share their radial nodes. Signed inputs are</span>
+<span class="line" id="L396"><span class="ln">396</span>retained. The common matter model and its approximations belong to the</span>
+<span class="line" id="L397"><span class="ln">397</span>caller; this operation does not compute halo physics or add SSC/noise.</span>
+<span class="line" id="L398"><span class="ln">398</span></span>
+<span class="line" id="L399"><span class="ln">399</span>Returns an owned symmetric [nobservable*nbin,nobservable*nbin] matrix,</span>
+<span class="line" id="L400"><span class="ln">400</span>with bin inside observable. Every entry retains increasing radial-node</span>
+<span class="line" id="L401"><span class="ln">401</span>sum order. No input or cosmology/likelihood state is changed.</span>
+<span class="line" id="L402"><span class="ln">402</span>&quot;&quot;&quot;</span>
+<span class="line" id="L403"><span class="ln">403</span>        return connected_matrix_cpp(probes, pair_window, projected, measure)</span>
+<span class="line" id="L404"><span class="ln">404</span></span>
+<span class="line" id="L405"><span class="ln">405</span>    module[&quot;covariance_project_connected&quot;] = covariance_project_connected</span>
+<span class="line" id="L406"><span class="ln">406</span></span>
+<span class="line" id="L407"><span class="ln">407</span>    # covariance_gaussian_real: the lambda selects realspace = true; every array argument noconvert(); b_spectra</span>
+<span class="line" id="L408"><span class="ln">408</span>    # defaults to matrix_array_cov(0), an empty array (C lines 390-423).</span>
+<span class="line" id="L409"><span class="ln">409</span>    def covariance_gaussian_real(spectra: matrix_array_cov, noise: matrix_array_cov, rows: index_array_cov,</span>
+<span class="line" id="L410"><span class="ln">410</span>                                 operators: matrix_array_cov, ell_min: int, area_sr: float,</span>
+<span class="line" id="L411"><span class="ln">411</span>                                 pair_area_sr2: matrix_array_cov,</span>
+<span class="line" id="L412"><span class="ln">412</span>                                 b_spectra: matrix_array_cov = np.empty(0)) -&gt; matrix_array_cov:</span>
+<span class="line" id="L413"><span class="ln">413</span>        &quot;&quot;&quot;Compute a real-space Gaussian matrix from supplied field spectra.</span>
+<span class="line" id="L414"><span class="ln">414</span></span>
+<span class="line" id="L415"><span class="ln">415</span>spectra[ell,field,field] contains signal in the observed-shear convention;</span>
+<span class="line" id="L416"><span class="ln">416</span>noise[field] gives independent white shot/shape powers per steradian.</span>
+<span class="line" id="L417"><span class="ln">417</span>Optional b_spectra has the same axes and units as spectra and contains</span>
+<span class="line" id="L418"><span class="ln">418</span>source-source BB signals, with galaxy rows/columns zero. EB and gB vanish</span>
+<span class="line" id="L419"><span class="ln">419</span>by parity. The xi+/xi- BB signs are applied in C; pure noise is not doubled.</span>
+<span class="line" id="L420"><span class="ln">420</span>rows[observable,3] contains (probe,A,B), with probe=0 xi+, 1 xi-,</span>
+<span class="line" id="L421"><span class="ln">421</span>2 gamma_t, 3 w. operators[4,bin,ell] covers the same consecutive ell</span>
+<span class="line" id="L422"><span class="ln">422</span>values as spectra, starting at ell_min&gt;=2. Supply angular-bin-averaged</span>
+<span class="line" id="L423"><span class="ln">423</span>kernels and positive ordered-pair areas pair_area_sr2[bin]. area_sr is</span>
+<span class="line" id="L424"><span class="ln">424</span>survey area in steradians. All numeric arrays are contiguous float64;</span>
+<span class="line" id="L425"><span class="ln">425</span>rows is contiguous int32. Every internal crossed field pair is required.</span>
+<span class="line" id="L426"><span class="ln">426</span></span>
+<span class="line" id="L427"><span class="ln">427</span>Returns an owned symmetric [nobservable*nbin,nobservable*nbin] matrix,</span>
+<span class="line" id="L428"><span class="ln">428</span>with bins inside each observable. Pure noise is added analytically;</span>
+<span class="line" id="L429"><span class="ln">429</span>the multipole sum contains signal and mixed noise only. No likelihood</span>
+<span class="line" id="L430"><span class="ln">430</span>state is changed and no input is modified. This is a Gaussian fsky</span>
+<span class="line" id="L431"><span class="ln">431</span>calculation, not exact cut-sky mode coupling or non-Gaussian covariance.</span>
+<span class="line" id="L432"><span class="ln">432</span>&quot;&quot;&quot;</span>
+<span class="line" id="L433"><span class="ln">433</span>        return gaussian_matrix_cpp(spectra, noise, rows, operators, ell_min,</span>
+<span class="line" id="L434"><span class="ln">434</span>                                   area_sr, pair_area_sr2, True, b_spectra)</span>
+<span class="line" id="L435"><span class="ln">435</span></span>
+<span class="line" id="L436"><span class="ln">436</span>    module[&quot;covariance_gaussian_real&quot;] = covariance_gaussian_real</span>
+<span class="line" id="L437"><span class="ln">437</span></span>
+<span class="line" id="L438"><span class="ln">438</span>    # covariance_gaussian_fourier: the lambda selects realspace = false and passes one empty array for the unused</span>
+<span class="line" id="L439"><span class="ln">439</span>    # pair areas and B modes; every array argument noconvert() (C lines 425-450).</span>
+<span class="line" id="L440"><span class="ln">440</span>    def covariance_gaussian_fourier(spectra: matrix_array_cov, noise: matrix_array_cov, pairs: index_array_cov,</span>
+<span class="line" id="L441"><span class="ln">441</span>                                    operators: matrix_array_cov, ell_min: int,</span>
+<span class="line" id="L442"><span class="ln">442</span>                                    area_sr: float) -&gt; matrix_array_cov:</span>
+<span class="line" id="L443"><span class="ln">443</span>        &quot;&quot;&quot;Compute a Gaussian bandpower matrix from supplied field spectra.</span>
+<span class="line" id="L444"><span class="ln">444</span></span>
+<span class="line" id="L445"><span class="ln">445</span>spectra[ell,field,field] contains observed signal on consecutive integer</span>
+<span class="line" id="L446"><span class="ln">446</span>multipoles starting at ell_min&gt;=0. noise[field] is independent white</span>
+<span class="line" id="L447"><span class="ln">447</span>shot/shape power. pairs[observable,2] contains field IDs (A,B).</span>
+<span class="line" id="L448"><span class="ln">448</span>operators[band,ell] supplies normalized band weights; the supplied bands</span>
+<span class="line" id="L449"><span class="ln">449</span>may overlap. area_sr is the common survey area in steradians.</span>
+<span class="line" id="L450"><span class="ln">450</span>Use contiguous float64 arrays and int32 pairs. Internal crossed spectra</span>
+<span class="line" id="L451"><span class="ln">451</span>are required even when excluded from the measured bandpower vector.</span>
+<span class="line" id="L452"><span class="ln">452</span></span>
+<span class="line" id="L453"><span class="ln">453</span>Returns an owned symmetric [nobservable*nband,nobservable*nband] matrix,</span>
+<span class="line" id="L454"><span class="ln">454</span>with bands inside each observable. The harmonic Wick sum includes pure</span>
+<span class="line" id="L455"><span class="ln">455</span>noise. No state or input is changed. This fsky Gaussian calculation does</span>
+<span class="line" id="L456"><span class="ln">456</span>not include SSC, cNG or exact cut-sky mode coupling.</span>
+<span class="line" id="L457"><span class="ln">457</span>&quot;&quot;&quot;</span>
+<span class="line" id="L458"><span class="ln">458</span>        unused = np.empty(0)</span>
+<span class="line" id="L459"><span class="ln">459</span>        return gaussian_matrix_cpp(spectra, noise, pairs, operators, ell_min,</span>
+<span class="line" id="L460"><span class="ln">460</span>                                   area_sr, unused, False, unused)</span>
+<span class="line" id="L461"><span class="ln">461</span></span>
+<span class="line" id="L462"><span class="ln">462</span>    module[&quot;covariance_gaussian_fourier&quot;] = covariance_gaussian_fourier</span></pre></details>
+</section>
+<section class='def' id='def-bind_production_matrices_cov.covariance_project_connected'><h3><span class='kind'>function</span>bind_production_matrices_cov.covariance_project_connected</h3>
+<p class='muted'>lines 385–403</p>
+<pre>def covariance_project_connected(probes: index_array_cov, pair_window: matrix_array_cov,
+                                     projected: matrix_array_cov, measure: matrix_array_cov) -&gt; matrix_array_cov:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Project a connected matter table through every catalog pair.
+
+probes[observable] is contiguous int32: 0 xi+, 1 xi-, 2 gamma_t, 3 w.
+pair_window[observable,node] contains W_A*W_B in (c/H0)^-2.
+projected[4*nbin,4*nbin,node] contains the already angularly/band-projected
+matter trispectrum in (c/H0)^9, with bin inside probe on both axes.
+Only its probe/bin upper triangle is consumed and mirrored in the result.
+measure[node] supplies dchi/(area*f_K^6), in (c/H0)^-5. These three arrays
+are contiguous float64 and share their radial nodes. Signed inputs are
+retained. The common matter model and its approximations belong to the
+caller; this operation does not compute halo physics or add SSC/noise.
+
+Returns an owned symmetric [nobservable*nbin,nobservable*nbin] matrix,
+with bin inside observable. Every entry retains increasing radial-node
+sum order. No input or cosmology/likelihood state is changed.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-connected_matrix_cpp'>connected_matrix_cpp</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L385"><span class="ln">385</span>    def covariance_project_connected(probes: index_array_cov, pair_window: matrix_array_cov,</span>
+<span class="line" id="L386"><span class="ln">386</span>                                     projected: matrix_array_cov, measure: matrix_array_cov) -&gt; matrix_array_cov:</span>
+<span class="line" id="L387"><span class="ln">387</span>        &quot;&quot;&quot;Project a connected matter table through every catalog pair.</span>
+<span class="line" id="L388"><span class="ln">388</span></span>
+<span class="line" id="L389"><span class="ln">389</span>probes[observable] is contiguous int32: 0 xi+, 1 xi-, 2 gamma_t, 3 w.</span>
+<span class="line" id="L390"><span class="ln">390</span>pair_window[observable,node] contains W_A*W_B in (c/H0)^-2.</span>
+<span class="line" id="L391"><span class="ln">391</span>projected[4*nbin,4*nbin,node] contains the already angularly/band-projected</span>
+<span class="line" id="L392"><span class="ln">392</span>matter trispectrum in (c/H0)^9, with bin inside probe on both axes.</span>
+<span class="line" id="L393"><span class="ln">393</span>Only its probe/bin upper triangle is consumed and mirrored in the result.</span>
+<span class="line" id="L394"><span class="ln">394</span>measure[node] supplies dchi/(area*f_K^6), in (c/H0)^-5. These three arrays</span>
+<span class="line" id="L395"><span class="ln">395</span>are contiguous float64 and share their radial nodes. Signed inputs are</span>
+<span class="line" id="L396"><span class="ln">396</span>retained. The common matter model and its approximations belong to the</span>
+<span class="line" id="L397"><span class="ln">397</span>caller; this operation does not compute halo physics or add SSC/noise.</span>
+<span class="line" id="L398"><span class="ln">398</span></span>
+<span class="line" id="L399"><span class="ln">399</span>Returns an owned symmetric [nobservable*nbin,nobservable*nbin] matrix,</span>
+<span class="line" id="L400"><span class="ln">400</span>with bin inside observable. Every entry retains increasing radial-node</span>
+<span class="line" id="L401"><span class="ln">401</span>sum order. No input or cosmology/likelihood state is changed.</span>
+<span class="line" id="L402"><span class="ln">402</span>&quot;&quot;&quot;</span>
+<span class="line" id="L403"><span class="ln">403</span>        return <a href="#def-connected_matrix_cpp" title="connected_matrix_cpp in new/covariance/matrix_interface_cov.py">connected_matrix_cpp</a>(probes, pair_window, projected, measure)</span></pre></details>
+</section>
+<section class='def' id='def-bind_production_matrices_cov.covariance_gaussian_real'><h3><span class='kind'>function</span>bind_production_matrices_cov.covariance_gaussian_real</h3>
+<p class='muted'>lines 409–434</p>
+<pre>def covariance_gaussian_real(spectra: matrix_array_cov, noise: matrix_array_cov, rows: index_array_cov,
+                                 operators: matrix_array_cov, ell_min: int, area_sr: float,
+                                 pair_area_sr2: matrix_array_cov,
+                                 b_spectra: matrix_array_cov = np.empty(0)) -&gt; matrix_array_cov:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Compute a real-space Gaussian matrix from supplied field spectra.
+
+spectra[ell,field,field] contains signal in the observed-shear convention;
+noise[field] gives independent white shot/shape powers per steradian.
+Optional b_spectra has the same axes and units as spectra and contains
+source-source BB signals, with galaxy rows/columns zero. EB and gB vanish
+by parity. The xi+/xi- BB signs are applied in C; pure noise is not doubled.
+rows[observable,3] contains (probe,A,B), with probe=0 xi+, 1 xi-,
+2 gamma_t, 3 w. operators[4,bin,ell] covers the same consecutive ell
+values as spectra, starting at ell_min&gt;=2. Supply angular-bin-averaged
+kernels and positive ordered-pair areas pair_area_sr2[bin]. area_sr is
+survey area in steradians. All numeric arrays are contiguous float64;
+rows is contiguous int32. Every internal crossed field pair is required.
+
+Returns an owned symmetric [nobservable*nbin,nobservable*nbin] matrix,
+with bins inside each observable. Pure noise is added analytically;
+the multipole sum contains signal and mixed noise only. No likelihood
+state is changed and no input is modified. This is a Gaussian fsky
+calculation, not exact cut-sky mode coupling or non-Gaussian covariance.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gaussian_matrix_cpp'>gaussian_matrix_cpp</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.empty</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L409"><span class="ln">409</span>    def covariance_gaussian_real(spectra: matrix_array_cov, noise: matrix_array_cov, rows: index_array_cov,</span>
+<span class="line" id="L410"><span class="ln">410</span>                                 operators: matrix_array_cov, ell_min: int, area_sr: float,</span>
+<span class="line" id="L411"><span class="ln">411</span>                                 pair_area_sr2: matrix_array_cov,</span>
+<span class="line" id="L412"><span class="ln">412</span>                                 b_spectra: matrix_array_cov = np.empty(0)) -&gt; matrix_array_cov:</span>
+<span class="line" id="L413"><span class="ln">413</span>        &quot;&quot;&quot;Compute a real-space Gaussian matrix from supplied field spectra.</span>
+<span class="line" id="L414"><span class="ln">414</span></span>
+<span class="line" id="L415"><span class="ln">415</span>spectra[ell,field,field] contains signal in the observed-shear convention;</span>
+<span class="line" id="L416"><span class="ln">416</span>noise[field] gives independent white shot/shape powers per steradian.</span>
+<span class="line" id="L417"><span class="ln">417</span>Optional b_spectra has the same axes and units as spectra and contains</span>
+<span class="line" id="L418"><span class="ln">418</span>source-source BB signals, with galaxy rows/columns zero. EB and gB vanish</span>
+<span class="line" id="L419"><span class="ln">419</span>by parity. The xi+/xi- BB signs are applied in C; pure noise is not doubled.</span>
+<span class="line" id="L420"><span class="ln">420</span>rows[observable,3] contains (probe,A,B), with probe=0 xi+, 1 xi-,</span>
+<span class="line" id="L421"><span class="ln">421</span>2 gamma_t, 3 w. operators[4,bin,ell] covers the same consecutive ell</span>
+<span class="line" id="L422"><span class="ln">422</span>values as spectra, starting at ell_min&gt;=2. Supply angular-bin-averaged</span>
+<span class="line" id="L423"><span class="ln">423</span>kernels and positive ordered-pair areas pair_area_sr2[bin]. area_sr is</span>
+<span class="line" id="L424"><span class="ln">424</span>survey area in steradians. All numeric arrays are contiguous float64;</span>
+<span class="line" id="L425"><span class="ln">425</span>rows is contiguous int32. Every internal crossed field pair is required.</span>
+<span class="line" id="L426"><span class="ln">426</span></span>
+<span class="line" id="L427"><span class="ln">427</span>Returns an owned symmetric [nobservable*nbin,nobservable*nbin] matrix,</span>
+<span class="line" id="L428"><span class="ln">428</span>with bins inside each observable. Pure noise is added analytically;</span>
+<span class="line" id="L429"><span class="ln">429</span>the multipole sum contains signal and mixed noise only. No likelihood</span>
+<span class="line" id="L430"><span class="ln">430</span>state is changed and no input is modified. This is a Gaussian fsky</span>
+<span class="line" id="L431"><span class="ln">431</span>calculation, not exact cut-sky mode coupling or non-Gaussian covariance.</span>
+<span class="line" id="L432"><span class="ln">432</span>&quot;&quot;&quot;</span>
+<span class="line" id="L433"><span class="ln">433</span>        return <a href="#def-gaussian_matrix_cpp" title="gaussian_matrix_cpp in new/covariance/matrix_interface_cov.py">gaussian_matrix_cpp</a>(spectra, noise, rows, operators, ell_min,</span>
+<span class="line" id="L434"><span class="ln">434</span>                                   area_sr, pair_area_sr2, True, b_spectra)</span></pre></details>
+</section>
+<section class='def' id='def-bind_production_matrices_cov.covariance_gaussian_fourier'><h3><span class='kind'>function</span>bind_production_matrices_cov.covariance_gaussian_fourier</h3>
+<p class='muted'>lines 440–460</p>
+<pre>def covariance_gaussian_fourier(spectra: matrix_array_cov, noise: matrix_array_cov, pairs: index_array_cov,
+                                    operators: matrix_array_cov, ell_min: int,
+                                    area_sr: float) -&gt; matrix_array_cov:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Compute a Gaussian bandpower matrix from supplied field spectra.
+
+spectra[ell,field,field] contains observed signal on consecutive integer
+multipoles starting at ell_min&gt;=0. noise[field] is independent white
+shot/shape power. pairs[observable,2] contains field IDs (A,B).
+operators[band,ell] supplies normalized band weights; the supplied bands
+may overlap. area_sr is the common survey area in steradians.
+Use contiguous float64 arrays and int32 pairs. Internal crossed spectra
+are required even when excluded from the measured bandpower vector.
+
+Returns an owned symmetric [nobservable*nband,nobservable*nband] matrix,
+with bands inside each observable. The harmonic Wick sum includes pure
+noise. No state or input is changed. This fsky Gaussian calculation does
+not include SSC, cNG or exact cut-sky mode coupling.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gaussian_matrix_cpp'>gaussian_matrix_cpp</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.empty</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L440"><span class="ln">440</span>    def covariance_gaussian_fourier(spectra: matrix_array_cov, noise: matrix_array_cov, pairs: index_array_cov,</span>
+<span class="line" id="L441"><span class="ln">441</span>                                    operators: matrix_array_cov, ell_min: int,</span>
+<span class="line" id="L442"><span class="ln">442</span>                                    area_sr: float) -&gt; matrix_array_cov:</span>
+<span class="line" id="L443"><span class="ln">443</span>        &quot;&quot;&quot;Compute a Gaussian bandpower matrix from supplied field spectra.</span>
+<span class="line" id="L444"><span class="ln">444</span></span>
+<span class="line" id="L445"><span class="ln">445</span>spectra[ell,field,field] contains observed signal on consecutive integer</span>
+<span class="line" id="L446"><span class="ln">446</span>multipoles starting at ell_min&gt;=0. noise[field] is independent white</span>
+<span class="line" id="L447"><span class="ln">447</span>shot/shape power. pairs[observable,2] contains field IDs (A,B).</span>
+<span class="line" id="L448"><span class="ln">448</span>operators[band,ell] supplies normalized band weights; the supplied bands</span>
+<span class="line" id="L449"><span class="ln">449</span>may overlap. area_sr is the common survey area in steradians.</span>
+<span class="line" id="L450"><span class="ln">450</span>Use contiguous float64 arrays and int32 pairs. Internal crossed spectra</span>
+<span class="line" id="L451"><span class="ln">451</span>are required even when excluded from the measured bandpower vector.</span>
+<span class="line" id="L452"><span class="ln">452</span></span>
+<span class="line" id="L453"><span class="ln">453</span>Returns an owned symmetric [nobservable*nband,nobservable*nband] matrix,</span>
+<span class="line" id="L454"><span class="ln">454</span>with bands inside each observable. The harmonic Wick sum includes pure</span>
+<span class="line" id="L455"><span class="ln">455</span>noise. No state or input is changed. This fsky Gaussian calculation does</span>
+<span class="line" id="L456"><span class="ln">456</span>not include SSC, cNG or exact cut-sky mode coupling.</span>
+<span class="line" id="L457"><span class="ln">457</span>&quot;&quot;&quot;</span>
+<span class="line" id="L458"><span class="ln">458</span>        unused = np.empty(0)</span>
+<span class="line" id="L459"><span class="ln">459</span>        return <a href="#def-gaussian_matrix_cpp" title="gaussian_matrix_cpp in new/covariance/matrix_interface_cov.py">gaussian_matrix_cpp</a>(spectra, noise, pairs, operators, ell_min,</span>
+<span class="line" id="L460"><span class="ln">460</span>                                   area_sr, unused, False, unused)</span></pre></details>
+</section>
+</main></body></html>

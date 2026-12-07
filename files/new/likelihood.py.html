@@ -1,0 +1,1308 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/likelihood.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / likelihood.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>likelihood.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 535 lines · 33 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The likelihood: the data, the row mask, the inverse covariance, and chi^2.
+
+Classes
+-------
+Likelihood : The measured data vector with its mask and covariance, and the chi^2 of a theory vector.
+
+Notes
+-----
+`Likelihood(data, covariance, layout, mask)` takes its inputs as arrays, as the design page draws it, so that a
+covariance computed from a model (`Covariance`, open question 10 of the design page) can be passed in;
+`Likelihood.from_config(cfg, layout)` reads the three files of today&#x27;s datasets (data, covariance, mask). The
+inverse is that of the masked correlation matrix, rescaled, as cosmolike/generic_interface.cpp does, with its
+checks; on the NPY path (`pycosmolike/npyio.py`, its mode read when the likelihood is made) an inverse computed and
+checked by an earlier setup on the same masked covariance and linear algebra is loaded instead.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-IP'>IP</a> <span class='muted'>class · InterfaceProducts: singleton class that holds the mask, the data vector, and the covarianc</span></li>
+<li><a href='#def-IP.get_instance'>IP.get_instance</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.is_mask_set'>IP.is_mask_set</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.is_data_set'>IP.is_data_set</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.is_inv_cov_set'>IP.is_inv_cov_set</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_mask'>IP.get_mask</a> <span class='muted'>method · Entry ci of the mask (0 or 1); an index out of range stops the program.</span></li>
+<li><a href='#def-IP.get_dv_masked'>IP.get_dv_masked</a> <span class='muted'>method · Entry ci of the masked data vector (full layout); an index out of range stops the program.</span></li>
+<li><a href='#def-IP.get_inv_cov_masked'>IP.get_inv_cov_masked</a> <span class='muted'>method · Entry (ci, cj) of the masked inverse covariance (full layout); an index out of range stops</span></li>
+<li><a href='#def-IP.get_index_sqzd'>IP.get_index_sqzd</a> <span class='muted'>method · The squeezed index of full entry ci (-1 when masked); an index out of range stops the prog</span></li>
+<li><a href='#def-IP.get_dv_masked_sqzd'>IP.get_dv_masked_sqzd</a> <span class='muted'>method · Entry ci of the squeezed data vector; an index out of range stops the program.</span></li>
+<li><a href='#def-IP.get_inv_cov_masked_sqzd'>IP.get_inv_cov_masked_sqzd</a> <span class='muted'>method · Entry (ci, cj) of the squeezed inverse covariance; an index out of range stops the program</span></li>
+<li><a href='#def-IP.get_ndata'>IP.get_ndata</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_mask_2'>IP.get_mask_2</a> <span class='muted'>method · The whole mask, as a copy (the C++ returns by value).</span></li>
+<li><a href='#def-IP.get_dv_masked_2'>IP.get_dv_masked_2</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_cov_masked'>IP.get_cov_masked</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_inv_cov_masked_2'>IP.get_inv_cov_masked_2</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_ndata_sqzd'>IP.get_ndata_sqzd</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_dv_masked_sqzd_2'>IP.get_dv_masked_sqzd_2</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_cov_masked_sqzd'>IP.get_cov_masked_sqzd</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.get_inv_cov_masked_sqzd_2'>IP.get_inv_cov_masked_sqzd_2</a> <span class='muted'>method</span></li>
+<li><a href='#def-IP.__init__'>IP.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-Likelihood'>Likelihood</a> <span class='muted'>class · The data, the mask, and the inverse covariance of a run, and the chi^2 of a theory vector.</span></li>
+<li><a href='#def-Likelihood.__init__'>Likelihood.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-Likelihood.from_config'>Likelihood.from_config</a> <span class='muted'>method · The likelihood of today&#x27;s files: the `likelihood` section&#x27;s data vector, covariance, and m</span></li>
+<li><a href='#def-Likelihood.set_baryon_pcs'>Likelihood.set_baryon_pcs</a> <span class='muted'>method · Keep the baryonic principal components, one row per entry of the vector and one column per</span></li>
+<li><a href='#def-Likelihood.add_baryon_pcs'>Likelihood.add_baryon_pcs</a> <span class='muted'>method · The theory vector with sum_i Q_i PC_i added to each entry the mask keeps; a new array. Eac</span></li>
+<li><a href='#def-Likelihood.baryon_amplitudes'>Likelihood.baryon_amplitudes</a> <span class='muted'>method · The sampled amplitudes Q_1 .. Q_npcs from a point&#x27;s parameters, &lt;prefix&gt;BARYON_Q&lt;i&gt;, 0 whe</span></li>
+<li><a href='#def-Likelihood._probe_mask'>Likelihood._probe_mask</a> <span class='muted'>method · The mask with the blocks of the probes not run set to 0 (a copy).</span></li>
+<li><a href='#def-Likelihood._set_mask'>Likelihood._set_mask</a> <span class='muted'>method · Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask (3x2pt; the ma</span></li>
+<li><a href='#def-Likelihood._invert'>Likelihood._invert</a> <span class='muted'>method · Check and invert the masked covariance (through its correlation matrix).</span></li>
+<li><a href='#def-Likelihood._fill_cov'>Likelihood._fill_cov</a> <span class='muted'>method · The covariance from the file&#x27;s rows, in their order: entry (j, k), masked off the diagonal</span></li>
+<li><a href='#def-Likelihood.chi2'>Likelihood.chi2</a> <span class='muted'>method · chi^2 = (t - d)^T C^-1 (t - d) over the kept rows.</span></li>
+<li><a href='#def-Likelihood.apply'>Likelihood.apply</a> <span class='muted'>method · Write the likelihood into `like.Ndata` and the legacy `IP` singleton, for the legacy code </span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-IP'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span class='kind'>class</span>IP</h3>
+<p class='muted'>lines 64–243</p>
+<pre>class IP:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>InterfaceProducts: singleton class that holds the mask, the data vector, and the covariance.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP (3ab49b0)
+
+Members declared here and defined outside the class: set_mask (a template, below, header lines 1677-1780),
+set_data, set_inv_cov, get_chi2, expand_theory_data_vector_from_sqzd, and sqzd_theory_data_vector (in
+generic_interface.cpp, other parts), each attached to the class after its definition. Overloads are numbered in
+the header&#x27;s order: the indexed getter first (get_mask), the whole-array one second (get_mask_2). The private
+constructor and the deleted copy constructor (header lines 312-313) are not enforced: use get_instance().</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-IP.get_instance'>IP.get_instance</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L64"><span class="ln">64</span>class IP:</span>
+<span class="line" id="L65"><span class="ln">65</span>    &quot;&quot;&quot;InterfaceProducts: singleton class that holds the mask, the data vector, and the covariance.</span>
+<span class="line" id="L66"><span class="ln">66</span></span>
+<span class="line" id="L67"><span class="ln">67</span>    Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP (3ab49b0)</span>
+<span class="line" id="L68"><span class="ln">68</span></span>
+<span class="line" id="L69"><span class="ln">69</span>    Members declared here and defined outside the class: set_mask (a template, below, header lines 1677-1780),</span>
+<span class="line" id="L70"><span class="ln">70</span>    set_data, set_inv_cov, get_chi2, expand_theory_data_vector_from_sqzd, and sqzd_theory_data_vector (in</span>
+<span class="line" id="L71"><span class="ln">71</span>    generic_interface.cpp, other parts), each attached to the class after its definition. Overloads are numbered in</span>
+<span class="line" id="L72"><span class="ln">72</span>    the header&#x27;s order: the indexed getter first (get_mask), the whole-array one second (get_mask_2). The private</span>
+<span class="line" id="L73"><span class="ln">73</span>    constructor and the deleted copy constructor (header lines 312-313) are not enforced: use get_instance().</span>
+<span class="line" id="L74"><span class="ln">74</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L75"><span class="ln">75</span></span>
+<span class="line" id="L76"><span class="ln">76</span>    # The private format strings (header lines 182-184).</span>
+<span class="line" id="L77"><span class="ln">77</span>    errornset = &quot;{}: {} not set (?ill-defined) prior to this function call&quot;</span>
+<span class="line" id="L78"><span class="ln">78</span>    errornv = &quot;{}: idx i={} not supported (min={},max={})&quot;</span>
+<span class="line" id="L79"><span class="ln">79</span></span>
+<span class="line" id="L80"><span class="ln">80</span>    @staticmethod</span>
+<span class="line" id="L81"><span class="ln">81</span>    def get_instance() -&gt; &quot;IP&quot;:</span>
+<span class="line" id="L82"><span class="ln">82</span>        # The one instance, created on the first call (header lines 186-189).</span>
+<span class="line" id="L83"><span class="ln">83</span>        global _IP_get_instance_instance</span>
+<span class="line" id="L84"><span class="ln">84</span>        if _IP_get_instance_instance is None:</span>
+<span class="line" id="L85"><span class="ln">85</span>            _IP_get_instance_instance = IP()</span>
+<span class="line" id="L86"><span class="ln">86</span>        return _IP_get_instance_instance</span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span>    def is_mask_set(self) -&gt; bool:</span>
+<span class="line" id="L89"><span class="ln">89</span>        # (header lines 190-192)</span>
+<span class="line" id="L90"><span class="ln">90</span>        return self.is_mask_set_</span>
+<span class="line" id="L91"><span class="ln">91</span></span>
+<span class="line" id="L92"><span class="ln">92</span>    def is_data_set(self) -&gt; bool:</span>
+<span class="line" id="L93"><span class="ln">93</span>        # (header lines 193-195)</span>
+<span class="line" id="L94"><span class="ln">94</span>        return self.is_data_set_</span>
+<span class="line" id="L95"><span class="ln">95</span></span>
+<span class="line" id="L96"><span class="ln">96</span>    def is_inv_cov_set(self) -&gt; bool:</span>
+<span class="line" id="L97"><span class="ln">97</span>        # (header lines 196-198)</span>
+<span class="line" id="L98"><span class="ln">98</span>        return self.is_inv_cov_set_</span>
+<span class="line" id="L99"><span class="ln">99</span></span>
+<span class="line" id="L100"><span class="ln">100</span>    # void set_data(std::string datavector_filename); (header line 200): defined in generic_interface.cpp.</span>
+<span class="line" id="L101"><span class="ln">101</span>    # template &lt;int N, int M&gt; void set_mask(std::string mask_filename, arma::Col&lt;int&gt;::fixed&lt;M&gt; ord); (header lines</span>
+<span class="line" id="L102"><span class="ln">102</span>    #   202-203): defined below, IP_set_mask.</span>
+<span class="line" id="L103"><span class="ln">103</span>    # void set_inv_cov(std::string covariance_filename); (header line 205): defined in generic_interface.cpp.</span>
+<span class="line" id="L104"><span class="ln">104</span></span>
+<span class="line" id="L105"><span class="ln">105</span>    def get_mask(self, ci: int) -&gt; int:</span>
+<span class="line" id="L106"><span class="ln">106</span>        &quot;&quot;&quot;Entry ci of the mask (0 or 1); an index out of range stops the program.</span>
+<span class="line" id="L107"><span class="ln">107</span></span>
+<span class="line" id="L108"><span class="ln">108</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_mask (3ab49b0)</span>
+<span class="line" id="L109"><span class="ln">109</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L110"><span class="ln">110</span>        # The bounds test, then the entry (header lines 207-213).</span>
+<span class="line" id="L111"><span class="ln">111</span>        # The test is ci &gt; like.Ndata, so ci = like.Ndata passes (`cosmolike/generic_interface.hpp`, IP::get_mask);</span>
+<span class="line" id="L112"><span class="ln">112</span>        # the read then raises, as Armadillo&#x27;s checked () does.</span>
+<span class="line" id="L113"><span class="ln">113</span>        fn = &quot;IP::get_mask&quot;</span>
+<span class="line" id="L114"><span class="ln">114</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L115"><span class="ln">115</span>            log.spdlog_critical(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L116"><span class="ln">116</span>        return int(self.mask_[ci])</span>
+<span class="line" id="L117"><span class="ln">117</span></span>
+<span class="line" id="L118"><span class="ln">118</span>    def get_dv_masked(self, ci: int) -&gt; float:</span>
+<span class="line" id="L119"><span class="ln">119</span>        &quot;&quot;&quot;Entry ci of the masked data vector (full layout); an index out of range stops the program.</span>
+<span class="line" id="L120"><span class="ln">120</span></span>
+<span class="line" id="L121"><span class="ln">121</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_dv_masked (3ab49b0)</span>
+<span class="line" id="L122"><span class="ln">122</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L123"><span class="ln">123</span>        # (header lines 215-221) ci &gt; like.Ndata, not &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L124"><span class="ln">124</span>        fn = &quot;IP::get_dv_masked&quot;</span>
+<span class="line" id="L125"><span class="ln">125</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L126"><span class="ln">126</span>            log.spdlog_critical(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L127"><span class="ln">127</span>        return float(self.data_masked_[ci])</span>
+<span class="line" id="L128"><span class="ln">128</span></span>
+<span class="line" id="L129"><span class="ln">129</span>    def get_inv_cov_masked(self, ci: int, cj: int) -&gt; float:</span>
+<span class="line" id="L130"><span class="ln">130</span>        &quot;&quot;&quot;Entry (ci, cj) of the masked inverse covariance (full layout); an index out of range stops the program.</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_inv_cov_masked (3ab49b0)</span>
+<span class="line" id="L133"><span class="ln">133</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L134"><span class="ln">134</span>        # (header lines 223-233) ci, cj &gt; like.Ndata, not &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L135"><span class="ln">135</span>        fn = &quot;IP::get_inv_cov_masked&quot;</span>
+<span class="line" id="L136"><span class="ln">136</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L137"><span class="ln">137</span>            log.spdlog_critical(IP.errornv, fn, ci, 0, structs.like.Ndata)</span>
+<span class="line" id="L138"><span class="ln">138</span>            raise SystemExit(1)</span>
+<span class="line" id="L139"><span class="ln">139</span>        if cj &gt; structs.like.Ndata or cj &lt; 0:</span>
+<span class="line" id="L140"><span class="ln">140</span>            log.spdlog_critical(IP.errornv, fn, cj, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L141"><span class="ln">141</span>        return float(self.inv_cov_masked_[ci, cj])</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>    def get_index_sqzd(self, ci: int) -&gt; int:</span>
+<span class="line" id="L144"><span class="ln">144</span>        &quot;&quot;&quot;The squeezed index of full entry ci (-1 when masked); an index out of range stops the program.</span>
+<span class="line" id="L145"><span class="ln">145</span></span>
+<span class="line" id="L146"><span class="ln">146</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_index_sqzd (3ab49b0)</span>
+<span class="line" id="L147"><span class="ln">147</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L148"><span class="ln">148</span>        # (header lines 235-241) ci &gt; like.Ndata, not &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L149"><span class="ln">149</span>        fn = &quot;IP::get_index_sqzd&quot;</span>
+<span class="line" id="L150"><span class="ln">150</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L151"><span class="ln">151</span>            log.spdlog_critical(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L152"><span class="ln">152</span>        return int(self.index_sqzd_[ci])</span>
+<span class="line" id="L153"><span class="ln">153</span></span>
+<span class="line" id="L154"><span class="ln">154</span>    def get_dv_masked_sqzd(self, ci: int) -&gt; float:</span>
+<span class="line" id="L155"><span class="ln">155</span>        &quot;&quot;&quot;Entry ci of the squeezed data vector; an index out of range stops the program.</span>
+<span class="line" id="L156"><span class="ln">156</span></span>
+<span class="line" id="L157"><span class="ln">157</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_dv_masked_sqzd (3ab49b0)</span>
+<span class="line" id="L158"><span class="ln">158</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L159"><span class="ln">159</span>        # (header lines 243-249) Suspected bug (see the page): tested against like.Ndata, not ndata_sqzd_, and with</span>
+<span class="line" id="L160"><span class="ln">160</span>        # &gt; rather than &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L161"><span class="ln">161</span>        fn = &quot;IP::get_dv_masked_sqzd&quot;</span>
+<span class="line" id="L162"><span class="ln">162</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L163"><span class="ln">163</span>            log.spdlog_critical(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L164"><span class="ln">164</span>        return float(self.data_masked_sqzd_[ci])</span>
+<span class="line" id="L165"><span class="ln">165</span></span>
+<span class="line" id="L166"><span class="ln">166</span>    def get_inv_cov_masked_sqzd(self, ci: int, cj: int) -&gt; float:</span>
+<span class="line" id="L167"><span class="ln">167</span>        &quot;&quot;&quot;Entry (ci, cj) of the squeezed inverse covariance; an index out of range stops the program (its message</span>
+<span class="line" id="L168"><span class="ln">168</span>        names IP::get_dv_masked_sqzd, as the C++ does).</span>
+<span class="line" id="L169"><span class="ln">169</span></span>
+<span class="line" id="L170"><span class="ln">170</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_inv_cov_masked_sqzd (3ab49b0)</span>
+<span class="line" id="L171"><span class="ln">171</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L172"><span class="ln">172</span>        # (header lines 251-260) Suspected bug (see the page): tested against like.Ndata, not ndata_sqzd_, and with</span>
+<span class="line" id="L173"><span class="ln">173</span>        # &gt; rather than &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L174"><span class="ln">174</span>        fn = &quot;IP::get_dv_masked_sqzd&quot;</span>
+<span class="line" id="L175"><span class="ln">175</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L176"><span class="ln">176</span>            log.spdlog_critical(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L177"><span class="ln">177</span>        if cj &gt; structs.like.Ndata or cj &lt; 0:</span>
+<span class="line" id="L178"><span class="ln">178</span>            log.spdlog_critical(IP.errornv, fn, cj, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L179"><span class="ln">179</span>        return float(self.inv_cov_masked_sqzd_[ci, cj])</span>
+<span class="line" id="L180"><span class="ln">180</span></span>
+<span class="line" id="L181"><span class="ln">181</span>    # arma::Col&lt;double&gt; expand_theory_data_vector_from_sqzd(arma::Col&lt;double&gt;) const; (header line 262),</span>
+<span class="line" id="L182"><span class="ln">182</span>    # arma::Col&lt;double&gt; sqzd_theory_data_vector(arma::Col&lt;double&gt;) const; (header line 264), and</span>
+<span class="line" id="L183"><span class="ln">183</span>    # double get_chi2(arma::Col&lt;double&gt; datavector) const; (header line 266): defined in generic_interface.cpp.</span>
+<span class="line" id="L184"><span class="ln">184</span></span>
+<span class="line" id="L185"><span class="ln">185</span>    def get_ndata(self) -&gt; int:</span>
+<span class="line" id="L186"><span class="ln">186</span>        # (header lines 268-270)</span>
+<span class="line" id="L187"><span class="ln">187</span>        return self.ndata_</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>    def get_mask_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L190"><span class="ln">190</span>        &quot;&quot;&quot;The whole mask, as a copy (the C++ returns by value).</span>
+<span class="line" id="L191"><span class="ln">191</span></span>
+<span class="line" id="L192"><span class="ln">192</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_mask (2) (3ab49b0)</span>
+<span class="line" id="L193"><span class="ln">193</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L194"><span class="ln">194</span>        # (header lines 271-273)</span>
+<span class="line" id="L195"><span class="ln">195</span>        return self.mask_.copy()</span>
+<span class="line" id="L196"><span class="ln">196</span></span>
+<span class="line" id="L197"><span class="ln">197</span>    def get_dv_masked_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L198"><span class="ln">198</span>        # The masked data vector, a copy (header lines 274-276).</span>
+<span class="line" id="L199"><span class="ln">199</span>        return self.data_masked_.copy()</span>
+<span class="line" id="L200"><span class="ln">200</span></span>
+<span class="line" id="L201"><span class="ln">201</span>    def get_cov_masked(self) -&gt; np.ndarray:</span>
+<span class="line" id="L202"><span class="ln">202</span>        # The masked covariance, a copy (header lines 277-279).</span>
+<span class="line" id="L203"><span class="ln">203</span>        return self.cov_masked_.copy()</span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span>    def get_inv_cov_masked_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L206"><span class="ln">206</span>        # The masked inverse covariance, a copy (header lines 280-282).</span>
+<span class="line" id="L207"><span class="ln">207</span>        return self.inv_cov_masked_.copy()</span>
+<span class="line" id="L208"><span class="ln">208</span></span>
+<span class="line" id="L209"><span class="ln">209</span>    def get_ndata_sqzd(self) -&gt; int:</span>
+<span class="line" id="L210"><span class="ln">210</span>        # (header lines 283-285)</span>
+<span class="line" id="L211"><span class="ln">211</span>        return self.ndata_sqzd_</span>
+<span class="line" id="L212"><span class="ln">212</span></span>
+<span class="line" id="L213"><span class="ln">213</span>    def get_dv_masked_sqzd_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L214"><span class="ln">214</span>        # The squeezed data vector, a copy (header lines 286-288).</span>
+<span class="line" id="L215"><span class="ln">215</span>        return self.data_masked_sqzd_.copy()</span>
+<span class="line" id="L216"><span class="ln">216</span></span>
+<span class="line" id="L217"><span class="ln">217</span>    def get_cov_masked_sqzd(self) -&gt; np.ndarray:</span>
+<span class="line" id="L218"><span class="ln">218</span>        # The squeezed covariance, a copy (header lines 289-291).</span>
+<span class="line" id="L219"><span class="ln">219</span>        return self.cov_masked_sqzd_.copy()</span>
+<span class="line" id="L220"><span class="ln">220</span></span>
+<span class="line" id="L221"><span class="ln">221</span>    def get_inv_cov_masked_sqzd_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L222"><span class="ln">222</span>        # The squeezed inverse covariance, a copy (header lines 292-294).</span>
+<span class="line" id="L223"><span class="ln">223</span>        return self.inv_cov_masked_sqzd_.copy()</span>
+<span class="line" id="L224"><span class="ln">224</span></span>
+<span class="line" id="L225"><span class="ln">225</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L226"><span class="ln">226</span>        # The private members, with their in-class initializers; Armadillo&#x27;s empty objects are empty arrays,</span>
+<span class="line" id="L227"><span class="ln">227</span>        # std::string &quot;&quot; (header lines 295-312).</span>
+<span class="line" id="L228"><span class="ln">228</span>        self.is_mask_set_: bool = False</span>
+<span class="line" id="L229"><span class="ln">229</span>        self.is_data_set_: bool = False</span>
+<span class="line" id="L230"><span class="ln">230</span>        self.is_inv_cov_set_: bool = False</span>
+<span class="line" id="L231"><span class="ln">231</span>        self.ndata_: int = 0</span>
+<span class="line" id="L232"><span class="ln">232</span>        self.ndata_sqzd_: int = 0</span>
+<span class="line" id="L233"><span class="ln">233</span>        self.mask_filename_: str = &quot;&quot;</span>
+<span class="line" id="L234"><span class="ln">234</span>        self.cov_filename_: str = &quot;&quot;</span>
+<span class="line" id="L235"><span class="ln">235</span>        self.data_filename_: str = &quot;&quot;</span>
+<span class="line" id="L236"><span class="ln">236</span>        self.mask_: np.ndarray = np.zeros(0, dtype=np.int32)</span>
+<span class="line" id="L237"><span class="ln">237</span>        self.data_masked_: np.ndarray = np.zeros(0)</span>
+<span class="line" id="L238"><span class="ln">238</span>        self.cov_masked_: np.ndarray = np.zeros((0, 0))</span>
+<span class="line" id="L239"><span class="ln">239</span>        self.index_sqzd_: np.ndarray = np.zeros(0, dtype=np.int32)</span>
+<span class="line" id="L240"><span class="ln">240</span>        self.inv_cov_masked_: np.ndarray = np.zeros((0, 0))</span>
+<span class="line" id="L241"><span class="ln">241</span>        self.data_masked_sqzd_: np.ndarray = np.zeros(0)</span>
+<span class="line" id="L242"><span class="ln">242</span>        self.cov_masked_sqzd_: np.ndarray = np.zeros((0, 0))</span>
+<span class="line" id="L243"><span class="ln">243</span>        self.inv_cov_masked_sqzd_: np.ndarray = np.zeros((0, 0))</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_instance'><h3><span class='kind'>method</span>IP.get_instance</h3>
+<p class='muted'>lines 81–86</p>
+<pre>def get_instance() -&gt; &quot;IP&quot;:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-IP'>IP</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood.apply'>Likelihood.apply</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L81"><span class="ln">81</span>    def get_instance() -&gt; &quot;IP&quot;:</span>
+<span class="line" id="L82"><span class="ln">82</span>        # The one instance, created on the first call (header lines 186-189).</span>
+<span class="line" id="L83"><span class="ln">83</span>        global _IP_get_instance_instance</span>
+<span class="line" id="L84"><span class="ln">84</span>        if _IP_get_instance_instance is None:</span>
+<span class="line" id="L85"><span class="ln">85</span>            _IP_get_instance_instance = <a href="#def-IP" title="IP in new/likelihood.py">IP</a>()</span>
+<span class="line" id="L86"><span class="ln">86</span>        return _IP_get_instance_instance</span></pre></details>
+</section>
+<section class='def' id='def-IP.is_mask_set'><h3><span class='kind'>method</span>IP.is_mask_set</h3>
+<p class='muted'>lines 88–90</p>
+<pre>def is_mask_set(self) -&gt; bool:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L88"><span class="ln">88</span>    def is_mask_set(self) -&gt; bool:</span>
+<span class="line" id="L89"><span class="ln">89</span>        # (header lines 190-192)</span>
+<span class="line" id="L90"><span class="ln">90</span>        return self.is_mask_set_</span></pre></details>
+</section>
+<section class='def' id='def-IP.is_data_set'><h3><span class='kind'>method</span>IP.is_data_set</h3>
+<p class='muted'>lines 92–94</p>
+<pre>def is_data_set(self) -&gt; bool:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L92"><span class="ln">92</span>    def is_data_set(self) -&gt; bool:</span>
+<span class="line" id="L93"><span class="ln">93</span>        # (header lines 193-195)</span>
+<span class="line" id="L94"><span class="ln">94</span>        return self.is_data_set_</span></pre></details>
+</section>
+<section class='def' id='def-IP.is_inv_cov_set'><h3><span class='kind'>method</span>IP.is_inv_cov_set</h3>
+<p class='muted'>lines 96–98</p>
+<pre>def is_inv_cov_set(self) -&gt; bool:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L96"><span class="ln">96</span>    def is_inv_cov_set(self) -&gt; bool:</span>
+<span class="line" id="L97"><span class="ln">97</span>        # (header lines 196-198)</span>
+<span class="line" id="L98"><span class="ln">98</span>        return self.is_inv_cov_set_</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_mask'><h3><span class='kind'>method</span>IP.get_mask</h3>
+<p class='muted'>lines 105–116</p>
+<pre>def get_mask(self, ci: int) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Entry ci of the mask (0 or 1); an index out of range stops the program.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_mask (3ab49b0)</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>SystemExit</code>, <code>int</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L105"><span class="ln">105</span>    def get_mask(self, ci: int) -&gt; int:</span>
+<span class="line" id="L106"><span class="ln">106</span>        &quot;&quot;&quot;Entry ci of the mask (0 or 1); an index out of range stops the program.</span>
+<span class="line" id="L107"><span class="ln">107</span></span>
+<span class="line" id="L108"><span class="ln">108</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_mask (3ab49b0)</span>
+<span class="line" id="L109"><span class="ln">109</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L110"><span class="ln">110</span>        # The bounds test, then the entry (header lines 207-213).</span>
+<span class="line" id="L111"><span class="ln">111</span>        # The test is ci &gt; like.Ndata, so ci = like.Ndata passes (`cosmolike/generic_interface.hpp`, IP::get_mask);</span>
+<span class="line" id="L112"><span class="ln">112</span>        # the read then raises, as Armadillo&#x27;s checked () does.</span>
+<span class="line" id="L113"><span class="ln">113</span>        fn = &quot;IP::get_mask&quot;</span>
+<span class="line" id="L114"><span class="ln">114</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L115"><span class="ln">115</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L116"><span class="ln">116</span>        return int(self.mask_[ci])</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_dv_masked'><h3><span class='kind'>method</span>IP.get_dv_masked</h3>
+<p class='muted'>lines 118–127</p>
+<pre>def get_dv_masked(self, ci: int) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Entry ci of the masked data vector (full layout); an index out of range stops the program.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_dv_masked (3ab49b0)</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>SystemExit</code>, <code>float</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L118"><span class="ln">118</span>    def get_dv_masked(self, ci: int) -&gt; float:</span>
+<span class="line" id="L119"><span class="ln">119</span>        &quot;&quot;&quot;Entry ci of the masked data vector (full layout); an index out of range stops the program.</span>
+<span class="line" id="L120"><span class="ln">120</span></span>
+<span class="line" id="L121"><span class="ln">121</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_dv_masked (3ab49b0)</span>
+<span class="line" id="L122"><span class="ln">122</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L123"><span class="ln">123</span>        # (header lines 215-221) ci &gt; like.Ndata, not &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L124"><span class="ln">124</span>        fn = &quot;IP::get_dv_masked&quot;</span>
+<span class="line" id="L125"><span class="ln">125</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L126"><span class="ln">126</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L127"><span class="ln">127</span>        return float(self.data_masked_[ci])</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_inv_cov_masked'><h3><span class='kind'>method</span>IP.get_inv_cov_masked</h3>
+<p class='muted'>lines 129–141</p>
+<pre>def get_inv_cov_masked(self, ci: int, cj: int) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Entry (ci, cj) of the masked inverse covariance (full layout); an index out of range stops the program.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_inv_cov_masked (3ab49b0)</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>SystemExit</code> ×2, <code>float</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L129"><span class="ln">129</span>    def get_inv_cov_masked(self, ci: int, cj: int) -&gt; float:</span>
+<span class="line" id="L130"><span class="ln">130</span>        &quot;&quot;&quot;Entry (ci, cj) of the masked inverse covariance (full layout); an index out of range stops the program.</span>
+<span class="line" id="L131"><span class="ln">131</span></span>
+<span class="line" id="L132"><span class="ln">132</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_inv_cov_masked (3ab49b0)</span>
+<span class="line" id="L133"><span class="ln">133</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L134"><span class="ln">134</span>        # (header lines 223-233) ci, cj &gt; like.Ndata, not &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L135"><span class="ln">135</span>        fn = &quot;IP::get_inv_cov_masked&quot;</span>
+<span class="line" id="L136"><span class="ln">136</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L137"><span class="ln">137</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, ci, 0, structs.like.Ndata)</span>
+<span class="line" id="L138"><span class="ln">138</span>            raise SystemExit(1)</span>
+<span class="line" id="L139"><span class="ln">139</span>        if cj &gt; structs.like.Ndata or cj &lt; 0:</span>
+<span class="line" id="L140"><span class="ln">140</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, cj, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L141"><span class="ln">141</span>        return float(self.inv_cov_masked_[ci, cj])</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_index_sqzd'><h3><span class='kind'>method</span>IP.get_index_sqzd</h3>
+<p class='muted'>lines 143–152</p>
+<pre>def get_index_sqzd(self, ci: int) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The squeezed index of full entry ci (-1 when masked); an index out of range stops the program.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_index_sqzd (3ab49b0)</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>SystemExit</code>, <code>int</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L143"><span class="ln">143</span>    def get_index_sqzd(self, ci: int) -&gt; int:</span>
+<span class="line" id="L144"><span class="ln">144</span>        &quot;&quot;&quot;The squeezed index of full entry ci (-1 when masked); an index out of range stops the program.</span>
+<span class="line" id="L145"><span class="ln">145</span></span>
+<span class="line" id="L146"><span class="ln">146</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_index_sqzd (3ab49b0)</span>
+<span class="line" id="L147"><span class="ln">147</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L148"><span class="ln">148</span>        # (header lines 235-241) ci &gt; like.Ndata, not &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L149"><span class="ln">149</span>        fn = &quot;IP::get_index_sqzd&quot;</span>
+<span class="line" id="L150"><span class="ln">150</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L151"><span class="ln">151</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L152"><span class="ln">152</span>        return int(self.index_sqzd_[ci])</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_dv_masked_sqzd'><h3><span class='kind'>method</span>IP.get_dv_masked_sqzd</h3>
+<p class='muted'>lines 154–164</p>
+<pre>def get_dv_masked_sqzd(self, ci: int) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Entry ci of the squeezed data vector; an index out of range stops the program.
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_dv_masked_sqzd (3ab49b0)</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>SystemExit</code>, <code>float</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L154"><span class="ln">154</span>    def get_dv_masked_sqzd(self, ci: int) -&gt; float:</span>
+<span class="line" id="L155"><span class="ln">155</span>        &quot;&quot;&quot;Entry ci of the squeezed data vector; an index out of range stops the program.</span>
+<span class="line" id="L156"><span class="ln">156</span></span>
+<span class="line" id="L157"><span class="ln">157</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_dv_masked_sqzd (3ab49b0)</span>
+<span class="line" id="L158"><span class="ln">158</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L159"><span class="ln">159</span>        # (header lines 243-249) Suspected bug (see the page): tested against like.Ndata, not ndata_sqzd_, and with</span>
+<span class="line" id="L160"><span class="ln">160</span>        # &gt; rather than &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L161"><span class="ln">161</span>        fn = &quot;IP::get_dv_masked_sqzd&quot;</span>
+<span class="line" id="L162"><span class="ln">162</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L163"><span class="ln">163</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L164"><span class="ln">164</span>        return float(self.data_masked_sqzd_[ci])</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_inv_cov_masked_sqzd'><h3><span class='kind'>method</span>IP.get_inv_cov_masked_sqzd</h3>
+<p class='muted'>lines 166–179</p>
+<pre>def get_inv_cov_masked_sqzd(self, ci: int, cj: int) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Entry (ci, cj) of the squeezed inverse covariance; an index out of range stops the program (its message
+names IP::get_dv_masked_sqzd, as the C++ does).
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_inv_cov_masked_sqzd (3ab49b0)</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/numerics/log.py.html#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>(new/numerics/log.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>SystemExit</code> ×2, <code>float</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L166"><span class="ln">166</span>    def get_inv_cov_masked_sqzd(self, ci: int, cj: int) -&gt; float:</span>
+<span class="line" id="L167"><span class="ln">167</span>        &quot;&quot;&quot;Entry (ci, cj) of the squeezed inverse covariance; an index out of range stops the program (its message</span>
+<span class="line" id="L168"><span class="ln">168</span>        names IP::get_dv_masked_sqzd, as the C++ does).</span>
+<span class="line" id="L169"><span class="ln">169</span></span>
+<span class="line" id="L170"><span class="ln">170</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_inv_cov_masked_sqzd (3ab49b0)</span>
+<span class="line" id="L171"><span class="ln">171</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L172"><span class="ln">172</span>        # (header lines 251-260) Suspected bug (see the page): tested against like.Ndata, not ndata_sqzd_, and with</span>
+<span class="line" id="L173"><span class="ln">173</span>        # &gt; rather than &gt;= (`cosmolike/generic_interface.hpp`, IP::get_mask).</span>
+<span class="line" id="L174"><span class="ln">174</span>        fn = &quot;IP::get_dv_masked_sqzd&quot;</span>
+<span class="line" id="L175"><span class="ln">175</span>        if ci &gt; structs.like.Ndata or ci &lt; 0:</span>
+<span class="line" id="L176"><span class="ln">176</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, ci, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L177"><span class="ln">177</span>        if cj &gt; structs.like.Ndata or cj &lt; 0:</span>
+<span class="line" id="L178"><span class="ln">178</span>            log.<a href="../../files/new/numerics/log.py.html#def-spdlog_critical" title="spdlog_critical in new/numerics/log.py">spdlog_critical</a>(IP.errornv, fn, cj, 0, structs.like.Ndata); raise SystemExit(1)</span>
+<span class="line" id="L179"><span class="ln">179</span>        return float(self.inv_cov_masked_sqzd_[ci, cj])</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_ndata'><h3><span class='kind'>method</span>IP.get_ndata</h3>
+<p class='muted'>lines 185–187</p>
+<pre>def get_ndata(self) -&gt; int:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L185"><span class="ln">185</span>    def get_ndata(self) -&gt; int:</span>
+<span class="line" id="L186"><span class="ln">186</span>        # (header lines 268-270)</span>
+<span class="line" id="L187"><span class="ln">187</span>        return self.ndata_</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_mask_2'><h3><span class='kind'>method</span>IP.get_mask_2</h3>
+<p class='muted'>lines 189–195</p>
+<pre>def get_mask_2(self) -&gt; np.ndarray:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The whole mask, as a copy (the C++ returns by value).
+
+Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_mask (2) (3ab49b0)</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>self.mask_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L189"><span class="ln">189</span>    def get_mask_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L190"><span class="ln">190</span>        &quot;&quot;&quot;The whole mask, as a copy (the C++ returns by value).</span>
+<span class="line" id="L191"><span class="ln">191</span></span>
+<span class="line" id="L192"><span class="ln">192</span>        Translates: cosmolike/generic_interface.hpp#cosmolike_interface::IP::get_mask (2) (3ab49b0)</span>
+<span class="line" id="L193"><span class="ln">193</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L194"><span class="ln">194</span>        # (header lines 271-273)</span>
+<span class="line" id="L195"><span class="ln">195</span>        return self.mask_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_dv_masked_2'><h3><span class='kind'>method</span>IP.get_dv_masked_2</h3>
+<p class='muted'>lines 197–199</p>
+<pre>def get_dv_masked_2(self) -&gt; np.ndarray:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.data_masked_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L197"><span class="ln">197</span>    def get_dv_masked_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L198"><span class="ln">198</span>        # The masked data vector, a copy (header lines 274-276).</span>
+<span class="line" id="L199"><span class="ln">199</span>        return self.data_masked_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_cov_masked'><h3><span class='kind'>method</span>IP.get_cov_masked</h3>
+<p class='muted'>lines 201–203</p>
+<pre>def get_cov_masked(self) -&gt; np.ndarray:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.cov_masked_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L201"><span class="ln">201</span>    def get_cov_masked(self) -&gt; np.ndarray:</span>
+<span class="line" id="L202"><span class="ln">202</span>        # The masked covariance, a copy (header lines 277-279).</span>
+<span class="line" id="L203"><span class="ln">203</span>        return self.cov_masked_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_inv_cov_masked_2'><h3><span class='kind'>method</span>IP.get_inv_cov_masked_2</h3>
+<p class='muted'>lines 205–207</p>
+<pre>def get_inv_cov_masked_2(self) -&gt; np.ndarray:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.inv_cov_masked_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L205"><span class="ln">205</span>    def get_inv_cov_masked_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L206"><span class="ln">206</span>        # The masked inverse covariance, a copy (header lines 280-282).</span>
+<span class="line" id="L207"><span class="ln">207</span>        return self.inv_cov_masked_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_ndata_sqzd'><h3><span class='kind'>method</span>IP.get_ndata_sqzd</h3>
+<p class='muted'>lines 209–211</p>
+<pre>def get_ndata_sqzd(self) -&gt; int:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L209"><span class="ln">209</span>    def get_ndata_sqzd(self) -&gt; int:</span>
+<span class="line" id="L210"><span class="ln">210</span>        # (header lines 283-285)</span>
+<span class="line" id="L211"><span class="ln">211</span>        return self.ndata_sqzd_</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_dv_masked_sqzd_2'><h3><span class='kind'>method</span>IP.get_dv_masked_sqzd_2</h3>
+<p class='muted'>lines 213–215</p>
+<pre>def get_dv_masked_sqzd_2(self) -&gt; np.ndarray:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.data_masked_sqzd_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L213"><span class="ln">213</span>    def get_dv_masked_sqzd_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L214"><span class="ln">214</span>        # The squeezed data vector, a copy (header lines 286-288).</span>
+<span class="line" id="L215"><span class="ln">215</span>        return self.data_masked_sqzd_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_cov_masked_sqzd'><h3><span class='kind'>method</span>IP.get_cov_masked_sqzd</h3>
+<p class='muted'>lines 217–219</p>
+<pre>def get_cov_masked_sqzd(self) -&gt; np.ndarray:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.cov_masked_sqzd_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L217"><span class="ln">217</span>    def get_cov_masked_sqzd(self) -&gt; np.ndarray:</span>
+<span class="line" id="L218"><span class="ln">218</span>        # The squeezed covariance, a copy (header lines 289-291).</span>
+<span class="line" id="L219"><span class="ln">219</span>        return self.cov_masked_sqzd_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.get_inv_cov_masked_sqzd_2'><h3><span class='kind'>method</span>IP.get_inv_cov_masked_sqzd_2</h3>
+<p class='muted'>lines 221–223</p>
+<pre>def get_inv_cov_masked_sqzd_2(self) -&gt; np.ndarray:</pre>
+
+<details><summary>External calls (1)</summary><p><code>self.inv_cov_masked_sqzd_.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L221"><span class="ln">221</span>    def get_inv_cov_masked_sqzd_2(self) -&gt; np.ndarray:</span>
+<span class="line" id="L222"><span class="ln">222</span>        # The squeezed inverse covariance, a copy (header lines 292-294).</span>
+<span class="line" id="L223"><span class="ln">223</span>        return self.inv_cov_masked_sqzd_.copy()</span></pre></details>
+</section>
+<section class='def' id='def-IP.__init__'><h3><span class='kind'>method</span>IP.__init__</h3>
+<p class='muted'>lines 225–243</p>
+<pre>def __init__(self) -&gt; None:</pre>
+
+<details><summary>External calls (1)</summary><p><code>numpy.zeros</code> ×8</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L225"><span class="ln">225</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L226"><span class="ln">226</span>        # The private members, with their in-class initializers; Armadillo&#x27;s empty objects are empty arrays,</span>
+<span class="line" id="L227"><span class="ln">227</span>        # std::string &quot;&quot; (header lines 295-312).</span>
+<span class="line" id="L228"><span class="ln">228</span>        self.is_mask_set_: bool = False</span>
+<span class="line" id="L229"><span class="ln">229</span>        self.is_data_set_: bool = False</span>
+<span class="line" id="L230"><span class="ln">230</span>        self.is_inv_cov_set_: bool = False</span>
+<span class="line" id="L231"><span class="ln">231</span>        self.ndata_: int = 0</span>
+<span class="line" id="L232"><span class="ln">232</span>        self.ndata_sqzd_: int = 0</span>
+<span class="line" id="L233"><span class="ln">233</span>        self.mask_filename_: str = &quot;&quot;</span>
+<span class="line" id="L234"><span class="ln">234</span>        self.cov_filename_: str = &quot;&quot;</span>
+<span class="line" id="L235"><span class="ln">235</span>        self.data_filename_: str = &quot;&quot;</span>
+<span class="line" id="L236"><span class="ln">236</span>        self.mask_: np.ndarray = np.zeros(0, dtype=np.int32)</span>
+<span class="line" id="L237"><span class="ln">237</span>        self.data_masked_: np.ndarray = np.zeros(0)</span>
+<span class="line" id="L238"><span class="ln">238</span>        self.cov_masked_: np.ndarray = np.zeros((0, 0))</span>
+<span class="line" id="L239"><span class="ln">239</span>        self.index_sqzd_: np.ndarray = np.zeros(0, dtype=np.int32)</span>
+<span class="line" id="L240"><span class="ln">240</span>        self.inv_cov_masked_: np.ndarray = np.zeros((0, 0))</span>
+<span class="line" id="L241"><span class="ln">241</span>        self.data_masked_sqzd_: np.ndarray = np.zeros(0)</span>
+<span class="line" id="L242"><span class="ln">242</span>        self.cov_masked_sqzd_: np.ndarray = np.zeros((0, 0))</span>
+<span class="line" id="L243"><span class="ln">243</span>        self.inv_cov_masked_sqzd_: np.ndarray = np.zeros((0, 0))</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood'><h3><span id="L244"></span><span id="L245"></span><span class='kind'>class</span>Likelihood</h3>
+<p class='muted'>lines 246–535</p>
+<pre>class Likelihood:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The data, the mask, and the inverse covariance of a run, and the chi^2 of a theory vector.
+
+Parameters
+----------
+data : np.array, shape: `(ndata,)`, dtype: ``float``
+    The measured vector in the layout&#x27;s order.
+covariance : np.array, shape: `(ndata, ndata)`, dtype: ``float``, or Covariance
+    The covariance in the layout&#x27;s order, or a computed `Covariance` (its `total()`).
+layout : Layout
+mask : np.array, shape: `(ndata,)`, dtype: ``int``, optional
+    1 for a row kept, 0 for a masked one; every row of the probes run by default.
+
+Attributes
+----------
+cfg : Config or None
+    The configuration the files came from (`from_config`).
+layout : Layout
+mask : np.array, shape: `(ndata,)`, dtype: ``int32``
+    1 for a row kept, 0 for a masked one (the mask file&#x27;s column 1, and 0 in the blocks of probes not run).
+index_sqzd : np.array, shape: `(ndata,)`, dtype: ``int32``
+    The row of each kept entry in the squeezed vectors, -1 for a masked one.
+data : np.array, shape: `(ndata,)`, dtype: ``float``
+    The measured vector, 0 at the masked rows.
+data_sqzd : np.array, shape: `(ndata_sqzd,)`, dtype: ``float``
+cov : np.array, shape: `(ndata, ndata)`, dtype: ``float``
+    The covariance, its off-diagonal entries of masked rows 0.
+inv_cov : np.array, shape: `(ndata, ndata)`, dtype: ``float``
+    Its inverse, the masked rows and columns 0.
+cov_sqzd, inv_cov_sqzd : np.array, shape: `(ndata_sqzd, ndata_sqzd)`, dtype: ``float``
+baryon_pcs : np.array, shape: `(ndata, npcs)`, dtype: ``float``, or None
+    The baryonic principal components (`likelihood.use_baryon_pca` and `baryon_pca_file`), or None.
+
+Class Methods
+-------------
+from_config : The likelihood of today&#x27;s files (the `likelihood` section&#x27;s data, covariance, and mask, and the
+    baryonic principal components when switched on).
+
+Methods
+-------
+chi2 : (t - d)^T C^-1 (t - d) over the kept rows.
+apply : Write the likelihood into the legacy `IP` singleton and `like.Ndata`.
+set_baryon_pcs : Keep the baryonic principal components.
+add_baryon_pcs : The theory vector with sum_i Q_i PC_i added to the entries the mask keeps.
+baryon_amplitudes : The amplitudes Q_1 .. Q_npcs from a point&#x27;s parameters.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L246"><span class="ln">246</span>class Likelihood:</span>
+<span class="line" id="L247"><span class="ln">247</span>    &quot;&quot;&quot;The data, the mask, and the inverse covariance of a run, and the chi^2 of a theory vector.</span>
+<span class="line" id="L248"><span class="ln">248</span></span>
+<span class="line" id="L249"><span class="ln">249</span>    Parameters</span>
+<span class="line" id="L250"><span class="ln">250</span>    ----------</span>
+<span class="line" id="L251"><span class="ln">251</span>    data : np.array, shape: `(ndata,)`, dtype: ``float``</span>
+<span class="line" id="L252"><span class="ln">252</span>        The measured vector in the layout&#x27;s order.</span>
+<span class="line" id="L253"><span class="ln">253</span>    covariance : np.array, shape: `(ndata, ndata)`, dtype: ``float``, or Covariance</span>
+<span class="line" id="L254"><span class="ln">254</span>        The covariance in the layout&#x27;s order, or a computed `Covariance` (its `total()`).</span>
+<span class="line" id="L255"><span class="ln">255</span>    layout : Layout</span>
+<span class="line" id="L256"><span class="ln">256</span>    mask : np.array, shape: `(ndata,)`, dtype: ``int``, optional</span>
+<span class="line" id="L257"><span class="ln">257</span>        1 for a row kept, 0 for a masked one; every row of the probes run by default.</span>
+<span class="line" id="L258"><span class="ln">258</span></span>
+<span class="line" id="L259"><span class="ln">259</span>    Attributes</span>
+<span class="line" id="L260"><span class="ln">260</span>    ----------</span>
+<span class="line" id="L261"><span class="ln">261</span>    cfg : Config or None</span>
+<span class="line" id="L262"><span class="ln">262</span>        The configuration the files came from (`from_config`).</span>
+<span class="line" id="L263"><span class="ln">263</span>    layout : Layout</span>
+<span class="line" id="L264"><span class="ln">264</span>    mask : np.array, shape: `(ndata,)`, dtype: ``int32``</span>
+<span class="line" id="L265"><span class="ln">265</span>        1 for a row kept, 0 for a masked one (the mask file&#x27;s column 1, and 0 in the blocks of probes not run).</span>
+<span class="line" id="L266"><span class="ln">266</span>    index_sqzd : np.array, shape: `(ndata,)`, dtype: ``int32``</span>
+<span class="line" id="L267"><span class="ln">267</span>        The row of each kept entry in the squeezed vectors, -1 for a masked one.</span>
+<span class="line" id="L268"><span class="ln">268</span>    data : np.array, shape: `(ndata,)`, dtype: ``float``</span>
+<span class="line" id="L269"><span class="ln">269</span>        The measured vector, 0 at the masked rows.</span>
+<span class="line" id="L270"><span class="ln">270</span>    data_sqzd : np.array, shape: `(ndata_sqzd,)`, dtype: ``float``</span>
+<span class="line" id="L271"><span class="ln">271</span>    cov : np.array, shape: `(ndata, ndata)`, dtype: ``float``</span>
+<span class="line" id="L272"><span class="ln">272</span>        The covariance, its off-diagonal entries of masked rows 0.</span>
+<span class="line" id="L273"><span class="ln">273</span>    inv_cov : np.array, shape: `(ndata, ndata)`, dtype: ``float``</span>
+<span class="line" id="L274"><span class="ln">274</span>        Its inverse, the masked rows and columns 0.</span>
+<span class="line" id="L275"><span class="ln">275</span>    cov_sqzd, inv_cov_sqzd : np.array, shape: `(ndata_sqzd, ndata_sqzd)`, dtype: ``float``</span>
+<span class="line" id="L276"><span class="ln">276</span>    baryon_pcs : np.array, shape: `(ndata, npcs)`, dtype: ``float``, or None</span>
+<span class="line" id="L277"><span class="ln">277</span>        The baryonic principal components (`likelihood.use_baryon_pca` and `baryon_pca_file`), or None.</span>
+<span class="line" id="L278"><span class="ln">278</span></span>
+<span class="line" id="L279"><span class="ln">279</span>    Class Methods</span>
+<span class="line" id="L280"><span class="ln">280</span>    -------------</span>
+<span class="line" id="L281"><span class="ln">281</span>    from_config : The likelihood of today&#x27;s files (the `likelihood` section&#x27;s data, covariance, and mask, and the</span>
+<span class="line" id="L282"><span class="ln">282</span>        baryonic principal components when switched on).</span>
+<span class="line" id="L283"><span class="ln">283</span></span>
+<span class="line" id="L284"><span class="ln">284</span>    Methods</span>
+<span class="line" id="L285"><span class="ln">285</span>    -------</span>
+<span class="line" id="L286"><span class="ln">286</span>    chi2 : (t - d)^T C^-1 (t - d) over the kept rows.</span>
+<span class="line" id="L287"><span class="ln">287</span>    apply : Write the likelihood into the legacy `IP` singleton and `like.Ndata`.</span>
+<span class="line" id="L288"><span class="ln">288</span>    set_baryon_pcs : Keep the baryonic principal components.</span>
+<span class="line" id="L289"><span class="ln">289</span>    add_baryon_pcs : The theory vector with sum_i Q_i PC_i added to the entries the mask keeps.</span>
+<span class="line" id="L290"><span class="ln">290</span>    baryon_amplitudes : The amplitudes Q_1 .. Q_npcs from a point&#x27;s parameters.</span>
+<span class="line" id="L291"><span class="ln">291</span></span>
+<span class="line" id="L292"><span class="ln">292</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L293"><span class="ln">293</span></span>
+<span class="line" id="L294"><span class="ln">294</span>    MASK_GUARD = 1e-13  # Added to the mask file&#x27;s values before truncating them to integers.</span>
+<span class="line" id="L295"><span class="ln">295</span>    RESIDUAL_TOL = 1.0e-8  # The inverse is accepted if max |R R^-1 - I| is below this.</span>
+<span class="line" id="L296"><span class="ln">296</span>    COV_COLUMNS = {3: (2,), 4: (2, 3), 10: (8, 9)}  # The covariance file&#x27;s layouts: the columns summed.</span>
+<span class="line" id="L297"><span class="ln">297</span>    BARYON_NPCS = 4  # The amplitudes the likelihood samples, &lt;prefix&gt;BARYON_Q1 .. Q4 (cocoa_roman_real&#x27;s npcs).</span>
+<span class="line" id="L298"><span class="ln">298</span>    SET_INV_COV_VERSION = 1  # The version of the kept inverses&#x27; keys (generic_interface._SET_INV_COV_VERSION).</span>
+<span class="line" id="L299"><span class="ln">299</span></span>
+<span class="line" id="L300"><span class="ln">300</span>    def __init__(self, data: np.array, covariance: &quot;np.array | object&quot;, layout: Layout, mask: np.array = None) -&gt; None:</span>
+<span class="line" id="L301"><span class="ln">301</span>        self.cfg = None</span>
+<span class="line" id="L302"><span class="ln">302</span>        self.files = (&quot;&quot;, &quot;&quot;, &quot;&quot;)  # (mask, data, covariance) file names, for `apply`.</span>
+<span class="line" id="L303"><span class="ln">303</span>        self.baryon_pcs = None  # The baryonic principal components, [entry][component] (`set_baryon_pcs`), or None.</span>
+<span class="line" id="L304"><span class="ln">304</span>        self.layout = layout</span>
+<span class="line" id="L305"><span class="ln">305</span>        self.ndata = layout.ndata</span>
+<span class="line" id="L306"><span class="ln">306</span>        if not self.ndata &gt; 0:</span>
+<span class="line" id="L307"><span class="ln">307</span>            raise ValueError(&quot;likelihood: the layout&#x27;s vector is empty&quot;)</span>
+<span class="line" id="L308"><span class="ln">308</span>        self._set_mask(np.ones(self.ndata, dtype=np.int32) if mask is None else mask, &quot;mask&quot;)</span>
+<span class="line" id="L309"><span class="ln">309</span>        data = np.asarray(data, dtype=float)</span>
+<span class="line" id="L310"><span class="ln">310</span>        if data.shape != (self.ndata,):</span>
+<span class="line" id="L311"><span class="ln">311</span>            raise ValueError(f&quot;likelihood: data of shape {data.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L312"><span class="ln">312</span>        self.data = data*self.mask  # The masked rows 0.</span>
+<span class="line" id="L313"><span class="ln">313</span>        self.data_sqzd = self.data[self.mask &gt; 0]</span>
+<span class="line" id="L314"><span class="ln">314</span>        if hasattr(covariance, &quot;total&quot;):  # A computed Covariance.</span>
+<span class="line" id="L315"><span class="ln">315</span>            covariance = covariance.total()</span>
+<span class="line" id="L316"><span class="ln">316</span>        cov = np.array(covariance, dtype=float)  # A copy: the caller&#x27;s array is not changed.</span>
+<span class="line" id="L317"><span class="ln">317</span>        if cov.shape != (self.ndata, self.ndata):</span>
+<span class="line" id="L318"><span class="ln">318</span>            raise ValueError(f&quot;likelihood: covariance of shape {cov.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L319"><span class="ln">319</span>        keep = np.outer(self.mask, self.mask).astype(float)  # The masked rows&#x27; off-diagonal entries 0.</span>
+<span class="line" id="L320"><span class="ln">320</span>        np.fill_diagonal(keep, 1.0)</span>
+<span class="line" id="L321"><span class="ln">321</span>        cov *= keep</span>
+<span class="line" id="L322"><span class="ln">322</span>        self._invert(cov)</span>
+<span class="line" id="L323"><span class="ln">323</span></span>
+<span class="line" id="L324"><span class="ln">324</span>    @classmethod</span>
+<span class="line" id="L325"><span class="ln">325</span>    def from_config(cls, cfg: Config, layout: Layout) -&gt; &quot;Likelihood&quot;:</span>
+<span class="line" id="L326"><span class="ln">326</span>        &quot;&quot;&quot;The likelihood of today&#x27;s files: the `likelihood` section&#x27;s data vector, covariance, and mask, and, with</span>
+<span class="line" id="L327"><span class="ln">327</span>        `use_baryon_pca`, the principal components of `baryon_pca_file`.</span>
+<span class="line" id="L328"><span class="ln">328</span></span>
+<span class="line" id="L329"><span class="ln">329</span>        Parameters</span>
+<span class="line" id="L330"><span class="ln">330</span>        ----------</span>
+<span class="line" id="L331"><span class="ln">331</span>        cfg : Config</span>
+<span class="line" id="L332"><span class="ln">332</span>        layout : Layout</span>
+<span class="line" id="L333"><span class="ln">333</span></span>
+<span class="line" id="L334"><span class="ln">334</span>        Returns</span>
+<span class="line" id="L335"><span class="ln">335</span>        -------</span>
+<span class="line" id="L336"><span class="ln">336</span>        Likelihood</span>
+<span class="line" id="L337"><span class="ln">337</span></span>
+<span class="line" id="L338"><span class="ln">338</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::init_data_Mx2pt_N (3x2pt),</span>
+<span class="line" id="L339"><span class="ln">339</span>        cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask,</span>
+<span class="line" id="L340"><span class="ln">340</span>        cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_data,</span>
+<span class="line" id="L341"><span class="ln">341</span>        cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_inv_cov (its reading).</span>
+<span class="line" id="L342"><span class="ln">342</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L343"><span class="ln">343</span>        lk, n = cfg.likelihood, layout.ndata</span>
+<span class="line" id="L344"><span class="ln">344</span>        if not n &gt; 0:</span>
+<span class="line" id="L345"><span class="ln">345</span>            raise ValueError(&quot;likelihood: the layout&#x27;s vector is empty&quot;)</span>
+<span class="line" id="L346"><span class="ln">346</span>        table = npyio.read_table(lk.mask_file)</span>
+<span class="line" id="L347"><span class="ln">347</span>        if int(table.shape[0]) != n:</span>
+<span class="line" id="L348"><span class="ln">348</span>            raise ValueError(f&quot;likelihood.mask_file: {table.shape[0]} rows for {n} entries&quot;)</span>
+<span class="line" id="L349"><span class="ln">349</span>        mask = (table[:, 1] + cls.MASK_GUARD).astype(np.int32)  # Truncated toward zero, as the C&#x27;s int().</span>
+<span class="line" id="L350"><span class="ln">350</span>        if np.any((mask != 0) &amp; (mask != 1)):</span>
+<span class="line" id="L351"><span class="ln">351</span>            raise ValueError(f&quot;likelihood.mask_file: {lk.mask_file}: entries other than 0 and 1&quot;)</span>
+<span class="line" id="L352"><span class="ln">352</span>        table = npyio.read_table(lk.data_file)</span>
+<span class="line" id="L353"><span class="ln">353</span>        if int(table.shape[0]) != n:</span>
+<span class="line" id="L354"><span class="ln">354</span>            raise ValueError(f&quot;likelihood.data_file: {table.shape[0]} rows for {n} entries&quot;)</span>
+<span class="line" id="L355"><span class="ln">355</span>        data = table[:, 1]  # Read by position (column 1).</span>
+<span class="line" id="L356"><span class="ln">356</span>        table = npyio.read_table(lk.cov_file)</span>
+<span class="line" id="L357"><span class="ln">357</span>        ncols = int(table.shape[1])</span>
+<span class="line" id="L358"><span class="ln">358</span>        if ncols not in cls.COV_COLUMNS:</span>
+<span class="line" id="L359"><span class="ln">359</span>            raise ValueError(f&quot;likelihood.cov_file: {lk.cov_file}: {ncols} columns (expected 3, 4, or 10)&quot;)</span>
+<span class="line" id="L360"><span class="ln">360</span>        kept = cls._probe_mask(mask, layout)</span>
+<span class="line" id="L361"><span class="ln">361</span>        cov = np.zeros((n, n))</span>
+<span class="line" id="L362"><span class="ln">362</span>        if not (kernels.linalg._set_inv_cov_fill_nb(table, ncols, kept, n, cov)):</span>
+<span class="line" id="L363"><span class="ln">363</span>            cls._fill_cov(table, ncols, kept, cov)</span>
+<span class="line" id="L364"><span class="ln">364</span>        like = cls(data, cov, layout, mask)</span>
+<span class="line" id="L365"><span class="ln">365</span>        like.cfg = cfg</span>
+<span class="line" id="L366"><span class="ln">366</span>        like.files = (lk.mask_file, lk.data_file, lk.cov_file)</span>
+<span class="line" id="L367"><span class="ln">367</span>        if lk.use_baryon_pca:  # As cocoa_roman_real: the file is read only when the switch is on.</span>
+<span class="line" id="L368"><span class="ln">368</span>            if not lk.baryon_pca_file:</span>
+<span class="line" id="L369"><span class="ln">369</span>                raise ValueError(&quot;likelihood.use_baryon_pca: no baryon_pca_file&quot;)</span>
+<span class="line" id="L370"><span class="ln">370</span>            like.set_baryon_pcs(npyio.read_table(lk.baryon_pca_file))</span>
+<span class="line" id="L371"><span class="ln">371</span>        return like</span>
+<span class="line" id="L372"><span class="ln">372</span></span>
+<span class="line" id="L373"><span class="ln">373</span>    def set_baryon_pcs(self, pcs: np.array) -&gt; None:</span>
+<span class="line" id="L374"><span class="ln">374</span>        &quot;&quot;&quot;Keep the baryonic principal components, one row per entry of the vector and one column per component.</span>
+<span class="line" id="L375"><span class="ln">375</span></span>
+<span class="line" id="L376"><span class="ln">376</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::BaryonScenario::set_pcs.</span>
+<span class="line" id="L377"><span class="ln">377</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L378"><span class="ln">378</span>        pcs = np.array(pcs, dtype=float)</span>
+<span class="line" id="L379"><span class="ln">379</span>        if pcs.ndim != 2 or pcs.shape[0] != self.ndata:</span>
+<span class="line" id="L380"><span class="ln">380</span>            raise ValueError(f&quot;likelihood.baryon_pca_file: components of shape {pcs.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L381"><span class="ln">381</span>        if not np.all(np.isfinite(pcs)):</span>
+<span class="line" id="L382"><span class="ln">382</span>            raise ValueError(&quot;likelihood.baryon_pca_file: components not finite&quot;)</span>
+<span class="line" id="L383"><span class="ln">383</span>        self.baryon_pcs = pcs</span>
+<span class="line" id="L384"><span class="ln">384</span></span>
+<span class="line" id="L385"><span class="ln">385</span>    def add_baryon_pcs(self, theory: np.array, Q: &quot;np.array | list&quot;) -&gt; np.array:</span>
+<span class="line" id="L386"><span class="ln">386</span>        &quot;&quot;&quot;The theory vector with sum_i Q_i PC_i added to each entry the mask keeps; a new array. Each entry receives</span>
+<span class="line" id="L387"><span class="ln">387</span>        its terms in the C&#x27;s order (Q_1 PC_1 first), so the sums are the C&#x27;s bit for bit, though the loop runs over</span>
+<span class="line" id="L388"><span class="ln">388</span>        the components with the entries inside, where the C&#x27;s runs over the entries.</span>
+<span class="line" id="L389"><span class="ln">389</span></span>
+<span class="line" id="L390"><span class="ln">390</span>        Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::compute_add_baryons_pcs.</span>
+<span class="line" id="L391"><span class="ln">391</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L392"><span class="ln">392</span>        Q = np.asarray(Q, dtype=float)</span>
+<span class="line" id="L393"><span class="ln">393</span>        if self.baryon_pcs is None:</span>
+<span class="line" id="L394"><span class="ln">394</span>            raise ValueError(&quot;Likelihood.add_baryon_pcs: no principal components (likelihood.baryon_pca_file)&quot;)</span>
+<span class="line" id="L395"><span class="ln">395</span>        if self.baryon_pcs.shape[1] &lt; Q.size:</span>
+<span class="line" id="L396"><span class="ln">396</span>            raise ValueError(f&quot;Likelihood.add_baryon_pcs: {Q.size} amplitudes for {self.baryon_pcs.shape[1]} &quot;</span>
+<span class="line" id="L397"><span class="ln">397</span>                             &quot;components&quot;)</span>
+<span class="line" id="L398"><span class="ln">398</span>        if theory.size != self.ndata:</span>
+<span class="line" id="L399"><span class="ln">399</span>            raise ValueError(f&quot;Likelihood.add_baryon_pcs: a vector of {theory.size} entries for {self.ndata}&quot;)</span>
+<span class="line" id="L400"><span class="ln">400</span>        out = np.array(theory, dtype=float)</span>
+<span class="line" id="L401"><span class="ln">401</span>        kept = self.mask &gt; 0</span>
+<span class="line" id="L402"><span class="ln">402</span>        for i in range(Q.size):</span>
+<span class="line" id="L403"><span class="ln">403</span>            out[kept] += Q[i]*self.baryon_pcs[kept, i]</span>
+<span class="line" id="L404"><span class="ln">404</span>        return out</span>
+<span class="line" id="L405"><span class="ln">405</span></span>
+<span class="line" id="L406"><span class="ln">406</span>    def baryon_amplitudes(self, params: dict, prefix: str) -&gt; list:</span>
+<span class="line" id="L407"><span class="ln">407</span>        &quot;&quot;&quot;The sampled amplitudes Q_1 .. Q_npcs from a point&#x27;s parameters, &lt;prefix&gt;BARYON_Q&lt;i&gt;, 0 where absent (as</span>
+<span class="line" id="L408"><span class="ln">408</span>        cocoa_roman_real&#x27;s likelihood reads them).</span>
+<span class="line" id="L409"><span class="ln">409</span></span>
+<span class="line" id="L410"><span class="ln">410</span>        Replaces: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.internal_get_datavector</span>
+<span class="line" id="L411"><span class="ln">411</span>        (its amplitudes).</span>
+<span class="line" id="L412"><span class="ln">412</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L413"><span class="ln">413</span>        return [float(params.get(f&quot;{prefix}BARYON_Q{i + 1}&quot;, 0)) for i in range(self.BARYON_NPCS)]</span>
+<span class="line" id="L414"><span class="ln">414</span></span>
+<span class="line" id="L415"><span class="ln">415</span>    @staticmethod</span>
+<span class="line" id="L416"><span class="ln">416</span>    def _probe_mask(mask: np.array, layout: Layout) -&gt; np.array:</span>
+<span class="line" id="L417"><span class="ln">417</span>        &quot;&quot;&quot;The mask with the blocks of the probes not run set to 0 (a copy).&quot;&quot;&quot;</span>
+<span class="line" id="L418"><span class="ln">418</span>        mask = np.array(mask, dtype=np.int32)</span>
+<span class="line" id="L419"><span class="ln">419</span>        for name, start, size in zip((&quot;ss&quot;, &quot;gs&quot;, &quot;gg&quot;), layout.starts, layout.sizes):</span>
+<span class="line" id="L420"><span class="ln">420</span>            if not layout.flags[name]:</span>
+<span class="line" id="L421"><span class="ln">421</span>                mask[start:start + size] = 0</span>
+<span class="line" id="L422"><span class="ln">422</span>        return mask</span>
+<span class="line" id="L423"><span class="ln">423</span></span>
+<span class="line" id="L424"><span class="ln">424</span>    def _set_mask(self, mask: np.array, name: str) -&gt; None:</span>
+<span class="line" id="L425"><span class="ln">425</span>        &quot;&quot;&quot;Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask (3x2pt; the mask given).&quot;&quot;&quot;</span>
+<span class="line" id="L426"><span class="ln">426</span>        mask = np.asarray(mask)</span>
+<span class="line" id="L427"><span class="ln">427</span>        if mask.shape != (self.ndata,):</span>
+<span class="line" id="L428"><span class="ln">428</span>            raise ValueError(f&quot;likelihood: {name} of shape {mask.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L429"><span class="ln">429</span>        if np.any((mask != 0) &amp; (mask != 1)):</span>
+<span class="line" id="L430"><span class="ln">430</span>            raise ValueError(f&quot;likelihood: {name} has entries other than 0 and 1&quot;)</span>
+<span class="line" id="L431"><span class="ln">431</span>        mask = self._probe_mask(mask, self.layout)</span>
+<span class="line" id="L432"><span class="ln">432</span>        self.ndata_sqzd = int(np.sum(mask))</span>
+<span class="line" id="L433"><span class="ln">433</span>        if not self.ndata_sqzd &gt; 0:</span>
+<span class="line" id="L434"><span class="ln">434</span>            raise ValueError(f&quot;likelihood: the {name} leaves no data points&quot;)</span>
+<span class="line" id="L435"><span class="ln">435</span>        self.mask = mask</span>
+<span class="line" id="L436"><span class="ln">436</span>        self.index_sqzd = np.where(mask &gt; 0, np.cumsum(mask) - 1, -1).astype(np.int32)</span>
+<span class="line" id="L437"><span class="ln">437</span></span>
+<span class="line" id="L438"><span class="ln">438</span>    def _invert(self, cov: np.array) -&gt; None:</span>
+<span class="line" id="L439"><span class="ln">439</span>        &quot;&quot;&quot;Check and invert the masked covariance (through its correlation matrix).</span>
+<span class="line" id="L440"><span class="ln">440</span></span>
+<span class="line" id="L441"><span class="ln">441</span>        Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_inv_cov (without the CMB band</span>
+<span class="line" id="L442"><span class="ln">442</span>        powers&#x27; Hartlap factor, outside this version&#x27;s layouts).</span>
+<span class="line" id="L443"><span class="ln">443</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L444"><span class="ln">444</span>        from pycosmolike import npyio</span>
+<span class="line" id="L445"><span class="ln">445</span>        n = self.ndata</span>
+<span class="line" id="L446"><span class="ln">446</span>        self.cov = cov</span>
+<span class="line" id="L447"><span class="ln">447</span></span>
+<span class="line" id="L448"><span class="ln">448</span>        # The inverse of the correlation matrix R = C/(sigma_i sigma_j), with BLAS and OpenMP on one thread.</span>
+<span class="line" id="L449"><span class="ln">449</span>        set_blas_single_threaded()</span>
+<span class="line" id="L450"><span class="ln">450</span>        with ScopedSerialAlgebra():</span>
+<span class="line" id="L451"><span class="ln">451</span>            diag = np.diag(cov)</span>
+<span class="line" id="L452"><span class="ln">452</span>            if np.any(~(diag &gt; 0.0)):</span>
+<span class="line" id="L453"><span class="ln">453</span>                i = int(np.flatnonzero(~(diag &gt; 0.0))[0])</span>
+<span class="line" id="L454"><span class="ln">454</span>                raise ValueError(f&quot;likelihood: non-positive variance {diag[i]} at entry {i}&quot;)</span>
+<span class="line" id="L455"><span class="ln">455</span>            copy = cached = None</span>
+<span class="line" id="L456"><span class="ln">456</span>            if npyio.mode == &quot;npy&quot;:</span>
+<span class="line" id="L457"><span class="ln">457</span>                copy = npyio.inverse_path(&quot;set_inv_cov&quot;, self.SET_INV_COV_VERSION, cov)</span>
+<span class="line" id="L458"><span class="ln">458</span>                cached = npyio.load_inverse(copy, cov.shape, &quot;set_inv_cov&quot;)</span>
+<span class="line" id="L459"><span class="ln">459</span>            if cached is not None:</span>
+<span class="line" id="L460"><span class="ln">460</span>                inv = cached</span>
+<span class="line" id="L461"><span class="ln">461</span>            else:</span>
+<span class="line" id="L462"><span class="ln">462</span>                sigma = np.sqrt(np.diag(cov))</span>
+<span class="line" id="L463"><span class="ln">463</span>                sigma_pair = np.outer(sigma, sigma)</span>
+<span class="line" id="L464"><span class="ln">464</span>                corr = cov/sigma_pair</span>
+<span class="line" id="L465"><span class="ln">465</span>                eigvals = np.linalg.eigvalsh(corr)</span>
+<span class="line" id="L466"><span class="ln">466</span>                if np.any(~(eigvals &gt; 0.0)):</span>
+<span class="line" id="L467"><span class="ln">467</span>                    raise ValueError(&quot;likelihood: the masked correlation matrix is not positive definite &quot;</span>
+<span class="line" id="L468"><span class="ln">468</span>                                     f&quot;(smallest eigenvalue {eigvals.min()})&quot;)</span>
+<span class="line" id="L469"><span class="ln">469</span>                ident = np.eye(n, n)</span>
+<span class="line" id="L470"><span class="ln">470</span>                inv_corr = np.linalg.solve(corr, ident)</span>
+<span class="line" id="L471"><span class="ln">471</span>                residual = np.abs(corr @ inv_corr - ident).max()</span>
+<span class="line" id="L472"><span class="ln">472</span>                if not residual &lt; self.RESIDUAL_TOL:</span>
+<span class="line" id="L473"><span class="ln">473</span>                    raise ValueError(f&quot;likelihood: the inverse is wrong (max |R R^-1 - I| = {residual})&quot;)</span>
+<span class="line" id="L474"><span class="ln">474</span>                inv = inv_corr/sigma_pair</span>
+<span class="line" id="L475"><span class="ln">475</span>                if copy is not None:</span>
+<span class="line" id="L476"><span class="ln">476</span>                    npyio.save_inverse(copy, inv, &quot;set_inv_cov&quot;)</span>
+<span class="line" id="L477"><span class="ln">477</span></span>
+<span class="line" id="L478"><span class="ln">478</span>        # The mask applied again to the inverse, and the squeezed copies.</span>
+<span class="line" id="L479"><span class="ln">479</span>        m = self.ndata_sqzd</span>
+<span class="line" id="L480"><span class="ln">480</span>        self.cov_sqzd, self.inv_cov_sqzd = np.empty((m, m)), np.empty((m, m))</span>
+<span class="line" id="L481"><span class="ln">481</span>        kernels.linalg._set_inv_cov_masks_nb(n, self.mask, self.index_sqzd, cov, inv, self.cov_sqzd,</span>
+<span class="line" id="L482"><span class="ln">482</span>                                             self.inv_cov_sqzd)</span>
+<span class="line" id="L483"><span class="ln">483</span>        self.inv_cov = inv</span>
+<span class="line" id="L484"><span class="ln">484</span></span>
+<span class="line" id="L485"><span class="ln">485</span>    @classmethod</span>
+<span class="line" id="L486"><span class="ln">486</span>    def _fill_cov(cls, table: np.array, ncols: int, mask: np.array, cov: np.array) -&gt; None:</span>
+<span class="line" id="L487"><span class="ln">487</span>        &quot;&quot;&quot;The covariance from the file&#x27;s rows, in their order: entry (j, k), masked off the diagonal, mirrored (the</span>
+<span class="line" id="L488"><span class="ln">488</span>        plain loop of `_set_inv_cov_fill_nb`).&quot;&quot;&quot;</span>
+<span class="line" id="L489"><span class="ln">489</span>        cols = cls.COV_COLUMNS[ncols]</span>
+<span class="line" id="L490"><span class="ln">490</span>        for row in table:</span>
+<span class="line" id="L491"><span class="ln">491</span>            j, k = int(row[0]), int(row[1])</span>
+<span class="line" id="L492"><span class="ln">492</span>            cov[j, k] = row[cols[0]] if len(cols) == 1 else row[cols[0]] + row[cols[1]]</span>
+<span class="line" id="L493"><span class="ln">493</span>            if j != k:</span>
+<span class="line" id="L494"><span class="ln">494</span>                cov[j, k] *= mask[j]</span>
+<span class="line" id="L495"><span class="ln">495</span>                cov[j, k] *= mask[k]</span>
+<span class="line" id="L496"><span class="ln">496</span>                cov[k, j] = cov[j, k]</span>
+<span class="line" id="L497"><span class="ln">497</span></span>
+<span class="line" id="L498"><span class="ln">498</span>    def chi2(self, theory: np.array) -&gt; float:</span>
+<span class="line" id="L499"><span class="ln">499</span>        &quot;&quot;&quot;chi^2 = (t - d)^T C^-1 (t - d) over the kept rows.</span>
+<span class="line" id="L500"><span class="ln">500</span></span>
+<span class="line" id="L501"><span class="ln">501</span>        Parameters</span>
+<span class="line" id="L502"><span class="ln">502</span>        ----------</span>
+<span class="line" id="L503"><span class="ln">503</span>        theory : np.array, shape: `(ndata,)`, dtype: ``float``</span>
+<span class="line" id="L504"><span class="ln">504</span>            The theory vector in the layout&#x27;s order (its masked rows are not read).</span>
+<span class="line" id="L505"><span class="ln">505</span></span>
+<span class="line" id="L506"><span class="ln">506</span>        Returns</span>
+<span class="line" id="L507"><span class="ln">507</span>        -------</span>
+<span class="line" id="L508"><span class="ln">508</span>        float</span>
+<span class="line" id="L509"><span class="ln">509</span></span>
+<span class="line" id="L510"><span class="ln">510</span>        Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::IP::get_chi2.</span>
+<span class="line" id="L511"><span class="ln">511</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L512"><span class="ln">512</span>        if theory.size != self.ndata:</span>
+<span class="line" id="L513"><span class="ln">513</span>            raise ValueError(f&quot;Likelihood.chi2: a vector of {theory.size} entries for {self.ndata}&quot;)</span>
+<span class="line" id="L514"><span class="ln">514</span>        delta = theory[self.mask &gt; 0] - self.data_sqzd</span>
+<span class="line" id="L515"><span class="ln">515</span>        chi2 = np.dot(delta, self.inv_cov_sqzd @ delta)</span>
+<span class="line" id="L516"><span class="ln">516</span>        if chi2 &lt; 0.0:</span>
+<span class="line" id="L517"><span class="ln">517</span>            raise ValueError(f&quot;Likelihood.chi2: chi2 = {chi2} (the inverse covariance is not positive definite)&quot;)</span>
+<span class="line" id="L518"><span class="ln">518</span>        return chi2</span>
+<span class="line" id="L519"><span class="ln">519</span></span>
+<span class="line" id="L520"><span class="ln">520</span>    def apply(self) -&gt; None:</span>
+<span class="line" id="L521"><span class="ln">521</span>        &quot;&quot;&quot;Write the likelihood into `like.Ndata` and the legacy `IP` singleton, for the legacy code that reads them</span>
+<span class="line" id="L522"><span class="ln">522</span>        (the bindings, the baryonic principal components).</span>
+<span class="line" id="L523"><span class="ln">523</span></span>
+<span class="line" id="L524"><span class="ln">524</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::init_data_Mx2pt_N (3x2pt).</span>
+<span class="line" id="L525"><span class="ln">525</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L526"><span class="ln">526</span>        from pycosmolike._cosmolike.cosmolike import structs</span>
+<span class="line" id="L527"><span class="ln">527</span>        structs.like.Ndata = self.ndata</span>
+<span class="line" id="L528"><span class="ln">528</span>        ip = IP.get_instance()</span>
+<span class="line" id="L529"><span class="ln">529</span>        ip.ndata_, ip.ndata_sqzd_ = self.ndata, self.ndata_sqzd</span>
+<span class="line" id="L530"><span class="ln">530</span>        ip.mask_filename_, ip.data_filename_, ip.cov_filename_ = self.files</span>
+<span class="line" id="L531"><span class="ln">531</span>        ip.mask_, ip.index_sqzd_ = self.mask, self.index_sqzd</span>
+<span class="line" id="L532"><span class="ln">532</span>        ip.data_masked_, ip.data_masked_sqzd_ = self.data, self.data_sqzd</span>
+<span class="line" id="L533"><span class="ln">533</span>        ip.cov_masked_, ip.inv_cov_masked_ = self.cov, self.inv_cov</span>
+<span class="line" id="L534"><span class="ln">534</span>        ip.cov_masked_sqzd_, ip.inv_cov_masked_sqzd_ = self.cov_sqzd, self.inv_cov_sqzd</span>
+<span class="line" id="L535"><span class="ln">535</span>        ip.is_mask_set_ = ip.is_data_set_ = ip.is_inv_cov_set_ = True</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.__init__'><h3><span class='kind'>method</span>Likelihood.__init__</h3>
+<p class='muted'>lines 300–322</p>
+<pre>def __init__(self, data: np.array, covariance: &quot;np.array | object&quot;, layout: Layout, mask: np.array = None) -&gt; None:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood._invert'>Likelihood._invert</a></li>
+<li><a href='#def-Likelihood._set_mask'>Likelihood._set_mask</a></li>
+</ul>
+<details><summary>External calls (8)</summary><p><code>ValueError</code> ×3, <code>covariance.total</code>, <code>hasattr</code>, <code>numpy.array</code>, <code>numpy.asarray</code>, <code>numpy.fill_diagonal</code>, <code>numpy.ones</code>, <code>numpy.outer</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L300"><span class="ln">300</span>    def __init__(self, data: np.array, covariance: &quot;np.array | object&quot;, layout: Layout, mask: np.array = None) -&gt; None:</span>
+<span class="line" id="L301"><span class="ln">301</span>        self.cfg = None</span>
+<span class="line" id="L302"><span class="ln">302</span>        self.files = (&quot;&quot;, &quot;&quot;, &quot;&quot;)  # (mask, data, covariance) file names, for `apply`.</span>
+<span class="line" id="L303"><span class="ln">303</span>        self.baryon_pcs = None  # The baryonic principal components, [entry][component] (`set_baryon_pcs`), or None.</span>
+<span class="line" id="L304"><span class="ln">304</span>        self.layout = layout</span>
+<span class="line" id="L305"><span class="ln">305</span>        self.ndata = layout.ndata</span>
+<span class="line" id="L306"><span class="ln">306</span>        if not self.ndata &gt; 0:</span>
+<span class="line" id="L307"><span class="ln">307</span>            raise ValueError(&quot;likelihood: the layout&#x27;s vector is empty&quot;)</span>
+<span class="line" id="L308"><span class="ln">308</span>        self.<a href="#def-Likelihood._set_mask" title="Likelihood._set_mask in new/likelihood.py">_set_mask</a>(np.ones(self.ndata, dtype=np.int32) if mask is None else mask, &quot;mask&quot;)</span>
+<span class="line" id="L309"><span class="ln">309</span>        data = np.asarray(data, dtype=float)</span>
+<span class="line" id="L310"><span class="ln">310</span>        if data.shape != (self.ndata,):</span>
+<span class="line" id="L311"><span class="ln">311</span>            raise ValueError(f&quot;likelihood: data of shape {data.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L312"><span class="ln">312</span>        self.data = data*self.mask  # The masked rows 0.</span>
+<span class="line" id="L313"><span class="ln">313</span>        self.data_sqzd = self.data[self.mask &gt; 0]</span>
+<span class="line" id="L314"><span class="ln">314</span>        if hasattr(covariance, &quot;total&quot;):  # A computed Covariance.</span>
+<span class="line" id="L315"><span class="ln">315</span>            covariance = covariance.total()</span>
+<span class="line" id="L316"><span class="ln">316</span>        cov = np.array(covariance, dtype=float)  # A copy: the caller&#x27;s array is not changed.</span>
+<span class="line" id="L317"><span class="ln">317</span>        if cov.shape != (self.ndata, self.ndata):</span>
+<span class="line" id="L318"><span class="ln">318</span>            raise ValueError(f&quot;likelihood: covariance of shape {cov.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L319"><span class="ln">319</span>        keep = np.outer(self.mask, self.mask).astype(float)  # The masked rows&#x27; off-diagonal entries 0.</span>
+<span class="line" id="L320"><span class="ln">320</span>        np.fill_diagonal(keep, 1.0)</span>
+<span class="line" id="L321"><span class="ln">321</span>        cov *= keep</span>
+<span class="line" id="L322"><span class="ln">322</span>        self.<a href="#def-Likelihood._invert" title="Likelihood._invert in new/likelihood.py">_invert</a>(cov)</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.from_config'><h3><span class='kind'>method</span>Likelihood.from_config</h3>
+<p class='muted'>lines 325–371</p>
+<pre>def from_config(cls, cfg: Config, layout: Layout) -&gt; &quot;Likelihood&quot;:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The likelihood of today&#x27;s files: the `likelihood` section&#x27;s data vector, covariance, and mask, and, with
+`use_baryon_pca`, the principal components of `baryon_pca_file`.
+
+Parameters
+----------
+cfg : Config
+layout : Layout
+
+Returns
+-------
+Likelihood
+
+Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::init_data_Mx2pt_N (3x2pt),
+cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask,
+cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_data,
+cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_inv_cov (its reading).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__init_data_Mx2pt_N'>cosmolike_interface::init_data_Mx2pt_N</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (3x2pt)</li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__IP__set_mask'>cosmolike_interface::IP::set_mask</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__IP__set_data'>cosmolike_interface::IP::set_data</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__IP__set_inv_cov'>cosmolike_interface::IP::set_inv_cov</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (its reading)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood._fill_cov'>Likelihood._fill_cov</a></li>
+<li><a href='#def-Likelihood._probe_mask'>Likelihood._probe_mask</a></li>
+<li><a href='../../files/new/kernels/linalg.py.html#def-_set_inv_cov_fill_nb'>_set_inv_cov_fill_nb</a> <span class='muted'>(new/kernels/linalg.py)</span></li>
+<li><a href='../../files/new/npyio.py.html#def-read_table'>read_table</a> <span class='muted'>(new/npyio.py)</span> ×4</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/new/cobaya.py.html#def-CosmolikeLikelihood.initialize'>CosmolikeLikelihood.initialize</a> <span class='muted'>(new/cobaya.py)</span></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>ValueError</code> ×6, <code>cls</code>, <code>int</code> ×3, <code>like.set_baryon_pcs</code>, <code>numpy.any</code>, <code>numpy.zeros</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L325"><span class="ln">325</span>    def from_config(cls, cfg: Config, layout: Layout) -&gt; &quot;Likelihood&quot;:</span>
+<span class="line" id="L326"><span class="ln">326</span>        &quot;&quot;&quot;The likelihood of today&#x27;s files: the `likelihood` section&#x27;s data vector, covariance, and mask, and, with</span>
+<span class="line" id="L327"><span class="ln">327</span>        `use_baryon_pca`, the principal components of `baryon_pca_file`.</span>
+<span class="line" id="L328"><span class="ln">328</span></span>
+<span class="line" id="L329"><span class="ln">329</span>        Parameters</span>
+<span class="line" id="L330"><span class="ln">330</span>        ----------</span>
+<span class="line" id="L331"><span class="ln">331</span>        cfg : Config</span>
+<span class="line" id="L332"><span class="ln">332</span>        layout : Layout</span>
+<span class="line" id="L333"><span class="ln">333</span></span>
+<span class="line" id="L334"><span class="ln">334</span>        Returns</span>
+<span class="line" id="L335"><span class="ln">335</span>        -------</span>
+<span class="line" id="L336"><span class="ln">336</span>        Likelihood</span>
+<span class="line" id="L337"><span class="ln">337</span></span>
+<span class="line" id="L338"><span class="ln">338</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::init_data_Mx2pt_N (3x2pt),</span>
+<span class="line" id="L339"><span class="ln">339</span>        cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask,</span>
+<span class="line" id="L340"><span class="ln">340</span>        cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_data,</span>
+<span class="line" id="L341"><span class="ln">341</span>        cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_inv_cov (its reading).</span>
+<span class="line" id="L342"><span class="ln">342</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L343"><span class="ln">343</span>        lk, n = cfg.likelihood, layout.ndata</span>
+<span class="line" id="L344"><span class="ln">344</span>        if not n &gt; 0:</span>
+<span class="line" id="L345"><span class="ln">345</span>            raise ValueError(&quot;likelihood: the layout&#x27;s vector is empty&quot;)</span>
+<span class="line" id="L346"><span class="ln">346</span>        table = npyio.<a href="../../files/new/npyio.py.html#def-read_table" title="read_table in new/npyio.py">read_table</a>(lk.mask_file)</span>
+<span class="line" id="L347"><span class="ln">347</span>        if int(table.shape[0]) != n:</span>
+<span class="line" id="L348"><span class="ln">348</span>            raise ValueError(f&quot;likelihood.mask_file: {table.shape[0]} rows for {n} entries&quot;)</span>
+<span class="line" id="L349"><span class="ln">349</span>        mask = (table[:, 1] + cls.MASK_GUARD).astype(np.int32)  # Truncated toward zero, as the C&#x27;s int().</span>
+<span class="line" id="L350"><span class="ln">350</span>        if np.any((mask != 0) &amp; (mask != 1)):</span>
+<span class="line" id="L351"><span class="ln">351</span>            raise ValueError(f&quot;likelihood.mask_file: {lk.mask_file}: entries other than 0 and 1&quot;)</span>
+<span class="line" id="L352"><span class="ln">352</span>        table = npyio.<a href="../../files/new/npyio.py.html#def-read_table" title="read_table in new/npyio.py">read_table</a>(lk.data_file)</span>
+<span class="line" id="L353"><span class="ln">353</span>        if int(table.shape[0]) != n:</span>
+<span class="line" id="L354"><span class="ln">354</span>            raise ValueError(f&quot;likelihood.data_file: {table.shape[0]} rows for {n} entries&quot;)</span>
+<span class="line" id="L355"><span class="ln">355</span>        data = table[:, 1]  # Read by position (column 1).</span>
+<span class="line" id="L356"><span class="ln">356</span>        table = npyio.<a href="../../files/new/npyio.py.html#def-read_table" title="read_table in new/npyio.py">read_table</a>(lk.cov_file)</span>
+<span class="line" id="L357"><span class="ln">357</span>        ncols = int(table.shape[1])</span>
+<span class="line" id="L358"><span class="ln">358</span>        if ncols not in cls.COV_COLUMNS:</span>
+<span class="line" id="L359"><span class="ln">359</span>            raise ValueError(f&quot;likelihood.cov_file: {lk.cov_file}: {ncols} columns (expected 3, 4, or 10)&quot;)</span>
+<span class="line" id="L360"><span class="ln">360</span>        kept = cls.<a href="#def-Likelihood._probe_mask" title="Likelihood._probe_mask in new/likelihood.py">_probe_mask</a>(mask, layout)</span>
+<span class="line" id="L361"><span class="ln">361</span>        cov = np.zeros((n, n))</span>
+<span class="line" id="L362"><span class="ln">362</span>        if not (kernels.linalg.<a href="../../files/new/kernels/linalg.py.html#def-_set_inv_cov_fill_nb" title="_set_inv_cov_fill_nb in new/kernels/linalg.py">_set_inv_cov_fill_nb</a>(table, ncols, kept, n, cov)):</span>
+<span class="line" id="L363"><span class="ln">363</span>            cls.<a href="#def-Likelihood._fill_cov" title="Likelihood._fill_cov in new/likelihood.py">_fill_cov</a>(table, ncols, kept, cov)</span>
+<span class="line" id="L364"><span class="ln">364</span>        like = cls(data, cov, layout, mask)</span>
+<span class="line" id="L365"><span class="ln">365</span>        like.cfg = cfg</span>
+<span class="line" id="L366"><span class="ln">366</span>        like.files = (lk.mask_file, lk.data_file, lk.cov_file)</span>
+<span class="line" id="L367"><span class="ln">367</span>        if lk.use_baryon_pca:  # As cocoa_roman_real: the file is read only when the switch is on.</span>
+<span class="line" id="L368"><span class="ln">368</span>            if not lk.baryon_pca_file:</span>
+<span class="line" id="L369"><span class="ln">369</span>                raise ValueError(&quot;likelihood.use_baryon_pca: no baryon_pca_file&quot;)</span>
+<span class="line" id="L370"><span class="ln">370</span>            like.set_baryon_pcs(npyio.<a href="../../files/new/npyio.py.html#def-read_table" title="read_table in new/npyio.py">read_table</a>(lk.baryon_pca_file))</span>
+<span class="line" id="L371"><span class="ln">371</span>        return like</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.set_baryon_pcs'><h3><span class='kind'>method</span>Likelihood.set_baryon_pcs</h3>
+<p class='muted'>lines 373–383</p>
+<pre>def set_baryon_pcs(self, pcs: np.array) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Keep the baryonic principal components, one row per entry of the vector and one column per component.
+
+Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::BaryonScenario::set_pcs.</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__BaryonScenario__set_pcs'>cosmolike_interface::BaryonScenario::set_pcs</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span></li></ul>
+
+<details><summary>External calls (4)</summary><p><code>ValueError</code> ×2, <code>numpy.all</code>, <code>numpy.array</code>, <code>numpy.isfinite</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L373"><span class="ln">373</span>    def set_baryon_pcs(self, pcs: np.array) -&gt; None:</span>
+<span class="line" id="L374"><span class="ln">374</span>        &quot;&quot;&quot;Keep the baryonic principal components, one row per entry of the vector and one column per component.</span>
+<span class="line" id="L375"><span class="ln">375</span></span>
+<span class="line" id="L376"><span class="ln">376</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::BaryonScenario::set_pcs.</span>
+<span class="line" id="L377"><span class="ln">377</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L378"><span class="ln">378</span>        pcs = np.array(pcs, dtype=float)</span>
+<span class="line" id="L379"><span class="ln">379</span>        if pcs.ndim != 2 or pcs.shape[0] != self.ndata:</span>
+<span class="line" id="L380"><span class="ln">380</span>            raise ValueError(f&quot;likelihood.baryon_pca_file: components of shape {pcs.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L381"><span class="ln">381</span>        if not np.all(np.isfinite(pcs)):</span>
+<span class="line" id="L382"><span class="ln">382</span>            raise ValueError(&quot;likelihood.baryon_pca_file: components not finite&quot;)</span>
+<span class="line" id="L383"><span class="ln">383</span>        self.baryon_pcs = pcs</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.add_baryon_pcs'><h3><span class='kind'>method</span>Likelihood.add_baryon_pcs</h3>
+<p class='muted'>lines 385–404</p>
+<pre>def add_baryon_pcs(self, theory: np.array, Q: &quot;np.array | list&quot;) -&gt; np.array:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The theory vector with sum_i Q_i PC_i added to each entry the mask keeps; a new array. Each entry receives
+its terms in the C&#x27;s order (Q_1 PC_1 first), so the sums are the C&#x27;s bit for bit, though the loop runs over
+the components with the entries inside, where the C&#x27;s runs over the entries.
+
+Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::compute_add_baryons_pcs.</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__compute_add_baryons_pcs'>cosmolike_interface::compute_add_baryons_pcs</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<details><summary>External calls (4)</summary><p><code>ValueError</code> ×3, <code>numpy.array</code>, <code>numpy.asarray</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L385"><span class="ln">385</span>    def add_baryon_pcs(self, theory: np.array, Q: &quot;np.array | list&quot;) -&gt; np.array:</span>
+<span class="line" id="L386"><span class="ln">386</span>        &quot;&quot;&quot;The theory vector with sum_i Q_i PC_i added to each entry the mask keeps; a new array. Each entry receives</span>
+<span class="line" id="L387"><span class="ln">387</span>        its terms in the C&#x27;s order (Q_1 PC_1 first), so the sums are the C&#x27;s bit for bit, though the loop runs over</span>
+<span class="line" id="L388"><span class="ln">388</span>        the components with the entries inside, where the C&#x27;s runs over the entries.</span>
+<span class="line" id="L389"><span class="ln">389</span></span>
+<span class="line" id="L390"><span class="ln">390</span>        Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::compute_add_baryons_pcs.</span>
+<span class="line" id="L391"><span class="ln">391</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L392"><span class="ln">392</span>        Q = np.asarray(Q, dtype=float)</span>
+<span class="line" id="L393"><span class="ln">393</span>        if self.baryon_pcs is None:</span>
+<span class="line" id="L394"><span class="ln">394</span>            raise ValueError(&quot;Likelihood.add_baryon_pcs: no principal components (likelihood.baryon_pca_file)&quot;)</span>
+<span class="line" id="L395"><span class="ln">395</span>        if self.baryon_pcs.shape[1] &lt; Q.size:</span>
+<span class="line" id="L396"><span class="ln">396</span>            raise ValueError(f&quot;Likelihood.add_baryon_pcs: {Q.size} amplitudes for {self.baryon_pcs.shape[1]} &quot;</span>
+<span class="line" id="L397"><span class="ln">397</span>                             &quot;components&quot;)</span>
+<span class="line" id="L398"><span class="ln">398</span>        if theory.size != self.ndata:</span>
+<span class="line" id="L399"><span class="ln">399</span>            raise ValueError(f&quot;Likelihood.add_baryon_pcs: a vector of {theory.size} entries for {self.ndata}&quot;)</span>
+<span class="line" id="L400"><span class="ln">400</span>        out = np.array(theory, dtype=float)</span>
+<span class="line" id="L401"><span class="ln">401</span>        kept = self.mask &gt; 0</span>
+<span class="line" id="L402"><span class="ln">402</span>        for i in range(Q.size):</span>
+<span class="line" id="L403"><span class="ln">403</span>            out[kept] += Q[i]*self.baryon_pcs[kept, i]</span>
+<span class="line" id="L404"><span class="ln">404</span>        return out</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.baryon_amplitudes'><h3><span class='kind'>method</span>Likelihood.baryon_amplitudes</h3>
+<p class='muted'>lines 406–413</p>
+<pre>def baryon_amplitudes(self, params: dict, prefix: str) -&gt; list:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The sampled amplitudes Q_1 .. Q_npcs from a point&#x27;s parameters, &lt;prefix&gt;BARYON_Q&lt;i&gt;, 0 where absent (as
+cocoa_roman_real&#x27;s likelihood reads them).
+
+Replaces: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.internal_get_datavector
+(its amplitudes).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html#def-_cosmolike_prototype_base.internal_get_datavector'>_cosmolike_prototype_base.internal_get_datavector</a> <span class='muted'>(roman_real/likelihood/_cosmolike_prototype_base.py)</span> (its amplitudes)</li></ul>
+
+<details><summary>External calls (3)</summary><p><code>float</code>, <code>params.get</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L406"><span class="ln">406</span>    def baryon_amplitudes(self, params: dict, prefix: str) -&gt; list:</span>
+<span class="line" id="L407"><span class="ln">407</span>        &quot;&quot;&quot;The sampled amplitudes Q_1 .. Q_npcs from a point&#x27;s parameters, &lt;prefix&gt;BARYON_Q&lt;i&gt;, 0 where absent (as</span>
+<span class="line" id="L408"><span class="ln">408</span>        cocoa_roman_real&#x27;s likelihood reads them).</span>
+<span class="line" id="L409"><span class="ln">409</span></span>
+<span class="line" id="L410"><span class="ln">410</span>        Replaces: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.internal_get_datavector</span>
+<span class="line" id="L411"><span class="ln">411</span>        (its amplitudes).</span>
+<span class="line" id="L412"><span class="ln">412</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L413"><span class="ln">413</span>        return [float(params.get(f&quot;{prefix}BARYON_Q{i + 1}&quot;, 0)) for i in range(self.BARYON_NPCS)]</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood._probe_mask'><h3><span class='kind'>method</span>Likelihood._probe_mask</h3>
+<p class='muted'>lines 416–422</p>
+<pre>def _probe_mask(mask: np.array, layout: Layout) -&gt; np.array:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The mask with the blocks of the probes not run set to 0 (a copy).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood._set_mask'>Likelihood._set_mask</a></li>
+<li><a href='#def-Likelihood.from_config'>Likelihood.from_config</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.array</code>, <code>zip</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L416"><span class="ln">416</span>    def _probe_mask(mask: np.array, layout: Layout) -&gt; np.array:</span>
+<span class="line" id="L417"><span class="ln">417</span>        &quot;&quot;&quot;The mask with the blocks of the probes not run set to 0 (a copy).&quot;&quot;&quot;</span>
+<span class="line" id="L418"><span class="ln">418</span>        mask = np.array(mask, dtype=np.int32)</span>
+<span class="line" id="L419"><span class="ln">419</span>        for name, start, size in zip((&quot;ss&quot;, &quot;gs&quot;, &quot;gg&quot;), layout.starts, layout.sizes):</span>
+<span class="line" id="L420"><span class="ln">420</span>            if not layout.flags[name]:</span>
+<span class="line" id="L421"><span class="ln">421</span>                mask[start:start + size] = 0</span>
+<span class="line" id="L422"><span class="ln">422</span>        return mask</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood._set_mask'><h3><span class='kind'>method</span>Likelihood._set_mask</h3>
+<p class='muted'>lines 424–436</p>
+<pre>def _set_mask(self, mask: np.array, name: str) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask (3x2pt; the mask given).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__IP__set_mask'>cosmolike_interface::IP::set_mask</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (3x2pt; the mask given)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood._probe_mask'>Likelihood._probe_mask</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood.__init__'>Likelihood.__init__</a></li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>ValueError</code> ×3, <code>int</code>, <code>numpy.any</code>, <code>numpy.asarray</code>, <code>numpy.cumsum</code>, <code>numpy.sum</code>, <code>numpy.where</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L424"><span class="ln">424</span>    def _set_mask(self, mask: np.array, name: str) -&gt; None:</span>
+<span class="line" id="L425"><span class="ln">425</span>        &quot;&quot;&quot;Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::IP::set_mask (3x2pt; the mask given).&quot;&quot;&quot;</span>
+<span class="line" id="L426"><span class="ln">426</span>        mask = np.asarray(mask)</span>
+<span class="line" id="L427"><span class="ln">427</span>        if mask.shape != (self.ndata,):</span>
+<span class="line" id="L428"><span class="ln">428</span>            raise ValueError(f&quot;likelihood: {name} of shape {mask.shape} for {self.ndata} entries&quot;)</span>
+<span class="line" id="L429"><span class="ln">429</span>        if np.any((mask != 0) &amp; (mask != 1)):</span>
+<span class="line" id="L430"><span class="ln">430</span>            raise ValueError(f&quot;likelihood: {name} has entries other than 0 and 1&quot;)</span>
+<span class="line" id="L431"><span class="ln">431</span>        mask = self.<a href="#def-Likelihood._probe_mask" title="Likelihood._probe_mask in new/likelihood.py">_probe_mask</a>(mask, self.layout)</span>
+<span class="line" id="L432"><span class="ln">432</span>        self.ndata_sqzd = int(np.sum(mask))</span>
+<span class="line" id="L433"><span class="ln">433</span>        if not self.ndata_sqzd &gt; 0:</span>
+<span class="line" id="L434"><span class="ln">434</span>            raise ValueError(f&quot;likelihood: the {name} leaves no data points&quot;)</span>
+<span class="line" id="L435"><span class="ln">435</span>        self.mask = mask</span>
+<span class="line" id="L436"><span class="ln">436</span>        self.index_sqzd = np.where(mask &gt; 0, np.cumsum(mask) - 1, -1).astype(np.int32)</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood._invert'><h3><span class='kind'>method</span>Likelihood._invert</h3>
+<p class='muted'>lines 438–483</p>
+<pre>def _invert(self, cov: np.array) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Check and invert the masked covariance (through its correlation matrix).
+
+Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_inv_cov (without the CMB band
+powers&#x27; Hartlap factor, outside this version&#x27;s layouts).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__IP__set_inv_cov'>cosmolike_interface::IP::set_inv_cov</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (without the CMB band powers&#x27; Hartlap factor, outside this version&#x27;s layouts)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/kernels/linalg.py.html#def-_set_inv_cov_masks_nb'>_set_inv_cov_masks_nb</a> <span class='muted'>(new/kernels/linalg.py)</span></li>
+<li><a href='../../files/new/npyio.py.html#def-inverse_path'>inverse_path</a> <span class='muted'>(new/npyio.py)</span></li>
+<li><a href='../../files/new/npyio.py.html#def-load_inverse'>load_inverse</a> <span class='muted'>(new/npyio.py)</span></li>
+<li><a href='../../files/new/npyio.py.html#def-save_inverse'>save_inverse</a> <span class='muted'>(new/npyio.py)</span></li>
+<li><a href='../../files/new/numerics/helpers.py.html#def-ScopedSerialAlgebra'>ScopedSerialAlgebra</a> <span class='muted'>(new/numerics/helpers.py)</span></li>
+<li><a href='../../files/new/numerics/helpers.py.html#def-set_blas_single_threaded'>set_blas_single_threaded</a> <span class='muted'>(new/numerics/helpers.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood.__init__'>Likelihood.__init__</a></li>
+</ul>
+<details><summary>External calls (13)</summary><p><code>ValueError</code> ×3, <code>eigvals.min</code>, <code>int</code>, <code>numpy.abs</code>, <code>numpy.any</code> ×2, <code>numpy.diag</code> ×2, <code>numpy.empty</code> ×2, <code>numpy.eye</code>, <code>numpy.flatnonzero</code>, <code>numpy.linalg.eigvalsh</code>, <code>numpy.linalg.solve</code>, <code>numpy.outer</code>, <code>numpy.sqrt</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L438"><span class="ln">438</span>    def _invert(self, cov: np.array) -&gt; None:</span>
+<span class="line" id="L439"><span class="ln">439</span>        &quot;&quot;&quot;Check and invert the masked covariance (through its correlation matrix).</span>
+<span class="line" id="L440"><span class="ln">440</span></span>
+<span class="line" id="L441"><span class="ln">441</span>        Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::IP::set_inv_cov (without the CMB band</span>
+<span class="line" id="L442"><span class="ln">442</span>        powers&#x27; Hartlap factor, outside this version&#x27;s layouts).</span>
+<span class="line" id="L443"><span class="ln">443</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L444"><span class="ln">444</span>        from pycosmolike import npyio</span>
+<span class="line" id="L445"><span class="ln">445</span>        n = self.ndata</span>
+<span class="line" id="L446"><span class="ln">446</span>        self.cov = cov</span>
+<span class="line" id="L447"><span class="ln">447</span></span>
+<span class="line" id="L448"><span class="ln">448</span>        # The inverse of the correlation matrix R = C/(sigma_i sigma_j), with BLAS and OpenMP on one thread.</span>
+<span class="line" id="L449"><span class="ln">449</span>        <a href="../../files/new/numerics/helpers.py.html#def-set_blas_single_threaded" title="set_blas_single_threaded in new/numerics/helpers.py">set_blas_single_threaded</a>()</span>
+<span class="line" id="L450"><span class="ln">450</span>        with <a href="../../files/new/numerics/helpers.py.html#def-ScopedSerialAlgebra" title="ScopedSerialAlgebra in new/numerics/helpers.py">ScopedSerialAlgebra</a>():</span>
+<span class="line" id="L451"><span class="ln">451</span>            diag = np.diag(cov)</span>
+<span class="line" id="L452"><span class="ln">452</span>            if np.any(~(diag &gt; 0.0)):</span>
+<span class="line" id="L453"><span class="ln">453</span>                i = int(np.flatnonzero(~(diag &gt; 0.0))[0])</span>
+<span class="line" id="L454"><span class="ln">454</span>                raise ValueError(f&quot;likelihood: non-positive variance {diag[i]} at entry {i}&quot;)</span>
+<span class="line" id="L455"><span class="ln">455</span>            copy = cached = None</span>
+<span class="line" id="L456"><span class="ln">456</span>            if npyio.mode == &quot;npy&quot;:</span>
+<span class="line" id="L457"><span class="ln">457</span>                copy = npyio.<a href="../../files/new/npyio.py.html#def-inverse_path" title="inverse_path in new/npyio.py">inverse_path</a>(&quot;set_inv_cov&quot;, self.SET_INV_COV_VERSION, cov)</span>
+<span class="line" id="L458"><span class="ln">458</span>                cached = npyio.<a href="../../files/new/npyio.py.html#def-load_inverse" title="load_inverse in new/npyio.py">load_inverse</a>(copy, cov.shape, &quot;set_inv_cov&quot;)</span>
+<span class="line" id="L459"><span class="ln">459</span>            if cached is not None:</span>
+<span class="line" id="L460"><span class="ln">460</span>                inv = cached</span>
+<span class="line" id="L461"><span class="ln">461</span>            else:</span>
+<span class="line" id="L462"><span class="ln">462</span>                sigma = np.sqrt(np.diag(cov))</span>
+<span class="line" id="L463"><span class="ln">463</span>                sigma_pair = np.outer(sigma, sigma)</span>
+<span class="line" id="L464"><span class="ln">464</span>                corr = cov/sigma_pair</span>
+<span class="line" id="L465"><span class="ln">465</span>                eigvals = np.linalg.eigvalsh(corr)</span>
+<span class="line" id="L466"><span class="ln">466</span>                if np.any(~(eigvals &gt; 0.0)):</span>
+<span class="line" id="L467"><span class="ln">467</span>                    raise ValueError(&quot;likelihood: the masked correlation matrix is not positive definite &quot;</span>
+<span class="line" id="L468"><span class="ln">468</span>                                     f&quot;(smallest eigenvalue {eigvals.min()})&quot;)</span>
+<span class="line" id="L469"><span class="ln">469</span>                ident = np.eye(n, n)</span>
+<span class="line" id="L470"><span class="ln">470</span>                inv_corr = np.linalg.solve(corr, ident)</span>
+<span class="line" id="L471"><span class="ln">471</span>                residual = np.abs(corr @ inv_corr - ident).max()</span>
+<span class="line" id="L472"><span class="ln">472</span>                if not residual &lt; self.RESIDUAL_TOL:</span>
+<span class="line" id="L473"><span class="ln">473</span>                    raise ValueError(f&quot;likelihood: the inverse is wrong (max |R R^-1 - I| = {residual})&quot;)</span>
+<span class="line" id="L474"><span class="ln">474</span>                inv = inv_corr/sigma_pair</span>
+<span class="line" id="L475"><span class="ln">475</span>                if copy is not None:</span>
+<span class="line" id="L476"><span class="ln">476</span>                    npyio.<a href="../../files/new/npyio.py.html#def-save_inverse" title="save_inverse in new/npyio.py">save_inverse</a>(copy, inv, &quot;set_inv_cov&quot;)</span>
+<span class="line" id="L477"><span class="ln">477</span></span>
+<span class="line" id="L478"><span class="ln">478</span>        # The mask applied again to the inverse, and the squeezed copies.</span>
+<span class="line" id="L479"><span class="ln">479</span>        m = self.ndata_sqzd</span>
+<span class="line" id="L480"><span class="ln">480</span>        self.cov_sqzd, self.inv_cov_sqzd = np.empty((m, m)), np.empty((m, m))</span>
+<span class="line" id="L481"><span class="ln">481</span>        kernels.linalg.<a href="../../files/new/kernels/linalg.py.html#def-_set_inv_cov_masks_nb" title="_set_inv_cov_masks_nb in new/kernels/linalg.py">_set_inv_cov_masks_nb</a>(n, self.mask, self.index_sqzd, cov, inv, self.cov_sqzd,</span>
+<span class="line" id="L482"><span class="ln">482</span>                                             self.inv_cov_sqzd)</span>
+<span class="line" id="L483"><span class="ln">483</span>        self.inv_cov = inv</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood._fill_cov'><h3><span class='kind'>method</span>Likelihood._fill_cov</h3>
+<p class='muted'>lines 486–496</p>
+<pre>def _fill_cov(cls, table: np.array, ncols: int, mask: np.array, cov: np.array) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The covariance from the file&#x27;s rows, in their order: entry (j, k), masked off the diagonal, mirrored (the
+plain loop of `_set_inv_cov_fill_nb`).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-Likelihood.from_config'>Likelihood.from_config</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>int</code> ×2, <code>len</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L486"><span class="ln">486</span>    def _fill_cov(cls, table: np.array, ncols: int, mask: np.array, cov: np.array) -&gt; None:</span>
+<span class="line" id="L487"><span class="ln">487</span>        &quot;&quot;&quot;The covariance from the file&#x27;s rows, in their order: entry (j, k), masked off the diagonal, mirrored (the</span>
+<span class="line" id="L488"><span class="ln">488</span>        plain loop of `_set_inv_cov_fill_nb`).&quot;&quot;&quot;</span>
+<span class="line" id="L489"><span class="ln">489</span>        cols = cls.COV_COLUMNS[ncols]</span>
+<span class="line" id="L490"><span class="ln">490</span>        for row in table:</span>
+<span class="line" id="L491"><span class="ln">491</span>            j, k = int(row[0]), int(row[1])</span>
+<span class="line" id="L492"><span class="ln">492</span>            cov[j, k] = row[cols[0]] if len(cols) == 1 else row[cols[0]] + row[cols[1]]</span>
+<span class="line" id="L493"><span class="ln">493</span>            if j != k:</span>
+<span class="line" id="L494"><span class="ln">494</span>                cov[j, k] *= mask[j]</span>
+<span class="line" id="L495"><span class="ln">495</span>                cov[j, k] *= mask[k]</span>
+<span class="line" id="L496"><span class="ln">496</span>                cov[k, j] = cov[j, k]</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.chi2'><h3><span class='kind'>method</span>Likelihood.chi2</h3>
+<p class='muted'>lines 498–518</p>
+<pre>def chi2(self, theory: np.array) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>chi^2 = (t - d)^T C^-1 (t - d) over the kept rows.
+
+Parameters
+----------
+theory : np.array, shape: `(ndata,)`, dtype: ``float``
+    The theory vector in the layout&#x27;s order (its masked rows are not read).
+
+Returns
+-------
+float
+
+Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::IP::get_chi2.</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__IP__get_chi2'>cosmolike_interface::IP::get_chi2</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<details><summary>External calls (2)</summary><p><code>ValueError</code> ×2, <code>numpy.dot</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L498"><span class="ln">498</span>    def chi2(self, theory: np.array) -&gt; float:</span>
+<span class="line" id="L499"><span class="ln">499</span>        &quot;&quot;&quot;chi^2 = (t - d)^T C^-1 (t - d) over the kept rows.</span>
+<span class="line" id="L500"><span class="ln">500</span></span>
+<span class="line" id="L501"><span class="ln">501</span>        Parameters</span>
+<span class="line" id="L502"><span class="ln">502</span>        ----------</span>
+<span class="line" id="L503"><span class="ln">503</span>        theory : np.array, shape: `(ndata,)`, dtype: ``float``</span>
+<span class="line" id="L504"><span class="ln">504</span>            The theory vector in the layout&#x27;s order (its masked rows are not read).</span>
+<span class="line" id="L505"><span class="ln">505</span></span>
+<span class="line" id="L506"><span class="ln">506</span>        Returns</span>
+<span class="line" id="L507"><span class="ln">507</span>        -------</span>
+<span class="line" id="L508"><span class="ln">508</span>        float</span>
+<span class="line" id="L509"><span class="ln">509</span></span>
+<span class="line" id="L510"><span class="ln">510</span>        Replaces: cosmolike/generic_interface.cpp#cosmolike_interface::IP::get_chi2.</span>
+<span class="line" id="L511"><span class="ln">511</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L512"><span class="ln">512</span>        if theory.size != self.ndata:</span>
+<span class="line" id="L513"><span class="ln">513</span>            raise ValueError(f&quot;Likelihood.chi2: a vector of {theory.size} entries for {self.ndata}&quot;)</span>
+<span class="line" id="L514"><span class="ln">514</span>        delta = theory[self.mask &gt; 0] - self.data_sqzd</span>
+<span class="line" id="L515"><span class="ln">515</span>        chi2 = np.dot(delta, self.inv_cov_sqzd @ delta)</span>
+<span class="line" id="L516"><span class="ln">516</span>        if chi2 &lt; 0.0:</span>
+<span class="line" id="L517"><span class="ln">517</span>            raise ValueError(f&quot;Likelihood.chi2: chi2 = {chi2} (the inverse covariance is not positive definite)&quot;)</span>
+<span class="line" id="L518"><span class="ln">518</span>        return chi2</span></pre></details>
+</section>
+<section class='def' id='def-Likelihood.apply'><h3><span class='kind'>method</span>Likelihood.apply</h3>
+<p class='muted'>lines 520–535</p>
+<pre>def apply(self) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Write the likelihood into `like.Ndata` and the legacy `IP` singleton, for the legacy code that reads them
+(the bindings, the baryonic principal components).
+
+Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::init_data_Mx2pt_N (3x2pt).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__init_data_Mx2pt_N'>cosmolike_interface::init_data_Mx2pt_N</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (3x2pt)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-IP.get_instance'>IP.get_instance</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L520"><span class="ln">520</span>    def apply(self) -&gt; None:</span>
+<span class="line" id="L521"><span class="ln">521</span>        &quot;&quot;&quot;Write the likelihood into `like.Ndata` and the legacy `IP` singleton, for the legacy code that reads them</span>
+<span class="line" id="L522"><span class="ln">522</span>        (the bindings, the baryonic principal components).</span>
+<span class="line" id="L523"><span class="ln">523</span></span>
+<span class="line" id="L524"><span class="ln">524</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::init_data_Mx2pt_N (3x2pt).</span>
+<span class="line" id="L525"><span class="ln">525</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L526"><span class="ln">526</span>        from pycosmolike._cosmolike.cosmolike import structs</span>
+<span class="line" id="L527"><span class="ln">527</span>        structs.like.Ndata = self.ndata</span>
+<span class="line" id="L528"><span class="ln">528</span>        ip = IP.<a href="#def-IP.get_instance" title="IP.get_instance in new/likelihood.py">get_instance</a>()</span>
+<span class="line" id="L529"><span class="ln">529</span>        ip.ndata_, ip.ndata_sqzd_ = self.ndata, self.ndata_sqzd</span>
+<span class="line" id="L530"><span class="ln">530</span>        ip.mask_filename_, ip.data_filename_, ip.cov_filename_ = self.files</span>
+<span class="line" id="L531"><span class="ln">531</span>        ip.mask_, ip.index_sqzd_ = self.mask, self.index_sqzd</span>
+<span class="line" id="L532"><span class="ln">532</span>        ip.data_masked_, ip.data_masked_sqzd_ = self.data, self.data_sqzd</span>
+<span class="line" id="L533"><span class="ln">533</span>        ip.cov_masked_, ip.inv_cov_masked_ = self.cov, self.inv_cov</span>
+<span class="line" id="L534"><span class="ln">534</span>        ip.cov_masked_sqzd_, ip.inv_cov_masked_sqzd_ = self.cov_sqzd, self.inv_cov_sqzd</span>
+<span class="line" id="L535"><span class="ln">535</span>        ip.is_mask_set_ = ip.is_data_set_ = ip.is_inv_cov_set_ = True</span></pre></details>
+</section>
+</main></body></html>

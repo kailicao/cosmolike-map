@@ -2,7 +2,9 @@
 <header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/redshift_spline_cluster.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/redshift_spline_cluster.c</h1>
 <p class='muted'>1317 lines · 22 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/redshift_spline_cluster.py</code>, 1443 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 22 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/redshift_spline_cluster.py</code>, 1443 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (12)</summary><p><a href='../../glossary.html#term-cluster-area-nz' data-def='survey area as a function of $z$ in $\mathrm{deg}^2$ (&lt;code&gt;[2][area_nz]&lt;/code&gt;, row 0 = $z$), integrated by the counts instead of the constant &lt;code&gt;survey.area&lt;/code&gt; when &lt;code&gt;area_nz&lt;/code&gt; &amp;gt; 0 (&lt;code&gt;structs_cluster.h&lt;/code&gt; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L153-L160&quot;&gt;lines 153–160&lt;/a&gt;; &lt;code&gt;cosmo2D_cluster.c&lt;/code&gt;, &lt;code&gt;cluster_area_deg2&lt;/code&gt;).'>cluster.area_nz</a>, <a href='../../glossary.html#term-cluster-cg-lens-bin' data-def='the lens bin paired with each cluster bin in $w_{cg}$, $-1$ for none; set by &lt;code&gt;init_cluster_pairs&lt;/code&gt;, cleared by &lt;code&gt;set_cluster_zdist&lt;/code&gt; when the bins change (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L168&quot;&gt;structs_cluster.h:168&lt;/a&gt;)'>cluster.cg_lens_bin</a>, <a href='../../glossary.html#term-cluster-cs-npowerspectra' data-def='number of (cluster, source) pairs, (cluster, lens) pairs, and cluster bins in $w_{cc}$ (auto only); written by the pair-map builders of &lt;code&gt;redshift_spline_cluster.c&lt;/code&gt; (&lt;code&gt;structs_cluster.h&lt;/code&gt; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L166-L172&quot;&gt;lines 166–172&lt;/a&gt;).'>cluster.cs_npowerspectra</a>, <a href='../../glossary.html#term-cluster-kernel-mode' data-def='radial kernel of the cluster 2pt functions, &lt;code&gt;CLUSTER_KERNEL_VOLUME&lt;/code&gt; (0, $dV/dz\,\langle\phi_i|z\rangle$, the same for every richness bin) or &lt;code&gt;CLUSTER_KERNEL_ABUNDANCE&lt;/code&gt; (1, weighted by $n_\alpha(z)$) (&lt;code&gt;structs_cluster.h&lt;/code&gt; lines &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L32-L34&quot;&gt;32–34&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L98&quot;&gt;98&lt;/a&gt;).'>cluster.kernel_mode</a>, <a href='../../glossary.html#term-cluster-richness' data-def='the observed-richness bin edges $[\lambda_\mathrm{min}, \lambda_\mathrm{max})$ (Krause &amp;amp; Eifler 2017: $\lambda_\alpha$); set by &lt;code&gt;init_cluster_richness_bins&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L118-L119&quot;&gt;structs_cluster.h:118–119&lt;/a&gt;)'>cluster.richness_nbin</a>, <a href='../../glossary.html#term-cluster-zdist-table' data-def='the selection kernels $\langle\phi_i\mid z\rangle$, the probability that a cluster at true $z$ has $z_\lambda$ in bin $i$ (Y1 eq. 6 in the comment), &lt;code&gt;[zdist_nbin+1][zdist_nz]&lt;/code&gt; with the $z$ row last; set by &lt;code&gt;set_cluster_zdist&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L135-L137&quot;&gt;structs_cluster.h:135–137&lt;/a&gt;)'>cluster.zdist_table</a>, <a href='../../glossary.html#term-cluster-zdist-z' data-def='per cluster bin, the support of $\langle\phi_i\mid z\rangle$ (the zero nodes bracketing its nonzero values; the integration range) and the nominal $z_\lambda$ edges (for $\bar z$ of the selection bias and the scale cuts); set by &lt;code&gt;set_cluster_zdist&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L141-L144&quot;&gt;structs_cluster.h:141–144&lt;/a&gt;)'>cluster.zdist_z</a>, <a href='../../glossary.html#term-cosmology-random' data-def='cache key of every cosmology-dependent table, redrawn by each cosmology setter when its input changed (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L175&quot;&gt;structs.h:175&lt;/a&gt;)'>cosmology.random</a>, <a href='../../glossary.html#term-ntable-n-a' data-def='coarse nodes in $a$ of the lensing-efficiency tables &lt;code&gt;g_tomo&lt;/code&gt;, &lt;code&gt;g_lens&lt;/code&gt; (256) (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L81&quot;&gt;structs.h:81&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L256&quot;&gt;structs.c:256&lt;/a&gt;)'>Ntable.N_a</a>, <a href='../../glossary.html#term-ntable-photoz-interpolation-type' data-def='the midpoint path&#x27;s interpolant (0 cubic spline, 1 linear, 2+ Steffen); whether the $n(z)$ file&#x27;s $z$ column holds left edges (0, &lt;code&gt;Z_LOW&lt;/code&gt;) or sample points (1, &lt;code&gt;Z_MID&lt;/code&gt;); fine-grid nodes per histogram cell (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L160-L164&quot;&gt;structs.h:160–164&lt;/a&gt;)'>nz_fine_sampling_factor</a>, <a href='../../glossary.html#term-ntable-random' data-def='cache key of every table whose size or range &lt;code&gt;Ntable&lt;/code&gt; sets (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L74&quot;&gt;structs.h:74&lt;/a&gt;)'>Ntable.random</a>, <a href='../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L539&quot;&gt;539&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L551&quot;&gt;551&lt;/a&gt;)'>redshift.shear_nbin</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file turns the clusters' redshift selection into the redshift distributions and lensing efficiencies of the cluster sample, and holds the tomographic pair maps of the cluster two-point blocks: the cluster analog of <a href="../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>. Its comment names the model: the DES Y6 methods paper (arXiv 2503.13631), with the Y1 choices of arXiv 2008.10757.</p>
 <p><strong>How it fits.</strong></p>
@@ -113,10 +115,11 @@
 <li><a href='#def-NL2_cc'>NL2_cc</a> <span class='muted'>function · Second (larger or equal) richness bin of w_cc richness pair n.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-amin_cluster'><h3><span class='kind'>function</span>amin_cluster</h3>
+<section class='def' id='def-amin_cluster'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span class='kind'>function</span>amin_cluster</h3>
 <p class='muted'>lines 87–95 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L87-L95'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$a_\mathrm{min} = 1/(1+z^i_\mathrm{max})$: the far edge of the support of $\langle\phi_i\mid z\rangle$ (not of the nominal edges, since a Gaussian photo-z kernel leaks beyond them).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Lower scale-factor bound of line-of-sight integrals over cluster bin ni:
 the far edge of the support of &lt;phi_ni|z&gt;,
 a_min = 1/(1 + zdist_zmax[ni]).
@@ -141,7 +144,7 @@ smallest scale factor where &lt;phi_ni|z&gt; can be nonzero</pre></details>
 <span class="line" id="L93"><span class="ln">93</span>  }</span>
 <span class="line" id="L94"><span class="ln">94</span>  return 1.0/(1.0 + cluster.zdist_z[RANGE_MAX][ni]);</span>
 <span class="line" id="L95"><span class="ln">95</span>}</span></pre></details>
-<details class='py' id='py-amin_cluster'><summary>Python version (pycosmolike): amin_cluster</summary><pre class='doc'>The smallest scale factor where &lt;phi_ni|z&gt; can be nonzero, 1/(1 + zdist_zmax[ni]).
+<details class='py' id='py-amin_cluster'><summary>Python version (pycosmolike, legacy): amin_cluster</summary><pre class='doc'>The smallest scale factor where &lt;phi_ni|z&gt; can be nonzero, 1/(1 + zdist_zmax[ni]).
 
 Translates: cosmolike/redshift_spline_cluster.c#amin_cluster (3ab49b0)
 
@@ -165,10 +168,11 @@ Returns:
 <span class="ln">109</span>        raise SystemExit(1)
 <span class="ln">110</span>    return 1.0/(1.0 + structs_cluster.cluster.zdist_z[structs.RANGE_MAX][ni])</pre></details>
 </section>
-<section class='def' id='def-amax_cluster'><h3><span class='kind'>function</span>amax_cluster</h3>
+<section class='def' id='def-amax_cluster'><h3><span id="L96"></span><span id="L97"></span><span id="L98"></span><span id="L99"></span><span id="L100"></span><span id="L101"></span><span id="L102"></span><span id="L103"></span><span id="L104"></span><span id="L105"></span><span id="L106"></span><span id="L107"></span><span id="L108"></span><span id="L109"></span><span id="L110"></span><span id="L111"></span><span id="L112"></span><span id="L113"></span><span class='kind'>function</span>amax_cluster</h3>
 <p class='muted'>lines 114–122 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L114-L122'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$a_\mathrm{max} = 1/(1+z^i_\mathrm{min})$: the near edge of the support. The density kernel vanishes in front of it; the magnification kernel does not.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Upper scale-factor bound of line-of-sight integrals over cluster bin ni:
 the near edge of the support of &lt;phi_ni|z&gt;,
 a_max = 1/(1 + zdist_zmin[ni]).
@@ -194,7 +198,7 @@ largest scale factor where &lt;phi_ni|z&gt; can be nonzero</pre></details>
 <span class="line" id="L120"><span class="ln">120</span>  }</span>
 <span class="line" id="L121"><span class="ln">121</span>  return 1.0/(1.0 + cluster.zdist_z[RANGE_MIN][ni]);</span>
 <span class="line" id="L122"><span class="ln">122</span>}</span></pre></details>
-<details class='py' id='py-amax_cluster'><summary>Python version (pycosmolike): amax_cluster</summary><pre class='doc'>The largest scale factor where &lt;phi_ni|z&gt; can be nonzero, 1/(1 + zdist_zmin[ni]).
+<details class='py' id='py-amax_cluster'><summary>Python version (pycosmolike, legacy): amax_cluster</summary><pre class='doc'>The largest scale factor where &lt;phi_ni|z&gt; can be nonzero, 1/(1 + zdist_zmin[ni]).
 
 Translates: cosmolike/redshift_spline_cluster.c#amax_cluster (3ab49b0)
 
@@ -218,10 +222,11 @@ Returns:
 <span class="ln">137</span>        raise SystemExit(1)
 <span class="ln">138</span>    return 1.0/(1.0 + structs_cluster.cluster.zdist_z[structs.RANGE_MIN][ni])</pre></details>
 </section>
-<section class='def' id='def-zmid_cluster'><h3><span class='kind'>function</span>zmid_cluster</h3>
+<section class='def' id='def-zmid_cluster'><h3><span id="L123"></span><span id="L124"></span><span id="L125"></span><span id="L126"></span><span id="L127"></span><span id="L128"></span><span id="L129"></span><span id="L130"></span><span id="L131"></span><span id="L132"></span><span id="L133"></span><span id="L134"></span><span id="L135"></span><span id="L136"></span><span id="L137"></span><span id="L138"></span><span class='kind'>function</span>zmid_cluster</h3>
 <p class='muted'>lines 139–153 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L139-L153'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The nominal midpoint $\bar z = (z^i_{\lambda,\mathrm{min}} + z^i_{\lambda,\mathrm{max}})/2$ from <code>cluster.zbin</code>, used for the Y6 selection bias (eq. 23) and the physical scale cuts; aborts if the nominal edges were never set.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Nominal midpoint of the z_lambda bin ni,
 zbar = (zbin_min[ni] + zbin_max[ni])/2,
 the zbar of the selection bias (eq 23 of 2503.13631) and of the physical
@@ -249,7 +254,7 @@ nominal bin midpoint (aborts if the nominal edges were never set)</pre></details
 <span class="line" id="L151"><span class="ln">151</span>  }</span>
 <span class="line" id="L152"><span class="ln">152</span>  return 0.5*(cluster.zbin[RANGE_MIN][ni] + cluster.zbin[RANGE_MAX][ni]);</span>
 <span class="line" id="L153"><span class="ln">153</span>}</span></pre></details>
-<details class='py' id='py-zmid_cluster'><summary>Python version (pycosmolike): zmid_cluster</summary><pre class='doc'>The nominal midpoint (zbin_min[ni] + zbin_max[ni])/2 of the z_lambda bin ni.
+<details class='py' id='py-zmid_cluster'><summary>Python version (pycosmolike, legacy): zmid_cluster</summary><pre class='doc'>The nominal midpoint (zbin_min[ni] + zbin_max[ni])/2 of the z_lambda bin ni.
 
 Translates: cosmolike/redshift_spline_cluster.c#zmid_cluster (3ab49b0)
 
@@ -281,10 +286,11 @@ Returns:
 <span class="ln">171</span>    return 0.5*(structs_cluster.cluster.zbin[structs.RANGE_MIN][ni]
 <span class="ln">172</span>                + structs_cluster.cluster.zbin[structs.RANGE_MAX][ni])</pre></details>
 </section>
-<section class='def' id='def-fine_z_node'><h3><span class='kind'>function</span>fine_z_node</h3>
+<section class='def' id='def-fine_z_node'><h3><span id="L154"></span><span id="L155"></span><span id="L156"></span><span id="L157"></span><span id="L158"></span><span id="L159"></span><span id="L160"></span><span id="L161"></span><span id="L162"></span><span id="L163"></span><span id="L164"></span><span id="L165"></span><span id="L166"></span><span id="L167"></span><span id="L168"></span><span id="L169"></span><span id="L170"></span><span id="L171"></span><span id="L172"></span><span id="L173"></span><span id="L174"></span><span id="L175"></span><span id="L176"></span><span id="L177"></span><span id="L178"></span><span id="L179"></span><span id="L180"></span><span id="L181"></span><span id="L182"></span><span id="L183"></span><span id="L184"></span><span id="L185"></span><span id="L186"></span><span id="L187"></span><span id="L188"></span><span id="L189"></span><span id="L190"></span><span id="L191"></span><span id="L192"></span><span id="L193"></span><span id="L194"></span><span id="L195"></span><span id="L196"></span><span id="L197"></span><span id="L198"></span><span id="L199"></span><span id="L200"></span><span id="L201"></span><span id="L202"></span><span id="L203"></span><span id="L204"></span><span id="L205"></span><span id="L206"></span><span id="L207"></span><span id="L208"></span><span id="L209"></span><span id="L210"></span><span id="L211"></span><span id="L212"></span><span id="L213"></span><span id="L214"></span><span id="L215"></span><span id="L216"></span><span id="L217"></span><span id="L218"></span><span id="L219"></span><span id="L220"></span><span id="L221"></span><span id="L222"></span><span id="L223"></span><span class='kind'>function</span>fine_z_node</h3>
 <p class='muted'>lines 224–230 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L224-L230'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The redshift of fine node $k$ of bin $i$; the last node is the support edge itself, not $z_\mathrm{min} + (n-1)\,\Delta z$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Redshift of fine node k of bin ni. The last node is the support edge
 itself (not zmin + (n - 1) dz, which can differ from it by round-off).</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
@@ -298,7 +304,7 @@ itself (not zmin + (n - 1) dz, which can differ from it by round-off).</pre></de
 <span class="line" id="L228"><span class="ln">228</span>  }</span>
 <span class="line" id="L229"><span class="ln">229</span>  return phi_.zmin[ni] + k*phi_.dz[ni];</span>
 <span class="line" id="L230"><span class="ln">230</span>}</span></pre></details>
-<details class='py' id='py-fine_z_node'><summary>Python version (pycosmolike): fine_z_node</summary><pre class='doc'>The redshift of fine node k of bin ni; the last node is the support edge zmax itself.
+<details class='py' id='py-fine_z_node'><summary>Python version (pycosmolike, legacy): fine_z_node</summary><pre class='doc'>The redshift of fine node k of bin ni; the last node is the support edge zmax itself.
 
 Translates: cosmolike/redshift_spline_cluster.c#fine_z_node (3ab49b0)
 
@@ -322,10 +328,11 @@ Returns:
 <span class="ln">269</span>        return phi_.zmax[ni]
 <span class="ln">270</span>    return phi_.zmin[ni] + k*phi_.dz[ni]</pre></details>
 </section>
-<section class='def' id='def-fine_z_read'><h3><span class='kind'>function</span>fine_z_read</h3>
+<section class='def' id='def-fine_z_read'><h3><span id="L231"></span><span id="L232"></span><span id="L233"></span><span id="L234"></span><span id="L235"></span><span id="L236"></span><span id="L237"></span><span id="L238"></span><span id="L239"></span><span id="L240"></span><span id="L241"></span><span class='kind'>function</span>fine_z_read</h3>
 <p class='muted'>lines 242–257 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L242-L257'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>A linear read of a fine-grid table by direct index, $r = (z - z_\mathrm{min})/\Delta z$, clamped to the first and last cells.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Linear read, at z inside the support of bin ni, of a table sampled on
 the fine z grid of bin ni (phi_.phi[ni] or an n(z) row).
 r = (z - zmin)/dz   fractional node index (one multiply, no search)
@@ -352,7 +359,7 @@ f(z) = f_k + (r - k) (f_{k+1} - f_k)</pre></details>
 <span class="line" id="L255"><span class="ln">255</span>  const double t = r - (double) k;</span>
 <span class="line" id="L256"><span class="ln">256</span>  return table[k] + t*(table[k+1] - table[k]);</span>
 <span class="line" id="L257"><span class="ln">257</span>}</span></pre></details>
-<details class='py' id='py-fine_z_read'><summary>Python version (pycosmolike): fine_z_read</summary><pre class='doc'>The linear read at z of a table sampled on the fine z grid of bin ni, by direct index.
+<details class='py' id='py-fine_z_read'><summary>Python version (pycosmolike, legacy): fine_z_read</summary><pre class='doc'>The linear read at z of a table sampled on the fine z grid of bin ni, by direct index.
 
 Translates: cosmolike/redshift_spline_cluster.c#fine_z_read (3ab49b0)
 
@@ -387,10 +394,11 @@ Returns:
 <span class="ln">305</span>    t = r - float(k)
 <span class="ln">306</span>    return table[k] + t*(table[k+1] - table[k])</pre></details>
 </section>
-<section class='def' id='def-selection_kernel_table'><h3><span class='kind'>function</span>selection_kernel_table</h3>
+<section class='def' id='def-selection_kernel_table'><h3><span id="L258"></span><span id="L259"></span><span id="L260"></span><span id="L261"></span><span id="L262"></span><span id="L263"></span><span id="L264"></span><span id="L265"></span><span id="L266"></span><span id="L267"></span><span id="L268"></span><span id="L269"></span><span id="L270"></span><span id="L271"></span><span id="L272"></span><span id="L273"></span><span id="L274"></span><span id="L275"></span><span id="L276"></span><span id="L277"></span><span id="L278"></span><span id="L279"></span><span id="L280"></span><span id="L281"></span><span id="L282"></span><span id="L283"></span><span id="L284"></span><span id="L285"></span><span id="L286"></span><span id="L287"></span><span id="L288"></span><span id="L289"></span><span class='kind'>function</span>selection_kernel_table</h3>
 <p class='muted'>lines 290–439 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L290-L439'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Builds <code>phi_</code> (the selection kernel section above). Aborts on a missing table, bad bin counts, a $z$ column not strictly increasing, a support outside the table or not above $z = 0$, or a negative or non-finite kernel value.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Builds phi_: &lt;phi_i|z&gt; of every cluster bin on its own uniform fine z
 grid spanning exactly the support [zdist_zmin[i], zdist_zmax[i]].
 Fine step: dz_input/r, with dz_input the smallest step of the input z
@@ -576,7 +584,7 @@ cluster.random_zdist (the kernels, their z column and support).</pre></details>
 <span class="line" id="L437"><span class="ln">437</span>    phi_.cache[1] = cluster.random_zdist;</span>
 <span class="line" id="L438"><span class="ln">438</span>  }</span>
 <span class="line" id="L439"><span class="ln">439</span>}</span></pre></details>
-<details class='py' id='py-selection_kernel_table'><summary>Python version (pycosmolike): selection_kernel_table</summary><pre class='doc'>Build phi_, the selection kernels &lt;phi_i|z&gt; of every cluster bin on its uniform fine z grid, when a cache key
+<details class='py' id='py-selection_kernel_table'><summary>Python version (pycosmolike, legacy): selection_kernel_table</summary><pre class='doc'>Build phi_, the selection kernels &lt;phi_i|z&gt; of every cluster bin on its uniform fine z grid, when a cache key
 changed.
 
 Translates: cosmolike/redshift_spline_cluster.c#selection_kernel_table (3ab49b0)</pre><pre class='src'><span class="ln">339</span>def selection_kernel_table() -&gt; None:
@@ -724,10 +732,11 @@ Translates: cosmolike/redshift_spline_cluster.c#selection_kernel_table (3ab49b0)
 <span class="ln">481</span>        phi_.cache[0] = structs.Ntable.random
 <span class="ln">482</span>        phi_.cache[1] = cluster.random_zdist</pre></details>
 </section>
-<section class='def' id='def-phi_cluster'><h3><span class='kind'>function</span>phi_cluster</h3>
+<section class='def' id='def-phi_cluster'><h3><span id="L440"></span><span id="L441"></span><span id="L442"></span><span id="L443"></span><span id="L444"></span><span id="L445"></span><span id="L446"></span><span id="L447"></span><span id="L448"></span><span id="L449"></span><span id="L450"></span><span id="L451"></span><span id="L452"></span><span id="L453"></span><span id="L454"></span><span class='kind'>function</span>phi_cluster</h3>
 <p class='muted'>lines 455–469 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L455-L469'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$\langle\phi_i\mid z\rangle$ at true redshift $z$, 0 outside the support; it needs no cosmology.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Selection kernel &lt;phi_ni|z&gt; at true redshift z: the piecewise-linear
 interpolant of the Python table inside the support [zdist_zmin[ni],
 zdist_zmax[ni]] (edges included), 0 outside. Read linearly from the
@@ -766,7 +775,7 @@ Returns:
 <span class="line" id="L467"><span class="ln">467</span>  }</span>
 <span class="line" id="L468"><span class="ln">468</span>  return <a href="#def-fine_z_read" title="fine_z_read in cosmolike/redshift_spline_cluster.c">fine_z_read</a>(phi_.phi[ni], ni, z);</span>
 <span class="line" id="L469"><span class="ln">469</span>}</span></pre></details>
-<details class='py' id='py-phi_cluster'><summary>Python version (pycosmolike): phi_cluster</summary><pre class='doc'>The selection kernel &lt;phi_ni|z&gt; at true redshift z, read linearly from the fine grid; 0 outside the support.
+<details class='py' id='py-phi_cluster'><summary>Python version (pycosmolike, legacy): phi_cluster</summary><pre class='doc'>The selection kernel &lt;phi_ni|z&gt; at true redshift z, read linearly from the fine grid; 0 outside the support.
 
 Translates: cosmolike/redshift_spline_cluster.c#phi_cluster (3ab49b0)
 
@@ -798,10 +807,11 @@ Returns:
 <span class="ln">516</span>        return 0.0
 <span class="ln">517</span>    return <a href="#def-fine_z_read" title="fine_z_read in cosmolike/redshift_spline_cluster.c">fine_z_read</a>(phi_.phi[ni], ni, z)</pre></details>
 </section>
-<section class='def' id='def-kernel_nrows'><h3><span class='kind'>function</span>kernel_nrows</h3>
+<section class='def' id='def-kernel_nrows'><h3><span id="L470"></span><span id="L471"></span><span id="L472"></span><span id="L473"></span><span id="L474"></span><span id="L475"></span><span id="L476"></span><span id="L477"></span><span id="L478"></span><span id="L479"></span><span id="L480"></span><span id="L481"></span><span id="L482"></span><span id="L483"></span><span id="L484"></span><span id="L485"></span><span id="L486"></span><span id="L487"></span><span id="L488"></span><span id="L489"></span><span id="L490"></span><span id="L491"></span><span id="L492"></span><span id="L493"></span><span id="L494"></span><span id="L495"></span><span id="L496"></span><span id="L497"></span><span id="L498"></span><span id="L499"></span><span id="L500"></span><span id="L501"></span><span id="L502"></span><span id="L503"></span><span id="L504"></span><span id="L505"></span><span id="L506"></span><span id="L507"></span><span id="L508"></span><span id="L509"></span><span id="L510"></span><span id="L511"></span><span id="L512"></span><span id="L513"></span><span id="L514"></span><span id="L515"></span><span id="L516"></span><span id="L517"></span><span id="L518"></span><span id="L519"></span><span id="L520"></span><span class='kind'>function</span>kernel_nrows</h3>
 <p class='muted'>lines 521–537 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L521-L537'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The number of $n(z)$ rows per cluster bin: 1 for the volume kernel, <code>cluster.richness_nbin</code> for the abundance kernel.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Number of kernel rows per cluster redshift bin under the current model:
 1 for the volume kernel (no richness dependence), one per richness bin
 for the abundance kernel. Aborts on an unknown cluster.kernel_mode.</pre></details>
@@ -826,7 +836,7 @@ for the abundance kernel. Aborts on an unknown cluster.kernel_mode.</pre></detai
 <span class="line" id="L535"><span class="ln">535</span>  log_fatal(&quot;unknown cluster.kernel_mode = %d&quot;, cluster.kernel_mode);</span>
 <span class="line" id="L536"><span class="ln">536</span>  exit(1);</span>
 <span class="line" id="L537"><span class="ln">537</span>}</span></pre></details>
-<details class='py' id='py-kernel_nrows'><summary>Python version (pycosmolike): kernel_nrows</summary><pre class='doc'>The number of n(z) rows per cluster bin: 1 (volume kernel) or cluster.richness_nbin (abundance kernel).
+<details class='py' id='py-kernel_nrows'><summary>Python version (pycosmolike, legacy): kernel_nrows</summary><pre class='doc'>The number of n(z) rows per cluster bin: 1 (volume kernel) or cluster.richness_nbin (abundance kernel).
 
 Translates: cosmolike/redshift_spline_cluster.c#kernel_nrows (3ab49b0)
 
@@ -854,10 +864,11 @@ Returns the number of kernel rows per bin.</pre><pre class='src'><span class="ln
 <span class="ln">598</span>    log.log_fatal(&quot;unknown cluster.kernel_mode = %d&quot;, structs_cluster.cluster.kernel_mode)
 <span class="ln">599</span>    raise SystemExit(1)</pre></details>
 </section>
-<section class='def' id='def-kernel_row'><h3><span class='kind'>function</span>kernel_row</h3>
+<section class='def' id='def-kernel_row'><h3><span id="L538"></span><span id="L539"></span><span id="L540"></span><span id="L541"></span><span id="L542"></span><span id="L543"></span><span id="L544"></span><span class='kind'>function</span>kernel_row</h3>
 <p class='muted'>lines 545–564 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L545-L564'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The table row of richness bin <code>nl</code>: <code>nl</code> under the abundance kernel, 0 under the volume kernel (where <code>nl</code> is checked only when richness bins exist).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Table row of richness bin nl: nl itself for the abundance kernel; row 0
 for the volume kernel, where every richness bin shares one kernel.
 Aborts on an invalid nl.</pre></details>
@@ -886,7 +897,7 @@ Aborts on an invalid nl.</pre></details>
 <span class="line" id="L562"><span class="ln">562</span>  }</span>
 <span class="line" id="L563"><span class="ln">563</span>  return 0;</span>
 <span class="line" id="L564"><span class="ln">564</span>}</span></pre></details>
-<details class='py' id='py-kernel_row'><summary>Python version (pycosmolike): kernel_row</summary><pre class='doc'>The n(z) table row of richness bin nl: nl (abundance kernel) or 0 (volume kernel).
+<details class='py' id='py-kernel_row'><summary>Python version (pycosmolike, legacy): kernel_row</summary><pre class='doc'>The n(z) table row of richness bin nl: nl (abundance kernel) or 0 (volume kernel).
 
 Translates: cosmolike/redshift_spline_cluster.c#kernel_row (3ab49b0)
 
@@ -920,10 +931,11 @@ Returns:
 <span class="ln">631</span>        raise SystemExit(1)
 <span class="ln">632</span>    return 0</pre></details>
 </section>
-<section class='def' id='def-cluster_kernel_tables'><h3><span class='kind'>function</span>cluster_kernel_tables</h3>
+<section class='def' id='def-cluster_kernel_tables'><h3><span id="L565"></span><span id="L566"></span><span id="L567"></span><span id="L568"></span><span id="L569"></span><span id="L570"></span><span id="L571"></span><span id="L572"></span><span id="L573"></span><span id="L574"></span><span id="L575"></span><span id="L576"></span><span id="L577"></span><span id="L578"></span><span id="L579"></span><span id="L580"></span><span id="L581"></span><span id="L582"></span><span id="L583"></span><span id="L584"></span><span id="L585"></span><span id="L586"></span><span id="L587"></span><span id="L588"></span><span id="L589"></span><span id="L590"></span><span id="L591"></span><span id="L592"></span><span id="L593"></span><span id="L594"></span><span id="L595"></span><span id="L596"></span><span id="L597"></span><span id="L598"></span><span id="L599"></span><span id="L600"></span><span id="L601"></span><span id="L602"></span><span id="L603"></span><span id="L604"></span><span id="L605"></span><span id="L606"></span><span id="L607"></span><span id="L608"></span><span id="L609"></span><span id="L610"></span><span id="L611"></span><span id="L612"></span><span id="L613"></span><span id="L614"></span><span id="L615"></span><span id="L616"></span><span id="L617"></span><span id="L618"></span><span id="L619"></span><span id="L620"></span><span id="L621"></span><span id="L622"></span><span id="L623"></span><span id="L624"></span><span id="L625"></span><span id="L626"></span><span class='kind'>function</span>cluster_kernel_tables</h3>
 <p class='muted'>lines 627–875 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L627-L875'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Builds and fills <code>kernel_</code>: per bin, $\chi$ and $dV/dz$ at the fine nodes, then per row the weights $u$, their normalization, the running sums $P$ and $Q$, and $g$ on the $a$ grid (equations above). Serial by design: The comment says a refill is too little work for an OpenMP region, and serial running lets it build <code>ncl_richness</code>'s lazy tables on first use.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Fills kernel_: the normalized cluster n(z) on the fine z grid of every
 bin (nz_cluster) and its lensing efficiency on a fine a grid over
 [a(zmax), 1] (g_cluster), for every kernel row, in one pass.
@@ -1241,7 +1253,7 @@ abundance kernel</pre></details>
 <span class="line" id="L873"><span class="ln">873</span>    kernel_.cache[4] = mor_key;</span>
 <span class="line" id="L874"><span class="ln">874</span>  }</span>
 <span class="line" id="L875"><span class="ln">875</span>}</span></pre></details>
-<details class='py' id='py-cluster_kernel_tables'><summary>Python version (pycosmolike): cluster_kernel_tables</summary><pre class='doc'>Build (on a grid change) and refill (on any key change) kernel_: the normalized cluster n(z) on the fine z
+<details class='py' id='py-cluster_kernel_tables'><summary>Python version (pycosmolike, legacy): cluster_kernel_tables</summary><pre class='doc'>Build (on a grid change) and refill (on any key change) kernel_: the normalized cluster n(z) on the fine z
 grid and its lensing efficiency g(a) on a uniform a grid, for every bin and kernel row.
 
 Translates: cosmolike/redshift_spline_cluster.c#cluster_kernel_tables (3ab49b0)</pre><pre class='src'><span class="ln">695</span>def cluster_kernel_tables() -&gt; None:
@@ -1497,10 +1509,11 @@ Translates: cosmolike/redshift_spline_cluster.c#cluster_kernel_tables (3ab49b0)<
 <span class="ln">945</span>        kernel_.cache[3] = cluster.random_model
 <span class="ln">946</span>        kernel_.cache[4] = mor_key</pre></details>
 </section>
-<section class='def' id='def-nz_cluster'><h3><span class='kind'>function</span>nz_cluster</h3>
+<section class='def' id='def-nz_cluster'><h3><span id="L876"></span><span id="L877"></span><span id="L878"></span><span id="L879"></span><span id="L880"></span><span id="L881"></span><span id="L882"></span><span id="L883"></span><span id="L884"></span><span id="L885"></span><span id="L886"></span><span id="L887"></span><span id="L888"></span><span id="L889"></span><span id="L890"></span><span id="L891"></span><span id="L892"></span><span id="L893"></span><span id="L894"></span><span id="L895"></span><span id="L896"></span><span id="L897"></span><span class='kind'>function</span>nz_cluster</h3>
 <p class='muted'>lines 898–913 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L898-L913'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The normalized $n_i(z)$ per unit $z$ (abundance kernel: of richness bin <code>nl</code>), read linearly from the fine grid; 0 outside the support.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Normalized true-redshift distribution of the clusters of redshift bin
 ni (and richness bin nl for the abundance kernel), per unit z:
 CLUSTER_KERNEL_VOLUME:    n(z) = dV/dz &lt;phi_ni|z&gt;       / norm
@@ -1545,7 +1558,7 @@ n(z) per unit z; 0 outside the support [zdist_zmin[ni], zdist_zmax[ni]]</pre></d
 <span class="line" id="L911"><span class="ln">911</span>  }</span>
 <span class="line" id="L912"><span class="ln">912</span>  return <a href="#def-fine_z_read" title="fine_z_read in cosmolike/redshift_spline_cluster.c">fine_z_read</a>(kernel_.nz[ni][row], ni, z);</span>
 <span class="line" id="L913"><span class="ln">913</span>}</span></pre></details>
-<details class='py' id='py-nz_cluster'><summary>Python version (pycosmolike): nz_cluster</summary><pre class='doc'>The normalized n(z) per unit z of the clusters of bin ni (and richness bin nl for the abundance kernel), read
+<details class='py' id='py-nz_cluster'><summary>Python version (pycosmolike, legacy): nz_cluster</summary><pre class='doc'>The normalized n(z) per unit z of the clusters of bin ni (and richness bin nl for the abundance kernel), read
 linearly from the fine grid; 0 outside the support.
 
 Translates: cosmolike/redshift_spline_cluster.c#nz_cluster (3ab49b0)
@@ -1582,10 +1595,11 @@ Returns:
 <span class="ln">992</span>        return 0.0
 <span class="ln">993</span>    return <a href="#def-fine_z_read" title="fine_z_read in cosmolike/redshift_spline_cluster.c">fine_z_read</a>(kernel_.nz[ni][row], ni, z)</pre></details>
 </section>
-<section class='def' id='def-g_cluster'><h3><span class='kind'>function</span>g_cluster</h3>
+<section class='def' id='def-g_cluster'><h3><span id="L914"></span><span id="L915"></span><span id="L916"></span><span id="L917"></span><span id="L918"></span><span id="L919"></span><span id="L920"></span><span id="L921"></span><span id="L922"></span><span id="L923"></span><span id="L924"></span><span id="L925"></span><span id="L926"></span><span id="L927"></span><span id="L928"></span><span id="L929"></span><span id="L930"></span><span id="L931"></span><span id="L932"></span><span id="L933"></span><span id="L934"></span><span class='kind'>function</span>g_cluster</h3>
 <p class='muted'>lines 935–964 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L935-L964'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$g_i(a)$, read linearly from the uniform $a$ grid; 0 for $a \le a(z^i_\mathrm{max})$ and nonzero up to $a = 1$ (unlike <code>g_lens</code>, which is 0 in its last cell, as the comment notes). Aborts unless $0 &lt; a \le 1$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Lensing efficiency of the clusters of redshift bin ni (richness bin nl
 for the abundance kernel), the g_lens convention:
 g(a) = int_{z(a)}^{zmax} dz&#x27; n(z&#x27;) [1 - chi(a)/chi(z&#x27;)],
@@ -1640,7 +1654,7 @@ g(a), dimensionless; 0 for a &lt;= a(zmax)</pre></details>
 <span class="line" id="L962"><span class="ln">962</span>  const double* g = kernel_.g[ni][row];</span>
 <span class="line" id="L963"><span class="ln">963</span>  return g[j] + t*(g[j+1] - g[j]);</span>
 <span class="line" id="L964"><span class="ln">964</span>}</span></pre></details>
-<details class='py' id='py-g_cluster'><summary>Python version (pycosmolike): g_cluster</summary><pre class='doc'>The lensing efficiency g(a) of the clusters of bin ni (richness bin nl for the abundance kernel), read
+<details class='py' id='py-g_cluster'><summary>Python version (pycosmolike, legacy): g_cluster</summary><pre class='doc'>The lensing efficiency g(a) of the clusters of bin ni (richness bin nl for the abundance kernel), read
 linearly from the uniform a grid; 0 for a &lt;= a(zmax).
 
 Translates: cosmolike/redshift_spline_cluster.c#g_cluster (3ab49b0)
@@ -1690,10 +1704,11 @@ Returns:
 <span class="ln">1049</span>    g = kernel_.g[ni][row]
 <span class="ln">1050</span>    return g[j] + t*(g[j+1] - g[j])</pre></details>
 </section>
-<section class='def' id='def-cluster_pair_maps'><h3><span class='kind'>function</span>cluster_pair_maps</h3>
+<section class='def' id='def-cluster_pair_maps'><h3><span id="L965"></span><span id="L966"></span><span id="L967"></span><span id="L968"></span><span id="L969"></span><span id="L970"></span><span id="L971"></span><span id="L972"></span><span id="L973"></span><span id="L974"></span><span id="L975"></span><span id="L976"></span><span id="L977"></span><span id="L978"></span><span id="L979"></span><span id="L980"></span><span id="L981"></span><span id="L982"></span><span id="L983"></span><span id="L984"></span><span id="L985"></span><span id="L986"></span><span id="L987"></span><span id="L988"></span><span id="L989"></span><span id="L990"></span><span id="L991"></span><span id="L992"></span><span id="L993"></span><span id="L994"></span><span id="L995"></span><span id="L996"></span><span id="L997"></span><span id="L998"></span><span id="L999"></span><span id="L1000"></span><span id="L1001"></span><span id="L1002"></span><span id="L1003"></span><span id="L1004"></span><span id="L1005"></span><span id="L1006"></span><span id="L1007"></span><span id="L1008"></span><span id="L1009"></span><span id="L1010"></span><span id="L1011"></span><span id="L1012"></span><span id="L1013"></span><span id="L1014"></span><span id="L1015"></span><span id="L1016"></span><span id="L1017"></span><span id="L1018"></span><span id="L1019"></span><span id="L1020"></span><span id="L1021"></span><span id="L1022"></span><span id="L1023"></span><span id="L1024"></span><span id="L1025"></span><span id="L1026"></span><span id="L1027"></span><span id="L1028"></span><span id="L1029"></span><span id="L1030"></span><span id="L1031"></span><span class='kind'>function</span>cluster_pair_maps</h3>
 <p class='muted'>lines 1032–1111 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1032-L1111'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Builds <code>pairs_</code> and writes the three pair counts into <code>cluster</code> (the table above). With every count 0 and <code>cluster.random_pairs</code> 0 it builds nothing, and the maps stay empty.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Builds pairs_ and writes the pair counts into cluster (section banner).
 Aborts on a bin count outside [0, MAX_SIZE_ARRAYS].</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -1791,7 +1806,7 @@ Aborts on a bin count outside [0, MAX_SIZE_ARRAYS].</pre></details>
 <span class="line" id="L1109"><span class="ln">1109</span>    pairs_.nbin_richness = nbin_richness;</span>
 <span class="line" id="L1110"><span class="ln">1110</span>  }</span>
 <span class="line" id="L1111"><span class="ln">1111</span>}</span></pre></details>
-<details class='py' id='py-cluster_pair_maps'><summary>Python version (pycosmolike): cluster_pair_maps</summary><pre class='doc'>Build pairs_, the cs, cg, and cc pair maps, and write the pair counts into cluster, when cluster.random_pairs
+<details class='py' id='py-cluster_pair_maps'><summary>Python version (pycosmolike, legacy): cluster_pair_maps</summary><pre class='doc'>Build pairs_, the cs, cg, and cc pair maps, and write the pair counts into cluster, when cluster.random_pairs
 or a bin count changed.
 
 Translates: cosmolike/redshift_spline_cluster.c#cluster_pair_maps (3ab49b0)</pre><pre class='src'><span class="ln">1151</span>def cluster_pair_maps() -&gt; None:
@@ -1876,10 +1891,11 @@ Translates: cosmolike/redshift_spline_cluster.c#cluster_pair_maps (3ab49b0)</pre
 <span class="ln">1230</span>        pairs_.nbin_lens = nbin_lens
 <span class="ln">1231</span>        pairs_.nbin_richness = nbin_richness</pre></details>
 </section>
-<section class='def' id='def-N_cs'><h3><span class='kind'>function</span>N_cs</h3>
+<section class='def' id='def-N_cs'><h3><span id="L1112"></span><span id="L1113"></span><span id="L1114"></span><span id="L1115"></span><span id="L1116"></span><span id="L1117"></span><span id="L1118"></span><span id="L1119"></span><span id="L1120"></span><span id="L1121"></span><span id="L1122"></span><span id="L1123"></span><span id="L1124"></span><span class='kind'>function</span>N_cs</h3>
 <p class='muted'>lines 1125–1137 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1125-L1137'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The cs pair index of (cluster bin, source bin): $n_i N_s + n_s$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster-lensing pair index of cluster bin ni and source bin ns
 (ni*shear_nbin + ns: every pair exists).
 Parameters:
@@ -1910,7 +1926,7 @@ pair index (0 .. cluster.cs_npowerspectra - 1)</pre></details>
 <span class="line" id="L1135"><span class="ln">1135</span>  }</span>
 <span class="line" id="L1136"><span class="ln">1136</span>  return pairs_.cs_index[ni][ns];</span>
 <span class="line" id="L1137"><span class="ln">1137</span>}</span></pre></details>
-<details class='py' id='py-N_cs'><summary>Python version (pycosmolike): N_cs</summary><pre class='doc'>The cluster-lensing pair index of cluster bin ni and source bin ns, ni*shear_nbin + ns.
+<details class='py' id='py-N_cs'><summary>Python version (pycosmolike, legacy): N_cs</summary><pre class='doc'>The cluster-lensing pair index of cluster bin ni and source bin ns, ni*shear_nbin + ns.
 
 Translates: cosmolike/redshift_spline_cluster.c#N_cs (3ab49b0)
 
@@ -1940,10 +1956,11 @@ Returns:
 <span class="ln">1257</span>        raise SystemExit(1)
 <span class="ln">1258</span>    return int(pairs_.cs_index[ni][ns])</pre></details>
 </section>
-<section class='def' id='def-ZC_cs'><h3><span class='kind'>function</span>ZC_cs</h3>
+<section class='def' id='def-ZC_cs'><h3><span id="L1138"></span><span id="L1139"></span><span id="L1140"></span><span id="L1141"></span><span id="L1142"></span><span id="L1143"></span><span id="L1144"></span><span id="L1145"></span><span id="L1146"></span><span id="L1147"></span><span id="L1148"></span><span class='kind'>function</span>ZC_cs</h3>
 <p class='muted'>lines 1149–1158 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1149-L1158'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The cluster bin of cs pair $n$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster redshift bin of cluster-lensing pair n.
 Parameters:
 n - pair index (0 .. cluster.cs_npowerspectra - 1)
@@ -1971,7 +1988,7 @@ cluster redshift bin ni of that pair</pre></details>
 <span class="line" id="L1156"><span class="ln">1156</span>  }</span>
 <span class="line" id="L1157"><span class="ln">1157</span>  return pairs_.cs_cluster_bin[n];</span>
 <span class="line" id="L1158"><span class="ln">1158</span>}</span></pre></details>
-<details class='py' id='py-ZC_cs'><summary>Python version (pycosmolike): ZC_cs</summary><pre class='doc'>The cluster redshift bin of cluster-lensing pair n.
+<details class='py' id='py-ZC_cs'><summary>Python version (pycosmolike, legacy): ZC_cs</summary><pre class='doc'>The cluster redshift bin of cluster-lensing pair n.
 
 Translates: cosmolike/redshift_spline_cluster.c#ZC_cs (3ab49b0)
 
@@ -1996,10 +2013,11 @@ Returns:
 <span class="ln">1279</span>        raise SystemExit(1)
 <span class="ln">1280</span>    return int(pairs_.cs_cluster_bin[n])</pre></details>
 </section>
-<section class='def' id='def-ZS_cs'><h3><span class='kind'>function</span>ZS_cs</h3>
+<section class='def' id='def-ZS_cs'><h3><span id="L1159"></span><span id="L1160"></span><span id="L1161"></span><span id="L1162"></span><span id="L1163"></span><span id="L1164"></span><span id="L1165"></span><span id="L1166"></span><span id="L1167"></span><span id="L1168"></span><span id="L1169"></span><span class='kind'>function</span>ZS_cs</h3>
 <p class='muted'>lines 1170–1179 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1170-L1179'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The source bin of cs pair $n$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Source bin of cluster-lensing pair n.
 Parameters:
 n - pair index (0 .. cluster.cs_npowerspectra - 1)
@@ -2027,7 +2045,7 @@ source bin ns of that pair</pre></details>
 <span class="line" id="L1177"><span class="ln">1177</span>  }</span>
 <span class="line" id="L1178"><span class="ln">1178</span>  return pairs_.cs_source_bin[n];</span>
 <span class="line" id="L1179"><span class="ln">1179</span>}</span></pre></details>
-<details class='py' id='py-ZS_cs'><summary>Python version (pycosmolike): ZS_cs</summary><pre class='doc'>The source bin of cluster-lensing pair n.
+<details class='py' id='py-ZS_cs'><summary>Python version (pycosmolike, legacy): ZS_cs</summary><pre class='doc'>The source bin of cluster-lensing pair n.
 
 Translates: cosmolike/redshift_spline_cluster.c#ZS_cs (3ab49b0)
 
@@ -2052,10 +2070,11 @@ Returns:
 <span class="ln">1301</span>        raise SystemExit(1)
 <span class="ln">1302</span>    return int(pairs_.cs_source_bin[n])</pre></details>
 </section>
-<section class='def' id='def-N_cg'><h3><span class='kind'>function</span>N_cg</h3>
+<section class='def' id='def-N_cg'><h3><span id="L1180"></span><span id="L1181"></span><span id="L1182"></span><span id="L1183"></span><span id="L1184"></span><span id="L1185"></span><span id="L1186"></span><span id="L1187"></span><span id="L1188"></span><span id="L1189"></span><span id="L1190"></span><span id="L1191"></span><span id="L1192"></span><span class='kind'>function</span>N_cg</h3>
 <p class='muted'>lines 1193–1205 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1193-L1205'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The cg pair index of (cluster bin, lens bin), $-1$ when that lens bin is not the one paired with the cluster bin.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster-galaxy pair index of cluster bin ni and lens bin ng.
 Parameters:
 ni - cluster redshift bin (0 .. cluster.zdist_nbin - 1)
@@ -2084,7 +2103,7 @@ the lens bin cluster.cg_lens_bin[ni]</pre></details>
 <span class="line" id="L1203"><span class="ln">1203</span>  }</span>
 <span class="line" id="L1204"><span class="ln">1204</span>  return pairs_.cg_index[ni][ng];</span>
 <span class="line" id="L1205"><span class="ln">1205</span>}</span></pre></details>
-<details class='py' id='py-N_cg'><summary>Python version (pycosmolike): N_cg</summary><pre class='doc'>The cluster-galaxy pair index of cluster bin ni and lens bin ng, -1 when ng is not cluster.cg_lens_bin[ni].
+<details class='py' id='py-N_cg'><summary>Python version (pycosmolike, legacy): N_cg</summary><pre class='doc'>The cluster-galaxy pair index of cluster bin ni and lens bin ng, -1 when ng is not cluster.cg_lens_bin[ni].
 
 Translates: cosmolike/redshift_spline_cluster.c#N_cg (3ab49b0)
 
@@ -2113,10 +2132,11 @@ Returns:
 <span class="ln">1326</span>        raise SystemExit(1)
 <span class="ln">1327</span>    return int(pairs_.cg_index[ni][ng])</pre></details>
 </section>
-<section class='def' id='def-ZC_cg'><h3><span class='kind'>function</span>ZC_cg</h3>
+<section class='def' id='def-ZC_cg'><h3><span id="L1206"></span><span id="L1207"></span><span id="L1208"></span><span id="L1209"></span><span id="L1210"></span><span id="L1211"></span><span id="L1212"></span><span id="L1213"></span><span id="L1214"></span><span id="L1215"></span><span id="L1216"></span><span class='kind'>function</span>ZC_cg</h3>
 <p class='muted'>lines 1217–1226 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1217-L1226'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The cluster bin of cg pair $n$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster redshift bin of cluster-galaxy pair n.
 Parameters:
 n - pair index (0 .. cluster.cg_npowerspectra - 1)
@@ -2146,7 +2166,7 @@ cluster redshift bin ni of that pair</pre></details>
 <span class="line" id="L1224"><span class="ln">1224</span>  }</span>
 <span class="line" id="L1225"><span class="ln">1225</span>  return pairs_.cg_cluster_bin[n];</span>
 <span class="line" id="L1226"><span class="ln">1226</span>}</span></pre></details>
-<details class='py' id='py-ZC_cg'><summary>Python version (pycosmolike): ZC_cg</summary><pre class='doc'>The cluster redshift bin of cluster-galaxy pair n.
+<details class='py' id='py-ZC_cg'><summary>Python version (pycosmolike, legacy): ZC_cg</summary><pre class='doc'>The cluster redshift bin of cluster-galaxy pair n.
 
 Translates: cosmolike/redshift_spline_cluster.c#ZC_cg (3ab49b0)
 
@@ -2171,10 +2191,11 @@ Returns:
 <span class="ln">1348</span>        raise SystemExit(1)
 <span class="ln">1349</span>    return int(pairs_.cg_cluster_bin[n])</pre></details>
 </section>
-<section class='def' id='def-ZG_cg'><h3><span class='kind'>function</span>ZG_cg</h3>
+<section class='def' id='def-ZG_cg'><h3><span id="L1227"></span><span id="L1228"></span><span id="L1229"></span><span id="L1230"></span><span id="L1231"></span><span id="L1232"></span><span id="L1233"></span><span id="L1234"></span><span id="L1235"></span><span id="L1236"></span><span id="L1237"></span><span class='kind'>function</span>ZG_cg</h3>
 <p class='muted'>lines 1238–1247 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1238-L1247'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The lens bin of cg pair $n$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Lens bin of cluster-galaxy pair n.
 Parameters:
 n - pair index (0 .. cluster.cg_npowerspectra - 1)
@@ -2202,7 +2223,7 @@ lens bin ng of that pair</pre></details>
 <span class="line" id="L1245"><span class="ln">1245</span>  }</span>
 <span class="line" id="L1246"><span class="ln">1246</span>  return pairs_.cg_lens_bin[n];</span>
 <span class="line" id="L1247"><span class="ln">1247</span>}</span></pre></details>
-<details class='py' id='py-ZG_cg'><summary>Python version (pycosmolike): ZG_cg</summary><pre class='doc'>The lens bin of cluster-galaxy pair n.
+<details class='py' id='py-ZG_cg'><summary>Python version (pycosmolike, legacy): ZG_cg</summary><pre class='doc'>The lens bin of cluster-galaxy pair n.
 
 Translates: cosmolike/redshift_spline_cluster.c#ZG_cg (3ab49b0)
 
@@ -2227,10 +2248,11 @@ Returns:
 <span class="ln">1370</span>        raise SystemExit(1)
 <span class="ln">1371</span>    return int(pairs_.cg_lens_bin[n])</pre></details>
 </section>
-<section class='def' id='def-N_cc_richness'><h3><span class='kind'>function</span>N_cc_richness</h3>
+<section class='def' id='def-N_cc_richness'><h3><span id="L1248"></span><span id="L1249"></span><span id="L1250"></span><span id="L1251"></span><span id="L1252"></span><span id="L1253"></span><span id="L1254"></span><span id="L1255"></span><span id="L1256"></span><span id="L1257"></span><span id="L1258"></span><span id="L1259"></span><span id="L1260"></span><span class='kind'>function</span>N_cc_richness</h3>
 <p class='muted'>lines 1261–1273 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1261-L1273'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The cc index of the richness pair $(\alpha, \beta)$, symmetric in its arguments.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Richness-pair index of (nl1, nl2) in the w_cc block of a cluster z bin.
 Symmetric (the N_shear convention): (nl1, nl2) and (nl2, nl1) give the
 index of the ordered pair (min, max).
@@ -2260,7 +2282,7 @@ pair index (0 .. R(R+1)/2 - 1, R = cluster.richness_nbin)</pre></details>
 <span class="line" id="L1271"><span class="ln">1271</span>  }</span>
 <span class="line" id="L1272"><span class="ln">1272</span>  return pairs_.cc_index[nl1][nl2];</span>
 <span class="line" id="L1273"><span class="ln">1273</span>}</span></pre></details>
-<details class='py' id='py-N_cc_richness'><summary>Python version (pycosmolike): N_cc_richness</summary><pre class='doc'>The richness-pair index of (nl1, nl2) in the w_cc block of a cluster z bin, symmetric in its arguments.
+<details class='py' id='py-N_cc_richness'><summary>Python version (pycosmolike, legacy): N_cc_richness</summary><pre class='doc'>The richness-pair index of (nl1, nl2) in the w_cc block of a cluster z bin, symmetric in its arguments.
 
 Translates: cosmolike/redshift_spline_cluster.c#N_cc_richness (3ab49b0)
 
@@ -2287,10 +2309,11 @@ Returns:
 <span class="ln">1396</span>        raise SystemExit(1)
 <span class="ln">1397</span>    return int(pairs_.cc_index[nl1][nl2])</pre></details>
 </section>
-<section class='def' id='def-NL1_cc'><h3><span class='kind'>function</span>NL1_cc</h3>
+<section class='def' id='def-NL1_cc'><h3><span id="L1274"></span><span id="L1275"></span><span id="L1276"></span><span id="L1277"></span><span id="L1278"></span><span id="L1279"></span><span id="L1280"></span><span id="L1281"></span><span id="L1282"></span><span id="L1283"></span><span id="L1284"></span><span class='kind'>function</span>NL1_cc</h3>
 <p class='muted'>lines 1285–1295 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1285-L1295'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The first (smaller) richness bin of cc pair $n$.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>First (smaller) richness bin of w_cc richness pair n.
 Parameters:
 n - pair index (0 .. R(R+1)/2 - 1, R = cluster.richness_nbin)
@@ -2319,7 +2342,7 @@ richness bin nl1 of that pair</pre></details>
 <span class="line" id="L1293"><span class="ln">1293</span>  }</span>
 <span class="line" id="L1294"><span class="ln">1294</span>  return pairs_.cc_richness1[n];</span>
 <span class="line" id="L1295"><span class="ln">1295</span>}</span></pre></details>
-<details class='py' id='py-NL1_cc'><summary>Python version (pycosmolike): NL1_cc</summary><pre class='doc'>The first (smaller) richness bin of w_cc richness pair n.
+<details class='py' id='py-NL1_cc'><summary>Python version (pycosmolike, legacy): NL1_cc</summary><pre class='doc'>The first (smaller) richness bin of w_cc richness pair n.
 
 Translates: cosmolike/redshift_spline_cluster.c#NL1_cc (3ab49b0)
 
@@ -2345,10 +2368,11 @@ Returns:
 <span class="ln">1419</span>        raise SystemExit(1)
 <span class="ln">1420</span>    return int(pairs_.cc_richness1[n])</pre></details>
 </section>
-<section class='def' id='def-NL2_cc'><h3><span class='kind'>function</span>NL2_cc</h3>
+<section class='def' id='def-NL2_cc'><h3><span id="L1296"></span><span id="L1297"></span><span id="L1298"></span><span id="L1299"></span><span id="L1300"></span><span id="L1301"></span><span id="L1302"></span><span id="L1303"></span><span id="L1304"></span><span id="L1305"></span><span id="L1306"></span><span class='kind'>function</span>NL2_cc</h3>
 <p class='muted'>lines 1307–1317 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/redshift_spline_cluster.c#L1307-L1317'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The second richness bin of cc pair $n$ ($\ge$ the first).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Second (larger or equal) richness bin of w_cc richness pair n.
 Parameters:
 n - pair index (0 .. R(R+1)/2 - 1, R = cluster.richness_nbin)
@@ -2377,7 +2401,7 @@ richness bin nl2 of that pair</pre></details>
 <span class="line" id="L1315"><span class="ln">1315</span>  }</span>
 <span class="line" id="L1316"><span class="ln">1316</span>  return pairs_.cc_richness2[n];</span>
 <span class="line" id="L1317"><span class="ln">1317</span>}</span></pre></details>
-<details class='py' id='py-NL2_cc'><summary>Python version (pycosmolike): NL2_cc</summary><pre class='doc'>The second (larger or equal) richness bin of w_cc richness pair n.
+<details class='py' id='py-NL2_cc'><summary>Python version (pycosmolike, legacy): NL2_cc</summary><pre class='doc'>The second (larger or equal) richness bin of w_cc richness pair n.
 
 Translates: cosmolike/redshift_spline_cluster.c#NL2_cc (3ab49b0)
 
@@ -2403,8 +2427,8 @@ Returns:
 <span class="ln">1442</span>        raise SystemExit(1)
 <span class="ln">1443</span>    return int(pairs_.cc_richness2[n])</pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-phi_struct'><summary>Python version (pycosmolike): phi_struct</summary><pre class='doc'>The fine-grid tables of &lt;phi_i|z&gt; (an anonymous static struct in the C), zero at program start.
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-phi_struct'><summary>Python version (pycosmolike, legacy): phi_struct</summary><pre class='doc'>The fine-grid tables of &lt;phi_i|z&gt; (an anonymous static struct in the C), zero at program start.
 
 Translates: cosmolike/redshift_spline_cluster.c#phi_ (3ab49b0)</pre><pre class='src'><span class="ln">229</span>class phi_struct:
 <span class="ln">230</span>    &quot;&quot;&quot;The fine-grid tables of &lt;phi_i|z&gt; (an anonymous static struct in the C), zero at program start.
@@ -2423,7 +2447,7 @@ Translates: cosmolike/redshift_spline_cluster.c#phi_ (3ab49b0)</pre><pre class='
 <span class="ln">243</span>        self.dz: np.ndarray = np.zeros(structs.MAX_SIZE_ARRAYS)  # fine z step of bin ni
 <span class="ln">244</span>        self.inv_dz: np.ndarray = np.zeros(structs.MAX_SIZE_ARRAYS)  # 1/dz: the direct index is one multiply
 <span class="ln">245</span>        self.phi: np.ndarray | None = None  # double**: [nbin][max n] &lt;phi_i|z_k&gt; at the nodes</pre></details>
-<details class='py' id='py-phi_struct.__init__'><summary>Python version (pycosmolike): phi_struct.__init__</summary><pre class='src'><span class="ln">235</span>    def __init__(self) -&gt; None:
+<details class='py' id='py-phi_struct.__init__'><summary>Python version (pycosmolike, legacy): phi_struct.__init__</summary><pre class='src'><span class="ln">235</span>    def __init__(self) -&gt; None:
 <span class="ln">236</span>        # Fields, zero as C&#x27;s static storage gives (C lines 208-217).
 <span class="ln">237</span>        self.cache: np.ndarray = np.zeros(2, dtype=np.uint64)  # [0] Ntable.random, [1] cluster.random_zdist
 <span class="ln">238</span>        self.nbin: int = 0  # cluster redshift bins of the allocation
@@ -2434,7 +2458,7 @@ Translates: cosmolike/redshift_spline_cluster.c#phi_ (3ab49b0)</pre><pre class='
 <span class="ln">243</span>        self.dz: np.ndarray = np.zeros(structs.MAX_SIZE_ARRAYS)  # fine z step of bin ni
 <span class="ln">244</span>        self.inv_dz: np.ndarray = np.zeros(structs.MAX_SIZE_ARRAYS)  # 1/dz: the direct index is one multiply
 <span class="ln">245</span>        self.phi: np.ndarray | None = None  # double**: [nbin][max n] &lt;phi_i|z_k&gt; at the nodes</pre></details>
-<details class='py' id='py-kernel_struct'><summary>Python version (pycosmolike): kernel_struct</summary><pre class='doc'>The n(z) and g(a) tables (an anonymous static struct in the C), zero at program start.
+<details class='py' id='py-kernel_struct'><summary>Python version (pycosmolike, legacy): kernel_struct</summary><pre class='doc'>The n(z) and g(a) tables (an anonymous static struct in the C), zero at program start.
 
 Translates: cosmolike/redshift_spline_cluster.c#kernel_ (3ab49b0)</pre><pre class='src'><span class="ln">544</span>class kernel_struct:
 <span class="ln">545</span>    &quot;&quot;&quot;The n(z) and g(a) tables (an anonymous static struct in the C), zero at program start.
@@ -2458,7 +2482,7 @@ Translates: cosmolike/redshift_spline_cluster.c#kernel_ (3ab49b0)</pre><pre clas
 <span class="ln">563</span>        self.nz: np.ndarray | None = None  # double***: [nbin][nrows][max n] normalized n(z) at the fine z nodes of
 <span class="ln">564</span>        #                                    phi_
 <span class="ln">565</span>        self.g: np.ndarray | None = None  # double***: [nbin][nrows][n_a] lensing efficiency at the a nodes</pre></details>
-<details class='py' id='py-kernel_struct.__init__'><summary>Python version (pycosmolike): kernel_struct.__init__</summary><pre class='src'><span class="ln">550</span>    def __init__(self) -&gt; None:
+<details class='py' id='py-kernel_struct.__init__'><summary>Python version (pycosmolike, legacy): kernel_struct.__init__</summary><pre class='src'><span class="ln">550</span>    def __init__(self) -&gt; None:
 <span class="ln">551</span>        # Fields, zero as C&#x27;s static storage gives (C lines 496-513).
 <span class="ln">552</span>        self.cache: np.ndarray = np.zeros(5, dtype=np.uint64)  # [0] Ntable.random, [1] cosmology.random,
 <span class="ln">553</span>        #                                                        [2] cluster.random_zdist,
@@ -2474,7 +2498,7 @@ Translates: cosmolike/redshift_spline_cluster.c#kernel_ (3ab49b0)</pre><pre clas
 <span class="ln">563</span>        self.nz: np.ndarray | None = None  # double***: [nbin][nrows][max n] normalized n(z) at the fine z nodes of
 <span class="ln">564</span>        #                                    phi_
 <span class="ln">565</span>        self.g: np.ndarray | None = None  # double***: [nbin][nrows][n_a] lensing efficiency at the a nodes</pre></details>
-<details class='py' id='py-pairs_struct'><summary>Python version (pycosmolike): pairs_struct</summary><pre class='doc'>The pair maps (an anonymous static struct in the C), zero at program start.
+<details class='py' id='py-pairs_struct'><summary>Python version (pycosmolike, legacy): pairs_struct</summary><pre class='doc'>The pair maps (an anonymous static struct in the C), zero at program start.
 
 Translates: cosmolike/redshift_spline_cluster.c#pairs_ (3ab49b0)</pre><pre class='src'><span class="ln">1115</span>class pairs_struct:
 <span class="ln">1116</span>    &quot;&quot;&quot;The pair maps (an anonymous static struct in the C), zero at program start.
@@ -2502,7 +2526,7 @@ Translates: cosmolike/redshift_spline_cluster.c#pairs_ (3ab49b0)</pre><pre class
 <span class="ln">1138</span>        self.cc_index: np.ndarray = np.zeros((MAX, MAX), dtype=np.int32)  # [nl1][nl2] -&gt; n
 <span class="ln">1139</span>        self.cc_richness1: np.ndarray = np.zeros(MAX*MAX, dtype=np.int32)  # n -&gt; nl1
 <span class="ln">1140</span>        self.cc_richness2: np.ndarray = np.zeros(MAX*MAX, dtype=np.int32)  # n -&gt; nl2 (&gt;= nl1)</pre></details>
-<details class='py' id='py-pairs_struct.__init__'><summary>Python version (pycosmolike): pairs_struct.__init__</summary><pre class='src'><span class="ln">1121</span>    def __init__(self) -&gt; None:
+<details class='py' id='py-pairs_struct.__init__'><summary>Python version (pycosmolike, legacy): pairs_struct.__init__</summary><pre class='src'><span class="ln">1121</span>    def __init__(self) -&gt; None:
 <span class="ln">1122</span>        # Fields, zero as C&#x27;s static storage gives (C lines 1007-1025).
 <span class="ln">1123</span>        MAX = structs.MAX_SIZE_ARRAYS
 <span class="ln">1124</span>        self.cache: int = 0  # uint64_t: cluster.random_pairs of the maps

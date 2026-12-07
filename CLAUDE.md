@@ -10,29 +10,33 @@ The site is built from checkouts inside this folder, left out of its git by its 
 cosmolike-map/           this repository, the project's folder
   cocoa-cosmolike-core/  the core, at 3ab49b0 (Nov 4, 2026)
   cocoa_roman_real/      the Roman real-space project, at 0559522 (Oct 16, 2026)
-  pycosmolike/           the Python translation, shown beside the C (optional)
-  lsap-coding/           KC's private notes and tools for Claude, on the project's branch
-  build/                 the C builds (build/build_c.sh, four ways), CAMB, the data,
-                         cocoa_roman_fourier/, and the runs' log (build/LOG.md)
+  pycosmolike/           the Python versions (optional): its legacy branch shown beside
+                         the C, its main branch as pages of their own
+  build/                 the C builds (build/build_c.sh, four ways, a link to
+                         scripts/c-builds/), CAMB, the data, cocoa_roman_fourier/,
+                         and the runs' logs (build/plan/logs/)
+  .cache/                what passes between KC and Claude (reports, questions)
+  .claude/               Claude's working files, and the project's private notes
 ```
 
-The two CoCoA clones are read-only: Nothing is committed or pushed to them, and each moves to a later commit only on KC's decision (lsap-coding's `research-coding-brief.md`, Moving to a new version of the code). `cocoa_roman_real/` is a partial clone with a sparse checkout, leaving out the emulators, the example chains, two evaluation notebooks, and three data files over 10 MB. `build/` holds the Roman data challenge with its Git LFS covariances and the Fisher paper's code; pycosmolike's `tests/README.md` (What they need) describes its layout.
+The two CoCoA clones are read-only: Nothing is committed or pushed to them, and each moves to a later commit only on KC's decision (lsap-coding's `tasks/overhaul/README.md`, Moving to a new version of the code). `cocoa_roman_real/` is a partial clone with a sparse checkout, leaving out the emulators, the example chains, two evaluation notebooks, and three data files over 10 MB. `build/` holds the Roman data challenge with its Git LFS covariances and the Fisher paper's code; pycosmolike's `tests/README.md` (What they need) describes its layout.
 
-lsap-coding (`https://github.com/kailicao-lsap/lsap-coding.git`) is private: On KC's computers it is cloned here, and its notes are imported (a clone without it skips these two lines):
+On KC's computers, the folder sits inside his private repository lsap-coding (`~/lsap-console/lsap-coding/cosmolike-map/`, out of its git), so that lsap-coding's and lsap-console's `CLAUDE.md` load with this file, as its parent folders'; from here, lsap-coding's files are `../…` (the generator: `../tasks/overhaul/codemap.py`). The project's private notes and its file of adjustments are in `.claude/`, and are imported (a clone without them skips these two lines):
 
-@lsap-coding/CLAUDE.md
-@lsap-coding/projects/cosmolike-in-python.md
+@.claude/cosmolike-in-python.md
+@.claude/adjustments.md
 
-**Setting up, before lsap-coding's notes load.** KC clones this repository, starts Claude Code in its folder, and asks Claude to set up the project, in a word in capitals (GO AHEAD). Until lsap-coding's notes are loaded, a session here starts work only on KC's word in capitals (START, GO AHEAD, CONTINUE), commits and pushes nothing, never handles a credential (it asks for no token or key and reads nothing in `~/.ssh`), and does nothing but set up the project: It checks GitHub access to lsap-coding (`timeout 30 git ls-remote <url> HEAD`, outside the sandbox), clones it here on the project's branch (`git clone -b cosmolike-in-python`), and then follows its `CLAUDE.md` (Setting up a project on a new computer).
+**Setting up on a computer** follows lsap-coding's A Coding Project (`../tasks/project/README.md`, Setting up a project). Where lsap-coding's notes do not load, a session here starts work only on KC's word in capitals (START, GO AHEAD, CONTINUE), commits and pushes nothing, and never handles a credential (it asks for no token or key and reads nothing in `~/.ssh`).
 
 - `notes/`: the pages' text, one `<path>.md` per source file at its path on the site (`notes/cosmolike/cosmo2D.c.md`, `notes/roman_real/interface/interface.cpp.md`), `index.md` (the overview), `glossary.md` (the global structures' fields), `notation/papers.md` (the papers' notation), and `design/overview.md` (the design page).
 - `reviews/`: the review round's findings by group (`round1-<group>.md`), each `## <path>` section shown folded at the end of that page.
 - `callgraph.json`: every definition, its calls, and the functions it passes by address (pybind11's `m.def("f", &f)`, shown as "passes").
+- `scripts/`: `bug_list.py` (below), `prepush_check.py` (the checks before a push, which is public at once: the files, the links, and what stays private; `python3 scripts/prepush_check.py`), and `c-builds/`, the scripts that build the C for the comparisons with pycosmolike, run through their links in `build/` (its README).
 - `bugs.json`: every suspected bug and known limitation on the pages, for tools (file, kind, number, priority, title, and its link as on `bugs.html`), written from the notes by `python3 scripts/bug_list.py --check`, which also checks that every "`<file>`, suspected bug <n>" or "known limitation <n>" in pycosmolike's comments names one of them; run it after any change to the bugs in the notes.
 
 ## Rebuilding
 
-The generator, `codemap.py`, is not public (on KC's computers, `lsap-coding/codemap.py`). With its path in `CODEMAP`, from this folder:
+The generator, `codemap.py`, is not public (on KC's computers, `../tasks/overhaul/codemap.py`). With its path in `CODEMAP`, from this folder:
 
 ```bash
 CODEMAP=/path/to/codemap.py ./build.sh

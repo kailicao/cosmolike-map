@@ -1,0 +1,104 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/kernels/linalg.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / kernels/linalg.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>kernels/linalg.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 68 lines · 2 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The inverse covariance&#x27;s masks and fill.
+
+From the translation&#x27;s Numba kernels (the `legacy` branch&#x27;s pycosmolike/legacy/cosmolike/, the module named above each),
+in their operations: array-in, array-out functions with no state, the twins each kernel inlines included. The
+translation&#x27;s modules in `_cosmolike/` import them from here; the `legacy` branch keeps its own copies beside their
+plain loops, the reference.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-_set_inv_cov_masks_nb'>_set_inv_cov_masks_nb</a> <span class='muted'>function · Numba kernel of IP_set_inv_cov&#x27;s last two loops: the mask applied again to the inverse (mi</span></li>
+<li><a href='#def-_set_inv_cov_fill_nb'>_set_inv_cov_fill_nb</a> <span class='muted'>function · Numba kernel of IP_set_inv_cov&#x27;s loops over the file&#x27;s rows (3, 4, or 10 columns), in thei</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_set_inv_cov_masks_nb'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span class='kind'>function</span>_set_inv_cov_masks_nb</h3>
+<p class='muted'>lines 15–35</p>
+<pre>def _set_inv_cov_masks_nb(ndata, mask, index_sqzd, cov, inv_cov, cov_sqzd, inv_cov_sqzd):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of IP_set_inv_cov&#x27;s last two loops: the mask applied again to the inverse (mirrored), then the
+squeezed copies of the covariance and the inverse, in the plain loops&#x27; order and operations.
+
+Parameters: ndata; mask [ndata] (int); index_sqzd [ndata] (int); cov, inv_cov [ndata][ndata] (inv_cov
+    written); cov_sqzd, inv_cov_sqzd [ndata_sqzd][ndata_sqzd], written.
+Returns: True, or False when a kept entry has a negative squeezed index (the plain loop&#x27;s fatal error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/likelihood.py.html#def-Likelihood._invert'>Likelihood._invert</a> <span class='muted'>(new/likelihood.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L15"><span class="ln">15</span>def _set_inv_cov_masks_nb(ndata, mask, index_sqzd, cov, inv_cov, cov_sqzd, inv_cov_sqzd):</span>
+<span class="line" id="L16"><span class="ln">16</span>    &quot;&quot;&quot;Numba kernel of IP_set_inv_cov&#x27;s last two loops: the mask applied again to the inverse (mirrored), then the</span>
+<span class="line" id="L17"><span class="ln">17</span>    squeezed copies of the covariance and the inverse, in the plain loops&#x27; order and operations.</span>
+<span class="line" id="L18"><span class="ln">18</span></span>
+<span class="line" id="L19"><span class="ln">19</span>    Parameters: ndata; mask [ndata] (int); index_sqzd [ndata] (int); cov, inv_cov [ndata][ndata] (inv_cov</span>
+<span class="line" id="L20"><span class="ln">20</span>        written); cov_sqzd, inv_cov_sqzd [ndata_sqzd][ndata_sqzd], written.</span>
+<span class="line" id="L21"><span class="ln">21</span>    Returns: True, or False when a kept entry has a negative squeezed index (the plain loop&#x27;s fatal error).</span>
+<span class="line" id="L22"><span class="ln">22</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L23"><span class="ln">23</span>    for i in range(ndata):</span>
+<span class="line" id="L24"><span class="ln">24</span>        inv_cov[i, i] *= mask[i]*mask[i]</span>
+<span class="line" id="L25"><span class="ln">25</span>        for j in range(i):</span>
+<span class="line" id="L26"><span class="ln">26</span>            inv_cov[i, j] *= mask[i]*mask[j]</span>
+<span class="line" id="L27"><span class="ln">27</span>            inv_cov[j, i] = inv_cov[i, j]</span>
+<span class="line" id="L28"><span class="ln">28</span>    for i in range(ndata):</span>
+<span class="line" id="L29"><span class="ln">29</span>        for j in range(ndata):</span>
+<span class="line" id="L30"><span class="ln">30</span>            if mask[i] &gt; 0.99 and mask[j] &gt; 0.99:</span>
+<span class="line" id="L31"><span class="ln">31</span>                if index_sqzd[i] &lt; 0 or index_sqzd[j] &lt; 0:</span>
+<span class="line" id="L32"><span class="ln">32</span>                    return False</span>
+<span class="line" id="L33"><span class="ln">33</span>                cov_sqzd[index_sqzd[i], index_sqzd[j]] = cov[i, j]</span>
+<span class="line" id="L34"><span class="ln">34</span>                inv_cov_sqzd[index_sqzd[i], index_sqzd[j]] = inv_cov[i, j]</span>
+<span class="line" id="L35"><span class="ln">35</span>    return True</span></pre></details>
+</section>
+<section class='def' id='def-_set_inv_cov_fill_nb'><h3><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span class='kind'>function</span>_set_inv_cov_fill_nb</h3>
+<p class='muted'>lines 40–68</p>
+<pre>def _set_inv_cov_fill_nb(table, ncols, mask, Ndata, cov):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of IP_set_inv_cov&#x27;s loops over the file&#x27;s rows (3, 4, or 10 columns), in their order and
+operations: the entry (j, k), masked by get_mask(j) and get_mask(k) off the diagonal, mirrored to (k, j).
+
+Parameters: table [nrows][ncols], the file; ncols; mask [ndata] (int); Ndata, like.Ndata, get_mask&#x27;s bound;
+    cov [ndata][ndata], written.
+Returns: True, or False before writing anything when an index is out of the range the plain loop accepts (the
+    caller then runs the plain loop, which reports it).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/likelihood.py.html#def-Likelihood.from_config'>Likelihood.from_config</a> <span class='muted'>(new/likelihood.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>int</code> ×4, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L40"><span class="ln">40</span>def _set_inv_cov_fill_nb(table, ncols, mask, Ndata, cov):</span>
+<span class="line" id="L41"><span class="ln">41</span>    &quot;&quot;&quot;Numba kernel of IP_set_inv_cov&#x27;s loops over the file&#x27;s rows (3, 4, or 10 columns), in their order and</span>
+<span class="line" id="L42"><span class="ln">42</span>    operations: the entry (j, k), masked by get_mask(j) and get_mask(k) off the diagonal, mirrored to (k, j).</span>
+<span class="line" id="L43"><span class="ln">43</span></span>
+<span class="line" id="L44"><span class="ln">44</span>    Parameters: table [nrows][ncols], the file; ncols; mask [ndata] (int); Ndata, like.Ndata, get_mask&#x27;s bound;</span>
+<span class="line" id="L45"><span class="ln">45</span>        cov [ndata][ndata], written.</span>
+<span class="line" id="L46"><span class="ln">46</span>    Returns: True, or False before writing anything when an index is out of the range the plain loop accepts (the</span>
+<span class="line" id="L47"><span class="ln">47</span>        caller then runs the plain loop, which reports it).</span>
+<span class="line" id="L48"><span class="ln">48</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L49"><span class="ln">49</span>    n = cov.shape[0]</span>
+<span class="line" id="L50"><span class="ln">50</span>    for i in range(table.shape[0]):</span>
+<span class="line" id="L51"><span class="ln">51</span>        j = int(table[i, 0])</span>
+<span class="line" id="L52"><span class="ln">52</span>        k = int(table[i, 1])</span>
+<span class="line" id="L53"><span class="ln">53</span>        if j &lt; 0 or k &lt; 0 or j &gt;= n or k &gt;= n or j &gt; Ndata or k &gt; Ndata:</span>
+<span class="line" id="L54"><span class="ln">54</span>            return False</span>
+<span class="line" id="L55"><span class="ln">55</span>    for i in range(table.shape[0]):</span>
+<span class="line" id="L56"><span class="ln">56</span>        j = int(table[i, 0])</span>
+<span class="line" id="L57"><span class="ln">57</span>        k = int(table[i, 1])</span>
+<span class="line" id="L58"><span class="ln">58</span>        if ncols == 3:</span>
+<span class="line" id="L59"><span class="ln">59</span>            cov[j, k] = table[i, 2]</span>
+<span class="line" id="L60"><span class="ln">60</span>        elif ncols == 4:</span>
+<span class="line" id="L61"><span class="ln">61</span>            cov[j, k] = table[i, 2] + table[i, 3]</span>
+<span class="line" id="L62"><span class="ln">62</span>        else:</span>
+<span class="line" id="L63"><span class="ln">63</span>            cov[j, k] = table[i, 8] + table[i, 9]</span>
+<span class="line" id="L64"><span class="ln">64</span>        if j != k:</span>
+<span class="line" id="L65"><span class="ln">65</span>            cov[j, k] *= mask[j]</span>
+<span class="line" id="L66"><span class="ln">66</span>            cov[j, k] *= mask[k]</span>
+<span class="line" id="L67"><span class="ln">67</span>            cov[k, j] = cov[j, k]</span>
+<span class="line" id="L68"><span class="ln">68</span>    return True</span></pre></details>
+</section>
+</main></body></html>

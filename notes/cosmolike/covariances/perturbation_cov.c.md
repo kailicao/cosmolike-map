@@ -40,7 +40,7 @@ both branches giving $`-4/63`$ at $`r=1`$ (from the Bernardeau et al. ([2002](ht
 
 ## Tests to run
 
-1. **The angular rule in production** ([`tree_averages_logk_cov`](spectra_cov.c.md#tree_averages_logk_cov)). Recompute the Roman covariance with the angular rule refined (twice the nodes); its elements, and the $`\chi^2`$ of a fixed residual, should change by less than 1%.
+1. **The angular rule in production** ([`tree_averages_logk_cov`](spectra_cov.c.md#tree_averages_logk_cov)). Recompute the Roman covariance with the angular rule refined (twice the nodes); its elements, and the $`\chi^2`$ of a fixed residual, should change by less than 1%. **Run (Dec 3, 2026), with pycosmolike's translation:** With the tree-level rule at 256 nodes in place of 96 (the smallest size the adapter accepts at twice the nodes; the 20 panels unchanged), DC1's real-space covariance changes by at most $`8\times10^{-7}`$ in its connected part (the Gaussian and super-sample parts are unchanged), and the $`\chi^2`$ of a draw by $`9\times10^{-9}`$: far within 1%.
 
 ### paired_f3_cov
 

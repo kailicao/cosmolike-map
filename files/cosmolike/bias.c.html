@@ -2,7 +2,9 @@
 <header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/bias.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/bias.c</h1>
 <p class='muted'>210 lines · 6 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/bias.py</code>, 224 lines, shown under each definition it translates.</p>
+<p><strong>Replaced by</strong> (the new design)</p><ul class='calls'><li><a href='../../files/new/tracers/__init__.py.html#def-GalaxyDensity.bias_args'>GalaxyDensity.bias_args</a> <span class='muted'>(tracers/__init__.py)</span></li></ul>
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 6 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/bias.py</code>, 224 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (4)</summary><p><a href='../../glossary.html#term-like-galaxy-bias-model' data-def='per bias parameter ($b_1$, $b_2$, $b_{s^2}$, $b_3$, $b_\mathrm{mag}$), the redshift-evolution model read by &lt;code&gt;bias.c&lt;/code&gt;; set by &lt;code&gt;init_bias&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L453&quot;&gt;structs.h:453&lt;/a&gt;)'>like.galaxy_bias_model</a>, <a href='../../glossary.html#term-nuisance-gb' data-def='&lt;code&gt;[param][lens bin]&lt;/code&gt;: 0 linear bias $b_\mathrm{g}^i$ (Krause &amp;amp; Eifler 2017, Eq. 9), 1 $b_2$, 2 $b_{s^2}$, 3 $b_3$, 4 magnification bias $b_\mathrm{mag}^i$ (Fang et al. &lt;a href=&quot;https://ui.adsabs.harvard.edu/abs/2020JCAP...05..010F&quot;&gt;2020a&lt;/a&gt;, Eq. 2.6), 5 $b_K$; set by &lt;code&gt;set_nuisance_bias_fastpt&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L363-L369&quot;&gt;structs.h:363–369&lt;/a&gt;)'>nuisance.gb</a>, <a href='../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L539&quot;&gt;539&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L551&quot;&gt;551&lt;/a&gt;)'>redshift.clustering_nbin</a>, <a href='../../glossary.html#term-redshift-shear-zdist-z' data-def='&lt;code&gt;[RANGE_MIN|RANGE_MAX][bin]&lt;/code&gt; each bin&#x27;s support (where $n^i &amp;gt; 0.999\times10^{-8}\max n^i$); lens row &lt;code&gt;ZDIST_MEAN&lt;/code&gt; the fiducial mean $\bar z^i$ (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L544&quot;&gt;544&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L556&quot;&gt;556&lt;/a&gt;)'>redshift.clustering_zdist_z</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file gives the galaxy-bias coefficients of lens bin <code>ni</code> at redshift $z$: the linear bias $b_1$ (<a href="#def-gb1"><code>gb1</code></a>), the quadratic $b_2$ (<a href="#def-gb2"><code>gb2</code></a>), the tidal $b_{s^2}$ (<a href="#def-gbs2"><code>gbs2</code></a>), the third-order $b_3$ (<a href="#def-gb3"><code>gb3</code></a>), the magnification bias $b_\mathrm{mag}$ (<a href="#def-gbmag"><code>gbmag</code></a>), and the higher-derivative coefficient $b_K$ (<a href="#def-gbK"><code>gbK</code></a>). Each one dispatches on a model code and evaluates a short formula of the per-bin amplitudes; there is no cache.</p>
 <p><strong>How it fits.</strong></p>
@@ -54,9 +56,9 @@
 </ol></div>
 <h2 id='tests'>Tests to run</h2>
 <div class='notes'><ol>
-<li><strong>The bin check admits $-1$</strong> (suspected bug 1). Search the callers for <code>ni = -1</code> and add an assertion <code>ni &gt;= 0</code> to every function; a Roman run should never fire it.</li>
+<li><strong>The bin check admits $-1$</strong> (suspected bug 1). Search the callers for <code>ni = -1</code> and add an assertion <code>ni &gt;= 0</code> to every function; a Roman run should never fire it. <strong>Run (Dec 3, 2026), with pycosmolike's translation:</strong> In one real-space data vector of DC1 (the plain loops), every call of <code>gb1</code> and <code>gbmag</code> has a bin index from 0 to 7 (about 442,000 calls from six callers); <code>gb2</code>, <code>gbs2</code>, <code>gb3</code>, and <code>gbK</code> are not called in DC1's model.</li>
 <li><strong>The fixed exponent 1.0</strong> (<code>B1_PER_BIN_EVOLV</code>). Free the exponent in a simulated analysis; if the cosmological constraints shift by less than $0.1\thinspace\sigma$, the fixed value suffices.</li>
-<li><strong>The normalization of <code>tab_d1d3</code></strong> (<code>B3_FROM_B1</code>). Compute $\sigma_3^2(k)P_\mathrm{lin}(k)$ with FAST-PT's <code>sig3nl</code> for the cosmology the table was made with, and take the ratio of <code>tab_d1d3</code> to it at $k &lt; 0.3\,h/\mathrm{Mpc}$; a constant ratio of $64/315 \approx 0.203$ means $b_3 = b_1 - 1$ is right, while a ratio of 2 means the factor $32/315$ is missing.</li>
+<li><strong>The normalization of <code>tab_d1d3</code></strong> (<code>B3_FROM_B1</code>). Compute $\sigma_3^2(k)P_\mathrm{lin}(k)$ with FAST-PT's <code>sig3nl</code> for the cosmology the table was made with, and take the ratio of <code>tab_d1d3</code> to it at $k &lt; 0.3\,h/\mathrm{Mpc}$; a constant ratio of $64/315 \approx 0.203$ means $b_3 = b_1 - 1$ is right, while a ratio of 2 means the factor $32/315$ is missing. <strong>Run (Dec 3, 2026), with DC1's linear spectrum standing in for the table's unknown cosmology:</strong> The ratio of <code>tab_d1d3</code> to FAST-PT's <code>sig3nl</code> (version 4.1.1) is not constant: 0.64 at $k = 10^{-3}\,h/\mathrm{Mpc}$, 0.93 at 0.03, 1.23 at 0.1, and 1.39 at 0.3. It is near neither $64/315$ nor 2, so the test cannot decide between them; the table and <code>sig3nl</code> differ in shape by a factor of 2.2 over these scales, which points to a different convention or $k$ axis rather than to the cosmology (an inference).</li>
 </ol></div>
 <h2 id='bugs'>Suspected bugs, by priority</h2>
 <p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
@@ -72,10 +74,11 @@
 <li><a href='#def-gbK'>gbK</a> <span class='muted'>function</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-gb1'><h3><span class='kind'>function</span>gb1</h3>
+<section class='def' id='def-gb1'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span class='kind'>function</span>gb1</h3>
 <p class='muted'>lines 17–66 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L17-L66'>GitHub</a></p>
 <pre>#include &lt;assert.h&gt; #include &lt;gsl/gsl_errno.h&gt; #include &lt;gsl/gsl_sf.h&gt; #include &lt;math.h&gt; #include &lt;stdio.h&gt; #include &lt;stdlib.h&gt; #include &lt;string.h&gt; #include &quot;basics.h&quot; #include &quot;bias.h&quot; #include &quot;cosmo3D.h&quot; #include &quot;redshift_spline.h&quot; #include &quot;structs.h&quot; #include &quot;log.c/src/log.h&quot; double gb1(const</pre>
 <div class='notes'><p>The linear galaxy bias $b_1(z)$ of lens bin <code>ni</code>, under the model <code>like.galaxy_bias_model[0]</code> (table above). <code>B1_PER_BIN_PASS_EVOLV</code> evaluates <code>growfac</code> twice per call, at $z$ and at the bin's midpoint.</p></div>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='../../files/cosmolike/cosmo3D.c.html#def-growfac'>growfac</a> <span class='muted'>(cosmolike/cosmo3D.c)</span> ×3</li>
 <li><a href='../../files/cosmolike/redshift_spline.c.html#def-zmean'>zmean</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li>
@@ -144,7 +147,7 @@
 <span class="line" id="L64"><span class="ln">64</span>  }</span>
 <span class="line" id="L65"><span class="ln">65</span>  return ans;</span>
 <span class="line" id="L66"><span class="ln">66</span>}</span></pre></details>
-<details class='py' id='py-gb1'><summary>Python version (pycosmolike): gb1</summary><pre class='doc'>The linear galaxy bias b1(z) of lens bin ni, under the model like.galaxy_bias_model[0].
+<details class='py' id='py-gb1'><summary>Python version (pycosmolike, legacy): gb1</summary><pre class='doc'>The linear galaxy bias b1(z) of lens bin ni, under the model like.galaxy_bias_model[0].
 
 Translates: cosmolike/bias.c#gb1 (3ab49b0)
 
@@ -183,10 +186,11 @@ z: redshift; ni: lens bin. Returns b1.</pre><pre class='src'><span class="ln">40
 <span class="ln">72</span>        raise SystemExit(1)
 <span class="ln">73</span>    return ans</pre></details>
 </section>
-<section class='def' id='def-gb2'><h3><span class='kind'>function</span>gb2</h3>
+<section class='def' id='def-gb2'><h3><span id="L67"></span><span class='kind'>function</span>gb2</h3>
 <p class='muted'>lines 68–100 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L68-L100'>GitHub</a></p>
 <pre>double gb2(const double z, const int ni)</pre>
 <div class='notes'><p>The quadratic bias $b_2$: per bin, or the cubic fit in $b_1$ above (Lazeyras et al. 2016, after the code's comment).</p></div>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-gb1'>gb1</a></li>
 </ul>
@@ -229,7 +233,7 @@ z: redshift; ni: lens bin. Returns b1.</pre><pre class='src'><span class="ln">40
 <span class="line" id="L98"><span class="ln">98</span>  }</span>
 <span class="line" id="L99"><span class="ln">99</span>  return ans;</span>
 <span class="line" id="L100"><span class="ln">100</span>}</span></pre></details>
-<details class='py' id='py-gb2'><summary>Python version (pycosmolike): gb2</summary><pre class='doc'>The quadratic galaxy bias b2 of lens bin ni: per bin, or Lazeyras et al.&#x27;s fit in b1.
+<details class='py' id='py-gb2'><summary>Python version (pycosmolike, legacy): gb2</summary><pre class='doc'>The quadratic galaxy bias b2 of lens bin ni: per bin, or Lazeyras et al.&#x27;s fit in b1.
 
 Translates: cosmolike/bias.c#gb2 (3ab49b0)
 
@@ -259,10 +263,11 @@ z: redshift; ni: lens bin. Returns b2.</pre><pre class='src'><span class="ln">76
 <span class="ln">99</span>        raise SystemExit(1)
 <span class="ln">100</span>    return ans</pre></details>
 </section>
-<section class='def' id='def-gbs2'><h3><span class='kind'>function</span>gbs2</h3>
+<section class='def' id='def-gbs2'><h3><span id="L101"></span><span class='kind'>function</span>gbs2</h3>
 <p class='muted'>lines 102–132 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L102-L132'>GitHub</a></p>
 <pre>double gbs2(const double z, const int ni)</pre>
 <div class='notes'><p>The tidal bias $b_{s^2}$: per bin, or $-\frac{4}{7}(b_1-1)$.</p></div>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-gb1'>gb1</a></li>
 </ul>
@@ -303,7 +308,7 @@ z: redshift; ni: lens bin. Returns b2.</pre><pre class='src'><span class="ln">76
 <span class="line" id="L130"><span class="ln">130</span>  }</span>
 <span class="line" id="L131"><span class="ln">131</span>  return ans;</span>
 <span class="line" id="L132"><span class="ln">132</span>}</span></pre></details>
-<details class='py' id='py-gbs2'><summary>Python version (pycosmolike): gbs2</summary><pre class='doc'>The tidal galaxy bias bs2 of lens bin ni: per bin, or -4/7 (b1 - 1).
+<details class='py' id='py-gbs2'><summary>Python version (pycosmolike, legacy): gbs2</summary><pre class='doc'>The tidal galaxy bias bs2 of lens bin ni: per bin, or -4/7 (b1 - 1).
 
 Translates: cosmolike/bias.c#gbs2 (3ab49b0)
 
@@ -331,10 +336,11 @@ z: redshift; ni: lens bin. Returns bs2.</pre><pre class='src'><span class="ln">1
 <span class="ln">124</span>        raise SystemExit(1)
 <span class="ln">125</span>    return ans</pre></details>
 </section>
-<section class='def' id='def-gb3'><h3><span class='kind'>function</span>gb3</h3>
+<section class='def' id='def-gb3'><h3><span id="L133"></span><span class='kind'>function</span>gb3</h3>
 <p class='muted'>lines 134–164 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L134-L164'>GitHub</a></p>
 <pre>double gb3(const double z, const int ni)</pre>
 <div class='notes'><p>The third-order bias: per bin, or $b_1-1$ (question 1).</p></div>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-gb1'>gb1</a></li>
 </ul>
@@ -375,7 +381,7 @@ z: redshift; ni: lens bin. Returns bs2.</pre><pre class='src'><span class="ln">1
 <span class="line" id="L162"><span class="ln">162</span>  }</span>
 <span class="line" id="L163"><span class="ln">163</span>  return ans;</span>
 <span class="line" id="L164"><span class="ln">164</span>}</span></pre></details>
-<details class='py' id='py-gb3'><summary>Python version (pycosmolike): gb3</summary><pre class='doc'>The third-order galaxy bias b3 of lens bin ni: per bin, or b1 - 1.
+<details class='py' id='py-gb3'><summary>Python version (pycosmolike, legacy): gb3</summary><pre class='doc'>The third-order galaxy bias b3 of lens bin ni: per bin, or b1 - 1.
 
 Translates: cosmolike/bias.c#gb3 (3ab49b0)
 
@@ -404,10 +410,11 @@ z: redshift; ni: lens bin. Returns b3.</pre><pre class='src'><span class="ln">12
 <span class="ln">150</span>        raise SystemExit(1)
 <span class="ln">151</span>    return ans</pre></details>
 </section>
-<section class='def' id='def-gbmag'><h3><span class='kind'>function</span>gbmag</h3>
+<section class='def' id='def-gbmag'><h3><span id="L165"></span><span class='kind'>function</span>gbmag</h3>
 <p class='muted'>lines 166–187 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L166-L187'>GitHub</a></p>
 <pre>double gbmag(const double z, const int ni)</pre>
 <div class='notes'><p>The magnification bias $b_\mathrm{mag}^i$ = <code>nuisance.gb[4][ni]</code> (Fang et al. <a href="https://ui.adsabs.harvard.edu/abs/2020JCAP...05..010F">2020a</a>, Eq. 2.6), which the callers multiply into the magnification kernel <a href="../../files/cosmolike/radial_weights.c.html#def-W_mag"><code>W_mag</code></a>. Only the per-bin model exists.</p></div>
+
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_cl_tomo_core'>C_cl_tomo_core</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×3</li>
 <li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
@@ -443,7 +450,7 @@ z: redshift; ni: lens bin. Returns b3.</pre><pre class='src'><span class="ln">12
 <span class="line" id="L185"><span class="ln">185</span>  }</span>
 <span class="line" id="L186"><span class="ln">186</span>  return ans;</span>
 <span class="line" id="L187"><span class="ln">187</span>}</span></pre></details>
-<details class='py' id='py-gbmag'><summary>Python version (pycosmolike): gbmag</summary><pre class='doc'>The magnification bias bmag of lens bin ni (per bin only).
+<details class='py' id='py-gbmag'><summary>Python version (pycosmolike, legacy): gbmag</summary><pre class='doc'>The magnification bias bmag of lens bin ni (per bin only).
 
 Translates: cosmolike/bias.c#gbmag (3ab49b0)
 
@@ -468,10 +475,11 @@ z: redshift (unused); ni: lens bin. Returns bmag.</pre><pre class='src'><span cl
 <span class="ln">172</span>        raise SystemExit(1)
 <span class="ln">173</span>    return ans</pre></details>
 </section>
-<section class='def' id='def-gbK'><h3><span class='kind'>function</span>gbK</h3>
+<section class='def' id='def-gbK'><h3><span id="L188"></span><span class='kind'>function</span>gbK</h3>
 <p class='muted'>lines 189–210 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/bias.c#L189-L210'>GitHub</a></p>
 <pre>double gbK(const double z, const int ni)</pre>
 <div class='notes'><p>The higher-derivative bias coefficient $b_K$ = <code>nuisance.gb[5][ni]</code>, the coefficient of the $k^2 P$ term in <code>cosmo2D.c</code> (the comment of <code>init_bias</code> in <code>generic_interface.cpp</code> calls it the "nonlocal bias"). Only the per-bin model exists.</p></div>
+
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
 <li><a href='../../files/cosmolike/cosmo2D.c.html#def-C_gk_tomo_limber_work'>C_gk_tomo_limber_work</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> ×2</li>
@@ -500,7 +508,7 @@ z: redshift (unused); ni: lens bin. Returns bmag.</pre><pre class='src'><span cl
 <span class="line" id="L208"><span class="ln">208</span>  }</span>
 <span class="line" id="L209"><span class="ln">209</span>  return ans;</span>
 <span class="line" id="L210"><span class="ln">210</span>}</span></pre></details>
-<details class='py' id='py-gbK'><summary>Python version (pycosmolike): gbK</summary><pre class='doc'>The higher-derivative (nonlocal) galaxy bias bK of lens bin ni (per bin only).
+<details class='py' id='py-gbK'><summary>Python version (pycosmolike, legacy): gbK</summary><pre class='doc'>The higher-derivative (nonlocal) galaxy bias bK of lens bin ni (per bin only).
 
 Translates: cosmolike/bias.c#gbK (3ab49b0)
 
@@ -525,8 +533,8 @@ z: redshift (unused); ni: lens bin. Returns bK.</pre><pre class='src'><span clas
 <span class="ln">223</span>        raise SystemExit(1)
 <span class="ln">224</span>    return ans</pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-_gb1_nb'><summary>Python version (pycosmolike): _gb1_nb</summary><pre class='doc'>Twin of gb1 for the Numba kernels (accel.py), in its operations; the models B1_PER_BIN and B1_POWER_LAW
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-_gb1_nb'><summary>Python version (pycosmolike, legacy): _gb1_nb</summary><pre class='doc'>Twin of gb1 for the Numba kernels (accel.py), in its operations; the models B1_PER_BIN and B1_POWER_LAW
 (bias_args gives None for the others), the bin checked by the caller.
 
 Parameters: z, ni: as gb1&#x27;s; args, the tuple of bias_args. Returns: b1.</pre><pre class='src'><span class="ln">177</span>def _gb1_nb(z, ni, args):
@@ -539,11 +547,11 @@ Parameters: z, ni: as gb1&#x27;s; args, the tuple of bias_args. Returns: b1.</pr
 <span class="ln">184</span>    if model_b1 == B1_PER_BIN:
 <span class="ln">185</span>        return gb[0, ni]
 <span class="ln">186</span>    return gb[0, 0] * math.pow(1 + z, gb[0, 1])</pre></details>
-<details class='py' id='py-_gbmag_nb'><summary>Python version (pycosmolike): _gbmag_nb</summary><pre class='doc'>Twin of gbmag for the Numba kernels (accel.py): bmag per bin. Parameters: as _gb1_nb&#x27;s. Returns: bmag.</pre><pre class='src'><span class="ln">190</span>def _gbmag_nb(z, ni, args):
+<details class='py' id='py-_gbmag_nb'><summary>Python version (pycosmolike, legacy): _gbmag_nb</summary><pre class='doc'>Twin of gbmag for the Numba kernels (accel.py): bmag per bin. Parameters: as _gb1_nb&#x27;s. Returns: bmag.</pre><pre class='src'><span class="ln">190</span>def _gbmag_nb(z, ni, args):
 <span class="ln">191</span>    &quot;&quot;&quot;Twin of gbmag for the Numba kernels (accel.py): bmag per bin. Parameters: as _gb1_nb&#x27;s. Returns: bmag.&quot;&quot;&quot;
 <span class="ln">192</span>    gb, model_b1 = args
 <span class="ln">193</span>    return gb[4, ni]</pre></details>
-<details class='py' id='py-bias_args'><summary>Python version (pycosmolike): bias_args</summary><pre class='doc'>Not in the C: the arguments of _gb1_nb and _gbmag_nb (nuisance.gb, like.galaxy_bias_model[0]), or None when
+<details class='py' id='py-bias_args'><summary>Python version (pycosmolike, legacy): bias_args</summary><pre class='doc'>Not in the C: the arguments of _gb1_nb and _gbmag_nb (nuisance.gb, like.galaxy_bias_model[0]), or None when
 the models are not those the twins cover (b1 per bin or as a power law, bmag per bin).</pre><pre class='src'><span class="ln">196</span>def bias_args() -&gt; tuple | None:
 <span class="ln">197</span>    &quot;&quot;&quot;Not in the C: the arguments of _gb1_nb and _gbmag_nb (nuisance.gb, like.galaxy_bias_model[0]), or None when
 <span class="ln">198</span>    the models are not those the twins cover (b1 per bin or as a power law, bmag per bin).&quot;&quot;&quot;

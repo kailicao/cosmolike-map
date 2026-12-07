@@ -1,0 +1,1135 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/kernels/limber.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / kernels/limber.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>kernels/limber.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 793 lines · 15 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The Limber integrals at the quadrature nodes: weights, P at the nodes, the sums, the RSD kernel, and the tables&#x27;
+fills.
+
+From the translation&#x27;s Numba kernels (the `legacy` branch&#x27;s pycosmolike/legacy/cosmolike/, the module named above each),
+in their operations: array-in, array-out functions with no state, the twins each kernel inlines included. The
+translation&#x27;s modules in `_cosmolike/` import them from here; the `legacy` branch keeps its own copies beside their
+plain loops, the reference.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-_limber_fill_interp_rows_nb'>_limber_fill_interp_rows_nb</a> <span class='muted'>function · Numba kernel of limber_fill_interp for nrow tables on one grid (the fills of every pair of</span></li>
+<li><a href='#def-_limber_source_weights_nb'>_limber_source_weights_nb</a> <span class='muted'>function · Numba kernel of the Limber functions&#x27; loop over one node set and the source bins (C_ss_tom</span></li>
+<li><a href='#def-_limber_p_nodes_nb'>_limber_p_nodes_nb</a> <span class='muted'>function · Numba kernel of the Limber functions&#x27; loops over the nodes that read P(k, a) at the node&#x27;s</span></li>
+<li><a href='#def-_limber_lens_weights_nb'>_limber_lens_weights_nb</a> <span class='muted'>function · Numba kernel of the Limber functions&#x27; loop over the lens nodes (C_gs_tomo_limber_work, C_g</span></li>
+<li><a href='#def-_limber_coarse_to_dense_nb'>_limber_coarse_to_dense_nb</a> <span class='muted'>function · Numba kernel of C_ss_tomo_limber&#x27;s and C_gs_tomo_limber&#x27;s loops that read their coarse tab</span></li>
+<li><a href='#def-int_for_C_ss_tomo_limber_tatt_BB_core'>int_for_C_ss_tomo_limber_tatt_BB_core</a> <span class='muted'>function · The TATT shear-shear BB integrand at one quadrature node (zero for NLA).</span></li>
+<li><a href='#def-int_for_C_ss_tomo_limber_tatt_EE_core'>int_for_C_ss_tomo_limber_tatt_EE_core</a> <span class='muted'>function · The TATT shear-shear EE integrand at one quadrature node.</span></li>
+<li><a href='#def-_C_ss_tomo_limber_sum_nb'>_C_ss_tomo_limber_sum_nb</a> <span class='muted'>function · Numba kernel of C_ss_tomo_limber_work&#x27;s main loop without halo-model IA: the Limber sums o</span></li>
+<li><a href='#def-int_for_C_gs_tomo_limber_bias_oneloop_core'>int_for_C_gs_tomo_limber_bias_oneloop_core</a> <span class='muted'>function · The one-loop galaxy bias correction to the galaxy-matter spectrum at one quadrature node.</span></li>
+<li><a href='#def-int_for_C_gs_tomo_limber_tatt_core'>int_for_C_gs_tomo_limber_tatt_core</a> <span class='muted'>function · The galaxy-shear Limber integrand at one node (TATT, reducing to NLA), without amplitude a</span></li>
+<li><a href='#def-_C_gs_tomo_limber_sum_nb'>_C_gs_tomo_limber_sum_nb</a> <span class='muted'>function · Numba kernel of C_gs_tomo_limber_work&#x27;s main loop, its last branch (no HOD, no halo-model </span></li>
+<li><a href='#def-_C_gg_tomo_limber_sum_nb'>_C_gg_tomo_limber_sum_nb</a> <span class='muted'>function · Numba kernel of C_gg_tomo_limber_work&#x27;s main loop, its last branch (no HOD, no one-loop bi</span></li>
+<li><a href='#def-_C_gg_tomo_limber_rsd_nb'>_C_gg_tomo_limber_rsd_nb</a> <span class='muted'>function · Numba kernel of C_gg_tomo_limber_work&#x27;s loop over (zl, i, p) without HOD and one-loop bias</span></li>
+<li><a href='#def-_create_cosmo_nodes_nb'>_create_cosmo_nodes_nb</a> <span class='muted'>function · Numba kernel of create_cosmo_nodes&#x27;s loop over the nodes, in its operations (gsl_integrati</span></li>
+<li><a href='#def-_limber_fill_interp_nb'>_limber_fill_interp_nb</a> <span class='muted'>function · Numba kernel of limber_fill_interp&#x27;s two loops, in their operations and order: the vector </span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-njit_inline'>njit_inline</a> <span class='muted'>(new/kernels/_accel.py)</span> ×4</li>
+</ul>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-int_for_C_gs_tomo_limber_bias_oneloop_core'>int_for_C_gs_tomo_limber_bias_oneloop_core</a></li>
+<li><a href='#def-int_for_C_gs_tomo_limber_tatt_core'>int_for_C_gs_tomo_limber_tatt_core</a></li>
+<li><a href='#def-int_for_C_ss_tomo_limber_tatt_BB_core'>int_for_C_ss_tomo_limber_tatt_BB_core</a></li>
+<li><a href='#def-int_for_C_ss_tomo_limber_tatt_EE_core'>int_for_C_ss_tomo_limber_tatt_EE_core</a></li>
+</ul>
+</section>
+<section class='def' id='def-_limber_fill_interp_rows_nb'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span class='kind'>function</span>_limber_fill_interp_rows_nb</h3>
+<p class='muted'>lines 35–78</p>
+<pre>def _limber_fill_interp_rows_nb(nrow, tab, out, lmin, lmax, ln_ell, a, inv_dx, n):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of limber_fill_interp for nrow tables on one grid (the fills of every pair of a probe): the cell
+and fraction of each multipole computed once, as _limber_fill_interp_nb computes them (its vector loop&#x27;s lane
+operations for the multipoles it takes four at a time, its scalar tail&#x27;s for the rest), then every row read with
+them, in its operations; each output value is the one a call of limber_fill_interp on that row gives.
+
+Parameters: nrow; tab [nrow][n], out [nrow][&gt;=lmax] (written at lmin..lmax-1); lmin, lmax, ln_ell, a, inv_dx, n: as
+    limber_fill_interp&#x27;s.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.gamma_t'>TwoPoint.gamma_t</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.w'>TwoPoint.w</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.xi_pm'>TwoPoint.xi_pm</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (5)</summary><p><code>float</code>, <code>int</code> ×2, <code>math.floor</code> ×2, <code>numpy.empty</code> ×2, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L35"><span class="ln">35</span>def _limber_fill_interp_rows_nb(nrow, tab, out, lmin, lmax, ln_ell, a, inv_dx, n):</span>
+<span class="line" id="L36"><span class="ln">36</span>    &quot;&quot;&quot;Numba kernel of limber_fill_interp for nrow tables on one grid (the fills of every pair of a probe): the cell</span>
+<span class="line" id="L37"><span class="ln">37</span>    and fraction of each multipole computed once, as _limber_fill_interp_nb computes them (its vector loop&#x27;s lane</span>
+<span class="line" id="L38"><span class="ln">38</span>    operations for the multipoles it takes four at a time, its scalar tail&#x27;s for the rest), then every row read with</span>
+<span class="line" id="L39"><span class="ln">39</span>    them, in its operations; each output value is the one a call of limber_fill_interp on that row gives.</span>
+<span class="line" id="L40"><span class="ln">40</span></span>
+<span class="line" id="L41"><span class="ln">41</span>    Parameters: nrow; tab [nrow][n], out [nrow][&gt;=lmax] (written at lmin..lmax-1); lmin, lmax, ln_ell, a, inv_dx, n: as</span>
+<span class="line" id="L42"><span class="ln">42</span>        limber_fill_interp&#x27;s.</span>
+<span class="line" id="L43"><span class="ln">43</span>    Returns: nothing.</span>
+<span class="line" id="L44"><span class="ln">44</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L45"><span class="ln">45</span>    m = lmax - lmin</span>
+<span class="line" id="L46"><span class="ln">46</span>    if m &lt;= 0:</span>
+<span class="line" id="L47"><span class="ln">47</span>        return</span>
+<span class="line" id="L48"><span class="ln">48</span>    cell = np.empty(m, dtype=np.int64)</span>
+<span class="line" id="L49"><span class="ln">49</span>    frac = np.empty(m)</span>
+<span class="line" id="L50"><span class="ln">50</span>    vmax_idx = float(n - 2)</span>
+<span class="line" id="L51"><span class="ln">51</span>    l = lmin</span>
+<span class="line" id="L52"><span class="ln">52</span>    while l &lt;= lmax - 4:  # the vector loop&#x27;s lanes</span>
+<span class="line" id="L53"><span class="ln">53</span>        for j in range(4):</span>
+<span class="line" id="L54"><span class="ln">54</span>            vr = (ln_ell[l + j] - a) * inv_dx</span>
+<span class="line" id="L55"><span class="ln">55</span>            vi = math.floor(vr)</span>
+<span class="line" id="L56"><span class="ln">56</span>            mx = vi if vi &gt; 0.0 else 0.0</span>
+<span class="line" id="L57"><span class="ln">57</span>            vicdb = mx if mx &lt; vmax_idx else vmax_idx</span>
+<span class="line" id="L58"><span class="ln">58</span>            frac[l + j - lmin] = vr - vicdb</span>
+<span class="line" id="L59"><span class="ln">59</span>            cell[l + j - lmin] = int(vicdb)</span>
+<span class="line" id="L60"><span class="ln">60</span>        l += 4</span>
+<span class="line" id="L61"><span class="ln">61</span>    nvec = l - lmin</span>
+<span class="line" id="L62"><span class="ln">62</span>    while l &lt; lmax:  # the scalar tail</span>
+<span class="line" id="L63"><span class="ln">63</span>        r = (ln_ell[l] - a) * inv_dx</span>
+<span class="line" id="L64"><span class="ln">64</span>        i = int(math.floor(r))</span>
+<span class="line" id="L65"><span class="ln">65</span>        ic = 0 if i &lt; 0 else (n - 2 if i &gt;= n - 1 else i)</span>
+<span class="line" id="L66"><span class="ln">66</span>        frac[l - lmin] = r - ic</span>
+<span class="line" id="L67"><span class="ln">67</span>        cell[l - lmin] = ic</span>
+<span class="line" id="L68"><span class="ln">68</span>        l += 1</span>
+<span class="line" id="L69"><span class="ln">69</span>    for q in range(nrow):</span>
+<span class="line" id="L70"><span class="ln">70</span>        for u in range(nvec):</span>
+<span class="line" id="L71"><span class="ln">71</span>            ic = cell[u]</span>
+<span class="line" id="L72"><span class="ln">72</span>            v0 = tab[q, ic]</span>
+<span class="line" id="L73"><span class="ln">73</span>            v1 = tab[q, ic + 1]</span>
+<span class="line" id="L74"><span class="ln">74</span>            out[q, lmin + u] = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(frac[u], v1 - v0, v0)</span>
+<span class="line" id="L75"><span class="ln">75</span>        for u in range(nvec, m):</span>
+<span class="line" id="L76"><span class="ln">76</span>            ic = cell[u]</span>
+<span class="line" id="L77"><span class="ln">77</span>            t = frac[u]</span>
+<span class="line" id="L78"><span class="ln">78</span>            out[q, lmin + u] = tab[q, ic] + t * (tab[q, ic + 1] - tab[q, ic])</span></pre></details>
+</section>
+<section class='def' id='def-_limber_source_weights_nb'><h3><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span class='kind'>function</span>_limber_source_weights_nb</h3>
+<p class='muted'>lines 83–108</p>
+<pre>def _limber_source_weights_nb(npts, a_, fK_, hoh0_, gf_, nsrc, WC, Omega_m, nz_args, gt_args, ia_args):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of the Limber functions&#x27; loop over one node set and the source bins (C_ss_tomo_limber_work;
+C_gs_tomo_limber_work per lens bin): WC[0..4][b][p] = W_kappa, W_source, IA_A1_Z1, IA_A2_Z1, IA_BTA_Z1, through
+their twins, in the plain loops&#x27; operations.
+
+Parameters: npts; a_, fK_, hoh0_, gf_ [&gt;=npts]: the nodes&#x27; CN_A, CN_FK, CN_HOVERH0, CN_GROWFAC rows; nsrc, the
+    source bins; WC [&gt;=5][nsrc][&gt;=npts], written; Omega_m; nz_args, gt_args, ia_args: the twins&#x27; arguments
+    (nz_source_photoz_args, g_tomo_args, IA_args).
+Returns: True, or False (nothing written) when a scale factor is outside (0, 1), the plain functions&#x27; fatal error.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_IA_A1_Z1_nb'>_IA_A1_Z1_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_IA_A2_Z1_nb'>_IA_A2_Z1_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_IA_BTA_Z1_nb'>_IA_BTA_Z1_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_W_kappa_nb'>_W_kappa_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_W_source_nb'>_W_source_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._gs_work'>TwoPoint._gs_work</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._ss_work'>TwoPoint._ss_work</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_ss_tomo_limber_work'>C_ss_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L83"><span class="ln">83</span>def _limber_source_weights_nb(npts, a_, fK_, hoh0_, gf_, nsrc, WC, Omega_m, nz_args, gt_args, ia_args):</span>
+<span class="line" id="L84"><span class="ln">84</span>    &quot;&quot;&quot;Numba kernel of the Limber functions&#x27; loop over one node set and the source bins (C_ss_tomo_limber_work;</span>
+<span class="line" id="L85"><span class="ln">85</span>    C_gs_tomo_limber_work per lens bin): WC[0..4][b][p] = W_kappa, W_source, IA_A1_Z1, IA_A2_Z1, IA_BTA_Z1, through</span>
+<span class="line" id="L86"><span class="ln">86</span>    their twins, in the plain loops&#x27; operations.</span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span>    Parameters: npts; a_, fK_, hoh0_, gf_ [&gt;=npts]: the nodes&#x27; CN_A, CN_FK, CN_HOVERH0, CN_GROWFAC rows; nsrc, the</span>
+<span class="line" id="L89"><span class="ln">89</span>        source bins; WC [&gt;=5][nsrc][&gt;=npts], written; Omega_m; nz_args, gt_args, ia_args: the twins&#x27; arguments</span>
+<span class="line" id="L90"><span class="ln">90</span>        (nz_source_photoz_args, g_tomo_args, IA_args).</span>
+<span class="line" id="L91"><span class="ln">91</span>    Returns: True, or False (nothing written) when a scale factor is outside (0, 1), the plain functions&#x27; fatal error.</span>
+<span class="line" id="L92"><span class="ln">92</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L93"><span class="ln">93</span>    for p in range(npts):</span>
+<span class="line" id="L94"><span class="ln">94</span>        a = a_[p]</span>
+<span class="line" id="L95"><span class="ln">95</span>        if not (a &gt; 0) or not (a &lt; 1):</span>
+<span class="line" id="L96"><span class="ln">96</span>            return False</span>
+<span class="line" id="L97"><span class="ln">97</span>    for p in range(npts):</span>
+<span class="line" id="L98"><span class="ln">98</span>        a = a_[p]</span>
+<span class="line" id="L99"><span class="ln">99</span>        fK = fK_[p]</span>
+<span class="line" id="L100"><span class="ln">100</span>        hoh0 = hoh0_[p]</span>
+<span class="line" id="L101"><span class="ln">101</span>        gf = gf_[p]</span>
+<span class="line" id="L102"><span class="ln">102</span>        for b in range(nsrc):</span>
+<span class="line" id="L103"><span class="ln">103</span>            WC[0, b, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_W_kappa_nb" title="_W_kappa_nb in new/kernels/tracers.py">_W_kappa_nb</a>(a, fK, b, Omega_m, gt_args)</span>
+<span class="line" id="L104"><span class="ln">104</span>            WC[1, b, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_W_source_nb" title="_W_source_nb in new/kernels/tracers.py">_W_source_nb</a>(a, b, hoh0, nz_args)</span>
+<span class="line" id="L105"><span class="ln">105</span>            WC[2, b, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_IA_A1_Z1_nb" title="_IA_A1_Z1_nb in new/kernels/tracers.py">_IA_A1_Z1_nb</a>(a, gf, b, ia_args)</span>
+<span class="line" id="L106"><span class="ln">106</span>            WC[3, b, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_IA_A2_Z1_nb" title="_IA_A2_Z1_nb in new/kernels/tracers.py">_IA_A2_Z1_nb</a>(a, gf, b, ia_args)</span>
+<span class="line" id="L107"><span class="ln">107</span>            WC[4, b, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_IA_BTA_Z1_nb" title="_IA_BTA_Z1_nb in new/kernels/tracers.py">_IA_BTA_Z1_nb</a>(a, gf, b, ia_args)</span>
+<span class="line" id="L108"><span class="ln">108</span>    return True</span></pre></details>
+</section>
+<section class='def' id='def-_limber_p_nodes_nb'><h3><span id="L109"></span><span id="L110"></span><span id="L111"></span><span id="L112"></span><span class='kind'>function</span>_limber_p_nodes_nb</h3>
+<p class='muted'>lines 113–171</p>
+<pre>def _limber_p_nodes_nb(nbin, npts, cn, lx, nell, pivot, apiv, invgf2, args, out):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of the Limber functions&#x27; loops over the nodes that read P(k, a) at the node&#x27;s Limber wavenumbers
+k = (l + 1/2)/f_K (C_gg_tomo_limber_work, C_gs_tomo_limber_work, C_ss_tomo_limber_work): out[zl][i][p] =
+P((lx[i] + 0.5)/f_K, a) with a the node&#x27;s scale factor, or, with pivot, gf^2 invgf2[zl] P(k, apiv[zl]) (the
+separable linear term), through the twins of p_lin_at_a and p_nonlin_at_a, in the plain loops&#x27; operations.
+
+Parameters: nbin; npts, cn: the nodes (cosmo_nodes_stack); lx [nell]; pivot (bool); apiv, invgf2 [nbin] (read
+    with pivot); args: p_at_a_args; out [nbin][&gt;=nell][&gt;=npts_max], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-exp_row'>exp_row</a> <span class='muted'>(new/kernels/_accel.py)</span></li>
+<li><a href='../../../files/new/kernels/background.py.html#def-_p_zcell_nb'>_p_zcell_nb</a> <span class='muted'>(new/kernels/background.py)</span> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/__init__.py.html#def-Cosmology.limber_p'>Cosmology.limber_p</a> <span class='muted'>(new/cosmology/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-limber_p_nodes_numba'>limber_p_nodes_numba</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>int</code>, <code>math.log10</code>, <code>numpy.empty</code> ×9, <code>range</code> ×7</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L113"><span class="ln">113</span>def _limber_p_nodes_nb(nbin, npts, cn, lx, nell, pivot, apiv, invgf2, args, out):</span>
+<span class="line" id="L114"><span class="ln">114</span>    &quot;&quot;&quot;Numba kernel of the Limber functions&#x27; loops over the nodes that read P(k, a) at the node&#x27;s Limber wavenumbers</span>
+<span class="line" id="L115"><span class="ln">115</span>    k = (l + 1/2)/f_K (C_gg_tomo_limber_work, C_gs_tomo_limber_work, C_ss_tomo_limber_work): out[zl][i][p] =</span>
+<span class="line" id="L116"><span class="ln">116</span>    P((lx[i] + 0.5)/f_K, a) with a the node&#x27;s scale factor, or, with pivot, gf^2 invgf2[zl] P(k, apiv[zl]) (the</span>
+<span class="line" id="L117"><span class="ln">117</span>    separable linear term), through the twins of p_lin_at_a and p_nonlin_at_a, in the plain loops&#x27; operations.</span>
+<span class="line" id="L118"><span class="ln">118</span></span>
+<span class="line" id="L119"><span class="ln">119</span>    Parameters: nbin; npts, cn: the nodes (cosmo_nodes_stack); lx [nell]; pivot (bool); apiv, invgf2 [nbin] (read</span>
+<span class="line" id="L120"><span class="ln">120</span>        with pivot); args: p_at_a_args; out [nbin][&gt;=nell][&gt;=npts_max], written.</span>
+<span class="line" id="L121"><span class="ln">121</span>    Returns: nothing.</span>
+<span class="line" id="L122"><span class="ln">122</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L123"><span class="ln">123</span>    # A node&#x27;s multipoles in passes (the logarithms; the cells and the table&#x27;s entries into work rows; the bilinear</span>
+<span class="line" id="L124"><span class="ln">124</span>    # reads as a plain loop; the exponentials), each value by the operations of p_lin_at_a&#x27;s and p_nonlin_at_a&#x27;s read.</span>
+<span class="line" id="L125"><span class="ln">125</span>    table, nk, nz, log10k_min, inv_dx, coverH0, nseg, seg_start, seg_xmin, seg_inv_dx = args</span>
+<span class="line" id="L126"><span class="ln">126</span>    c3 = coverH0 * coverH0 * coverH0</span>
+<span class="line" id="L127"><span class="ln">127</span>    lk = np.empty(nell)</span>
+<span class="line" id="L128"><span class="ln">128</span>    x0 = np.empty(nell)</span>
+<span class="line" id="L129"><span class="ln">129</span>    x1 = np.empty(nell)</span>
+<span class="line" id="L130"><span class="ln">130</span>    t00 = np.empty(nell)</span>
+<span class="line" id="L131"><span class="ln">131</span>    t01 = np.empty(nell)</span>
+<span class="line" id="L132"><span class="ln">132</span>    t10 = np.empty(nell)</span>
+<span class="line" id="L133"><span class="ln">133</span>    t11 = np.empty(nell)</span>
+<span class="line" id="L134"><span class="ln">134</span>    ln = np.empty(nell)</span>
+<span class="line" id="L135"><span class="ln">135</span>    bits = np.empty(nell, dtype=np.int64)</span>
+<span class="line" id="L136"><span class="ln">136</span>    for zl in range(nbin):</span>
+<span class="line" id="L137"><span class="ln">137</span>        for p in range(npts[zl]):</span>
+<span class="line" id="L138"><span class="ln">138</span>            fK = cn[zl, CN_FK, p]</span>
+<span class="line" id="L139"><span class="ln">139</span>            if pivot:</span>
+<span class="line" id="L140"><span class="ln">140</span>                j, dy = <a href="../../../files/new/kernels/background.py.html#def-_p_zcell_nb" title="_p_zcell_nb in new/kernels/background.py">_p_zcell_nb</a>(apiv[zl], args)</span>
+<span class="line" id="L141"><span class="ln">141</span>            else:</span>
+<span class="line" id="L142"><span class="ln">142</span>                j, dy = <a href="../../../files/new/kernels/background.py.html#def-_p_zcell_nb" title="_p_zcell_nb in new/kernels/background.py">_p_zcell_nb</a>(cn[zl, CN_A, p], args)</span>
+<span class="line" id="L143"><span class="ln">143</span>            for i in range(nell):</span>
+<span class="line" id="L144"><span class="ln">144</span>                lk[i] = math.log10((lx[i] + 0.5)/fK / coverH0)</span>
+<span class="line" id="L145"><span class="ln">145</span>            for i in range(nell):</span>
+<span class="line" id="L146"><span class="ln">146</span>                c = int((lk[i] - log10k_min) * inv_dx)</span>
+<span class="line" id="L147"><span class="ln">147</span>                if c &lt; 0:</span>
+<span class="line" id="L148"><span class="ln">148</span>                    c = 0</span>
+<span class="line" id="L149"><span class="ln">149</span>                if c &gt; nk - 2:</span>
+<span class="line" id="L150"><span class="ln">150</span>                    c = nk - 2</span>
+<span class="line" id="L151"><span class="ln">151</span>                x0[i] = table[c, nz]</span>
+<span class="line" id="L152"><span class="ln">152</span>                x1[i] = table[c+1, nz]</span>
+<span class="line" id="L153"><span class="ln">153</span>                t00[i] = table[c, j]</span>
+<span class="line" id="L154"><span class="ln">154</span>                t01[i] = table[c, j+1]</span>
+<span class="line" id="L155"><span class="ln">155</span>                t10[i] = table[c+1, j]</span>
+<span class="line" id="L156"><span class="ln">156</span>                t11[i] = table[c+1, j+1]</span>
+<span class="line" id="L157"><span class="ln">157</span>            for i in range(nell):</span>
+<span class="line" id="L158"><span class="ln">158</span>                dx = (lk[i] - x0[i]) / (x1[i] - x0[i])</span>
+<span class="line" id="L159"><span class="ln">159</span>                ln[i] = ((1-dx)*(1-dy) * t00[i]</span>
+<span class="line" id="L160"><span class="ln">160</span>                         + (1-dx)*dy * t01[i]</span>
+<span class="line" id="L161"><span class="ln">161</span>                         + dx*(1-dy) * t10[i]</span>
+<span class="line" id="L162"><span class="ln">162</span>                         + dx*dy * t11[i])</span>
+<span class="line" id="L163"><span class="ln">163</span>            accel.<a href="../../../files/new/kernels/_accel.py.html#def-exp_row" title="exp_row in new/kernels/_accel.py">exp_row</a>(ln, bits)</span>
+<span class="line" id="L164"><span class="ln">164</span>            if pivot:</span>
+<span class="line" id="L165"><span class="ln">165</span>                gf = cn[zl, CN_GROWFAC, p]</span>
+<span class="line" id="L166"><span class="ln">166</span>                f = gf*gf*invgf2[zl]</span>
+<span class="line" id="L167"><span class="ln">167</span>                for i in range(nell):</span>
+<span class="line" id="L168"><span class="ln">168</span>                    out[zl, i, p] = f*(ln[i] / c3)</span>
+<span class="line" id="L169"><span class="ln">169</span>            else:</span>
+<span class="line" id="L170"><span class="ln">170</span>                for i in range(nell):</span>
+<span class="line" id="L171"><span class="ln">171</span>                    out[zl, i, p] = ln[i] / c3</span></pre></details>
+</section>
+<section class='def' id='def-_limber_lens_weights_nb'><h3><span id="L172"></span><span id="L173"></span><span id="L174"></span><span id="L175"></span><span class='kind'>function</span>_limber_lens_weights_nb</h3>
+<p class='muted'>lines 176–199</p>
+<pre>def _limber_lens_weights_nb(nbin, npts, cn, WB, Omega_m, nz_args, gl_args, b_args):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of the Limber functions&#x27; loop over the lens nodes (C_gs_tomo_limber_work, C_gg_tomo_limber_work):
+WB[0..3][zl][p] = W_gal, W_mag, gb1, gbmag at each node, through their twins, in the plain loops&#x27; operations.
+
+Parameters: nbin; npts [nbin], cn [nbin][CN_NPARAMS][npts_max]: the nodes (cosmo_nodes_stack); WB
+    [&gt;=4][nbin][&gt;=npts_max], written; Omega_m; nz_args, gl_args, b_args: the twins&#x27; arguments
+    (nz_lens_photoz_args, g_lens_args, bias_args).
+Returns: True, or False (nothing written) when a scale factor is outside (0, 1), W_gal&#x27;s and W_mag&#x27;s fatal error
+    (the caller then runs the plain loop, which reports it).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_W_gal_nb'>_W_gal_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_W_mag_nb'>_W_mag_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_gb1_nb'>_gb1_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_gbmag_nb'>_gbmag_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._lens_inputs'>TwoPoint._lens_inputs</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-limber_lens_weights_numba'>limber_lens_weights_numba</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L176"><span class="ln">176</span>def _limber_lens_weights_nb(nbin, npts, cn, WB, Omega_m, nz_args, gl_args, b_args):</span>
+<span class="line" id="L177"><span class="ln">177</span>    &quot;&quot;&quot;Numba kernel of the Limber functions&#x27; loop over the lens nodes (C_gs_tomo_limber_work, C_gg_tomo_limber_work):</span>
+<span class="line" id="L178"><span class="ln">178</span>    WB[0..3][zl][p] = W_gal, W_mag, gb1, gbmag at each node, through their twins, in the plain loops&#x27; operations.</span>
+<span class="line" id="L179"><span class="ln">179</span></span>
+<span class="line" id="L180"><span class="ln">180</span>    Parameters: nbin; npts [nbin], cn [nbin][CN_NPARAMS][npts_max]: the nodes (cosmo_nodes_stack); WB</span>
+<span class="line" id="L181"><span class="ln">181</span>        [&gt;=4][nbin][&gt;=npts_max], written; Omega_m; nz_args, gl_args, b_args: the twins&#x27; arguments</span>
+<span class="line" id="L182"><span class="ln">182</span>        (nz_lens_photoz_args, g_lens_args, bias_args).</span>
+<span class="line" id="L183"><span class="ln">183</span>    Returns: True, or False (nothing written) when a scale factor is outside (0, 1), W_gal&#x27;s and W_mag&#x27;s fatal error</span>
+<span class="line" id="L184"><span class="ln">184</span>        (the caller then runs the plain loop, which reports it).</span>
+<span class="line" id="L185"><span class="ln">185</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L186"><span class="ln">186</span>    for zl in range(nbin):</span>
+<span class="line" id="L187"><span class="ln">187</span>        for p in range(npts[zl]):</span>
+<span class="line" id="L188"><span class="ln">188</span>            a = cn[zl, CN_A, p]</span>
+<span class="line" id="L189"><span class="ln">189</span>            if not (a &gt; 0) or not (a &lt; 1):</span>
+<span class="line" id="L190"><span class="ln">190</span>                return False</span>
+<span class="line" id="L191"><span class="ln">191</span>    for zl in range(nbin):</span>
+<span class="line" id="L192"><span class="ln">192</span>        for p in range(npts[zl]):</span>
+<span class="line" id="L193"><span class="ln">193</span>            a = cn[zl, CN_A, p]</span>
+<span class="line" id="L194"><span class="ln">194</span>            z = 1.0/a - 1.0</span>
+<span class="line" id="L195"><span class="ln">195</span>            WB[0, zl, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_W_gal_nb" title="_W_gal_nb in new/kernels/tracers.py">_W_gal_nb</a>(a, zl, cn[zl, CN_HOVERH0, p], nz_args)</span>
+<span class="line" id="L196"><span class="ln">196</span>            WB[1, zl, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_W_mag_nb" title="_W_mag_nb in new/kernels/tracers.py">_W_mag_nb</a>(a, cn[zl, CN_FK, p], zl, Omega_m, gl_args)</span>
+<span class="line" id="L197"><span class="ln">197</span>            WB[2, zl, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_gb1_nb" title="_gb1_nb in new/kernels/tracers.py">_gb1_nb</a>(z, zl, b_args)</span>
+<span class="line" id="L198"><span class="ln">198</span>            WB[3, zl, p] = <a href="../../../files/new/kernels/tracers.py.html#def-_gbmag_nb" title="_gbmag_nb in new/kernels/tracers.py">_gbmag_nb</a>(z, zl, b_args)</span>
+<span class="line" id="L199"><span class="ln">199</span>    return True</span></pre></details>
+</section>
+<section class='def' id='def-_limber_coarse_to_dense_nb'><h3><span id="L200"></span><span id="L201"></span><span id="L202"></span><span id="L203"></span><span class='kind'>function</span>_limber_coarse_to_dense_nb</h3>
+<p class='muted'>lines 204–223</p>
+<pre>def _limber_coarse_to_dense_nb(nrow, ncoarse, nell, hc, inv_hc, qidx, qdel, tabc, cspl, table):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of C_ss_tomo_limber&#x27;s and C_gs_tomo_limber&#x27;s loops that read their coarse tables onto the dense
+grid: per row, the natural spline&#x27;s coefficients (_spline_coeffs_uniform_nb, spline_coeffs_uniform&#x27;s
+twin), then the cubic at every dense node, in the plain loops&#x27; operations.
+
+Parameters: nrow, ncoarse, nell; hc, inv_hc: the coarse spacing in ln l and its inverse; qidx, qdel [nell]: each
+    dense node&#x27;s coarse cell and offset; tabc [nrow][ncoarse]; cspl [nrow][ncoarse], written; table
+    [nrow][&gt;=nell], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/splines.py.html#def-_spline_coeffs_uniform_nb'>_spline_coeffs_uniform_nb</a> <span class='muted'>(new/kernels/splines.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._coarse_to_dense'>TwoPoint._coarse_to_dense</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.empty</code>, <code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L204"><span class="ln">204</span>def _limber_coarse_to_dense_nb(nrow, ncoarse, nell, hc, inv_hc, qidx, qdel, tabc, cspl, table):</span>
+<span class="line" id="L205"><span class="ln">205</span>    &quot;&quot;&quot;Numba kernel of C_ss_tomo_limber&#x27;s and C_gs_tomo_limber&#x27;s loops that read their coarse tables onto the dense</span>
+<span class="line" id="L206"><span class="ln">206</span>    grid: per row, the natural spline&#x27;s coefficients (_spline_coeffs_uniform_nb, spline_coeffs_uniform&#x27;s</span>
+<span class="line" id="L207"><span class="ln">207</span>    twin), then the cubic at every dense node, in the plain loops&#x27; operations.</span>
+<span class="line" id="L208"><span class="ln">208</span></span>
+<span class="line" id="L209"><span class="ln">209</span>    Parameters: nrow, ncoarse, nell; hc, inv_hc: the coarse spacing in ln l and its inverse; qidx, qdel [nell]: each</span>
+<span class="line" id="L210"><span class="ln">210</span>        dense node&#x27;s coarse cell and offset; tabc [nrow][ncoarse]; cspl [nrow][ncoarse], written; table</span>
+<span class="line" id="L211"><span class="ln">211</span>        [nrow][&gt;=nell], written.</span>
+<span class="line" id="L212"><span class="ln">212</span>    Returns: nothing.</span>
+<span class="line" id="L213"><span class="ln">213</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L214"><span class="ln">214</span>    scratch = np.empty(ncoarse)</span>
+<span class="line" id="L215"><span class="ln">215</span>    for nz in range(nrow):</span>
+<span class="line" id="L216"><span class="ln">216</span>        <a href="../../../files/new/kernels/splines.py.html#def-_spline_coeffs_uniform_nb" title="_spline_coeffs_uniform_nb in new/kernels/splines.py">_spline_coeffs_uniform_nb</a>(tabc[nz], ncoarse, hc, cspl[nz], scratch)</span>
+<span class="line" id="L217"><span class="ln">217</span>    for nz in range(nrow):</span>
+<span class="line" id="L218"><span class="ln">218</span>        for i in range(nell):</span>
+<span class="line" id="L219"><span class="ln">219</span>            j = qidx[i]</span>
+<span class="line" id="L220"><span class="ln">220</span>            b = ((tabc[nz, j+1] - tabc[nz, j])*inv_hc</span>
+<span class="line" id="L221"><span class="ln">221</span>                 - hc*(cspl[nz, j+1] + 2.0*cspl[nz, j])/3.0)</span>
+<span class="line" id="L222"><span class="ln">222</span>            d = (cspl[nz, j+1] - cspl[nz, j])/(3.0*hc)</span>
+<span class="line" id="L223"><span class="ln">223</span>            table[nz, i] = tabc[nz, j] + qdel[i]*(b + qdel[i]*(cspl[nz, j] + qdel[i]*d))</span></pre></details>
+</section>
+<section class='def' id='def-int_for_C_ss_tomo_limber_tatt_BB_core'><h3><span id="L224"></span><span id="L225"></span><span id="L226"></span><span class='kind'>function</span>int_for_C_ss_tomo_limber_tatt_BB_core</h3>
+<p class='muted'>lines 227–258</p>
+<pre>def int_for_C_ss_tomo_limber_tatt_BB_core(PK: float, WK1: float, WK2: float, WS1: float, WS2: float, C11: float,
+                                          C12: float, C21: float, C22: float, bta1: float, bta2: float, tt: float,
+                                          ta: float, mix: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The TATT shear-shear BB integrand at one quadrature node (zero for NLA).
+
+Translates: cosmolike/cosmo2D.c#int_for_C_ss_tomo_limber_tatt_BB_core (3ab49b0)
+
+Parameters:
+  PK   - P_delta(k, a): NL MPS (unused but kept for API consistency)
+  WK1  - W_kappa(a, fK, n1): convergence kernel (unused, no tree level)
+  WK2  - W_kappa(a, fK, n2): convergence kernel (unused, no tree level)
+  WS1  - W_source(a, n1, h/h0): source distribution, bin 1
+  WS2  - W_source(a, n2, h/h0): source distribution, bin 2
+  C11  - IA_A1(a, D, n1): linear tidal alignment amplitude, bin 1
+  C12  - IA_A1(a, D, n2): linear tidal alignment amplitude, bin 2
+  C21  - IA_A2(a, D, n1): quadratic tidal alignment amplitude, bin 1
+  C22  - IA_A2(a, D, n2): quadratic tidal alignment amplitude, bin 2
+  bta1 - IA_BTA(a, D, n1): density weighting of tidal field, bin 1
+  bta2 - IA_BTA(a, D, n2): density weighting of tidal field, bin 2
+  tt   - g4 * P_tt_BB(k): tidal-tidal BB one-loop kernel (FPTIA.tab[1])
+  ta   - g4 * P_ta_BB(k): tidal-alignment BB kernel (FPTIA.tab[5])
+  mix  - g4 * P_mix_BB(k): mixed BB one-loop kernel (FPTIA.tab[9])
+
+Returns:
+  the BB integrand value at one quadrature node (no dchida/fK^2
+  amplitude and no quadrature weight - the caller applies both)</pre></details>
+
+
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L227"><span class="ln">227</span>def int_for_C_ss_tomo_limber_tatt_BB_core(PK: float, WK1: float, WK2: float, WS1: float, WS2: float, C11: float,</span>
+<span class="line" id="L228"><span class="ln">228</span>                                          C12: float, C21: float, C22: float, bta1: float, bta2: float, tt: float,</span>
+<span class="line" id="L229"><span class="ln">229</span>                                          ta: float, mix: float) -&gt; float:</span>
+<span class="line" id="L230"><span class="ln">230</span>    &quot;&quot;&quot;The TATT shear-shear BB integrand at one quadrature node (zero for NLA).</span>
+<span class="line" id="L231"><span class="ln">231</span></span>
+<span class="line" id="L232"><span class="ln">232</span>    Translates: cosmolike/cosmo2D.c#int_for_C_ss_tomo_limber_tatt_BB_core (3ab49b0)</span>
+<span class="line" id="L233"><span class="ln">233</span></span>
+<span class="line" id="L234"><span class="ln">234</span>    Parameters:</span>
+<span class="line" id="L235"><span class="ln">235</span>      PK   - P_delta(k, a): NL MPS (unused but kept for API consistency)</span>
+<span class="line" id="L236"><span class="ln">236</span>      WK1  - W_kappa(a, fK, n1): convergence kernel (unused, no tree level)</span>
+<span class="line" id="L237"><span class="ln">237</span>      WK2  - W_kappa(a, fK, n2): convergence kernel (unused, no tree level)</span>
+<span class="line" id="L238"><span class="ln">238</span>      WS1  - W_source(a, n1, h/h0): source distribution, bin 1</span>
+<span class="line" id="L239"><span class="ln">239</span>      WS2  - W_source(a, n2, h/h0): source distribution, bin 2</span>
+<span class="line" id="L240"><span class="ln">240</span>      C11  - IA_A1(a, D, n1): linear tidal alignment amplitude, bin 1</span>
+<span class="line" id="L241"><span class="ln">241</span>      C12  - IA_A1(a, D, n2): linear tidal alignment amplitude, bin 2</span>
+<span class="line" id="L242"><span class="ln">242</span>      C21  - IA_A2(a, D, n1): quadratic tidal alignment amplitude, bin 1</span>
+<span class="line" id="L243"><span class="ln">243</span>      C22  - IA_A2(a, D, n2): quadratic tidal alignment amplitude, bin 2</span>
+<span class="line" id="L244"><span class="ln">244</span>      bta1 - IA_BTA(a, D, n1): density weighting of tidal field, bin 1</span>
+<span class="line" id="L245"><span class="ln">245</span>      bta2 - IA_BTA(a, D, n2): density weighting of tidal field, bin 2</span>
+<span class="line" id="L246"><span class="ln">246</span>      tt   - g4 * P_tt_BB(k): tidal-tidal BB one-loop kernel (FPTIA.tab[1])</span>
+<span class="line" id="L247"><span class="ln">247</span>      ta   - g4 * P_ta_BB(k): tidal-alignment BB kernel (FPTIA.tab[5])</span>
+<span class="line" id="L248"><span class="ln">248</span>      mix  - g4 * P_mix_BB(k): mixed BB one-loop kernel (FPTIA.tab[9])</span>
+<span class="line" id="L249"><span class="ln">249</span></span>
+<span class="line" id="L250"><span class="ln">250</span>    Returns:</span>
+<span class="line" id="L251"><span class="ln">251</span>      the BB integrand value at one quadrature node (no dchida/fK^2</span>
+<span class="line" id="L252"><span class="ln">252</span>      amplitude and no quadrature weight - the caller applies both)</span>
+<span class="line" id="L253"><span class="ln">253</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L254"><span class="ln">254</span>    # The quadratic terms (C lines 2487-2490; inline in C, for vectorization).</span>
+<span class="line" id="L255"><span class="ln">255</span>    ans = WS1*WS2*(C11*C12*bta1*bta2*ta</span>
+<span class="line" id="L256"><span class="ln">256</span>                   - 5.*(C11*bta1*C22+C12*bta2*C21)*mix</span>
+<span class="line" id="L257"><span class="ln">257</span>                   + 25.*C21*C22*tt)</span>
+<span class="line" id="L258"><span class="ln">258</span>    return ans</span></pre></details>
+</section>
+<section class='def' id='def-int_for_C_ss_tomo_limber_tatt_EE_core'><h3><span id="L259"></span><span id="L260"></span><span id="L261"></span><span id="L262"></span><span id="L263"></span><span id="L264"></span><span class='kind'>function</span>int_for_C_ss_tomo_limber_tatt_EE_core</h3>
+<p class='muted'>lines 265–306</p>
+<pre>def int_for_C_ss_tomo_limber_tatt_EE_core(PK: float, WK1: float, WK2: float, WS1: float, WS2: float, C11: float,
+                                          C12: float, C21: float, C22: float, bta1: float, bta2: float, tt: float,
+                                          ta_dE1: float, ta_dE2: float, ta: float, mixA: float, mixB: float,
+                                          mixEE: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The TATT shear-shear EE integrand at one quadrature node.
+
+Translates: cosmolike/cosmo2D.c#int_for_C_ss_tomo_limber_tatt_EE_core (3ab49b0)
+
+Parameters:
+  PK     - P_delta(k, a): nonlinear matter power spectrum
+  WK1    - W_kappa(a, fK, n1): lensing convergence kernel, bin 1
+  WK2    - W_kappa(a, fK, n2): lensing convergence kernel, bin 2
+  WS1    - W_source(a, n1, h/h0): source distribution, bin 1
+  WS2    - W_source(a, n2, h/h0): source distribution, bin 2
+  C11    - IA_A1(a, D, n1): linear tidal alignment amplitude, bin 1
+  C12    - IA_A1(a, D, n2): linear tidal alignment amplitude, bin 2
+  C21    - IA_A2(a, D, n1): quadratic tidal alignment amplitude, bin 1
+  C22    - IA_A2(a, D, n2): quadratic tidal alignment amplitude, bin 2
+  bta1   - IA_BTA(a, D, n1): density weighting of tidal field, bin 1
+  bta2   - IA_BTA(a, D, n2): density weighting of tidal field, bin 2
+  tt     - g4 * P_tt(k): tidal-tidal one-loop kernel (FPTIA.tab[0])
+  ta_dE1 - g4 * P_ta_dE1(k): tidal-density E-mode kernel (FPTIA.tab[2])
+  ta_dE2 - g4 * P_ta_dE2(k): tidal-density E-mode kernel (FPTIA.tab[3])
+  ta     - g4 * P_ta(k): tidal-alignment one-loop kernel (FPTIA.tab[4])
+  mixA   - g4 * P_mixA(k): mixed A one-loop kernel (FPTIA.tab[6])
+  mixB   - g4 * P_mixB(k): mixed B one-loop kernel (FPTIA.tab[7])
+  mixEE  - g4 * P_mixEE(k): mixed EE one-loop kernel (FPTIA.tab[8])
+
+Returns:
+  the EE integrand value at one quadrature node (no dchida/fK^2
+  amplitude and no quadrature weight - the caller applies both)</pre></details>
+
+
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L265"><span class="ln">265</span>def int_for_C_ss_tomo_limber_tatt_EE_core(PK: float, WK1: float, WK2: float, WS1: float, WS2: float, C11: float,</span>
+<span class="line" id="L266"><span class="ln">266</span>                                          C12: float, C21: float, C22: float, bta1: float, bta2: float, tt: float,</span>
+<span class="line" id="L267"><span class="ln">267</span>                                          ta_dE1: float, ta_dE2: float, ta: float, mixA: float, mixB: float,</span>
+<span class="line" id="L268"><span class="ln">268</span>                                          mixEE: float) -&gt; float:</span>
+<span class="line" id="L269"><span class="ln">269</span>    &quot;&quot;&quot;The TATT shear-shear EE integrand at one quadrature node.</span>
+<span class="line" id="L270"><span class="ln">270</span></span>
+<span class="line" id="L271"><span class="ln">271</span>    Translates: cosmolike/cosmo2D.c#int_for_C_ss_tomo_limber_tatt_EE_core (3ab49b0)</span>
+<span class="line" id="L272"><span class="ln">272</span></span>
+<span class="line" id="L273"><span class="ln">273</span>    Parameters:</span>
+<span class="line" id="L274"><span class="ln">274</span>      PK     - P_delta(k, a): nonlinear matter power spectrum</span>
+<span class="line" id="L275"><span class="ln">275</span>      WK1    - W_kappa(a, fK, n1): lensing convergence kernel, bin 1</span>
+<span class="line" id="L276"><span class="ln">276</span>      WK2    - W_kappa(a, fK, n2): lensing convergence kernel, bin 2</span>
+<span class="line" id="L277"><span class="ln">277</span>      WS1    - W_source(a, n1, h/h0): source distribution, bin 1</span>
+<span class="line" id="L278"><span class="ln">278</span>      WS2    - W_source(a, n2, h/h0): source distribution, bin 2</span>
+<span class="line" id="L279"><span class="ln">279</span>      C11    - IA_A1(a, D, n1): linear tidal alignment amplitude, bin 1</span>
+<span class="line" id="L280"><span class="ln">280</span>      C12    - IA_A1(a, D, n2): linear tidal alignment amplitude, bin 2</span>
+<span class="line" id="L281"><span class="ln">281</span>      C21    - IA_A2(a, D, n1): quadratic tidal alignment amplitude, bin 1</span>
+<span class="line" id="L282"><span class="ln">282</span>      C22    - IA_A2(a, D, n2): quadratic tidal alignment amplitude, bin 2</span>
+<span class="line" id="L283"><span class="ln">283</span>      bta1   - IA_BTA(a, D, n1): density weighting of tidal field, bin 1</span>
+<span class="line" id="L284"><span class="ln">284</span>      bta2   - IA_BTA(a, D, n2): density weighting of tidal field, bin 2</span>
+<span class="line" id="L285"><span class="ln">285</span>      tt     - g4 * P_tt(k): tidal-tidal one-loop kernel (FPTIA.tab[0])</span>
+<span class="line" id="L286"><span class="ln">286</span>      ta_dE1 - g4 * P_ta_dE1(k): tidal-density E-mode kernel (FPTIA.tab[2])</span>
+<span class="line" id="L287"><span class="ln">287</span>      ta_dE2 - g4 * P_ta_dE2(k): tidal-density E-mode kernel (FPTIA.tab[3])</span>
+<span class="line" id="L288"><span class="ln">288</span>      ta     - g4 * P_ta(k): tidal-alignment one-loop kernel (FPTIA.tab[4])</span>
+<span class="line" id="L289"><span class="ln">289</span>      mixA   - g4 * P_mixA(k): mixed A one-loop kernel (FPTIA.tab[6])</span>
+<span class="line" id="L290"><span class="ln">290</span>      mixB   - g4 * P_mixB(k): mixed B one-loop kernel (FPTIA.tab[7])</span>
+<span class="line" id="L291"><span class="ln">291</span>      mixEE  - g4 * P_mixEE(k): mixed EE one-loop kernel (FPTIA.tab[8])</span>
+<span class="line" id="L292"><span class="ln">292</span></span>
+<span class="line" id="L293"><span class="ln">293</span>    Returns:</span>
+<span class="line" id="L294"><span class="ln">294</span>      the EE integrand value at one quadrature node (no dchida/fK^2</span>
+<span class="line" id="L295"><span class="ln">295</span>      amplitude and no quadrature weight - the caller applies both)</span>
+<span class="line" id="L296"><span class="ln">296</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L297"><span class="ln">297</span>    # The expanded product (C lines 2424-2432; inline in C, for vectorization).</span>
+<span class="line" id="L298"><span class="ln">298</span>    ans = (WK1*WK2*PK</span>
+<span class="line" id="L299"><span class="ln">299</span>           - WS1*WK2*(C11*PK + C11*bta1*(ta_dE1+ta_dE2) - 5*C21*(mixA+mixB))</span>
+<span class="line" id="L300"><span class="ln">300</span>           - WS2*WK1*(C12*PK + C12*bta2*(ta_dE1+ta_dE2) - 5*C22*(mixA+mixB))</span>
+<span class="line" id="L301"><span class="ln">301</span>           + WS1*WS2*(C11*C12*PK</span>
+<span class="line" id="L302"><span class="ln">302</span>                      + C11*C12*(bta1*bta2*ta + (bta1+bta2)*(ta_dE1+ta_dE2))</span>
+<span class="line" id="L303"><span class="ln">303</span>                      - 5.*(C11*C22 + C12*C21)*(mixA+mixB)</span>
+<span class="line" id="L304"><span class="ln">304</span>                      - 5.*(C11*bta1*C22+C12*bta2*C21)*mixEE</span>
+<span class="line" id="L305"><span class="ln">305</span>                      + 25.*C21*C22*tt))</span>
+<span class="line" id="L306"><span class="ln">306</span>    return ans</span></pre></details>
+</section>
+<section class='def' id='def-_C_ss_tomo_limber_sum_nb'><h3><span id="L307"></span><span id="L308"></span><span id="L309"></span><span id="L310"></span><span id="L311"></span><span id="L312"></span><span id="L313"></span><span id="L314"></span><span id="L315"></span><span id="L316"></span><span class='kind'>function</span>_C_ss_tomo_limber_sum_nb</h3>
+<p class='muted'>lines 317–354</p>
+<pre>def _C_ss_tomo_limber_sum_nb(nell, NSIZE, z1_of, z2_of, npts, cn, lx, WC, KIA, table):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of C_ss_tomo_limber_work&#x27;s main loop without halo-model IA: the Limber sums of EE and BB over the
+nodes, in increasing p, through the twins of the integrand cores, as the plain loop adds them. Each sum in two
+passes: the nodes&#x27; terms into work rows by the plain loop&#x27;s operations, then added in increasing p.
+
+Parameters: nell, NSIZE; z1_of, z2_of [NSIZE]: Z1 and Z2 of each pair; npts and cn [CN_NPARAMS][npts]: the
+    nodes; lx [nell]; WC [5][nsource][&gt;=npts]; KIA [11][nell][&gt;=npts]; table [2][NSIZE][nell], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._ss_work'>TwoPoint._ss_work</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_ss_tomo_limber_work'>C_ss_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (5)</summary><p><code>_int_for_C_ss_tomo_limber_tatt_BB_core_nb</code>, <code>_int_for_C_ss_tomo_limber_tatt_EE_core_nb</code>, <code>max</code> ×2, <code>numpy.empty</code> ×2, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L317"><span class="ln">317</span>def _C_ss_tomo_limber_sum_nb(nell, NSIZE, z1_of, z2_of, npts, cn, lx, WC, KIA, table):</span>
+<span class="line" id="L318"><span class="ln">318</span>    &quot;&quot;&quot;Numba kernel of C_ss_tomo_limber_work&#x27;s main loop without halo-model IA: the Limber sums of EE and BB over the</span>
+<span class="line" id="L319"><span class="ln">319</span>    nodes, in increasing p, through the twins of the integrand cores, as the plain loop adds them. Each sum in two</span>
+<span class="line" id="L320"><span class="ln">320</span>    passes: the nodes&#x27; terms into work rows by the plain loop&#x27;s operations, then added in increasing p.</span>
+<span class="line" id="L321"><span class="ln">321</span></span>
+<span class="line" id="L322"><span class="ln">322</span>    Parameters: nell, NSIZE; z1_of, z2_of [NSIZE]: Z1 and Z2 of each pair; npts and cn [CN_NPARAMS][npts]: the</span>
+<span class="line" id="L323"><span class="ln">323</span>        nodes; lx [nell]; WC [5][nsource][&gt;=npts]; KIA [11][nell][&gt;=npts]; table [2][NSIZE][nell], written.</span>
+<span class="line" id="L324"><span class="ln">324</span>    Returns: nothing.</span>
+<span class="line" id="L325"><span class="ln">325</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L326"><span class="ln">326</span>    tEE = np.empty(max(npts, 1))</span>
+<span class="line" id="L327"><span class="ln">327</span>    tBB = np.empty(max(npts, 1))</span>
+<span class="line" id="L328"><span class="ln">328</span>    for i in range(nell):</span>
+<span class="line" id="L329"><span class="ln">329</span>        for k in range(NSIZE):</span>
+<span class="line" id="L330"><span class="ln">330</span>            z1 = z1_of[k]</span>
+<span class="line" id="L331"><span class="ln">331</span>            z2 = z2_of[k]</span>
+<span class="line" id="L332"><span class="ln">332</span>            l = lx[i]</span>
+<span class="line" id="L333"><span class="ln">333</span>            ell = l + 0.5</span>
+<span class="line" id="L334"><span class="ln">334</span>            ell4 = ell*ell*ell*ell</span>
+<span class="line" id="L335"><span class="ln">335</span>            ell_pf = l*(l-1.)*(l+1.)*(l+2.)/ell4</span>
+<span class="line" id="L336"><span class="ln">336</span>            for p in range(npts):</span>
+<span class="line" id="L337"><span class="ln">337</span>                fK = cn[CN_FK, p]</span>
+<span class="line" id="L338"><span class="ln">338</span>                amp = (cn[CN_DCHIDA, p]/(fK*fK))*ell_pf</span>
+<span class="line" id="L339"><span class="ln">339</span>                tEE[p] = _int_for_C_ss_tomo_limber_tatt_EE_core_nb(</span>
+<span class="line" id="L340"><span class="ln">340</span>                    KIA[10, i, p], WC[0, z1, p], WC[0, z2, p], WC[1, z1, p], WC[1, z2, p],</span>
+<span class="line" id="L341"><span class="ln">341</span>                    WC[2, z1, p], WC[2, z2, p], WC[3, z1, p], WC[3, z2, p], WC[4, z1, p], WC[4, z2, p],</span>
+<span class="line" id="L342"><span class="ln">342</span>                    KIA[0, i, p], KIA[1, i, p], KIA[2, i, p], KIA[3, i, p],</span>
+<span class="line" id="L343"><span class="ln">343</span>                    KIA[4, i, p], KIA[5, i, p], KIA[6, i, p]) * amp * cn[CN_WT, p]</span>
+<span class="line" id="L344"><span class="ln">344</span>                tBB[p] = _int_for_C_ss_tomo_limber_tatt_BB_core_nb(</span>
+<span class="line" id="L345"><span class="ln">345</span>                    KIA[10, i, p], WC[0, z1, p], WC[0, z2, p], WC[1, z1, p], WC[1, z2, p],</span>
+<span class="line" id="L346"><span class="ln">346</span>                    WC[2, z1, p], WC[2, z2, p], WC[3, z1, p], WC[3, z2, p], WC[4, z1, p], WC[4, z2, p],</span>
+<span class="line" id="L347"><span class="ln">347</span>                    KIA[7, i, p], KIA[8, i, p], KIA[9, i, p]) * amp * cn[CN_WT, p]</span>
+<span class="line" id="L348"><span class="ln">348</span>            sEE = 0.0</span>
+<span class="line" id="L349"><span class="ln">349</span>            sBB = 0.0</span>
+<span class="line" id="L350"><span class="ln">350</span>            for p in range(npts):</span>
+<span class="line" id="L351"><span class="ln">351</span>                sEE += tEE[p]</span>
+<span class="line" id="L352"><span class="ln">352</span>                sBB += tBB[p]</span>
+<span class="line" id="L353"><span class="ln">353</span>            table[0, k, i] = sEE</span>
+<span class="line" id="L354"><span class="ln">354</span>            table[1, k, i] = sBB</span></pre></details>
+</section>
+<section class='def' id='def-int_for_C_gs_tomo_limber_bias_oneloop_core'><h3><span id="L355"></span><span id="L356"></span><span id="L357"></span><span class='kind'>function</span>int_for_C_gs_tomo_limber_bias_oneloop_core</h3>
+<p class='muted'>lines 358–380</p>
+<pre>def int_for_C_gs_tomo_limber_bias_oneloop_core(k: float, PK: float, g4: float, b2: float, bs2: float, b3: float,
+                                               bk: float, d1d2: float, d1s2: float, d1p3: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The one-loop galaxy bias correction to the galaxy-matter spectrum at one quadrature node.
+
+Translates: cosmolike/cosmo2D.c#int_for_C_gs_tomo_limber_bias_oneloop_core (3ab49b0)
+
+Parameters:
+  k    - wavenumber k = (l+0.5) / fK
+  PK   - P_delta(k, a): nonlinear matter power spectrum
+  g4   - D(a)^4: fourth power of the linear growth factor
+  b2   - gb2(z, nl): second-order galaxy bias
+  bs2  - gbs2(z, nl): tidal (s^2) galaxy bias
+  b3   - gb3(z, nl): third-order galaxy bias
+  bk   - gbK(z, nl): higher-derivative bias coefficient
+  d1d2 - P_{delta,delta2}(k): one-loop matter-b2 correlator
+  d1s2 - P_{delta,s2}(k): one-loop matter-tidal correlator
+  d1p3 - P_{delta,psi3}(k): one-loop matter-b3 correlator
+
+Returns:
+  the one-loop galaxy bias correction at one quadrature node</pre></details>
+
+
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L358"><span class="ln">358</span>def int_for_C_gs_tomo_limber_bias_oneloop_core(k: float, PK: float, g4: float, b2: float, bs2: float, b3: float,</span>
+<span class="line" id="L359"><span class="ln">359</span>                                               bk: float, d1d2: float, d1s2: float, d1p3: float) -&gt; float:</span>
+<span class="line" id="L360"><span class="ln">360</span>    &quot;&quot;&quot;The one-loop galaxy bias correction to the galaxy-matter spectrum at one quadrature node.</span>
+<span class="line" id="L361"><span class="ln">361</span></span>
+<span class="line" id="L362"><span class="ln">362</span>    Translates: cosmolike/cosmo2D.c#int_for_C_gs_tomo_limber_bias_oneloop_core (3ab49b0)</span>
+<span class="line" id="L363"><span class="ln">363</span></span>
+<span class="line" id="L364"><span class="ln">364</span>    Parameters:</span>
+<span class="line" id="L365"><span class="ln">365</span>      k    - wavenumber k = (l+0.5) / fK</span>
+<span class="line" id="L366"><span class="ln">366</span>      PK   - P_delta(k, a): nonlinear matter power spectrum</span>
+<span class="line" id="L367"><span class="ln">367</span>      g4   - D(a)^4: fourth power of the linear growth factor</span>
+<span class="line" id="L368"><span class="ln">368</span>      b2   - gb2(z, nl): second-order galaxy bias</span>
+<span class="line" id="L369"><span class="ln">369</span>      bs2  - gbs2(z, nl): tidal (s^2) galaxy bias</span>
+<span class="line" id="L370"><span class="ln">370</span>      b3   - gb3(z, nl): third-order galaxy bias</span>
+<span class="line" id="L371"><span class="ln">371</span>      bk   - gbK(z, nl): higher-derivative bias coefficient</span>
+<span class="line" id="L372"><span class="ln">372</span>      d1d2 - P_{delta,delta2}(k): one-loop matter-b2 correlator</span>
+<span class="line" id="L373"><span class="ln">373</span>      d1s2 - P_{delta,s2}(k): one-loop matter-tidal correlator</span>
+<span class="line" id="L374"><span class="ln">374</span>      d1p3 - P_{delta,psi3}(k): one-loop matter-b3 correlator</span>
+<span class="line" id="L375"><span class="ln">375</span></span>
+<span class="line" id="L376"><span class="ln">376</span>    Returns:</span>
+<span class="line" id="L377"><span class="ln">377</span>      the one-loop galaxy bias correction at one quadrature node</span>
+<span class="line" id="L378"><span class="ln">378</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L379"><span class="ln">379</span>    # (C line 3781)</span>
+<span class="line" id="L380"><span class="ln">380</span>    return 0.5*g4*(b2*d1d2 + bs2*d1s2 + b3*d1p3) + (bk * k * k * PK)</span></pre></details>
+</section>
+<section class='def' id='def-int_for_C_gs_tomo_limber_tatt_core'><h3><span id="L381"></span><span id="L382"></span><span id="L383"></span><span id="L384"></span><span id="L385"></span><span id="L386"></span><span class='kind'>function</span>int_for_C_gs_tomo_limber_tatt_core</h3>
+<p class='muted'>lines 387–432</p>
+<pre>def int_for_C_gs_tomo_limber_tatt_core(PK: float, WK: float, WS: float, WGAL: float, WMAG: float, WRSD: float,
+                                       C1: float, C2: float, BTA: float, ta_dE1: float, ta_dE2: float,
+                                       mixA: float, mixB: float, b1: float, bmag: float, oneloop: float,
+                                       bmag_ell_prefactor: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The galaxy-shear Limber integrand at one node (TATT, reducing to NLA), without amplitude and weight.
+
+Translates: cosmolike/cosmo2D.c#int_for_C_gs_tomo_limber_tatt_core (3ab49b0)
+
+Parameters:
+  PK      - P_delta(k, a): nonlinear matter power spectrum
+  WK      - W_kappa(a, fK, ns): lensing convergence kernel
+  WS      - W_source(a, ns, h/h0): source galaxy distribution
+  WGAL    - W_gal(a, nl, h/h0): lens galaxy distribution
+  WMAG    - W_mag(a, fK, nl): magnification lensing kernel
+  WRSD    - W_RSD(ell, a0, a1, nl): RSD kernel (0 if disabled)
+  C1      - IA_A1(a, D, ns): linear tidal alignment amplitude
+  C2      - IA_A2(a, D, ns): quadratic tidal alignment amplitude
+  BTA     - IA_BTA(a, D, ns): density weighting of tidal field
+  ta_dE1  - g4 * P_ta_dE1(k): tidal-density kernel (FPTIA.tab[2])
+  ta_dE2  - g4 * P_ta_dE2(k): tidal-density kernel (FPTIA.tab[3])
+  mixA    - g4 * P_mixA(k): mixed A kernel (FPTIA.tab[6])
+  mixB    - g4 * P_mixB(k): mixed B kernel (FPTIA.tab[7])
+  b1      - gb1(z, nl): linear galaxy bias
+  bmag    - gbmag(z, nl): magnification bias coefficient
+  oneloop - one-loop galaxy bias correction (from bias_oneloop_core)
+  bmag_ell_prefactor - l*(l+1)/(l+0.5)^2: magnification ell prefactor
+
+Returns:
+  the integrand value at one quadrature node (no dchida/fK^2 amplitude
+  and no quadrature weight - the caller applies both)</pre></details>
+
+
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L387"><span class="ln">387</span>def int_for_C_gs_tomo_limber_tatt_core(PK: float, WK: float, WS: float, WGAL: float, WMAG: float, WRSD: float,</span>
+<span class="line" id="L388"><span class="ln">388</span>                                       C1: float, C2: float, BTA: float, ta_dE1: float, ta_dE2: float,</span>
+<span class="line" id="L389"><span class="ln">389</span>                                       mixA: float, mixB: float, b1: float, bmag: float, oneloop: float,</span>
+<span class="line" id="L390"><span class="ln">390</span>                                       bmag_ell_prefactor: float) -&gt; float:</span>
+<span class="line" id="L391"><span class="ln">391</span>    &quot;&quot;&quot;The galaxy-shear Limber integrand at one node (TATT, reducing to NLA), without amplitude and weight.</span>
+<span class="line" id="L392"><span class="ln">392</span></span>
+<span class="line" id="L393"><span class="ln">393</span>    Translates: cosmolike/cosmo2D.c#int_for_C_gs_tomo_limber_tatt_core (3ab49b0)</span>
+<span class="line" id="L394"><span class="ln">394</span></span>
+<span class="line" id="L395"><span class="ln">395</span>    Parameters:</span>
+<span class="line" id="L396"><span class="ln">396</span>      PK      - P_delta(k, a): nonlinear matter power spectrum</span>
+<span class="line" id="L397"><span class="ln">397</span>      WK      - W_kappa(a, fK, ns): lensing convergence kernel</span>
+<span class="line" id="L398"><span class="ln">398</span>      WS      - W_source(a, ns, h/h0): source galaxy distribution</span>
+<span class="line" id="L399"><span class="ln">399</span>      WGAL    - W_gal(a, nl, h/h0): lens galaxy distribution</span>
+<span class="line" id="L400"><span class="ln">400</span>      WMAG    - W_mag(a, fK, nl): magnification lensing kernel</span>
+<span class="line" id="L401"><span class="ln">401</span>      WRSD    - W_RSD(ell, a0, a1, nl): RSD kernel (0 if disabled)</span>
+<span class="line" id="L402"><span class="ln">402</span>      C1      - IA_A1(a, D, ns): linear tidal alignment amplitude</span>
+<span class="line" id="L403"><span class="ln">403</span>      C2      - IA_A2(a, D, ns): quadratic tidal alignment amplitude</span>
+<span class="line" id="L404"><span class="ln">404</span>      BTA     - IA_BTA(a, D, ns): density weighting of tidal field</span>
+<span class="line" id="L405"><span class="ln">405</span>      ta_dE1  - g4 * P_ta_dE1(k): tidal-density kernel (FPTIA.tab[2])</span>
+<span class="line" id="L406"><span class="ln">406</span>      ta_dE2  - g4 * P_ta_dE2(k): tidal-density kernel (FPTIA.tab[3])</span>
+<span class="line" id="L407"><span class="ln">407</span>      mixA    - g4 * P_mixA(k): mixed A kernel (FPTIA.tab[6])</span>
+<span class="line" id="L408"><span class="ln">408</span>      mixB    - g4 * P_mixB(k): mixed B kernel (FPTIA.tab[7])</span>
+<span class="line" id="L409"><span class="ln">409</span>      b1      - gb1(z, nl): linear galaxy bias</span>
+<span class="line" id="L410"><span class="ln">410</span>      bmag    - gbmag(z, nl): magnification bias coefficient</span>
+<span class="line" id="L411"><span class="ln">411</span>      oneloop - one-loop galaxy bias correction (from bias_oneloop_core)</span>
+<span class="line" id="L412"><span class="ln">412</span>      bmag_ell_prefactor - l*(l+1)/(l+0.5)^2: magnification ell prefactor</span>
+<span class="line" id="L413"><span class="ln">413</span></span>
+<span class="line" id="L414"><span class="ln">414</span>    Returns:</span>
+<span class="line" id="L415"><span class="ln">415</span>      the integrand value at one quadrature node (no dchida/fK^2 amplitude</span>
+<span class="line" id="L416"><span class="ln">416</span>      and no quadrature weight - the caller applies both)</span>
+<span class="line" id="L417"><span class="ln">417</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L418"><span class="ln">418</span>    # First term: delta_g_D x (delta_kappa + delta_IA)</span>
+<span class="line" id="L419"><span class="ln">419</span>    #             Here one-loop bias should only multiply</span>
+<span class="line" id="L420"><span class="ln">420</span>    #             linear part of IA (otherwise it is 2-loop)</span>
+<span class="line" id="L421"><span class="ln">421</span>    # Second Term: delta_RSD x (delta_kappa + delta_IA) (RSD)</span>
+<span class="line" id="L422"><span class="ln">422</span>    # Third Term:  delta_mu  x (delta_kappa + delta_IA) (magnification)</span>
+<span class="line" id="L423"><span class="ln">423</span>    # Where galaxy bias shows up? delta_g_D = b(z) x delta_m</span>
+<span class="line" id="L424"><span class="ln">424</span>    # For RSD delta_RSD \propto velocity divergence (not galaxy)</span>
+<span class="line" id="L425"><span class="ln">425</span>    # For delta_mu - magnification depends on matter</span>
+<span class="line" id="L426"><span class="ln">426</span>    # (C lines 3861-3874)</span>
+<span class="line" id="L427"><span class="ln">427</span>    IATATT = C1*BTA*(ta_dE1 + ta_dE2) - 5.0*C2*(mixA + mixB)</span>
+<span class="line" id="L428"><span class="ln">428</span>    IA = C1*PK + IATATT</span>
+<span class="line" id="L429"><span class="ln">429</span>    ft = WGAL*b1*(WK*PK - WS*IA) + WGAL*oneloop*(WK - WS*C1)</span>
+<span class="line" id="L430"><span class="ln">430</span>    st = WRSD*(WK*PK - WS*IA)</span>
+<span class="line" id="L431"><span class="ln">431</span>    tt = (WMAG*bmag_ell_prefactor*bmag)*(WK*PK - WS*IA)</span>
+<span class="line" id="L432"><span class="ln">432</span>    return ft + st + tt</span></pre></details>
+</section>
+<section class='def' id='def-_C_gs_tomo_limber_sum_nb'><h3><span id="L433"></span><span id="L434"></span><span id="L435"></span><span id="L436"></span><span id="L437"></span><span id="L438"></span><span id="L439"></span><span id="L440"></span><span id="L441"></span><span id="L442"></span><span class='kind'>function</span>_C_gs_tomo_limber_sum_nb</h3>
+<p class='muted'>lines 443–497</p>
+<pre>def _C_gs_tomo_limber_sum_nb(npairs, nell, zl_of, zs_of, npts, cn, lx, ell_prefactor, ell_prefactor2, WB, WC, KIA,
+                             table, table_lin, do_table, do_lin):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of C_gs_tomo_limber_work&#x27;s main loop, its last branch (no HOD, no halo-model IA): the Limber
+sums over the lens bin&#x27;s nodes, in increasing p, through the twins of the integrand cores, as the plain loop
+adds them; the linear term reads zeros for the one-loop bias and TATT inputs, as the plain loop&#x27;s ZERO. Each
+sum in two passes: the nodes&#x27; terms into a work row by the plain loop&#x27;s operations, then added in increasing p.
+
+Parameters: npairs, nell; zl_of, zs_of [npairs]: ZL and ZS of each pair; npts, cn: the nodes of the lens bins
+    (cosmo_nodes_stack); lx, ell_prefactor, ell_prefactor2 [nell]; WB [10][nlens][&gt;=npts_max]; WC
+    [5][nlens][nsource][&gt;=npts_max]; KIA [10][nlens][nell][&gt;=npts_max]; table, table_lin [npairs][nell], written
+    when do_table, do_lin.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._gs_work'>TwoPoint._gs_work</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>_int_for_C_gs_tomo_limber_bias_oneloop_core_nb</code>, <code>_int_for_C_gs_tomo_limber_tatt_core_nb</code>, <code>numpy.empty</code>, <code>range</code> ×5</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L443"><span class="ln">443</span>def _C_gs_tomo_limber_sum_nb(npairs, nell, zl_of, zs_of, npts, cn, lx, ell_prefactor, ell_prefactor2, WB, WC, KIA,</span>
+<span class="line" id="L444"><span class="ln">444</span>                             table, table_lin, do_table, do_lin):</span>
+<span class="line" id="L445"><span class="ln">445</span>    &quot;&quot;&quot;Numba kernel of C_gs_tomo_limber_work&#x27;s main loop, its last branch (no HOD, no halo-model IA): the Limber</span>
+<span class="line" id="L446"><span class="ln">446</span>    sums over the lens bin&#x27;s nodes, in increasing p, through the twins of the integrand cores, as the plain loop</span>
+<span class="line" id="L447"><span class="ln">447</span>    adds them; the linear term reads zeros for the one-loop bias and TATT inputs, as the plain loop&#x27;s ZERO. Each</span>
+<span class="line" id="L448"><span class="ln">448</span>    sum in two passes: the nodes&#x27; terms into a work row by the plain loop&#x27;s operations, then added in increasing p.</span>
+<span class="line" id="L449"><span class="ln">449</span></span>
+<span class="line" id="L450"><span class="ln">450</span>    Parameters: npairs, nell; zl_of, zs_of [npairs]: ZL and ZS of each pair; npts, cn: the nodes of the lens bins</span>
+<span class="line" id="L451"><span class="ln">451</span>        (cosmo_nodes_stack); lx, ell_prefactor, ell_prefactor2 [nell]; WB [10][nlens][&gt;=npts_max]; WC</span>
+<span class="line" id="L452"><span class="ln">452</span>        [5][nlens][nsource][&gt;=npts_max]; KIA [10][nlens][nell][&gt;=npts_max]; table, table_lin [npairs][nell], written</span>
+<span class="line" id="L453"><span class="ln">453</span>        when do_table, do_lin.</span>
+<span class="line" id="L454"><span class="ln">454</span>    Returns: nothing.</span>
+<span class="line" id="L455"><span class="ln">455</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L456"><span class="ln">456</span>    term = np.empty(cn.shape[2])</span>
+<span class="line" id="L457"><span class="ln">457</span>    for j in range(npairs):</span>
+<span class="line" id="L458"><span class="ln">458</span>        for i in range(nell):</span>
+<span class="line" id="L459"><span class="ln">459</span>            zl = zl_of[j]</span>
+<span class="line" id="L460"><span class="ln">460</span>            zs = zs_of[j]</span>
+<span class="line" id="L461"><span class="ln">461</span>            ell = lx[i] + 0.5</span>
+<span class="line" id="L462"><span class="ln">462</span>            ep = ell_prefactor[i]</span>
+<span class="line" id="L463"><span class="ln">463</span>            ep2 = ell_prefactor2[i]</span>
+<span class="line" id="L464"><span class="ln">464</span>            for o in range(2):</span>
+<span class="line" id="L465"><span class="ln">465</span>                if (o == 0 and not do_table) or (o == 1 and not do_lin):</span>
+<span class="line" id="L466"><span class="ln">466</span>                    continue</span>
+<span class="line" id="L467"><span class="ln">467</span>                for p in range(npts[zl]):</span>
+<span class="line" id="L468"><span class="ln">468</span>                    fK = cn[zl, CN_FK, p]</span>
+<span class="line" id="L469"><span class="ln">469</span>                    growfac = cn[zl, CN_GROWFAC, p]</span>
+<span class="line" id="L470"><span class="ln">470</span>                    if o == 0:</span>
+<span class="line" id="L471"><span class="ln">471</span>                        b2 = WB[4, zl, p]; bs2 = WB[5, zl, p]; b3 = WB[6, zl, p]; bk = WB[7, zl, p]</span>
+<span class="line" id="L472"><span class="ln">472</span>                        PK = KIA[0, zl, i, p]</span>
+<span class="line" id="L473"><span class="ln">473</span>                        mixA = KIA[2, zl, i, p]; mixB = KIA[3, zl, i, p]</span>
+<span class="line" id="L474"><span class="ln">474</span>                        ta_dE1 = KIA[4, zl, i, p]; ta_dE2 = KIA[5, zl, i, p]</span>
+<span class="line" id="L475"><span class="ln">475</span>                        d1d2 = KIA[6, zl, i, p]; d1s2 = KIA[7, zl, i, p]; d1p3 = KIA[8, zl, i, p]</span>
+<span class="line" id="L476"><span class="ln">476</span>                    else:</span>
+<span class="line" id="L477"><span class="ln">477</span>                        b2 = 0.0; bs2 = 0.0; b3 = 0.0; bk = 0.0</span>
+<span class="line" id="L478"><span class="ln">478</span>                        PK = KIA[9, zl, i, p]</span>
+<span class="line" id="L479"><span class="ln">479</span>                        mixA = 0.0; mixB = 0.0; ta_dE1 = 0.0; ta_dE2 = 0.0</span>
+<span class="line" id="L480"><span class="ln">480</span>                        d1d2 = 0.0; d1s2 = 0.0; d1p3 = 0.0</span>
+<span class="line" id="L481"><span class="ln">481</span>                    g4 = growfac*growfac*growfac*growfac</span>
+<span class="line" id="L482"><span class="ln">482</span>                    k = ell / fK</span>
+<span class="line" id="L483"><span class="ln">483</span>                    amp = (cn[zl, CN_DCHIDA, p]/(fK*fK))*ep2</span>
+<span class="line" id="L484"><span class="ln">484</span>                    b1l = _int_for_C_gs_tomo_limber_bias_oneloop_core_nb(k, PK, g4, b2, bs2, b3, bk, d1d2, d1s2, d1p3)</span>
+<span class="line" id="L485"><span class="ln">485</span>                    ans = _int_for_C_gs_tomo_limber_tatt_core_nb(PK, WC[0, zl, zs, p], WC[1, zl, zs, p],</span>
+<span class="line" id="L486"><span class="ln">486</span>                                                                 WB[0, zl, p], WB[1, zl, p], KIA[1, zl, i, p],</span>
+<span class="line" id="L487"><span class="ln">487</span>                                                                 WC[2, zl, zs, p], WC[3, zl, zs, p], WC[4, zl, zs, p],</span>
+<span class="line" id="L488"><span class="ln">488</span>                                                                 g4*ta_dE1, g4*ta_dE2, g4*mixA, g4*mixB,</span>
+<span class="line" id="L489"><span class="ln">489</span>                                                                 WB[2, zl, p], WB[3, zl, p], b1l, ep)</span>
+<span class="line" id="L490"><span class="ln">490</span>                    term[p] = ans*amp*cn[zl, CN_WT, p]</span>
+<span class="line" id="L491"><span class="ln">491</span>                sum = 0.0</span>
+<span class="line" id="L492"><span class="ln">492</span>                for p in range(npts[zl]):</span>
+<span class="line" id="L493"><span class="ln">493</span>                    sum += term[p]</span>
+<span class="line" id="L494"><span class="ln">494</span>                if o == 0:</span>
+<span class="line" id="L495"><span class="ln">495</span>                    table[j, i] = sum</span>
+<span class="line" id="L496"><span class="ln">496</span>                else:</span>
+<span class="line" id="L497"><span class="ln">497</span>                    table_lin[j, i] = sum</span></pre></details>
+</section>
+<section class='def' id='def-_C_gg_tomo_limber_sum_nb'><h3><span id="L498"></span><span id="L499"></span><span id="L500"></span><span id="L501"></span><span class='kind'>function</span>_C_gg_tomo_limber_sum_nb</h3>
+<p class='muted'>lines 502–529</p>
+<pre>def _C_gg_tomo_limber_sum_nb(nbin, nell, npts, cn, ell_prefactor, WB, KG, table, table_lin, do_table, do_lin):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of C_gg_tomo_limber_work&#x27;s main loop, its last branch (no HOD, no one-loop bias): the Limber
+sums over the nodes, in increasing p, as the plain loop adds them. Each sum in two passes: the nodes&#x27; terms into
+a work row by the plain loop&#x27;s operations, then added in increasing p.
+
+Parameters: nbin, nell; npts, cn: the nodes (cosmo_nodes_stack); ell_prefactor [nell]; WB [4][nbin][&gt;=npts_max];
+    KG [3 or 4][nbin][nell][&gt;=npts_max]; table, table_lin [nbin][nell], written when do_table, do_lin.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._gg_ells'>TwoPoint._gg_ells</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.empty</code>, <code>range</code> ×5</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L502"><span class="ln">502</span>def _C_gg_tomo_limber_sum_nb(nbin, nell, npts, cn, ell_prefactor, WB, KG, table, table_lin, do_table, do_lin):</span>
+<span class="line" id="L503"><span class="ln">503</span>    &quot;&quot;&quot;Numba kernel of C_gg_tomo_limber_work&#x27;s main loop, its last branch (no HOD, no one-loop bias): the Limber</span>
+<span class="line" id="L504"><span class="ln">504</span>    sums over the nodes, in increasing p, as the plain loop adds them. Each sum in two passes: the nodes&#x27; terms into</span>
+<span class="line" id="L505"><span class="ln">505</span>    a work row by the plain loop&#x27;s operations, then added in increasing p.</span>
+<span class="line" id="L506"><span class="ln">506</span></span>
+<span class="line" id="L507"><span class="ln">507</span>    Parameters: nbin, nell; npts, cn: the nodes (cosmo_nodes_stack); ell_prefactor [nell]; WB [4][nbin][&gt;=npts_max];</span>
+<span class="line" id="L508"><span class="ln">508</span>        KG [3 or 4][nbin][nell][&gt;=npts_max]; table, table_lin [nbin][nell], written when do_table, do_lin.</span>
+<span class="line" id="L509"><span class="ln">509</span>    Returns: nothing.</span>
+<span class="line" id="L510"><span class="ln">510</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L511"><span class="ln">511</span>    term = np.empty(cn.shape[2])</span>
+<span class="line" id="L512"><span class="ln">512</span>    for zl in range(nbin):</span>
+<span class="line" id="L513"><span class="ln">513</span>        for i in range(nell):</span>
+<span class="line" id="L514"><span class="ln">514</span>            ep = ell_prefactor[i]</span>
+<span class="line" id="L515"><span class="ln">515</span>            for o in range(2):</span>
+<span class="line" id="L516"><span class="ln">516</span>                if (o == 0 and not do_table) or (o == 1 and not do_lin):</span>
+<span class="line" id="L517"><span class="ln">517</span>                    continue</span>
+<span class="line" id="L518"><span class="ln">518</span>                kg = 0 if o == 0 else 3</span>
+<span class="line" id="L519"><span class="ln">519</span>                for p in range(npts[zl]):</span>
+<span class="line" id="L520"><span class="ln">520</span>                    W = WB[0, zl, p]*WB[2, zl, p] + WB[1, zl, p]*ep*WB[3, zl, p] + KG[1, zl, i, p]</span>
+<span class="line" id="L521"><span class="ln">521</span>                    fK = cn[zl, CN_FK, p]</span>
+<span class="line" id="L522"><span class="ln">522</span>                    term[p] = KG[2, zl, i, p]*((W*W*KG[kg, zl, i, p])*cn[zl, CN_DCHIDA, p]/(fK*fK))*cn[zl, CN_WT, p]</span>
+<span class="line" id="L523"><span class="ln">523</span>                sum = 0.0</span>
+<span class="line" id="L524"><span class="ln">524</span>                for p in range(npts[zl]):</span>
+<span class="line" id="L525"><span class="ln">525</span>                    sum += term[p]</span>
+<span class="line" id="L526"><span class="ln">526</span>                if o == 0:</span>
+<span class="line" id="L527"><span class="ln">527</span>                    table[zl, i] = sum</span>
+<span class="line" id="L528"><span class="ln">528</span>                else:</span>
+<span class="line" id="L529"><span class="ln">529</span>                    table_lin[zl, i] = sum</span></pre></details>
+</section>
+<section class='def' id='def-_C_gg_tomo_limber_rsd_nb'><h3><span id="L530"></span><span id="L531"></span><span id="L532"></span><span id="L533"></span><span class='kind'>function</span>_C_gg_tomo_limber_rsd_nb</h3>
+<p class='muted'>lines 534–722</p>
+<pre>def _C_gg_tomo_limber_rsd_nb(nbin, nell, npts, cn, lx, rsd, chi_a_min, WRSD, mask, nlens, a_args, nz_args,
+                             chi_args, g_args):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of C_gg_tomo_limber_work&#x27;s loop over (zl, i, p) without HOD and one-loop bias: the RSD kernel
+(a_chi and W_RSD through their twins) and its mask, in the plain loop&#x27;s operations; the values at the first point
+are reused across multipoles when chi_0 repeats exactly (see below).
+
+Parameters: nbin, nell; npts [nbin] and cn [nbin][CN_NPARAMS][npts_max]: the nodes (cosmo_nodes_stack); lx
+    [nell]; rsd (0 or 1); chi_a_min; WRSD, mask: KG[1], KG[2] [nbin][nell][&gt;=npts_max], written; nlens,
+    redshift.clustering_nbin (W_RSD&#x27;s bin check); a_args, nz_args, chi_args, g_args: the twins&#x27; arguments
+    (a_chi_args, nz_lens_photoz_args, chi_args, f_growth_args).
+Returns: True, or False when a scale factor or the bin is outside W_RSD&#x27;s range (its fatal error; the caller then
+    runs the plain loop, which reports it).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/background.py.html#def-_a_chi_nb'>_a_chi_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+<li><a href='../../../files/new/kernels/background.py.html#def-_bisect_index_nb'>_bisect_index_nb</a> <span class='muted'>(new/kernels/background.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/background.py.html#def-_piecewise_index_nb'>_piecewise_index_nb</a> <span class='muted'>(new/kernels/background.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/tracers.py.html#def-_W_RSD_point_nb'>_W_RSD_point_nb</a> <span class='muted'>(new/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint._gg_ells'>TwoPoint._gg_ells</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>int</code> ×3, <code>math.sqrt</code>, <code>max</code>, <code>numpy.empty</code> ×8, <code>numpy.zeros</code> ×3, <code>range</code> ×13</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L534"><span class="ln">534</span>def _C_gg_tomo_limber_rsd_nb(nbin, nell, npts, cn, lx, rsd, chi_a_min, WRSD, mask, nlens, a_args, nz_args,</span>
+<span class="line" id="L535"><span class="ln">535</span>                             chi_args, g_args):</span>
+<span class="line" id="L536"><span class="ln">536</span>    &quot;&quot;&quot;Numba kernel of C_gg_tomo_limber_work&#x27;s loop over (zl, i, p) without HOD and one-loop bias: the RSD kernel</span>
+<span class="line" id="L537"><span class="ln">537</span>    (a_chi and W_RSD through their twins) and its mask, in the plain loop&#x27;s operations; the values at the first point</span>
+<span class="line" id="L538"><span class="ln">538</span>    are reused across multipoles when chi_0 repeats exactly (see below).</span>
+<span class="line" id="L539"><span class="ln">539</span></span>
+<span class="line" id="L540"><span class="ln">540</span>    Parameters: nbin, nell; npts [nbin] and cn [nbin][CN_NPARAMS][npts_max]: the nodes (cosmo_nodes_stack); lx</span>
+<span class="line" id="L541"><span class="ln">541</span>        [nell]; rsd (0 or 1); chi_a_min; WRSD, mask: KG[1], KG[2] [nbin][nell][&gt;=npts_max], written; nlens,</span>
+<span class="line" id="L542"><span class="ln">542</span>        redshift.clustering_nbin (W_RSD&#x27;s bin check); a_args, nz_args, chi_args, g_args: the twins&#x27; arguments</span>
+<span class="line" id="L543"><span class="ln">543</span>        (a_chi_args, nz_lens_photoz_args, chi_args, f_growth_args).</span>
+<span class="line" id="L544"><span class="ln">544</span>    Returns: True, or False when a scale factor or the bin is outside W_RSD&#x27;s range (its fatal error; the caller then</span>
+<span class="line" id="L545"><span class="ln">545</span>        runs the plain loop, which reports it).</span>
+<span class="line" id="L546"><span class="ln">546</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L547"><span class="ln">547</span>    if rsd == 1 and nbin &gt; nlens:</span>
+<span class="line" id="L548"><span class="ln">548</span>        return False</span>
+<span class="line" id="L549"><span class="ln">549</span>    # The first point&#x27;s values (a_0 and W_RSD&#x27;s n, H/H0, f there) depend on chi_0 = ell/(ell/f_K) alone, which takes</span>
+<span class="line" id="L550"><span class="ln">550</span>    # a few values per node (f_K or a rounding step from it): kept per node in three slots (below, at, above f_K),</span>
+<span class="line" id="L551"><span class="ln">551</span>    # each reused only when chi_0 is the same double, so that every value is the one the plain loop computes.</span>
+<span class="line" id="L552"><span class="ln">552</span>    npts_max = 0</span>
+<span class="line" id="L553"><span class="ln">553</span>    for zl in range(nbin):</span>
+<span class="line" id="L554"><span class="ln">554</span>        npts_max = max(npts_max, npts[zl])</span>
+<span class="line" id="L555"><span class="ln">555</span>    m_chi = np.zeros((npts_max, 3))</span>
+<span class="line" id="L556"><span class="ln">556</span>    m_val = np.zeros((npts_max, 3, 4))  # a_0, n0, h0, f0</span>
+<span class="line" id="L557"><span class="ln">557</span>    m_ok = np.zeros((npts_max, 3), dtype=np.bool_)</span>
+<span class="line" id="L558"><span class="ln">558</span>    # The second point&#x27;s values (a_1 and W_RSD&#x27;s n, H/H0, f there) are formed in stages over the nodes of one</span>
+<span class="line" id="L559"><span class="ln">559</span>    # multipole: for each table, the brackets node by node, its entries copied into a work row, then the</span>
+<span class="line" id="L560"><span class="ln">560</span>    # interpolation as a plain loop over the row, which the compiler can vectorize. Each value is formed by the</span>
+<span class="line" id="L561"><span class="ln">561</span>    # twins&#x27; own operations (a_chi, f_growth, nz_lens_photoz&#x27;s midpoint path, hoverh0 through chi_all), written out.</span>
+<span class="line" id="L562"><span class="ln">562</span>    a_tab, a_nz, a_coverH0, bucket, bucket_min, bucket_inv_dx, nbucket, a_dc1 = a_args</span>
+<span class="line" id="L563"><span class="ln">563</span>    fine, zmin_fine, inv_dz_fine, nzbins_fine, shift, stretch, zmean = nz_args</span>
+<span class="line" id="L564"><span class="ln">564</span>    chi_tab, c_nseg, c_start, c_xmin, c_inv_dx, chi_nz, coverH0, c_dc1 = chi_args</span>
+<span class="line" id="L565"><span class="ln">565</span>    G, g_nseg, g_start, g_xmin, g_inv_dx, G_nz = g_args</span>
+<span class="line" id="L566"><span class="ln">566</span>    idx = np.empty(npts_max, dtype=np.int64)  # The nodes of this multipole inside the reach.</span>
+<span class="line" id="L567"><span class="ln">567</span>    v0 = np.empty((3, npts_max))  # n0, h0, f0 of those nodes</span>
+<span class="line" id="L568"><span class="ln">568</span>    x = np.empty(npts_max)  # chi_1 in the table&#x27;s units, then z_1</span>
+<span class="line" id="L569"><span class="ln">569</span>    t = np.empty((8, npts_max))  # A table&#x27;s entries at the brackets.</span>
+<span class="line" id="L570"><span class="ln">570</span>    a1 = np.empty(npts_max)</span>
+<span class="line" id="L571"><span class="ln">571</span>    f1 = np.empty(npts_max)</span>
+<span class="line" id="L572"><span class="ln">572</span>    n1 = np.empty(npts_max)</span>
+<span class="line" id="L573"><span class="ln">573</span>    h1 = np.empty(npts_max)</span>
+<span class="line" id="L574"><span class="ln">574</span>    for zl in range(nbin):</span>
+<span class="line" id="L575"><span class="ln">575</span>        m_ok[:, :] = False</span>
+<span class="line" id="L576"><span class="ln">576</span>        st = stretch[zl]</span>
+<span class="line" id="L577"><span class="ln">577</span>        sh = shift[zl]</span>
+<span class="line" id="L578"><span class="ln">578</span>        zm = zmean[zl]</span>
+<span class="line" id="L579"><span class="ln">579</span>        for i in range(nell):</span>
+<span class="line" id="L580"><span class="ln">580</span>            ell = lx[i] + 0.5</span>
+<span class="line" id="L581"><span class="ln">581</span>            n = 0</span>
+<span class="line" id="L582"><span class="ln">582</span>            for p in range(npts[zl]):</span>
+<span class="line" id="L583"><span class="ln">583</span>                fK = cn[zl, CN_FK, p]</span>
+<span class="line" id="L584"><span class="ln">584</span>                k = ell/fK</span>
+<span class="line" id="L585"><span class="ln">585</span>                WRSD[zl, i, p] = 0.0</span>
+<span class="line" id="L586"><span class="ln">586</span>                mask[zl, i, p] = 1.0</span>
+<span class="line" id="L587"><span class="ln">587</span>                if rsd == 1:</span>
+<span class="line" id="L588"><span class="ln">588</span>                    chi_0 = ell/k</span>
+<span class="line" id="L589"><span class="ln">589</span>                    chi_1 = (ell + 1.0)/k</span>
+<span class="line" id="L590"><span class="ln">590</span>                    if chi_1 &gt; chi_a_min:</span>
+<span class="line" id="L591"><span class="ln">591</span>                        mask[zl, i, p] = 0.0</span>
+<span class="line" id="L592"><span class="ln">592</span>                    else:</span>
+<span class="line" id="L593"><span class="ln">593</span>                        slot = 1 if chi_0 == fK else (0 if chi_0 &lt; fK else 2)</span>
+<span class="line" id="L594"><span class="ln">594</span>                        if not (m_ok[p, slot] and m_chi[p, slot] == chi_0):</span>
+<span class="line" id="L595"><span class="ln">595</span>                            a_0 = <a href="../../../files/new/kernels/background.py.html#def-_a_chi_nb" title="_a_chi_nb in new/kernels/background.py">_a_chi_nb</a>(chi_0, a_args)</span>
+<span class="line" id="L596"><span class="ln">596</span>                            if not (a_0 &gt; 0) or not (a_0 &lt; 1):</span>
+<span class="line" id="L597"><span class="ln">597</span>                                return False</span>
+<span class="line" id="L598"><span class="ln">598</span>                            n0, h0, f0 = <a href="../../../files/new/kernels/tracers.py.html#def-_W_RSD_point_nb" title="_W_RSD_point_nb in new/kernels/tracers.py">_W_RSD_point_nb</a>(a_0, zl, nz_args, chi_args, g_args)</span>
+<span class="line" id="L599"><span class="ln">599</span>                            m_chi[p, slot] = chi_0</span>
+<span class="line" id="L600"><span class="ln">600</span>                            m_val[p, slot, 0] = a_0</span>
+<span class="line" id="L601"><span class="ln">601</span>                            m_val[p, slot, 1] = n0</span>
+<span class="line" id="L602"><span class="ln">602</span>                            m_val[p, slot, 2] = h0</span>
+<span class="line" id="L603"><span class="ln">603</span>                            m_val[p, slot, 3] = f0</span>
+<span class="line" id="L604"><span class="ln">604</span>                            m_ok[p, slot] = True</span>
+<span class="line" id="L605"><span class="ln">605</span>                        v0[0, n] = m_val[p, slot, 1]</span>
+<span class="line" id="L606"><span class="ln">606</span>                        v0[1, n] = m_val[p, slot, 2]</span>
+<span class="line" id="L607"><span class="ln">607</span>                        v0[2, n] = m_val[p, slot, 3]</span>
+<span class="line" id="L608"><span class="ln">608</span>                        idx[n] = p</span>
+<span class="line" id="L609"><span class="ln">609</span>                        x[n] = chi_1</span>
+<span class="line" id="L610"><span class="ln">610</span>                        n += 1</span>
+<span class="line" id="L611"><span class="ln">611</span>            if n == 0:</span>
+<span class="line" id="L612"><span class="ln">612</span>                continue</span>
+<span class="line" id="L613"><span class="ln">613</span>            # a_1 = a_chi(chi_1).</span>
+<span class="line" id="L614"><span class="ln">614</span>            for q in range(n):</span>
+<span class="line" id="L615"><span class="ln">615</span>                chi = x[q]*a_coverH0</span>
+<span class="line" id="L616"><span class="ln">616</span>                x[q] = chi</span>
+<span class="line" id="L617"><span class="ln">617</span>                j = 0</span>
+<span class="line" id="L618"><span class="ln">618</span>                if a_dc1:</span>
+<span class="line" id="L619"><span class="ln">619</span>                    j = <a href="../../../files/new/kernels/background.py.html#def-_bisect_index_nb" title="_bisect_index_nb in new/kernels/background.py">_bisect_index_nb</a>(a_tab[1], a_nz, chi)</span>
+<span class="line" id="L620"><span class="ln">620</span>                elif chi &gt;= a_tab[1, 0] and chi &lt; a_tab[1, a_nz-1]:</span>
+<span class="line" id="L621"><span class="ln">621</span>                    b = int((chi - bucket_min)*bucket_inv_dx)</span>
+<span class="line" id="L622"><span class="ln">622</span>                    if b &gt; nbucket - 1:</span>
+<span class="line" id="L623"><span class="ln">623</span>                        b = nbucket - 1</span>
+<span class="line" id="L624"><span class="ln">624</span>                    j = int(bucket[b])</span>
+<span class="line" id="L625"><span class="ln">625</span>                    while j &gt; 0 and a_tab[1, j] &gt; chi:</span>
+<span class="line" id="L626"><span class="ln">626</span>                        j -= 1</span>
+<span class="line" id="L627"><span class="ln">627</span>                    while j &lt; a_nz-2 and a_tab[1, j+1] &lt;= chi:</span>
+<span class="line" id="L628"><span class="ln">628</span>                        j += 1</span>
+<span class="line" id="L629"><span class="ln">629</span>                else:</span>
+<span class="line" id="L630"><span class="ln">630</span>                    j = 0 if (chi &lt; a_tab[1, 0]) else a_nz-2</span>
+<span class="line" id="L631"><span class="ln">631</span>                t[0, q] = a_tab[1, j]</span>
+<span class="line" id="L632"><span class="ln">632</span>                t[1, q] = a_tab[1, j+1]</span>
+<span class="line" id="L633"><span class="ln">633</span>                t[2, q] = a_tab[0, j]</span>
+<span class="line" id="L634"><span class="ln">634</span>                t[3, q] = a_tab[0, j+1]</span>
+<span class="line" id="L635"><span class="ln">635</span>            bad = False</span>
+<span class="line" id="L636"><span class="ln">636</span>            for q in range(n):</span>
+<span class="line" id="L637"><span class="ln">637</span>                dy = ((x[q] - t[0, q]) /</span>
+<span class="line" id="L638"><span class="ln">638</span>                      (t[1, q] - t[0, q]))</span>
+<span class="line" id="L639"><span class="ln">639</span>                z = t[2, q] + dy*(t[3, q]-t[2, q])</span>
+<span class="line" id="L640"><span class="ln">640</span>                a = 1.0/(1.0+z)</span>
+<span class="line" id="L641"><span class="ln">641</span>                a1[q] = a</span>
+<span class="line" id="L642"><span class="ln">642</span>                x[q] = 1.0/a - 1.0</span>
+<span class="line" id="L643"><span class="ln">643</span>                if not (a &gt; 0) or not (a &lt; 1):</span>
+<span class="line" id="L644"><span class="ln">644</span>                    bad = True</span>
+<span class="line" id="L645"><span class="ln">645</span>            if bad:</span>
+<span class="line" id="L646"><span class="ln">646</span>                return False</span>
+<span class="line" id="L647"><span class="ln">647</span>            # f_growth(z_1).</span>
+<span class="line" id="L648"><span class="ln">648</span>            for q in range(n):</span>
+<span class="line" id="L649"><span class="ln">649</span>                j = <a href="../../../files/new/kernels/background.py.html#def-_piecewise_index_nb" title="_piecewise_index_nb in new/kernels/background.py">_piecewise_index_nb</a>(x[q], g_nseg, g_start, g_xmin, g_inv_dx, G_nz)</span>
+<span class="line" id="L650"><span class="ln">650</span>                t[0, q] = G[0, j]</span>
+<span class="line" id="L651"><span class="ln">651</span>                t[1, q] = G[0, j+1]</span>
+<span class="line" id="L652"><span class="ln">652</span>                t[2, q] = G[2, j]</span>
+<span class="line" id="L653"><span class="ln">653</span>                t[3, q] = G[2, j+1]</span>
+<span class="line" id="L654"><span class="ln">654</span>            for q in range(n):</span>
+<span class="line" id="L655"><span class="ln">655</span>                dy = (x[q] - t[0, q]) / (t[1, q] - t[0, q])</span>
+<span class="line" id="L656"><span class="ln">656</span>                f1[q] = t[2, q] + dy * (t[3, q] - t[2, q])</span>
+<span class="line" id="L657"><span class="ln">657</span>            # nz_lens_photoz(z_1, zl), the midpoint path; zero outside the fine grid.</span>
+<span class="line" id="L658"><span class="ln">658</span>            zhi = zmin_fine + (nzbins_fine - 1) / inv_dz_fine</span>
+<span class="line" id="L659"><span class="ln">659</span>            dx = 1.0 / inv_dz_fine</span>
+<span class="line" id="L660"><span class="ln">660</span>            for q in range(n):</span>
+<span class="line" id="L661"><span class="ln">661</span>                zz = (x[q] - sh - zm) / st + zm</span>
+<span class="line" id="L662"><span class="ln">662</span>                if zz &lt;= zmin_fine or zz &gt;= zhi:</span>
+<span class="line" id="L663"><span class="ln">663</span>                    t[0, q] = 0.0</span>
+<span class="line" id="L664"><span class="ln">664</span>                    t[1, q] = 0.0</span>
+<span class="line" id="L665"><span class="ln">665</span>                    t[2, q] = 0.0</span>
+<span class="line" id="L666"><span class="ln">666</span>                    t[3, q] = 0.0</span>
+<span class="line" id="L667"><span class="ln">667</span>                    t[4, q] = 0.0</span>
+<span class="line" id="L668"><span class="ln">668</span>                    t[5, q] = -1.0</span>
+<span class="line" id="L669"><span class="ln">669</span>                else:</span>
+<span class="line" id="L670"><span class="ln">670</span>                    r = (zz - zmin_fine) * inv_dz_fine</span>
+<span class="line" id="L671"><span class="ln">671</span>                    index = int(r)</span>
+<span class="line" id="L672"><span class="ln">672</span>                    t[0, q] = fine[0, zl+1, index]</span>
+<span class="line" id="L673"><span class="ln">673</span>                    t[1, q] = fine[0, zl+1, index+1]</span>
+<span class="line" id="L674"><span class="ln">674</span>                    t[2, q] = fine[1, zl+1, index]</span>
+<span class="line" id="L675"><span class="ln">675</span>                    t[3, q] = fine[1, zl+1, index+1]</span>
+<span class="line" id="L676"><span class="ln">676</span>                    t[4, q] = (r - index) * dx</span>
+<span class="line" id="L677"><span class="ln">677</span>                    t[5, q] = 1.0</span>
+<span class="line" id="L678"><span class="ln">678</span>            for q in range(n):</span>
+<span class="line" id="L679"><span class="ln">679</span>                delx = t[4, q]</span>
+<span class="line" id="L680"><span class="ln">680</span>                dy = t[1, q] - t[0, q]</span>
+<span class="line" id="L681"><span class="ln">681</span>                c_i = t[2, q]</span>
+<span class="line" id="L682"><span class="ln">682</span>                c_i1 = t[3, q]</span>
+<span class="line" id="L683"><span class="ln">683</span>                b = (dy * inv_dz_fine) - dx * (c_i1 + 2.0 * c_i) / 3.0</span>
+<span class="line" id="L684"><span class="ln">684</span>                d = (c_i1 - c_i) / (3.0 * dx)</span>
+<span class="line" id="L685"><span class="ln">685</span>                res = t[0, q] + delx * (b + delx * (c_i + delx * d))</span>
+<span class="line" id="L686"><span class="ln">686</span>                res = res / st</span>
+<span class="line" id="L687"><span class="ln">687</span>                n1[q] = res if t[5, q] &gt; 0.0 else 0.0</span>
+<span class="line" id="L688"><span class="ln">688</span>            # hoverh0(a_1), from chi_all&#x27;s derivative.</span>
+<span class="line" id="L689"><span class="ln">689</span>            for q in range(n):</span>
+<span class="line" id="L690"><span class="ln">690</span>                z = 1.0/a1[q] - 1.0</span>
+<span class="line" id="L691"><span class="ln">691</span>                if c_dc1:</span>
+<span class="line" id="L692"><span class="ln">692</span>                    j = <a href="../../../files/new/kernels/background.py.html#def-_bisect_index_nb" title="_bisect_index_nb in new/kernels/background.py">_bisect_index_nb</a>(chi_tab[0], chi_nz, z)</span>
+<span class="line" id="L693"><span class="ln">693</span>                else:</span>
+<span class="line" id="L694"><span class="ln">694</span>                    j = <a href="../../../files/new/kernels/background.py.html#def-_piecewise_index_nb" title="_piecewise_index_nb in new/kernels/background.py">_piecewise_index_nb</a>(z, c_nseg, c_start, c_xmin, c_inv_dx, chi_nz)</span>
+<span class="line" id="L695"><span class="ln">695</span>                jc = chi_nz - 3 if (j &gt; chi_nz - 3) else j</span>
+<span class="line" id="L696"><span class="ln">696</span>                t[0, q] = chi_tab[0, jc]</span>
+<span class="line" id="L697"><span class="ln">697</span>                t[1, q] = chi_tab[0, jc+1]</span>
+<span class="line" id="L698"><span class="ln">698</span>                t[2, q] = chi_tab[0, jc+2]</span>
+<span class="line" id="L699"><span class="ln">699</span>                t[3, q] = chi_tab[1, jc]</span>
+<span class="line" id="L700"><span class="ln">700</span>                t[4, q] = chi_tab[1, jc+1]</span>
+<span class="line" id="L701"><span class="ln">701</span>                t[5, q] = chi_tab[1, jc+2]</span>
+<span class="line" id="L702"><span class="ln">702</span>                if jc &gt; 0:</span>
+<span class="line" id="L703"><span class="ln">703</span>                    t[6, q] = chi_tab[0, jc-1]</span>
+<span class="line" id="L704"><span class="ln">704</span>                    t[7, q] = chi_tab[1, jc-1]</span>
+<span class="line" id="L705"><span class="ln">705</span>                else:  # chi_all&#x27;s one-sided slope, (cj1 - cj)/(zj1 - zj): the same expression with the node itself.</span>
+<span class="line" id="L706"><span class="ln">706</span>                    t[6, q] = chi_tab[0, jc]</span>
+<span class="line" id="L707"><span class="ln">707</span>                    t[7, q] = chi_tab[1, jc]</span>
+<span class="line" id="L708"><span class="ln">708</span>            for q in range(n):</span>
+<span class="line" id="L709"><span class="ln">709</span>                a = a1[q]</span>
+<span class="line" id="L710"><span class="ln">710</span>                z = 1.0/a - 1.0</span>
+<span class="line" id="L711"><span class="ln">711</span>                dy = (z - t[0, q]) / (t[1, q] - t[0, q])</span>
+<span class="line" id="L712"><span class="ln">712</span>                up = (t[5, q] - t[3, q]) / (t[2, q] - t[0, q])</span>
+<span class="line" id="L713"><span class="ln">713</span>                down = (t[4, q] - t[7, q]) / (t[1, q] - t[6, q])</span>
+<span class="line" id="L714"><span class="ln">714</span>                dchidz = down + dy * (up - down)</span>
+<span class="line" id="L715"><span class="ln">715</span>                dchida = dchidz / coverH0 / (a * a)</span>
+<span class="line" id="L716"><span class="ln">716</span>                h1[q] = 1.0/((a*a)*dchida)</span>
+<span class="line" id="L717"><span class="ln">717</span>            # W_RSD&#x27;s two terms (_W_RSD_combine_nb&#x27;s operations).</span>
+<span class="line" id="L718"><span class="ln">718</span>            for q in range(n):</span>
+<span class="line" id="L719"><span class="ln">719</span>                w = (1 + 8. * ell) / ((2. * ell + 1.) * (2. * ell + 1.)) * v0[0, q] * v0[1, q] * v0[2, q]</span>
+<span class="line" id="L720"><span class="ln">720</span>                w -= 4. / (2 * ell + 3.) * math.sqrt((2 * ell + 1.) / (2 * ell + 3.)) * n1[q] * h1[q] * f1[q]</span>
+<span class="line" id="L721"><span class="ln">721</span>                WRSD[zl, i, idx[q]] = w</span>
+<span class="line" id="L722"><span class="ln">722</span>    return True</span></pre></details>
+</section>
+<section class='def' id='def-_create_cosmo_nodes_nb'><h3><span id="L723"></span><span id="L724"></span><span id="L725"></span><span id="L726"></span><span class='kind'>function</span>_create_cosmo_nodes_nb</h3>
+<p class='muted'>lines 727–753</p>
+<pre>def _create_cosmo_nodes_nb(amin, amax, n, x, w, chi_args, G_args, out):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of create_cosmo_nodes&#x27;s loop over the nodes, in its operations (gsl_integration_glfixed_point&#x27;s,
+chi_all&#x27;s, growfac&#x27;s, and hoverh0v2&#x27;s, through their twins).
+
+Parameters: amin, amax; n; x, w: the rule&#x27;s non-negative half (the GSL table&#x27;s x, w); chi_args, G_args:
+    cosmo3D.chi_args(), cosmo3D.f_growth_args(); out [CN_NPARAMS][n], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+<li><a href='../../../files/new/kernels/background.py.html#def-_norm_growfac_all_nb'>_norm_growfac_all_nb</a> <span class='muted'>(new/kernels/background.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-create_cosmo_nodes'>create_cosmo_nodes</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L727"><span class="ln">727</span>def _create_cosmo_nodes_nb(amin, amax, n, x, w, chi_args, G_args, out):</span>
+<span class="line" id="L728"><span class="ln">728</span>    &quot;&quot;&quot;Numba kernel of create_cosmo_nodes&#x27;s loop over the nodes, in its operations (gsl_integration_glfixed_point&#x27;s,</span>
+<span class="line" id="L729"><span class="ln">729</span>    chi_all&#x27;s, growfac&#x27;s, and hoverh0v2&#x27;s, through their twins).</span>
+<span class="line" id="L730"><span class="ln">730</span></span>
+<span class="line" id="L731"><span class="ln">731</span>    Parameters: amin, amax; n; x, w: the rule&#x27;s non-negative half (the GSL table&#x27;s x, w); chi_args, G_args:</span>
+<span class="line" id="L732"><span class="ln">732</span>        cosmo3D.chi_args(), cosmo3D.f_growth_args(); out [CN_NPARAMS][n], written.</span>
+<span class="line" id="L733"><span class="ln">733</span>    Returns: nothing.</span>
+<span class="line" id="L734"><span class="ln">734</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L735"><span class="ln">735</span>    m = (n + 1)//2</span>
+<span class="line" id="L736"><span class="ln">736</span>    half = n//2</span>
+<span class="line" id="L737"><span class="ln">737</span>    A = 0.5*(amax - amin)</span>
+<span class="line" id="L738"><span class="ln">738</span>    B = 0.5*(amax + amin)</span>
+<span class="line" id="L739"><span class="ln">739</span>    for p in range(n):</span>
+<span class="line" id="L740"><span class="ln">740</span>        if p &lt; half:</span>
+<span class="line" id="L741"><span class="ln">741</span>            k = m - 1 - p</span>
+<span class="line" id="L742"><span class="ln">742</span>            node = -x[k]</span>
+<span class="line" id="L743"><span class="ln">743</span>        else:</span>
+<span class="line" id="L744"><span class="ln">744</span>            k = p - half</span>
+<span class="line" id="L745"><span class="ln">745</span>            node = x[k]</span>
+<span class="line" id="L746"><span class="ln">746</span>        a = B + A*node</span>
+<span class="line" id="L747"><span class="ln">747</span>        out[CN_A, p] = a</span>
+<span class="line" id="L748"><span class="ln">748</span>        out[CN_WT, p] = A*w[k]</span>
+<span class="line" id="L749"><span class="ln">749</span>        chi, dchida = <a href="../../../files/new/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in new/kernels/background.py">_chi_all_nb</a>(a, chi_args)</span>
+<span class="line" id="L750"><span class="ln">750</span>        out[CN_FK, p] = chi</span>
+<span class="line" id="L751"><span class="ln">751</span>        out[CN_GROWFAC, p] = <a href="../../../files/new/kernels/background.py.html#def-_norm_growfac_all_nb" title="_norm_growfac_all_nb in new/kernels/background.py">_norm_growfac_all_nb</a>(a, True, G_args)[0]</span>
+<span class="line" id="L752"><span class="ln">752</span>        out[CN_HOVERH0, p] = 1.0/((a*a)*dchida)</span>
+<span class="line" id="L753"><span class="ln">753</span>        out[CN_DCHIDA, p] = dchida</span></pre></details>
+</section>
+<section class='def' id='def-_limber_fill_interp_nb'><h3><span id="L754"></span><span id="L755"></span><span id="L756"></span><span class='kind'>function</span>_limber_fill_interp_nb</h3>
+<p class='muted'>lines 757–793</p>
+<pre>def _limber_fill_interp_nb(ntab, tab0, tab1, out0, out1, lmin, lmax, ln_ell, a, inv_dx, n):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Numba kernel of limber_fill_interp&#x27;s two loops, in their operations and order: the vector loop lane by lane,
+as simde.py&#x27;s intrinsics compute it (the max and min of the instructions, truncation to int32, one rounding in
+the fused multiply-add), then the scalar tail.
+
+Parameters: ntab (1 or 2); tab0, tab1: the tables [n] (tab1 read only when ntab is 2); out0, out1: the outputs,
+    written at lmin..lmax-1; lmin, lmax, ln_ell, a, inv_dx, n: as limber_fill_interp&#x27;s.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(new/kernels/_accel.py)</span> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-limber_fill_interp'>limber_fill_interp</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>float</code>, <code>int</code> ×2, <code>math.floor</code> ×2, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L757"><span class="ln">757</span>def _limber_fill_interp_nb(ntab, tab0, tab1, out0, out1, lmin, lmax, ln_ell, a, inv_dx, n):</span>
+<span class="line" id="L758"><span class="ln">758</span>    &quot;&quot;&quot;Numba kernel of limber_fill_interp&#x27;s two loops, in their operations and order: the vector loop lane by lane,</span>
+<span class="line" id="L759"><span class="ln">759</span>    as simde.py&#x27;s intrinsics compute it (the max and min of the instructions, truncation to int32, one rounding in</span>
+<span class="line" id="L760"><span class="ln">760</span>    the fused multiply-add), then the scalar tail.</span>
+<span class="line" id="L761"><span class="ln">761</span></span>
+<span class="line" id="L762"><span class="ln">762</span>    Parameters: ntab (1 or 2); tab0, tab1: the tables [n] (tab1 read only when ntab is 2); out0, out1: the outputs,</span>
+<span class="line" id="L763"><span class="ln">763</span>        written at lmin..lmax-1; lmin, lmax, ln_ell, a, inv_dx, n: as limber_fill_interp&#x27;s.</span>
+<span class="line" id="L764"><span class="ln">764</span>    Returns: nothing.</span>
+<span class="line" id="L765"><span class="ln">765</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L766"><span class="ln">766</span>    vmax_idx = float(n - 2)</span>
+<span class="line" id="L767"><span class="ln">767</span>    l = lmin</span>
+<span class="line" id="L768"><span class="ln">768</span>    while l &lt;= lmax - 4:</span>
+<span class="line" id="L769"><span class="ln">769</span>        for j in range(4):</span>
+<span class="line" id="L770"><span class="ln">770</span>            vr = (ln_ell[l + j] - a) * inv_dx</span>
+<span class="line" id="L771"><span class="ln">771</span>            vi = math.floor(vr)</span>
+<span class="line" id="L772"><span class="ln">772</span>            m = vi if vi &gt; 0.0 else 0.0  # simde_mm256_max_pd(vi, 0)</span>
+<span class="line" id="L773"><span class="ln">773</span>            vicdb = m if m &lt; vmax_idx else vmax_idx  # simde_mm256_min_pd(., n - 2)</span>
+<span class="line" id="L774"><span class="ln">774</span>            vt = vr - vicdb</span>
+<span class="line" id="L775"><span class="ln">775</span>            vic = int(vicdb)  # simde_mm256_cvttpd_epi32: whole numbers in [0, n - 2]</span>
+<span class="line" id="L776"><span class="ln">776</span>            v0 = tab0[vic]</span>
+<span class="line" id="L777"><span class="ln">777</span>            v1 = tab0[vic + 1]</span>
+<span class="line" id="L778"><span class="ln">778</span>            out0[l + j] = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(vt, v1 - v0, v0)</span>
+<span class="line" id="L779"><span class="ln">779</span>            if ntab == 2:</span>
+<span class="line" id="L780"><span class="ln">780</span>                v0 = tab1[vic]</span>
+<span class="line" id="L781"><span class="ln">781</span>                v1 = tab1[vic + 1]</span>
+<span class="line" id="L782"><span class="ln">782</span>                out1[l + j] = accel.<a href="../../../files/new/kernels/_accel.py.html#def-fma" title="fma in new/kernels/_accel.py">fma</a>(vt, v1 - v0, v0)</span>
+<span class="line" id="L783"><span class="ln">783</span>        l += 4</span>
+<span class="line" id="L784"><span class="ln">784</span></span>
+<span class="line" id="L785"><span class="ln">785</span>    while l &lt; lmax:</span>
+<span class="line" id="L786"><span class="ln">786</span>        r = (ln_ell[l] - a) * inv_dx</span>
+<span class="line" id="L787"><span class="ln">787</span>        i = int(math.floor(r))</span>
+<span class="line" id="L788"><span class="ln">788</span>        ic = 0 if i &lt; 0 else (n - 2 if i &gt;= n - 1 else i)</span>
+<span class="line" id="L789"><span class="ln">789</span>        t = r - ic</span>
+<span class="line" id="L790"><span class="ln">790</span>        out0[l] = tab0[ic] + t * (tab0[ic + 1] - tab0[ic])</span>
+<span class="line" id="L791"><span class="ln">791</span>        if ntab == 2:</span>
+<span class="line" id="L792"><span class="ln">792</span>            out1[l] = tab1[ic] + t * (tab1[ic + 1] - tab1[ic])</span>
+<span class="line" id="L793"><span class="ln">793</span>        l += 1</span></pre></details>
+</section>
+</main></body></html>

@@ -1,0 +1,388 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/operators_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/operators_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/operators_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 480 lines · 1 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The two geometry-only operators that turn harmonic quantities on an integer multipole grid into measured rows:
+bin-averaged full-sky kernels of the four real-space estimators (xi+, xi-, gamma_t, w), and mode-weighted averages
+over Fourier bands.
+
+Translates cosmolike/covariances/operators_cov.c and its header operators_cov.h (cocoa-cosmolike-core, 3ab49b0). The
+header declares only the two functions (with C linkage); its contract (header lines 8-17, 26-29) is in the
+docstrings. The row order follows the enum probe_cov of gaussian_cov.h (gaussian_cov.py). GSL goes through `gsl.py`,
+OpenMP&#x27;s runtime calls through `omp.py`, and the SIMDe vectors (v2d, two doubles) through `simde.py`, by the C names;
+the OpenMP pragmas are comments, and the loops run in order. C&#x27;s pointer tables (`double* const*`) are 2D arrays or
+lists of rows; `current+node` is the view `current[node:]`; a `restrict` pointer is a plain view.
+
+File comment (C lines 12-37):
+
+  SIMD (single instruction, multiple data) applies one arithmetic operation
+  to several numbers at once; each number sits in a vector position called
+  a lane. A v2d holds two doubles, lane 0 and lane 1, in one 128-bit
+  register: SSE2 on x86-64, NEON on arm64. SIMDe translates the x86
+  intrinsic names used below into the native instructions of either
+  processor, so one source serves both. Vector variables carry a v prefix.
+
+  The real-space loop puts two neighboring quadrature angles of one bin in
+  the two lanes; the band loop puts two neighboring integer multipoles.
+
+  A fused multiply-add evaluates a*b + c exactly and rounds once, while a
+  separate multiply and add rounds twice; the two answers can differ in
+  the last bit. The two fused calls of this file round as follows:
+    simde_mm_fmadd_pd(a, b, c) = a*b + c: one rounding with native x86 FMA
+      (_mm_fmadd_pd) and on arm64 (vfmaq_f64). An x86 build without FMA
+      rounds the product and then the sum.
+    simde_mm_fmsub_pd(a, b, c) = a*b - c: one rounding only with native
+      x86 FMA. Elsewhere, arm64 included, SIMDe evaluates it as
+      simde_mm_sub_pd(simde_mm_mul_pd(a, b), c): the product is rounded,
+      then the difference.
+  The last bits of the operators can therefore differ between x86 and
+  arm64. On one machine they do not depend on the number of threads.
+
+  loadu/storeu (u for unaligned) accept the address of any double, not
+  only multiples of 16 bytes. Each still reads or writes two consecutive
+  doubles, and both must lie inside the array.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>function · The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell]</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-realspace_operator_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span id="L97"></span><span id="L98"></span><span id="L99"></span><span id="L100"></span><span id="L101"></span><span id="L102"></span><span id="L103"></span><span id="L104"></span><span id="L105"></span><span id="L106"></span><span id="L107"></span><span id="L108"></span><span id="L109"></span><span id="L110"></span><span id="L111"></span><span id="L112"></span><span id="L113"></span><span id="L114"></span><span id="L115"></span><span id="L116"></span><span id="L117"></span><span id="L118"></span><span id="L119"></span><span id="L120"></span><span id="L121"></span><span id="L122"></span><span id="L123"></span><span id="L124"></span><span id="L125"></span><span id="L126"></span><span id="L127"></span><span id="L128"></span><span id="L129"></span><span id="L130"></span><span id="L131"></span><span id="L132"></span><span id="L133"></span><span id="L134"></span><span id="L135"></span><span id="L136"></span><span id="L137"></span><span id="L138"></span><span id="L139"></span><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span id="L145"></span><span id="L146"></span><span id="L147"></span><span id="L148"></span><span id="L149"></span><span id="L150"></span><span id="L151"></span><span id="L152"></span><span id="L153"></span><span id="L154"></span><span id="L155"></span><span id="L156"></span><span id="L157"></span><span id="L158"></span><span id="L159"></span><span id="L160"></span><span id="L161"></span><span id="L162"></span><span id="L163"></span><span id="L164"></span><span id="L165"></span><span id="L166"></span><span id="L167"></span><span id="L168"></span><span id="L169"></span><span id="L170"></span><span id="L171"></span><span id="L172"></span><span id="L173"></span><span id="L174"></span><span id="L175"></span><span id="L176"></span><span id="L177"></span><span id="L178"></span><span id="L179"></span><span id="L180"></span><span id="L181"></span><span id="L479"></span><span id="L480"></span><span class='kind'>function</span>realspace_operator_cov</h3>
+<p class='muted'>lines 182–478</p>
+<pre>def realspace_operator_cov(nbin: int, edges_rad: np.ndarray, ell_max: int, nquad: int, kernel: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell] = (2 ell+1)/(4 pi)
+times the area average over the bin of the probe&#x27;s Wigner kernel, by Jacobi recurrences and Gauss-Legendre
+panels.
+
+Translates: cosmolike/covariances/operators_cov.c#realspace_operator_cov (3ab49b0)
+
+Header (lines 8-17): a binned correlation is sum_ell kernel[row][ell] C_ell; spin rows are zero at ell = 0, 1.
+A wide bin is split into panels: nquad counts the Gauss-Legendre nodes of each panel (a supported stored or
+generated rule), not of the whole bin.
+
+Parameters:
+    nbin: the number of angular bins.
+    edges_rad: [nbin+1], strictly increasing angles in radians, in [0, pi].
+    ell_max: the highest included integer multipole, &gt;= 2.
+    nquad: the GSL Gauss-Legendre nodes per angular panel (64, 96, 128, 256, ..., 8192).
+    kernel: [4*nbin][ell_max+1], caller-owned rows, overwritten.
+Returns: nothing; the operators are written into kernel.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_realspace_operator_cov_coefficients_nb'>_realspace_operator_cov_coefficients_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_realspace_operator_cov_nb'>_realspace_operator_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc1d_int'>malloc1d_int</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc3d'>malloc3d</a> <span class='muted'>(new/numerics/basics.py)</span> ×3</li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc_gslint_glfixed'>malloc_gslint_glfixed</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/gsl.py.html#def-gsl_integration_glfixed_point'>gsl_integration_glfixed_point</a> <span class='muted'>(new/numerics/gsl.py)</span></li>
+<li><a href='../../../files/new/numerics/gsl.py.html#def-gsl_integration_glfixed_table_free'>gsl_integration_glfixed_table_free</a> <span class='muted'>(new/numerics/gsl.py)</span></li>
+<li><a href='../../../files/new/numerics/log.py.html#def-log_fatal'>log_fatal</a> <span class='muted'>(new/numerics/log.py)</span> ×5</li>
+<li><a href='../../../files/new/numerics/omp.py.html#def-omp_get_max_threads'>omp_get_max_threads</a> <span class='muted'>(new/numerics/omp.py)</span></li>
+<li><a href='../../../files/new/numerics/omp.py.html#def-omp_get_thread_num'>omp_get_thread_num</a> <span class='muted'>(new/numerics/omp.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_realspace_operator'>covariance_realspace_operator</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (12)</summary><p><code>SystemExit</code> ×5, <code>float</code> ×5, <code>int</code> ×4, <code>isinstance</code>, <code>math.ceil</code>, <code>math.cos</code> ×2, <code>math.isfinite</code>, <code>math.sin</code> ×4, <code>math.sqrt</code>, <code>max</code>, <code>numpy.array</code> ×2, <code>range</code> ×10</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L182"><span class="ln">182</span>def realspace_operator_cov(nbin: int, edges_rad: np.ndarray, ell_max: int, nquad: int, kernel: np.ndarray) -&gt; None:</span>
+<span class="line" id="L183"><span class="ln">183</span>    &quot;&quot;&quot;The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell] = (2 ell+1)/(4 pi)</span>
+<span class="line" id="L184"><span class="ln">184</span>    times the area average over the bin of the probe&#x27;s Wigner kernel, by Jacobi recurrences and Gauss-Legendre</span>
+<span class="line" id="L185"><span class="ln">185</span>    panels.</span>
+<span class="line" id="L186"><span class="ln">186</span></span>
+<span class="line" id="L187"><span class="ln">187</span>    Translates: cosmolike/covariances/operators_cov.c#realspace_operator_cov (3ab49b0)</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span>    Header (lines 8-17): a binned correlation is sum_ell kernel[row][ell] C_ell; spin rows are zero at ell = 0, 1.</span>
+<span class="line" id="L190"><span class="ln">190</span>    A wide bin is split into panels: nquad counts the Gauss-Legendre nodes of each panel (a supported stored or</span>
+<span class="line" id="L191"><span class="ln">191</span>    generated rule), not of the whole bin.</span>
+<span class="line" id="L192"><span class="ln">192</span></span>
+<span class="line" id="L193"><span class="ln">193</span>    Parameters:</span>
+<span class="line" id="L194"><span class="ln">194</span>        nbin: the number of angular bins.</span>
+<span class="line" id="L195"><span class="ln">195</span>        edges_rad: [nbin+1], strictly increasing angles in radians, in [0, pi].</span>
+<span class="line" id="L196"><span class="ln">196</span>        ell_max: the highest included integer multipole, &gt;= 2.</span>
+<span class="line" id="L197"><span class="ln">197</span>        nquad: the GSL Gauss-Legendre nodes per angular panel (64, 96, 128, 256, ..., 8192).</span>
+<span class="line" id="L198"><span class="ln">198</span>        kernel: [4*nbin][ell_max+1], caller-owned rows, overwritten.</span>
+<span class="line" id="L199"><span class="ln">199</span>    Returns: nothing; the operators are written into kernel.</span>
+<span class="line" id="L200"><span class="ln">200</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L201"><span class="ln">201</span>    # Invalid sizes stop the program (C lines 171-175).</span>
+<span class="line" id="L202"><span class="ln">202</span>    if (nbin &lt; 1</span>
+<span class="line" id="L203"><span class="ln">203</span>            or ell_max &lt; 2):</span>
+<span class="line" id="L204"><span class="ln">204</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;realspace_operator_cov needs nbin&gt;=1 and ell_max&gt;=2&quot;)</span>
+<span class="line" id="L205"><span class="ln">205</span>        raise SystemExit(1)</span>
+<span class="line" id="L206"><span class="ln">206</span>    # Only the supported rules (C lines 176-187).</span>
+<span class="line" id="L207"><span class="ln">207</span>    if (nquad != 64</span>
+<span class="line" id="L208"><span class="ln">208</span>            and nquad != 96</span>
+<span class="line" id="L209"><span class="ln">209</span>            and nquad != 128</span>
+<span class="line" id="L210"><span class="ln">210</span>            and nquad != 256</span>
+<span class="line" id="L211"><span class="ln">211</span>            and nquad != 512</span>
+<span class="line" id="L212"><span class="ln">212</span>            and nquad != 1024</span>
+<span class="line" id="L213"><span class="ln">213</span>            and nquad != 2048</span>
+<span class="line" id="L214"><span class="ln">214</span>            and nquad != 4096</span>
+<span class="line" id="L215"><span class="ln">215</span>            and nquad != 8192):</span>
+<span class="line" id="L216"><span class="ln">216</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;realspace_operator_cov: unsupported GL size %d&quot;, nquad)</span>
+<span class="line" id="L217"><span class="ln">217</span>        raise SystemExit(1)</span>
+<span class="line" id="L218"><span class="ln">218</span>    # Validate each angular boundary before allocating tables: bins must</span>
+<span class="line" id="L219"><span class="ln">219</span>    # have positive width and lie within physical separations from 0 to pi.</span>
+<span class="line" id="L220"><span class="ln">220</span>    # (C lines 188-202)</span>
+<span class="line" id="L221"><span class="ln">221</span>    for edge in range(nbin+1):</span>
+<span class="line" id="L222"><span class="ln">222</span>        if (not math.isfinite(edges_rad[edge])</span>
+<span class="line" id="L223"><span class="ln">223</span>                or edges_rad[edge] &lt; 0.0</span>
+<span class="line" id="L224"><span class="ln">224</span>                or edges_rad[edge] &gt; math.pi):</span>
+<span class="line" id="L225"><span class="ln">225</span>            log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;realspace_operator_cov: angle %d is outside [0,pi]&quot;, edge)</span>
+<span class="line" id="L226"><span class="ln">226</span>            raise SystemExit(1)</span>
+<span class="line" id="L227"><span class="ln">227</span>        if (edge &gt; 0</span>
+<span class="line" id="L228"><span class="ln">228</span>                and edges_rad[edge] &lt;= edges_rad[edge-1]):</span>
+<span class="line" id="L229"><span class="ln">229</span>            log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;realspace_operator_cov: angular edges must increase&quot;)</span>
+<span class="line" id="L230"><span class="ln">230</span>            raise SystemExit(1)</span>
+<span class="line" id="L231"><span class="ln">231</span></span>
+<span class="line" id="L232"><span class="ln">232</span>    # --- 1. SAMPLE THE GEOMETRY OF EACH ANGULAR BIN ---</span>
+<span class="line" id="L233"><span class="ln">233</span></span>
+<span class="line" id="L234"><span class="ln">234</span>    # Count the panels of each bin. ell_max*(theta_high - theta_low) is the</span>
+<span class="line" id="L235"><span class="ln">235</span>    # phase, in radians, by which the fastest kernel cos(ell_max theta)</span>
+<span class="line" id="L236"><span class="ln">236</span>    # advances across the bin; ceil(phase/128) equal panels keep the advance</span>
+<span class="line" id="L237"><span class="ln">237</span>    # within one panel at or below 128 radians, and a narrow bin keeps a</span>
+<span class="line" id="L238"><span class="ln">238</span>    # single panel. For example, a 200-250 arcmin bin at ell_max = 50000</span>
+<span class="line" id="L239"><span class="ln">239</span>    # spans about 727 radians and gets 6 panels. More panels resolve more</span>
+<span class="line" id="L240"><span class="ln">240</span>    # oscillations without constructing a new GSL rule. Store each bin&#x27;s</span>
+<span class="line" id="L241"><span class="ln">241</span>    # node count and size the shared scratch for the widest bin.</span>
+<span class="line" id="L242"><span class="ln">242</span>    # (C lines 206-215)</span>
+<span class="line" id="L243"><span class="ln">243</span>    nnode = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc1d_int" title="malloc1d_int in new/numerics/basics.py">malloc1d_int</a>(nbin)  # total nodes in each angular bin</span>
+<span class="line" id="L244"><span class="ln">244</span>    max_nodes = 0  # largest count, setting the padded workspace size</span>
+<span class="line" id="L245"><span class="ln">245</span></span>
+<span class="line" id="L246"><span class="ln">246</span>    # The node count of each bin (C lines 217-224).</span>
+<span class="line" id="L247"><span class="ln">247</span>    for bin in range(nbin):</span>
+<span class="line" id="L248"><span class="ln">248</span>        phase = ell_max*(edges_rad[bin+1]-edges_rad[bin])</span>
+<span class="line" id="L249"><span class="ln">249</span>        npanel = int(max(1.0, float(math.ceil(phase/128.0))))  # resolved panels</span>
+<span class="line" id="L250"><span class="ln">250</span>        nnode[bin] = npanel*nquad</span>
+<span class="line" id="L251"><span class="ln">251</span>        if nnode[bin] &gt; max_nodes:</span>
+<span class="line" id="L252"><span class="ln">252</span>            max_nodes = int(nnode[bin])</span>
+<span class="line" id="L253"><span class="ln">253</span></span>
+<span class="line" id="L254"><span class="ln">254</span>    # Allocate all four geometry tables together, indexed</span>
+<span class="line" id="L255"><span class="ln">255</span>    # [quantity][angular bin][quadrature node]. The quantities are</span>
+<span class="line" id="L256"><span class="ln">256</span>    #   0: x = cos(theta), the argument of the Jacobi polynomials,</span>
+<span class="line" id="L257"><span class="ln">257</span>    #   1: the normalized area weight of the node,</span>
+<span class="line" id="L258"><span class="ln">258</span>    #   2: s^2 = sin^2(theta/2),</span>
+<span class="line" id="L259"><span class="ln">259</span>    #   3: c^2 = cos^2(theta/2).</span>
+<span class="line" id="L260"><span class="ln">260</span>    # A bin with fewer than max_nodes nodes leaves the end of its rows unused.</span>
+<span class="line" id="L261"><span class="ln">261</span>    # (C lines 226-233)</span>
+<span class="line" id="L262"><span class="ln">262</span>    geometry = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc3d" title="malloc3d in new/numerics/basics.py">malloc3d</a>(4, nbin, max_nodes)</span>
+<span class="line" id="L263"><span class="ln">263</span></span>
+<span class="line" id="L264"><span class="ln">264</span>    # A Gauss-Legendre rule approximates an integral over an interval by a</span>
+<span class="line" id="L265"><span class="ln">265</span>    # weighted sum of the integrand at nquad special nodes; it is exact for</span>
+<span class="line" id="L266"><span class="ln">266</span>    # polynomials through degree 2 nquad - 1. GSL tabulates nodes and weights</span>
+<span class="line" id="L267"><span class="ln">267</span>    # once; every panel of every bin maps them onto its own boundaries.</span>
+<span class="line" id="L268"><span class="ln">268</span>    # (C lines 235-239)</span>
+<span class="line" id="L269"><span class="ln">269</span>    rule = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc_gslint_glfixed" title="malloc_gslint_glfixed in new/numerics/basics.py">malloc_gslint_glfixed</a>(nquad)</span>
+<span class="line" id="L270"><span class="ln">270</span></span>
+<span class="line" id="L271"><span class="ln">271</span>    # Build the geometry of one angular annulus per iteration. Its boundaries</span>
+<span class="line" id="L272"><span class="ln">272</span>    # set the area normalization; Gaussian nodes supply the angles and</span>
+<span class="line" id="L273"><span class="ln">273</span>    # weights stored for reuse by every probe and multipole.</span>
+<span class="line" id="L274"><span class="ln">274</span>    # (C lines 241-299)</span>
+<span class="line" id="L275"><span class="ln">275</span>    for bin in range(nbin):</span>
+<span class="line" id="L276"><span class="ln">276</span>        # These are the two angular boundaries of the measured annulus.</span>
+<span class="line" id="L277"><span class="ln">277</span>        lower = edges_rad[bin]</span>
+<span class="line" id="L278"><span class="ln">278</span>        upper = edges_rad[bin+1]</span>
+<span class="line" id="L279"><span class="ln">279</span></span>
+<span class="line" id="L280"><span class="ln">280</span>        # The spherical area element is 2 pi sin(theta) dtheta. Dividing an</span>
+<span class="line" id="L281"><span class="ln">281</span>        # annulus integral by its area cancels 2 pi, leaving the normalization</span>
+<span class="line" id="L282"><span class="ln">282</span>        # width = integral sin(theta) dtheta = cos(lower)-cos(upper).</span>
+<span class="line" id="L283"><span class="ln">283</span>        # The identity cos(a)-cos(b) = 2 sin((a+b)/2) sin((b-a)/2) avoids</span>
+<span class="line" id="L284"><span class="ln">284</span>        # subtracting two cosines near one in a narrow small-angle bin.</span>
+<span class="line" id="L285"><span class="ln">285</span>        width = 2.0*math.sin((upper+lower)/2.0)*math.sin((upper-lower)/2.0)</span>
+<span class="line" id="L286"><span class="ln">286</span></span>
+<span class="line" id="L287"><span class="ln">287</span>        # A zero-area annulus cannot define an average correlation.</span>
+<span class="line" id="L288"><span class="ln">288</span>        if width &lt;= 0.0:</span>
+<span class="line" id="L289"><span class="ln">289</span>            log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;realspace_operator_cov: bin %d has zero angular area&quot;, bin)</span>
+<span class="line" id="L290"><span class="ln">290</span>            raise SystemExit(1)</span>
+<span class="line" id="L291"><span class="ln">291</span></span>
+<span class="line" id="L292"><span class="ln">292</span>        # Each panel contributes part of the same measured annulus; its</span>
+<span class="line" id="L293"><span class="ln">293</span>        # weights use the full annulus area above, not a separate panel area.</span>
+<span class="line" id="L294"><span class="ln">294</span>        npanel = int(nnode[bin])//nquad  # fixed across integration levels</span>
+<span class="line" id="L295"><span class="ln">295</span>        step = (upper-lower)/npanel  # angular panel width</span>
+<span class="line" id="L296"><span class="ln">296</span></span>
+<span class="line" id="L297"><span class="ln">297</span>        # The flat node index visits panels in angle order. Its quotient</span>
+<span class="line" id="L298"><span class="ln">298</span>        # selects a panel; its remainder selects the precomputed Gaussian</span>
+<span class="line" id="L299"><span class="ln">299</span>        # node inside that panel. Every later multipole reuses this geometry.</span>
+<span class="line" id="L300"><span class="ln">300</span>        for node in range(nnode[bin]):</span>
+<span class="line" id="L301"><span class="ln">301</span>            # GSL returns theta and its weight for integral f(theta) dtheta.</span>
+<span class="line" id="L302"><span class="ln">302</span>            # The spherical sin(theta) factor is added explicitly below.</span>
+<span class="line" id="L303"><span class="ln">303</span>            # Declared without a value in C and written by GSL: set to 0.0 first.</span>
+<span class="line" id="L304"><span class="ln">304</span>            theta = 0.0    # angle at this Gaussian node, in radians</span>
+<span class="line" id="L305"><span class="ln">305</span>            measure = 0.0  # integration weight for dtheta</span>
+<span class="line" id="L306"><span class="ln">306</span></span>
+<span class="line" id="L307"><span class="ln">307</span>            panel = node//nquad  # panel containing this angular node</span>
+<span class="line" id="L308"><span class="ln">308</span>            begin = lower+panel*step  # lower panel boundary</span>
+<span class="line" id="L309"><span class="ln">309</span>            end = lower+(panel+1)*step  # upper panel boundary</span>
+<span class="line" id="L310"><span class="ln">310</span>            _, theta, measure = gsl.<a href="../../../files/new/numerics/gsl.py.html#def-gsl_integration_glfixed_point" title="gsl_integration_glfixed_point in new/numerics/gsl.py">gsl_integration_glfixed_point</a>(begin, end, node % nquad,</span>
+<span class="line" id="L311"><span class="ln">311</span>                                                                  theta, measure, rule)</span>
+<span class="line" id="L312"><span class="ln">312</span></span>
+<span class="line" id="L313"><span class="ln">313</span>            # The spin-two rotation kernels use powers of these half angles.</span>
+<span class="line" id="L314"><span class="ln">314</span>            # Evaluating them directly retains precision at tiny separations.</span>
+<span class="line" id="L315"><span class="ln">315</span>            sine = math.sin(theta/2.0)</span>
+<span class="line" id="L316"><span class="ln">316</span>            cosine = math.cos(theta/2.0)</span>
+<span class="line" id="L317"><span class="ln">317</span></span>
+<span class="line" id="L318"><span class="ln">318</span>            # Jacobi polynomials are evaluated at x = cos(theta).</span>
+<span class="line" id="L319"><span class="ln">319</span>            geometry[0][bin][node] = math.cos(theta)</span>
+<span class="line" id="L320"><span class="ln">320</span></span>
+<span class="line" id="L321"><span class="ln">321</span>            # Convert the dtheta weight to a normalized spherical-area weight,</span>
+<span class="line" id="L322"><span class="ln">322</span>            # w = measure sin(theta)/width. Summed over the bin&#x27;s nodes these</span>
+<span class="line" id="L323"><span class="ln">323</span>            # weights approximate the area average of unity, which is one.</span>
+<span class="line" id="L324"><span class="ln">324</span>            geometry[1][bin][node] = measure*math.sin(theta)/width</span>
+<span class="line" id="L325"><span class="ln">325</span></span>
+<span class="line" id="L326"><span class="ln">326</span>            # Cache the squared half angles: every multipole reuses them.</span>
+<span class="line" id="L327"><span class="ln">327</span>            geometry[2][bin][node] = sine*sine</span>
+<span class="line" id="L328"><span class="ln">328</span>            geometry[3][bin][node] = cosine*cosine</span>
+<span class="line" id="L329"><span class="ln">329</span></span>
+<span class="line" id="L330"><span class="ln">330</span>    # All sample angles and weights have been copied into geometry (C lines 301-302).</span>
+<span class="line" id="L331"><span class="ln">331</span>    gsl.<a href="../../../files/new/numerics/gsl.py.html#def-gsl_integration_glfixed_table_free" title="gsl_integration_glfixed_table_free in new/numerics/gsl.py">gsl_integration_glfixed_table_free</a>(rule)</span>
+<span class="line" id="L332"><span class="ln">332</span></span>
+<span class="line" id="L333"><span class="ln">333</span>    # --- 2. PRECOMPUTE THE POLYNOMIAL RECURRENCE ---</span>
+<span class="line" id="L334"><span class="ln">334</span></span>
+<span class="line" id="L335"><span class="ln">335</span>    # Jacobi parameters (alpha, beta) of each probe in enum probe_cov order:</span>
+<span class="line" id="L336"><span class="ln">336</span>    # xi+ (0,4), xi- (4,0), gamma_t (2,2) and w (0,0), the Legendre case.</span>
+<span class="line" id="L337"><span class="ln">337</span>    # coefficient[probe][role][degree] holds role 0: A_n, 1: B_n, 2: C_n,</span>
+<span class="line" id="L338"><span class="ln">338</span>    # and 3: the harmonic normalization (2 ell+1)/(4 pi), which for gamma_t</span>
+<span class="line" id="L339"><span class="ln">339</span>    # also includes the square root of the d^ell_(2,0) representation.</span>
+<span class="line" id="L340"><span class="ln">340</span>    # (C lines 306-313)</span>
+<span class="line" id="L341"><span class="ln">341</span>    alpha = np.array([0.0, 4.0, 2.0, 0.0])</span>
+<span class="line" id="L342"><span class="ln">342</span>    beta = np.array([4.0, 0.0, 2.0, 0.0])</span>
+<span class="line" id="L343"><span class="ln">343</span>    coefficient = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc3d" title="malloc3d in new/numerics/basics.py">malloc3d</a>(4, 4, ell_max+1)</span>
+<span class="line" id="L344"><span class="ln">344</span></span>
+<span class="line" id="L345"><span class="ln">345</span>    # Each probe has its own Jacobi-polynomial parameters. Build its degree</span>
+<span class="line" id="L346"><span class="ln">346</span>    # coefficients and harmonic normalizations once, shared by all bins.</span>
+<span class="line" id="L347"><span class="ln">347</span>    # (C lines 315-360)</span>
+<span class="line" id="L348"><span class="ln">348</span>    for probe in range(4):</span>
+<span class="line" id="L349"><span class="ln">349</span>        sum = alpha[probe]+beta[probe]</span>
+<span class="line" id="L350"><span class="ln">350</span>        difference = alpha[probe]-beta[probe]</span>
+<span class="line" id="L351"><span class="ln">351</span>        first_ell = 0 if probe == gaussian_cov.W_THETA_COV else 2</span>
+<span class="line" id="L352"><span class="ln">352</span></span>
+<span class="line" id="L353"><span class="ln">353</span>        # Store A_n, B_n and C_n for advancing this probe&#x27;s polynomial by one</span>
+<span class="line" id="L354"><span class="ln">354</span>        # degree, plus the normalization mapping that degree to physical ell.</span>
+<span class="line" id="L355"><span class="ln">355</span>        if isinstance(coefficient, np.ndarray):</span>
+<span class="line" id="L356"><span class="ln">356</span>            # The Numba kernel of the loop below (accel.py).</span>
+<span class="line" id="L357"><span class="ln">357</span>            <a href="../../../files/new/kernels/covariance.py.html#def-_realspace_operator_cov_coefficients_nb" title="_realspace_operator_cov_coefficients_nb in new/kernels/covariance.py">_realspace_operator_cov_coefficients_nb</a>(float(alpha[probe]), float(beta[probe]),</span>
+<span class="line" id="L358"><span class="ln">358</span>                                                    probe == gaussian_cov.GAMMA_T_COV, first_ell,</span>
+<span class="line" id="L359"><span class="ln">359</span>                                                    ell_max-first_ell+1, coefficient[probe])</span>
+<span class="line" id="L360"><span class="ln">360</span>            continue</span>
+<span class="line" id="L361"><span class="ln">361</span></span>
+<span class="line" id="L362"><span class="ln">362</span>        for degree in range(ell_max-first_ell+1):</span>
+<span class="line" id="L363"><span class="ln">363</span>            n = float(degree)</span>
+<span class="line" id="L364"><span class="ln">364</span>            twice = 2.0*n+sum</span>
+<span class="line" id="L365"><span class="ln">365</span>            denominator = 2.0*(n+1.0)*(n+sum+1.0)</span>
+<span class="line" id="L366"><span class="ln">366</span></span>
+<span class="line" id="L367"><span class="ln">367</span>            # A multiplies x P_n, B multiplies P_n and C multiplies P_(n-1).</span>
+<span class="line" id="L368"><span class="ln">368</span>            # DLMF 18.9.2 with a = alpha, b = beta and t = twice = 2n+a+b:</span>
+<span class="line" id="L369"><span class="ln">369</span>            #   A_n = (t+1)(t+2) / [2(n+1)(n+a+b+1)],</span>
+<span class="line" id="L370"><span class="ln">370</span>            #   B_n = (a^2-b^2)(t+1) / [2(n+1)(n+a+b+1) t],</span>
+<span class="line" id="L371"><span class="ln">371</span>            #   C_n = (n+a)(n+b)(t+2) / [(n+1)(n+a+b+1) t],</span>
+<span class="line" id="L372"><span class="ln">372</span>            # with a^2-b^2 = difference*sum; the 2 in the code&#x27;s C_n numerator</span>
+<span class="line" id="L373"><span class="ln">373</span>            # cancels the 2 of the shared denominator. At n = 0 the general B_n</span>
+<span class="line" id="L374"><span class="ln">374</span>            # is 0/0 for w (t = a+b = 0), so every probe uses the special form:</span>
+<span class="line" id="L375"><span class="ln">375</span>            # P_1 = A_0 x + (a-b)/2 gives B_0 = (a-b)/2, and C_0 multiplies</span>
+<span class="line" id="L376"><span class="ln">376</span>            # P_(-1) = 0, so it is set to zero.</span>
+<span class="line" id="L377"><span class="ln">377</span>            coefficient[probe][0][degree] = (twice+1.0)*(twice+2.0)/denominator</span>
+<span class="line" id="L378"><span class="ln">378</span>            if degree == 0:</span>
+<span class="line" id="L379"><span class="ln">379</span>                coefficient[probe][1][degree] = difference/2.0</span>
+<span class="line" id="L380"><span class="ln">380</span>                coefficient[probe][2][degree] = 0.0</span>
+<span class="line" id="L381"><span class="ln">381</span>            else:</span>
+<span class="line" id="L382"><span class="ln">382</span>                coefficient[probe][1][degree] = (difference*sum*(twice+1.0)</span>
+<span class="line" id="L383"><span class="ln">383</span>                                                 / (denominator*twice))</span>
+<span class="line" id="L384"><span class="ln">384</span>                coefficient[probe][2][degree] = (2.0*(n+alpha[probe])*(n+beta[probe])</span>
+<span class="line" id="L385"><span class="ln">385</span>                                                 * (twice+2.0)/(denominator*twice))</span>
+<span class="line" id="L386"><span class="ln">386</span></span>
+<span class="line" id="L387"><span class="ln">387</span>            # Convert the area-averaged polynomial into the harmonic operator at</span>
+<span class="line" id="L388"><span class="ln">388</span>            # ell = degree + first_ell. Gamma_t also needs the square root of</span>
+<span class="line" id="L389"><span class="ln">389</span>            # the d^ell_(2,0) representation; ell &gt;= 2 keeps ell(ell-1) &gt; 0.</span>
+<span class="line" id="L390"><span class="ln">390</span>            ell = float(degree+first_ell)</span>
+<span class="line" id="L391"><span class="ln">391</span>            normalization = (2.0*ell+1.0)/(4.0*math.pi)</span>
+<span class="line" id="L392"><span class="ln">392</span>            if probe == gaussian_cov.GAMMA_T_COV:</span>
+<span class="line" id="L393"><span class="ln">393</span>                normalization *= math.sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)))</span>
+<span class="line" id="L394"><span class="ln">394</span>            coefficient[probe][3][degree] = normalization</span>
+<span class="line" id="L395"><span class="ln">395</span></span>
+<span class="line" id="L396"><span class="ln">396</span>    # --- 3. SPIN POLYNOMIALS AND AREA AVERAGES ---</span>
+<span class="line" id="L397"><span class="ln">397</span></span>
+<span class="line" id="L398"><span class="ln">398</span>    # Per-worker scratch work[worker][row][node], three rows per worker:</span>
+<span class="line" id="L399"><span class="ln">399</span>    #   row 0, previous: P_(n-1) at every node of the current bin;</span>
+<span class="line" id="L400"><span class="ln">400</span>    #   row 1, current:  P_n at every node;</span>
+<span class="line" id="L401"><span class="ln">401</span>    #   row 2, weight:   the node&#x27;s area weight times the probe&#x27;s half-angle</span>
+<span class="line" id="L402"><span class="ln">402</span>    #                    prefactor, which does not change with degree.</span>
+<span class="line" id="L403"><span class="ln">403</span>    # Every worker reuses its rows for the next bin; no allocation occurs</span>
+<span class="line" id="L404"><span class="ln">404</span>    # inside OpenMP (C lines 364-372).</span>
+<span class="line" id="L405"><span class="ln">405</span>    nthreads = omp.<a href="../../../files/new/numerics/omp.py.html#def-omp_get_max_threads" title="omp_get_max_threads in new/numerics/omp.py">omp_get_max_threads</a>()</span>
+<span class="line" id="L406"><span class="ln">406</span>    work = basics.<a href="../../../files/new/numerics/basics.py.html#def-malloc3d" title="malloc3d in new/numerics/basics.py">malloc3d</a>(nthreads, 3, max_nodes)</span>
+<span class="line" id="L407"><span class="ln">407</span></span>
+<span class="line" id="L408"><span class="ln">408</span>    # A measured angular bin averages correlations over an annulus, rather</span>
+<span class="line" id="L409"><span class="ln">409</span>    # than observing the correlation at just its center. For each multipole</span>
+<span class="line" id="L410"><span class="ln">410</span>    # we therefore integrate the appropriate spin kernel over the sample</span>
+<span class="line" id="L411"><span class="ln">411</span>    # angles, using the area weights prepared above. The polynomial recurrence</span>
+<span class="line" id="L412"><span class="ln">412</span>    # obtains the next multipole from the previous two without starting over.</span>
+<span class="line" id="L413"><span class="ln">413</span>    # One iteration of the collapsed (probe,bin) loop builds one complete</span>
+<span class="line" id="L414"><span class="ln">414</span>    # output row; rows are independent, so static scheduling hands whole rows</span>
+<span class="line" id="L415"><span class="ln">415</span>    # to workers and no row is shared. SIMD evaluates two angles together:</span>
+<span class="line" id="L416"><span class="ln">416</span>    # the lanes accumulate even/odd-node contributions to the same bin</span>
+<span class="line" id="L417"><span class="ln">417</span>    # integral, so their subtotals are added after visiting all angles.</span>
+<span class="line" id="L418"><span class="ln">418</span>    # OpenMP: parallel for collapse(2) schedule(static) over (probe, bin) (C line 384)</span>
+<span class="line" id="L419"><span class="ln">419</span>    for probe in range(4):</span>
+<span class="line" id="L420"><span class="ln">420</span>        # For this probe, use each bin&#x27;s own geometry to fill its ell row.</span>
+<span class="line" id="L421"><span class="ln">421</span>        # The two SIMD lanes always refer to two angles inside that same bin.</span>
+<span class="line" id="L422"><span class="ln">422</span>        for bin in range(nbin):</span>
+<span class="line" id="L423"><span class="ln">423</span>            thread = omp.<a href="../../../files/new/numerics/omp.py.html#def-omp_get_thread_num" title="omp_get_thread_num in new/numerics/omp.py">omp_get_thread_num</a>()</span>
+<span class="line" id="L424"><span class="ln">424</span>            first_ell = 0 if probe == gaussian_cov.W_THETA_COV else 2</span>
+<span class="line" id="L425"><span class="ln">425</span></span>
+<span class="line" id="L426"><span class="ln">426</span>            # Local restrict pointers. The three scratch rows are distinct padded</span>
+<span class="line" id="L427"><span class="ln">427</span>            # rows of this worker, the output row belongs to this (probe,bin)</span>
+<span class="line" id="L428"><span class="ln">428</span>            # alone, and the geometry is read-only, so a store through one</span>
+<span class="line" id="L429"><span class="ln">429</span>            # pointer never changes what another reads. restrict promises the</span>
+<span class="line" id="L430"><span class="ln">430</span>            # compiler exactly this, so it need not reload values after each</span>
+<span class="line" id="L431"><span class="ln">431</span>            # store. Writes cannot change another worker&#x27;s input or output.</span>
+<span class="line" id="L432"><span class="ln">432</span>            # (C lines 392-402)</span>
+<span class="line" id="L433"><span class="ln">433</span>            previous = work[thread][0]</span>
+<span class="line" id="L434"><span class="ln">434</span>            current = work[thread][1]</span>
+<span class="line" id="L435"><span class="ln">435</span>            weight = work[thread][2]</span>
+<span class="line" id="L436"><span class="ln">436</span>            output = kernel[probe*nbin+bin]</span>
+<span class="line" id="L437"><span class="ln">437</span>            cosine = geometry[0][bin]</span>
+<span class="line" id="L438"><span class="ln">438</span></span>
+<span class="line" id="L439"><span class="ln">439</span>            # Start the recurrence at every node with P_(-1) = 0 in previous and</span>
+<span class="line" id="L440"><span class="ln">440</span>            # P_0 = 1 in current. Attach the probe&#x27;s half-angle prefactor h to</span>
+<span class="line" id="L441"><span class="ln">441</span>            # the area weight: c^4 for xi+, s^4 for xi-, s^2 c^2 for gamma_t and</span>
+<span class="line" id="L442"><span class="ln">442</span>            # 1 for w. It does not change with degree, so it is applied once.</span>
+<span class="line" id="L443"><span class="ln">443</span>            # (C lines 404-424)</span>
+<span class="line" id="L444"><span class="ln">444</span>            for node in range(nnode[bin]):</span>
+<span class="line" id="L445"><span class="ln">445</span>                sine2 = geometry[2][bin][node]</span>
+<span class="line" id="L446"><span class="ln">446</span>                cosine2 = geometry[3][bin][node]</span>
+<span class="line" id="L447"><span class="ln">447</span>                prefactor = 1.0</span>
+<span class="line" id="L448"><span class="ln">448</span></span>
+<span class="line" id="L449"><span class="ln">449</span>                if probe == gaussian_cov.XI_PLUS_COV:</span>
+<span class="line" id="L450"><span class="ln">450</span>                    prefactor = cosine2*cosine2</span>
+<span class="line" id="L451"><span class="ln">451</span>                elif probe == gaussian_cov.XI_MINUS_COV:</span>
+<span class="line" id="L452"><span class="ln">452</span>                    prefactor = sine2*sine2</span>
+<span class="line" id="L453"><span class="ln">453</span>                elif probe == gaussian_cov.GAMMA_T_COV:</span>
+<span class="line" id="L454"><span class="ln">454</span>                    prefactor = sine2*cosine2</span>
+<span class="line" id="L455"><span class="ln">455</span></span>
+<span class="line" id="L456"><span class="ln">456</span>                previous[node] = 0.0</span>
+<span class="line" id="L457"><span class="ln">457</span>                current[node] = 1.0</span>
+<span class="line" id="L458"><span class="ln">458</span>                weight[node] = geometry[1][bin][node]*prefactor</span>
+<span class="line" id="L459"><span class="ln">459</span></span>
+<span class="line" id="L460"><span class="ln">460</span>            # d^ell_(2,m) exists only for ell &gt;= 2: a spin-two field has no</span>
+<span class="line" id="L461"><span class="ln">461</span>            # ell=0 or ell=1 contribution, so the spin rows start with two zeros.</span>
+<span class="line" id="L462"><span class="ln">462</span>            # The w row has first_ell = 0 and keeps its monopole and dipole.</span>
+<span class="line" id="L463"><span class="ln">463</span>            # (C lines 426-431)</span>
+<span class="line" id="L464"><span class="ln">464</span>            for ell in range(first_ell):</span>
+<span class="line" id="L465"><span class="ln">465</span>                output[ell] = 0.0</span>
+<span class="line" id="L466"><span class="ln">466</span></span>
+<span class="line" id="L467"><span class="ln">467</span>            <a href="../../../files/new/kernels/covariance.py.html#def-_realspace_operator_cov_nb" title="_realspace_operator_cov_nb in new/kernels/covariance.py">_realspace_operator_cov_nb</a>(coefficient[probe], cosine, weight, previous, current,</span>
+<span class="line" id="L468"><span class="ln">468</span>                                       int(nnode[bin]), first_ell, ell_max-first_ell+1, output)</span>
+<span class="line" id="L469"><span class="ln">469</span></span>
+<span class="line" id="L470"><span class="ln">470</span>    # The scratch and tables released (C lines 560-563).</span>
+<span class="line" id="L471"><span class="ln">471</span>    # free(work): nothing in Python</span>
+<span class="line" id="L472"><span class="ln">472</span>    work = None</span>
+<span class="line" id="L473"><span class="ln">473</span>    # free(coefficient): nothing in Python</span>
+<span class="line" id="L474"><span class="ln">474</span>    coefficient = None</span>
+<span class="line" id="L475"><span class="ln">475</span>    # free(geometry): nothing in Python</span>
+<span class="line" id="L476"><span class="ln">476</span>    geometry = None</span>
+<span class="line" id="L477"><span class="ln">477</span>    # free(nnode): nothing in Python</span>
+<span class="line" id="L478"><span class="ln">478</span>    nnode = None  # noqa: F841</span></pre></details>
+</section>
+</main></body></html>

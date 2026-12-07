@@ -1,0 +1,133 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/gaussian_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/gaussian_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/gaussian_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 84 lines · 4 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The building blocks of the Gaussian covariance: the Wick covariance at each multipole, its projection into bins,
+the pair area of a survey without edges, and the pure-noise covariance from pair counts.
+
+Translates cosmolike/covariances/gaussian_cov.c and its header gaussian_cov.h (cocoa-cosmolike-core, 3ab49b0). The
+SIMDe vectors of the projection (v2d, two doubles) go through `simde.py` by the C names; the OpenMP pragmas are
+comments, and the loops run in order.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-probe_cov'>probe_cov</a> <span class='muted'>class · The real-space estimators (header lines 8-16); the values also select the operator row blo</span></li>
+<li><a href='#def-gaussian_wick_cov'>gaussian_wick_cov</a> <span class='muted'>function · Not in main (see the error).</span></li>
+<li><a href='#def-gaussian_project_cov'>gaussian_project_cov</a> <span class='muted'>function · Apply a left and a right binning operator to the diagonal G(ell): covariance[i][j] =</span></li>
+<li><a href='#def-gaussian_noise_pair_cov'>gaussian_noise_pair_cov</a> <span class='muted'>function · Not in main (see the error).</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<details><summary>External calls (1)</summary><p><code>int</code> ×3</p></details>
+</section>
+<section class='def' id='def-probe_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span class='kind'>class</span>probe_cov</h3>
+<p class='muted'>lines 17–22</p>
+<pre>class probe_cov(enum.IntEnum):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The real-space estimators (header lines 8-16); the values also select the operator row block probe*nbin+bin.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L17"><span class="ln">17</span>class probe_cov(enum.IntEnum):</span>
+<span class="line" id="L18"><span class="ln">18</span>    &quot;&quot;&quot;The real-space estimators (header lines 8-16); the values also select the operator row block probe*nbin+bin.&quot;&quot;&quot;</span>
+<span class="line" id="L19"><span class="ln">19</span>    XI_PLUS_COV = 0   # &lt;gamma_t gamma_t + gamma_x gamma_x&gt;</span>
+<span class="line" id="L20"><span class="ln">20</span>    XI_MINUS_COV = 1  # &lt;gamma_t gamma_t - gamma_x gamma_x&gt;</span>
+<span class="line" id="L21"><span class="ln">21</span>    GAMMA_T_COV = 2   # &lt;delta_g gamma_t&gt;, lens field first</span>
+<span class="line" id="L22"><span class="ln">22</span>    W_THETA_COV = 3   # &lt;delta_g delta_g&gt;</span></pre></details>
+</section>
+<section class='def' id='def-gaussian_wick_cov'><h3><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span class='kind'>function</span>gaussian_wick_cov</h3>
+<p class='muted'>lines 32–34</p>
+<pre>def gaussian_wick_cov(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L32"><span class="ln">32</span>def gaussian_wick_cov(*args, **kwargs):</span>
+<span class="line" id="L33"><span class="ln">33</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L34"><span class="ln">34</span>    raise NotImplementedError(&quot;gaussian_wick_cov: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/gaussian_cov.py, gaussian_wick_cov)&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-gaussian_project_cov'><h3><span id="L35"></span><span id="L36"></span><span class='kind'>function</span>gaussian_project_cov</h3>
+<p class='muted'>lines 37–69</p>
+<pre>def gaussian_project_cov(nleft: int, nright: int, nell: int, kernel_left: np.ndarray, kernel_right: np.ndarray,
+                         gaussian: np.ndarray, weighted_left: np.ndarray, covariance: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Apply a left and a right binning operator to the diagonal G(ell): covariance[i][j] =
+sum_ell kernel_left[i][ell] gaussian[ell] kernel_right[j][ell], each sum in increasing ell.
+
+Translates: cosmolike/covariances/gaussian_cov.c#gaussian_project_cov (3ab49b0)
+
+Parameters:
+    nleft, nright, nell: the numbers of left rows, right rows, and multipoles (all &gt; 0).
+    kernel_left: [nleft][nell], the left operator, its normalization included.
+    kernel_right: [nright][nell], the right operator.
+    gaussian: [nell], the harmonic covariance.
+    weighted_left: [nleft][nell], scratch owned by the caller, written.
+    covariance: [nleft][nright], written.
+Returns: nothing; the result is written into covariance.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_gaussian_project_cov_nb'>_gaussian_project_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-rows_2d'>rows_2d</a> <span class='muted'>(new/numerics/accel.py)</span> ×2</li>
+<li><a href='../../../files/new/numerics/log.py.html#def-log_fatal'>log_fatal</a> <span class='muted'>(new/numerics/log.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_project'>covariance_project</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (5)</summary><p><code>SystemExit</code>, <code>isinstance</code>, <code>numpy.asarray</code>, <code>numpy.empty</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L37"><span class="ln">37</span>def gaussian_project_cov(nleft: int, nright: int, nell: int, kernel_left: np.ndarray, kernel_right: np.ndarray,</span>
+<span class="line" id="L38"><span class="ln">38</span>                         gaussian: np.ndarray, weighted_left: np.ndarray, covariance: np.ndarray) -&gt; None:</span>
+<span class="line" id="L39"><span class="ln">39</span>    &quot;&quot;&quot;Apply a left and a right binning operator to the diagonal G(ell): covariance[i][j] =</span>
+<span class="line" id="L40"><span class="ln">40</span>    sum_ell kernel_left[i][ell] gaussian[ell] kernel_right[j][ell], each sum in increasing ell.</span>
+<span class="line" id="L41"><span class="ln">41</span></span>
+<span class="line" id="L42"><span class="ln">42</span>    Translates: cosmolike/covariances/gaussian_cov.c#gaussian_project_cov (3ab49b0)</span>
+<span class="line" id="L43"><span class="ln">43</span></span>
+<span class="line" id="L44"><span class="ln">44</span>    Parameters:</span>
+<span class="line" id="L45"><span class="ln">45</span>        nleft, nright, nell: the numbers of left rows, right rows, and multipoles (all &gt; 0).</span>
+<span class="line" id="L46"><span class="ln">46</span>        kernel_left: [nleft][nell], the left operator, its normalization included.</span>
+<span class="line" id="L47"><span class="ln">47</span>        kernel_right: [nright][nell], the right operator.</span>
+<span class="line" id="L48"><span class="ln">48</span>        gaussian: [nell], the harmonic covariance.</span>
+<span class="line" id="L49"><span class="ln">49</span>        weighted_left: [nleft][nell], scratch owned by the caller, written.</span>
+<span class="line" id="L50"><span class="ln">50</span>        covariance: [nleft][nright], written.</span>
+<span class="line" id="L51"><span class="ln">51</span>    Returns: nothing; the result is written into covariance.</span>
+<span class="line" id="L52"><span class="ln">52</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L53"><span class="ln">53</span>    # Invalid sizes stop the program (C lines 246-251).</span>
+<span class="line" id="L54"><span class="ln">54</span>    if (nleft &lt; 1</span>
+<span class="line" id="L55"><span class="ln">55</span>            or nright &lt; 1</span>
+<span class="line" id="L56"><span class="ln">56</span>            or nell &lt; 1):</span>
+<span class="line" id="L57"><span class="ln">57</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;gaussian_project_cov needs positive nleft, nright and nell&quot;)</span>
+<span class="line" id="L58"><span class="ln">58</span>        raise SystemExit(1)</span>
+<span class="line" id="L59"><span class="ln">59</span></span>
+<span class="line" id="L60"><span class="ln">60</span>    out = np.empty((nleft, nright))</span>
+<span class="line" id="L61"><span class="ln">61</span>    <a href="../../../files/new/kernels/covariance.py.html#def-_gaussian_project_cov_nb" title="_gaussian_project_cov_nb in new/kernels/covariance.py">_gaussian_project_cov_nb</a>(accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(kernel_left, nleft, nell), accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(kernel_right, nright, nell),</span>
+<span class="line" id="L62"><span class="ln">62</span>                             np.asarray(gaussian[:nell]), nell, out)</span>
+<span class="line" id="L63"><span class="ln">63</span>    for row in range(nleft):</span>
+<span class="line" id="L64"><span class="ln">64</span>        if isinstance(covariance[row], np.ndarray):  # the same copy by NumPy</span>
+<span class="line" id="L65"><span class="ln">65</span>            covariance[row][:nright] = out[row]</span>
+<span class="line" id="L66"><span class="ln">66</span>            continue</span>
+<span class="line" id="L67"><span class="ln">67</span>        for column in range(nright):</span>
+<span class="line" id="L68"><span class="ln">68</span>            covariance[row][column] = out[row, column]</span>
+<span class="line" id="L69"><span class="ln">69</span>    return</span></pre></details>
+</section>
+<section class='def' id='def-gaussian_noise_pair_cov'><h3><span id="L70"></span><span id="L71"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span class='kind'>function</span>gaussian_noise_pair_cov</h3>
+<p class='muted'>lines 72–74</p>
+<pre>def gaussian_noise_pair_cov(*args, **kwargs):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in main (see the error).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>NotImplementedError</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L72"><span class="ln">72</span>def gaussian_noise_pair_cov(*args, **kwargs):</span>
+<span class="line" id="L73"><span class="ln">73</span>    &quot;&quot;&quot;Not in main (see the error).&quot;&quot;&quot;</span>
+<span class="line" id="L74"><span class="ln">74</span>    raise NotImplementedError(&quot;gaussian_noise_pair_cov: not part of main, which covers the paths of the Roman data challenge DC1; the legacy branch has it (pycosmolike/legacy/cosmolike/covariances/gaussian_cov.py, gaussian_noise_pair_cov)&quot;)</span></pre></details>
+</section>
+</main></body></html>

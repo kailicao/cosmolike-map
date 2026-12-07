@@ -1,0 +1,371 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/datavector.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / datavector.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>datavector.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 161 lines · 5 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The theory data vector: the probes in the layout&#x27;s order, with the shear calibration and the point mass.
+
+Classes
+-------
+DataVector : The masked theory vector of a model at its current point.
+
+Notes
+-----
+3x2pt, the layout&#x27;s blocks: {xi_pm, gamma_t, w} in real space, {C_EE, C_gs, C_gg} in Fourier space. The baryonic
+principal components and the response tables for physical scale cuts (cosmolike/cosmo2D_scuts.c) belong here too,
+and are not in this version.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-DataVector'>DataVector</a> <span class='muted'>class · The theory vector of a model: each probe&#x27;s two-point functions from `TwoPoint`, then</span></li>
+<li><a href='#def-DataVector.__init__'>DataVector.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-DataVector.compute'>DataVector.compute</a> <span class='muted'>method · The masked theory vector.</span></li>
+<li><a href='#def-DataVector._compute_fourier'>DataVector._compute_fourier</a> <span class='muted'>method · The Fourier-space vector: C_EE (below `lmax_shear`; 0 above it where the mask keeps it, Co</span></li>
+<li><a href='#def-DataVector.point_mass'>DataVector.point_mass</a> <span class='muted'>method · The point-mass term of gamma_t of every lens-source pair kept, at the angular bins&#x27; center</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-DataVector'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span class='kind'>class</span>DataVector</h3>
+<p class='muted'>lines 24–161</p>
+<pre>class DataVector:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The theory vector of a model: each probe&#x27;s two-point functions from `TwoPoint`, then
+xi_pm^ij -&gt; (1 + m^i)(1 + m^j) xi_pm^ij, gamma_t^ij -&gt; (1 + m^j)(gamma_t^ij + gamma_t,PM^ij), and w unchanged;
+the entries outside the likelihood&#x27;s mask are 0.
+
+Parameters
+----------
+model : Model
+    The model at its current point.
+mask : np.array, shape: `(ndata,)`, dtype: ``int``, optional
+    The likelihood&#x27;s row mask; every row is kept without one.
+
+Attributes
+----------
+model : Model
+mask : np.array, shape: `(ndata,)`, dtype: ``int``
+    The row mask (1 kept, 0 masked).
+
+Methods
+-------
+compute : The vector.
+
+Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::compute_Mx2pt_N_masked,
+cosmolike/generic_interface.hpp#cosmolike_interface::compute_X_N_masked,
+cosmolike/generic_interface.hpp#cosmolike_interface::add_calib_and_set_mask_X_N,
+cosmolike/generic_interface.hpp#cosmolike_interface::compute_add_calib_and_set_mask_Mx2pt_N (3x2pt, P = 1).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_Mx2pt_N_masked'>cosmolike_interface::compute_Mx2pt_N_masked</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span></li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_X_N_masked'>cosmolike_interface::compute_X_N_masked</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span></li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__add_calib_and_set_mask_X_N'>cosmolike_interface::add_calib_and_set_mask_X_N</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span></li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_add_calib_and_set_mask_Mx2pt_N'>cosmolike_interface::compute_add_calib_and_set_mask_Mx2pt_N</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (3x2pt, P = 1)</li></ul>
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/new/model.py.html#def-Model.compute_data_vector'>Model.compute_data_vector</a> <span class='muted'>(new/model.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L24"><span class="ln">24</span>class DataVector:</span>
+<span class="line" id="L25"><span class="ln">25</span>    &quot;&quot;&quot;The theory vector of a model: each probe&#x27;s two-point functions from `TwoPoint`, then</span>
+<span class="line" id="L26"><span class="ln">26</span>    xi_pm^ij -&gt; (1 + m^i)(1 + m^j) xi_pm^ij, gamma_t^ij -&gt; (1 + m^j)(gamma_t^ij + gamma_t,PM^ij), and w unchanged;</span>
+<span class="line" id="L27"><span class="ln">27</span>    the entries outside the likelihood&#x27;s mask are 0.</span>
+<span class="line" id="L28"><span class="ln">28</span></span>
+<span class="line" id="L29"><span class="ln">29</span>    Parameters</span>
+<span class="line" id="L30"><span class="ln">30</span>    ----------</span>
+<span class="line" id="L31"><span class="ln">31</span>    model : Model</span>
+<span class="line" id="L32"><span class="ln">32</span>        The model at its current point.</span>
+<span class="line" id="L33"><span class="ln">33</span>    mask : np.array, shape: `(ndata,)`, dtype: ``int``, optional</span>
+<span class="line" id="L34"><span class="ln">34</span>        The likelihood&#x27;s row mask; every row is kept without one.</span>
+<span class="line" id="L35"><span class="ln">35</span></span>
+<span class="line" id="L36"><span class="ln">36</span>    Attributes</span>
+<span class="line" id="L37"><span class="ln">37</span>    ----------</span>
+<span class="line" id="L38"><span class="ln">38</span>    model : Model</span>
+<span class="line" id="L39"><span class="ln">39</span>    mask : np.array, shape: `(ndata,)`, dtype: ``int``</span>
+<span class="line" id="L40"><span class="ln">40</span>        The row mask (1 kept, 0 masked).</span>
+<span class="line" id="L41"><span class="ln">41</span></span>
+<span class="line" id="L42"><span class="ln">42</span>    Methods</span>
+<span class="line" id="L43"><span class="ln">43</span>    -------</span>
+<span class="line" id="L44"><span class="ln">44</span>    compute : The vector.</span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span>    Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::compute_Mx2pt_N_masked,</span>
+<span class="line" id="L47"><span class="ln">47</span>    cosmolike/generic_interface.hpp#cosmolike_interface::compute_X_N_masked,</span>
+<span class="line" id="L48"><span class="ln">48</span>    cosmolike/generic_interface.hpp#cosmolike_interface::add_calib_and_set_mask_X_N,</span>
+<span class="line" id="L49"><span class="ln">49</span>    cosmolike/generic_interface.hpp#cosmolike_interface::compute_add_calib_and_set_mask_Mx2pt_N (3x2pt, P = 1).</span>
+<span class="line" id="L50"><span class="ln">50</span></span>
+<span class="line" id="L51"><span class="ln">51</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L52"><span class="ln">52</span></span>
+<span class="line" id="L53"><span class="ln">53</span>    def __init__(self, model: &quot;Model&quot;, mask: np.array = None) -&gt; None:</span>
+<span class="line" id="L54"><span class="ln">54</span>        self.model = model</span>
+<span class="line" id="L55"><span class="ln">55</span>        self.mask = np.ones(model.layout.ndata, dtype=np.int32) if mask is None else mask</span>
+<span class="line" id="L56"><span class="ln">56</span></span>
+<span class="line" id="L57"><span class="ln">57</span>    def compute(self) -&gt; np.array:</span>
+<span class="line" id="L58"><span class="ln">58</span>        &quot;&quot;&quot;The masked theory vector.</span>
+<span class="line" id="L59"><span class="ln">59</span></span>
+<span class="line" id="L60"><span class="ln">60</span>        Returns</span>
+<span class="line" id="L61"><span class="ln">61</span>        -------</span>
+<span class="line" id="L62"><span class="ln">62</span>        np.array, shape: `(ndata,)`, dtype: ``float``</span>
+<span class="line" id="L63"><span class="ln">63</span></span>
+<span class="line" id="L64"><span class="ln">64</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L65"><span class="ln">65</span>        self.model.require_active(&quot;compute_data_vector&quot;)</span>
+<span class="line" id="L66"><span class="ln">66</span>        if self.model.layout.space == &quot;fourier&quot;:</span>
+<span class="line" id="L67"><span class="ln">67</span>            return self._compute_fourier()</span>
+<span class="line" id="L68"><span class="ln">68</span>        layout, two_point = self.model.layout, self.model.two_point</span>
+<span class="line" id="L69"><span class="ln">69</span>        nt = layout.nbins</span>
+<span class="line" id="L70"><span class="ln">70</span>        dv = np.zeros(layout.ndata)</span>
+<span class="line" id="L71"><span class="ln">71</span>        mask = self.mask.astype(bool)</span>
+<span class="line" id="L72"><span class="ln">72</span>        m = self.model.sources.m</span>
+<span class="line" id="L73"><span class="ln">73</span></span>
+<span class="line" id="L74"><span class="ln">74</span>        # Cosmic shear: xi_+ rows, then xi_- rows; two calibration factors.</span>
+<span class="line" id="L75"><span class="ln">75</span>        if layout.flags[&quot;ss&quot;]:</span>
+<span class="line" id="L76"><span class="ln">76</span>            s, n = int(layout.starts[0]), len(layout.shear_pairs)</span>
+<span class="line" id="L77"><span class="ln">77</span>            kp, km = mask[s:s + n*nt].reshape(n, nt), mask[s + n*nt:s + 2*n*nt].reshape(n, nt)</span>
+<span class="line" id="L78"><span class="ln">78</span>            if kp.any() or km.any():  # The two-point functions are computed only for a block with a kept entry.</span>
+<span class="line" id="L79"><span class="ln">79</span>                xp, xm = two_point.xi_pm()</span>
+<span class="line" id="L80"><span class="ln">80</span>                z1, z2 = layout.shear_pairs[:, 0], layout.shear_pairs[:, 1]</span>
+<span class="line" id="L81"><span class="ln">81</span>                fac = ((1.0 + m[z1])*(1.0 + m[z2]))[:, None]</span>
+<span class="line" id="L82"><span class="ln">82</span>                dv[s:s + n*nt] = np.where(kp, xp*fac, 0.0).ravel()</span>
+<span class="line" id="L83"><span class="ln">83</span>                dv[s + n*nt:s + 2*n*nt] = np.where(km, xm*fac, 0.0).ravel()</span>
+<span class="line" id="L84"><span class="ln">84</span></span>
+<span class="line" id="L85"><span class="ln">85</span>        # Galaxy-galaxy lensing: the point mass added, then one calibration factor.</span>
+<span class="line" id="L86"><span class="ln">86</span>        if layout.flags[&quot;gs&quot;]:</span>
+<span class="line" id="L87"><span class="ln">87</span>            s, n = int(layout.starts[1]), len(layout.ggl_pairs)</span>
+<span class="line" id="L88"><span class="ln">88</span>            k = mask[s:s + n*nt].reshape(n, nt)</span>
+<span class="line" id="L89"><span class="ln">89</span>            if k.any():</span>
+<span class="line" id="L90"><span class="ln">90</span>                gt = two_point.gamma_t()</span>
+<span class="line" id="L91"><span class="ln">91</span>                pm = self.point_mass()</span>
+<span class="line" id="L92"><span class="ln">92</span>                zs = layout.ggl_pairs[:, 1]</span>
+<span class="line" id="L93"><span class="ln">93</span>                dv[s:s + n*nt] = np.where(k, (gt + pm)*(1.0 + m[zs])[:, None], 0.0).ravel()</span>
+<span class="line" id="L94"><span class="ln">94</span></span>
+<span class="line" id="L95"><span class="ln">95</span>        # Clustering.</span>
+<span class="line" id="L96"><span class="ln">96</span>        if layout.flags[&quot;gg&quot;]:</span>
+<span class="line" id="L97"><span class="ln">97</span>            s, n = int(layout.starts[2]), len(layout.clustering_pairs)</span>
+<span class="line" id="L98"><span class="ln">98</span>            k = mask[s:s + n*nt].reshape(n, nt)</span>
+<span class="line" id="L99"><span class="ln">99</span>            if k.any():</span>
+<span class="line" id="L100"><span class="ln">100</span>                dv[s:s + n*nt] = np.where(k, self.model.two_point.w(), 0.0).ravel()</span>
+<span class="line" id="L101"><span class="ln">101</span>        return dv</span>
+<span class="line" id="L102"><span class="ln">102</span></span>
+<span class="line" id="L103"><span class="ln">103</span>    def _compute_fourier(self) -&gt; np.array:</span>
+<span class="line" id="L104"><span class="ln">104</span>        &quot;&quot;&quot;The Fourier-space vector: C_EE (below `lmax_shear`; 0 above it where the mask keeps it, CosmoLike&#x27;s</span>
+<span class="line" id="L105"><span class="ln">105</span>        known limitation), C_gs, and C_gg at the bands&#x27; centers, with the calibration factors and no point mass.</span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::compute_X_N_masked (with N = 1),</span>
+<span class="line" id="L108"><span class="ln">108</span>        cosmolike/generic_interface.hpp#cosmolike_interface::add_calib_and_set_mask_X_N (with N = 1).</span>
+<span class="line" id="L109"><span class="ln">109</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L110"><span class="ln">110</span>        layout, two_point = self.model.layout, self.model.two_point</span>
+<span class="line" id="L111"><span class="ln">111</span>        nl, ell = layout.nbins, layout.ell</span>
+<span class="line" id="L112"><span class="ln">112</span>        dv = np.zeros(layout.ndata)</span>
+<span class="line" id="L113"><span class="ln">113</span>        mask = self.mask.astype(bool)</span>
+<span class="line" id="L114"><span class="ln">114</span>        m = self.model.sources.m</span>
+<span class="line" id="L115"><span class="ln">115</span>        if layout.flags[&quot;ss&quot;]:</span>
+<span class="line" id="L116"><span class="ln">116</span>            s, n = int(layout.starts[0]), len(layout.shear_pairs)</span>
+<span class="line" id="L117"><span class="ln">117</span>            EE, _ = two_point.C_ss_ells(ell, n)</span>
+<span class="line" id="L118"><span class="ln">118</span>            k = mask[s:s + n*nl].reshape(n, nl)</span>
+<span class="line" id="L119"><span class="ln">119</span>            z1, z2 = layout.shear_pairs[:, 0], layout.shear_pairs[:, 1]</span>
+<span class="line" id="L120"><span class="ln">120</span>            fac = ((1.0 + m[z1])*(1.0 + m[z2]))[:, None]</span>
+<span class="line" id="L121"><span class="ln">121</span>            below = (ell &lt; layout.lmax_shear)[None, :]</span>
+<span class="line" id="L122"><span class="ln">122</span>            dv[s:s + n*nl] = np.where(k, np.where(below, EE, 0.0)*fac, 0.0).ravel()</span>
+<span class="line" id="L123"><span class="ln">123</span>        if layout.flags[&quot;gs&quot;]:</span>
+<span class="line" id="L124"><span class="ln">124</span>            s, n = int(layout.starts[1]), len(layout.ggl_pairs)</span>
+<span class="line" id="L125"><span class="ln">125</span>            out = two_point.C_gs_ells(ell, n)</span>
+<span class="line" id="L126"><span class="ln">126</span>            k = mask[s:s + n*nl].reshape(n, nl)</span>
+<span class="line" id="L127"><span class="ln">127</span>            zs = layout.ggl_pairs[:, 1]</span>
+<span class="line" id="L128"><span class="ln">128</span>            dv[s:s + n*nl] = np.where(k, out*(1.0 + m[zs])[:, None], 0.0).ravel()</span>
+<span class="line" id="L129"><span class="ln">129</span>        if layout.flags[&quot;gg&quot;]:</span>
+<span class="line" id="L130"><span class="ln">130</span>            s, n = int(layout.starts[2]), len(layout.clustering_pairs)</span>
+<span class="line" id="L131"><span class="ln">131</span>            out = two_point.C_gg_ells(ell, n)</span>
+<span class="line" id="L132"><span class="ln">132</span>            k = mask[s:s + n*nl].reshape(n, nl)</span>
+<span class="line" id="L133"><span class="ln">133</span>            dv[s:s + n*nl] = np.where(k, out, 0.0).ravel()</span>
+<span class="line" id="L134"><span class="ln">134</span>        return dv</span>
+<span class="line" id="L135"><span class="ln">135</span></span>
+<span class="line" id="L136"><span class="ln">136</span>    def point_mass(self) -&gt; np.array:</span>
+<span class="line" id="L137"><span class="ln">137</span>        &quot;&quot;&quot;The point-mass term of gamma_t of every lens-source pair kept, at the angular bins&#x27; centers.</span>
+<span class="line" id="L138"><span class="ln">138</span></span>
+<span class="line" id="L139"><span class="ln">139</span>        Returns</span>
+<span class="line" id="L140"><span class="ln">140</span>        -------</span>
+<span class="line" id="L141"><span class="ln">141</span>        np.array, shape: `(npairs, ntheta)`, dtype: ``float``</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>        Notes</span>
+<span class="line" id="L144"><span class="ln">144</span>        -----</span>
+<span class="line" id="L145"><span class="ln">145</span>        `GalaxyDensity.point_mass` for whole rows: the factors that do not depend on the angle are computed once per</span>
+<span class="line" id="L146"><span class="ln">146</span>        pair, in the same operations and order, so that each entry is the same double.</span>
+<span class="line" id="L147"><span class="ln">147</span></span>
+<span class="line" id="L148"><span class="ln">148</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L149"><span class="ln">149</span>        from pycosmolike.survey import redshift as redshift_spline</span>
+<span class="line" id="L150"><span class="ln">150</span>        from pycosmolike.cosmology import background as cosmo3D</span>
+<span class="line" id="L151"><span class="ln">151</span>        lenses, theta = self.model.lenses, self.model.layout.theta</span>
+<span class="line" id="L152"><span class="ln">152</span>        out = np.zeros((len(self.model.layout.ggl_pairs), theta.size))</span>
+<span class="line" id="L153"><span class="ln">153</span>        tt = theta*theta</span>
+<span class="line" id="L154"><span class="ln">154</span>        for p, (zl, zs) in enumerate(self.model.layout.ggl_pairs):</span>
+<span class="line" id="L155"><span class="ln">155</span>            if lenses.pm[zl] == 0.0:</span>
+<span class="line" id="L156"><span class="ln">156</span>                continue  # The term is 0.0, as the zeros already there.</span>
+<span class="line" id="L157"><span class="ln">157</span>            a_lens = 1.0/(1.0 + redshift_spline.zmean(int(zl)))</span>
+<span class="line" id="L158"><span class="ln">158</span>            chi_lens = cosmo3D.chi(a_lens)</span>
+<span class="line" id="L159"><span class="ln">159</span>            num = 4*math.pi*lenses.G_OVER_C2*lenses.pm[zl]*lenses.PM_UNIT*redshift_spline.g_tomo(a_lens, int(zs))</span>
+<span class="line" id="L160"><span class="ln">160</span>            out[p] = num/tt/(chi_lens*a_lens*a_lens*a_lens)</span>
+<span class="line" id="L161"><span class="ln">161</span>        return out</span></pre></details>
+</section>
+<section class='def' id='def-DataVector.__init__'><h3><span class='kind'>method</span>DataVector.__init__</h3>
+<p class='muted'>lines 53–55</p>
+<pre>def __init__(self, model: &quot;Model&quot;, mask: np.array = None) -&gt; None:</pre>
+
+<details><summary>External calls (1)</summary><p><code>numpy.ones</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L53"><span class="ln">53</span>    def __init__(self, model: &quot;Model&quot;, mask: np.array = None) -&gt; None:</span>
+<span class="line" id="L54"><span class="ln">54</span>        self.model = model</span>
+<span class="line" id="L55"><span class="ln">55</span>        self.mask = np.ones(model.layout.ndata, dtype=np.int32) if mask is None else mask</span></pre></details>
+</section>
+<section class='def' id='def-DataVector.compute'><h3><span class='kind'>method</span>DataVector.compute</h3>
+<p class='muted'>lines 57–101</p>
+<pre>def compute(self) -&gt; np.array:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The masked theory vector.
+
+Returns
+-------
+np.array, shape: `(ndata,)`, dtype: ``float``</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-DataVector._compute_fourier'>DataVector._compute_fourier</a></li>
+<li><a href='#def-DataVector.point_mass'>DataVector.point_mass</a></li>
+</ul>
+<details><summary>External calls (12)</summary><p><code>int</code> ×3, <code>k.any</code> ×2, <code>km.any</code>, <code>kp.any</code>, <code>len</code> ×3, <code>numpy.where</code> ×4, <code>numpy.zeros</code>, <code>self.mask.astype</code>, <code>self.model.require_active</code>, <code>self.model.two_point.w</code>, <code>two_point.gamma_t</code>, <code>two_point.xi_pm</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L57"><span class="ln">57</span>    def compute(self) -&gt; np.array:</span>
+<span class="line" id="L58"><span class="ln">58</span>        &quot;&quot;&quot;The masked theory vector.</span>
+<span class="line" id="L59"><span class="ln">59</span></span>
+<span class="line" id="L60"><span class="ln">60</span>        Returns</span>
+<span class="line" id="L61"><span class="ln">61</span>        -------</span>
+<span class="line" id="L62"><span class="ln">62</span>        np.array, shape: `(ndata,)`, dtype: ``float``</span>
+<span class="line" id="L63"><span class="ln">63</span></span>
+<span class="line" id="L64"><span class="ln">64</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L65"><span class="ln">65</span>        self.model.require_active(&quot;compute_data_vector&quot;)</span>
+<span class="line" id="L66"><span class="ln">66</span>        if self.model.layout.space == &quot;fourier&quot;:</span>
+<span class="line" id="L67"><span class="ln">67</span>            return self.<a href="#def-DataVector._compute_fourier" title="DataVector._compute_fourier in new/datavector.py">_compute_fourier</a>()</span>
+<span class="line" id="L68"><span class="ln">68</span>        layout, two_point = self.model.layout, self.model.two_point</span>
+<span class="line" id="L69"><span class="ln">69</span>        nt = layout.nbins</span>
+<span class="line" id="L70"><span class="ln">70</span>        dv = np.zeros(layout.ndata)</span>
+<span class="line" id="L71"><span class="ln">71</span>        mask = self.mask.astype(bool)</span>
+<span class="line" id="L72"><span class="ln">72</span>        m = self.model.sources.m</span>
+<span class="line" id="L73"><span class="ln">73</span></span>
+<span class="line" id="L74"><span class="ln">74</span>        # Cosmic shear: xi_+ rows, then xi_- rows; two calibration factors.</span>
+<span class="line" id="L75"><span class="ln">75</span>        if layout.flags[&quot;ss&quot;]:</span>
+<span class="line" id="L76"><span class="ln">76</span>            s, n = int(layout.starts[0]), len(layout.shear_pairs)</span>
+<span class="line" id="L77"><span class="ln">77</span>            kp, km = mask[s:s + n*nt].reshape(n, nt), mask[s + n*nt:s + 2*n*nt].reshape(n, nt)</span>
+<span class="line" id="L78"><span class="ln">78</span>            if kp.any() or km.any():  # The two-point functions are computed only for a block with a kept entry.</span>
+<span class="line" id="L79"><span class="ln">79</span>                xp, xm = two_point.xi_pm()</span>
+<span class="line" id="L80"><span class="ln">80</span>                z1, z2 = layout.shear_pairs[:, 0], layout.shear_pairs[:, 1]</span>
+<span class="line" id="L81"><span class="ln">81</span>                fac = ((1.0 + m[z1])*(1.0 + m[z2]))[:, None]</span>
+<span class="line" id="L82"><span class="ln">82</span>                dv[s:s + n*nt] = np.where(kp, xp*fac, 0.0).ravel()</span>
+<span class="line" id="L83"><span class="ln">83</span>                dv[s + n*nt:s + 2*n*nt] = np.where(km, xm*fac, 0.0).ravel()</span>
+<span class="line" id="L84"><span class="ln">84</span></span>
+<span class="line" id="L85"><span class="ln">85</span>        # Galaxy-galaxy lensing: the point mass added, then one calibration factor.</span>
+<span class="line" id="L86"><span class="ln">86</span>        if layout.flags[&quot;gs&quot;]:</span>
+<span class="line" id="L87"><span class="ln">87</span>            s, n = int(layout.starts[1]), len(layout.ggl_pairs)</span>
+<span class="line" id="L88"><span class="ln">88</span>            k = mask[s:s + n*nt].reshape(n, nt)</span>
+<span class="line" id="L89"><span class="ln">89</span>            if k.any():</span>
+<span class="line" id="L90"><span class="ln">90</span>                gt = two_point.gamma_t()</span>
+<span class="line" id="L91"><span class="ln">91</span>                pm = self.<a href="#def-DataVector.point_mass" title="DataVector.point_mass in new/datavector.py">point_mass</a>()</span>
+<span class="line" id="L92"><span class="ln">92</span>                zs = layout.ggl_pairs[:, 1]</span>
+<span class="line" id="L93"><span class="ln">93</span>                dv[s:s + n*nt] = np.where(k, (gt + pm)*(1.0 + m[zs])[:, None], 0.0).ravel()</span>
+<span class="line" id="L94"><span class="ln">94</span></span>
+<span class="line" id="L95"><span class="ln">95</span>        # Clustering.</span>
+<span class="line" id="L96"><span class="ln">96</span>        if layout.flags[&quot;gg&quot;]:</span>
+<span class="line" id="L97"><span class="ln">97</span>            s, n = int(layout.starts[2]), len(layout.clustering_pairs)</span>
+<span class="line" id="L98"><span class="ln">98</span>            k = mask[s:s + n*nt].reshape(n, nt)</span>
+<span class="line" id="L99"><span class="ln">99</span>            if k.any():</span>
+<span class="line" id="L100"><span class="ln">100</span>                dv[s:s + n*nt] = np.where(k, self.model.two_point.w(), 0.0).ravel()</span>
+<span class="line" id="L101"><span class="ln">101</span>        return dv</span></pre></details>
+</section>
+<section class='def' id='def-DataVector._compute_fourier'><h3><span class='kind'>method</span>DataVector._compute_fourier</h3>
+<p class='muted'>lines 103–134</p>
+<pre>def _compute_fourier(self) -&gt; np.array:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The Fourier-space vector: C_EE (below `lmax_shear`; 0 above it where the mask keeps it, CosmoLike&#x27;s
+known limitation), C_gs, and C_gg at the bands&#x27; centers, with the calibration factors and no point mass.
+
+Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::compute_X_N_masked (with N = 1),
+cosmolike/generic_interface.hpp#cosmolike_interface::add_calib_and_set_mask_X_N (with N = 1).</pre></details>
+<p><strong>Replaces</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_X_N_masked'>cosmolike_interface::compute_X_N_masked</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (with N = 1)</li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__add_calib_and_set_mask_X_N'>cosmolike_interface::add_calib_and_set_mask_X_N</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (with N = 1)</li></ul>
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-DataVector.compute'>DataVector.compute</a></li>
+</ul>
+<details><summary>External calls (8)</summary><p><code>int</code> ×3, <code>len</code> ×3, <code>numpy.where</code> ×4, <code>numpy.zeros</code>, <code>self.mask.astype</code>, <code>two_point.C_gg_ells</code>, <code>two_point.C_gs_ells</code>, <code>two_point.C_ss_ells</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L103"><span class="ln">103</span>    def _compute_fourier(self) -&gt; np.array:</span>
+<span class="line" id="L104"><span class="ln">104</span>        &quot;&quot;&quot;The Fourier-space vector: C_EE (below `lmax_shear`; 0 above it where the mask keeps it, CosmoLike&#x27;s</span>
+<span class="line" id="L105"><span class="ln">105</span>        known limitation), C_gs, and C_gg at the bands&#x27; centers, with the calibration factors and no point mass.</span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span>        Replaces: cosmolike/generic_interface.hpp#cosmolike_interface::compute_X_N_masked (with N = 1),</span>
+<span class="line" id="L108"><span class="ln">108</span>        cosmolike/generic_interface.hpp#cosmolike_interface::add_calib_and_set_mask_X_N (with N = 1).</span>
+<span class="line" id="L109"><span class="ln">109</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L110"><span class="ln">110</span>        layout, two_point = self.model.layout, self.model.two_point</span>
+<span class="line" id="L111"><span class="ln">111</span>        nl, ell = layout.nbins, layout.ell</span>
+<span class="line" id="L112"><span class="ln">112</span>        dv = np.zeros(layout.ndata)</span>
+<span class="line" id="L113"><span class="ln">113</span>        mask = self.mask.astype(bool)</span>
+<span class="line" id="L114"><span class="ln">114</span>        m = self.model.sources.m</span>
+<span class="line" id="L115"><span class="ln">115</span>        if layout.flags[&quot;ss&quot;]:</span>
+<span class="line" id="L116"><span class="ln">116</span>            s, n = int(layout.starts[0]), len(layout.shear_pairs)</span>
+<span class="line" id="L117"><span class="ln">117</span>            EE, _ = two_point.C_ss_ells(ell, n)</span>
+<span class="line" id="L118"><span class="ln">118</span>            k = mask[s:s + n*nl].reshape(n, nl)</span>
+<span class="line" id="L119"><span class="ln">119</span>            z1, z2 = layout.shear_pairs[:, 0], layout.shear_pairs[:, 1]</span>
+<span class="line" id="L120"><span class="ln">120</span>            fac = ((1.0 + m[z1])*(1.0 + m[z2]))[:, None]</span>
+<span class="line" id="L121"><span class="ln">121</span>            below = (ell &lt; layout.lmax_shear)[None, :]</span>
+<span class="line" id="L122"><span class="ln">122</span>            dv[s:s + n*nl] = np.where(k, np.where(below, EE, 0.0)*fac, 0.0).ravel()</span>
+<span class="line" id="L123"><span class="ln">123</span>        if layout.flags[&quot;gs&quot;]:</span>
+<span class="line" id="L124"><span class="ln">124</span>            s, n = int(layout.starts[1]), len(layout.ggl_pairs)</span>
+<span class="line" id="L125"><span class="ln">125</span>            out = two_point.C_gs_ells(ell, n)</span>
+<span class="line" id="L126"><span class="ln">126</span>            k = mask[s:s + n*nl].reshape(n, nl)</span>
+<span class="line" id="L127"><span class="ln">127</span>            zs = layout.ggl_pairs[:, 1]</span>
+<span class="line" id="L128"><span class="ln">128</span>            dv[s:s + n*nl] = np.where(k, out*(1.0 + m[zs])[:, None], 0.0).ravel()</span>
+<span class="line" id="L129"><span class="ln">129</span>        if layout.flags[&quot;gg&quot;]:</span>
+<span class="line" id="L130"><span class="ln">130</span>            s, n = int(layout.starts[2]), len(layout.clustering_pairs)</span>
+<span class="line" id="L131"><span class="ln">131</span>            out = two_point.C_gg_ells(ell, n)</span>
+<span class="line" id="L132"><span class="ln">132</span>            k = mask[s:s + n*nl].reshape(n, nl)</span>
+<span class="line" id="L133"><span class="ln">133</span>            dv[s:s + n*nl] = np.where(k, out, 0.0).ravel()</span>
+<span class="line" id="L134"><span class="ln">134</span>        return dv</span></pre></details>
+</section>
+<section class='def' id='def-DataVector.point_mass'><h3><span class='kind'>method</span>DataVector.point_mass</h3>
+<p class='muted'>lines 136–161</p>
+<pre>def point_mass(self) -&gt; np.array:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The point-mass term of gamma_t of every lens-source pair kept, at the angular bins&#x27; centers.
+
+Returns
+-------
+np.array, shape: `(npairs, ntheta)`, dtype: ``float``
+
+Notes
+-----
+`GalaxyDensity.point_mass` for whole rows: the factors that do not depend on the angle are computed once per
+pair, in the same operations and order, so that each entry is the same double.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/new/cosmology/background.py.html#def-chi'>chi</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../files/new/survey/redshift.py.html#def-g_tomo'>g_tomo</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../files/new/survey/redshift.py.html#def-zmean'>zmean</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-DataVector.compute'>DataVector.compute</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>enumerate</code>, <code>int</code> ×2, <code>len</code>, <code>numpy.zeros</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L136"><span class="ln">136</span>    def point_mass(self) -&gt; np.array:</span>
+<span class="line" id="L137"><span class="ln">137</span>        &quot;&quot;&quot;The point-mass term of gamma_t of every lens-source pair kept, at the angular bins&#x27; centers.</span>
+<span class="line" id="L138"><span class="ln">138</span></span>
+<span class="line" id="L139"><span class="ln">139</span>        Returns</span>
+<span class="line" id="L140"><span class="ln">140</span>        -------</span>
+<span class="line" id="L141"><span class="ln">141</span>        np.array, shape: `(npairs, ntheta)`, dtype: ``float``</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span>        Notes</span>
+<span class="line" id="L144"><span class="ln">144</span>        -----</span>
+<span class="line" id="L145"><span class="ln">145</span>        `GalaxyDensity.point_mass` for whole rows: the factors that do not depend on the angle are computed once per</span>
+<span class="line" id="L146"><span class="ln">146</span>        pair, in the same operations and order, so that each entry is the same double.</span>
+<span class="line" id="L147"><span class="ln">147</span></span>
+<span class="line" id="L148"><span class="ln">148</span>        &quot;&quot;&quot;</span>
+<span class="line" id="L149"><span class="ln">149</span>        from pycosmolike.survey import redshift as redshift_spline</span>
+<span class="line" id="L150"><span class="ln">150</span>        from pycosmolike.cosmology import background as cosmo3D</span>
+<span class="line" id="L151"><span class="ln">151</span>        lenses, theta = self.model.lenses, self.model.layout.theta</span>
+<span class="line" id="L152"><span class="ln">152</span>        out = np.zeros((len(self.model.layout.ggl_pairs), theta.size))</span>
+<span class="line" id="L153"><span class="ln">153</span>        tt = theta*theta</span>
+<span class="line" id="L154"><span class="ln">154</span>        for p, (zl, zs) in enumerate(self.model.layout.ggl_pairs):</span>
+<span class="line" id="L155"><span class="ln">155</span>            if lenses.pm[zl] == 0.0:</span>
+<span class="line" id="L156"><span class="ln">156</span>                continue  # The term is 0.0, as the zeros already there.</span>
+<span class="line" id="L157"><span class="ln">157</span>            a_lens = 1.0/(1.0 + redshift_spline.<a href="../../files/new/survey/redshift.py.html#def-zmean" title="zmean in new/survey/redshift.py">zmean</a>(int(zl)))</span>
+<span class="line" id="L158"><span class="ln">158</span>            chi_lens = cosmo3D.<a href="../../files/new/cosmology/background.py.html#def-chi" title="chi in new/cosmology/background.py">chi</a>(a_lens)</span>
+<span class="line" id="L159"><span class="ln">159</span>            num = 4*math.pi*lenses.G_OVER_C2*lenses.pm[zl]*lenses.PM_UNIT*redshift_spline.<a href="../../files/new/survey/redshift.py.html#def-g_tomo" title="g_tomo in new/survey/redshift.py">g_tomo</a>(a_lens, int(zs))</span>
+<span class="line" id="L160"><span class="ln">160</span>            out[p] = num/tt/(chi_lens*a_lens*a_lens*a_lens)</span>
+<span class="line" id="L161"><span class="ln">161</span>        return out</span></pre></details>
+</section>
+</main></body></html>

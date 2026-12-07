@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Rebuild the site in place, from the checkouts inside this folder, left out of its git (run from this folder).
 # The generator, codemap.py, is not public: set CODEMAP to its path.
-# The code is read from git at the mapped commits (--from-commits) and the Python column as pycosmolike last
-# committed it (--twin-ref HEAD), never from a working tree.
+# The C is read from git at the mapped commits (--from-commits), and the Python column from pycosmolike's legacy
+# branch as committed (--twin-ref legacy), and the object-oriented version from its main branch as committed (--new,
+# --new-ref main, --new-kind code), never from a working tree. The new version's _cosmolike/ folder (the
+# translation's code it still runs) is left out (--exclude).
 cd "$(dirname "$0")"
 if [ -z "${CODEMAP:-}" ] || [ ! -f "$CODEMAP" ]; then
   echo "build.sh: set CODEMAP to the path of codemap.py (the generator, not public)" >&2
@@ -19,8 +21,10 @@ python3 "$CODEMAP" --lang c \
   --exclude 'roman_real/EXAMPLE_*' --exclude 'roman_real/data' --exclude 'roman_real/chains' \
   --exclude 'roman_real/example_chains' \
   --pages "notation=The papers' notation|The symbols and key equations of Krause & Eifler (2017) and Fang et al. (2020a, b), and where the papers write the same quantity differently" \
-  --pages "design=A new design|Kaili Cao's object-oriented design for pycosmolike, a draft for review, to be implemented later" \
-  --twin pycosmolike/pycosmolike/legacy --twin-ref HEAD --twin-label "Python version (pycosmolike)" \
+  --pages "design=A new design|Kaili Cao's object-oriented design for pycosmolike, a draft for review; its first stage is pycosmolike's \`main\` branch" \
+  --twin pycosmolike/pycosmolike/legacy --twin-ref legacy --twin-label "Python version (pycosmolike, legacy)" \
+  --new pycosmolike/pycosmolike --new-ref main --new-kind code --exclude '_cosmolike' --replaced-by \
+  --new-label "Object-oriented version (pycosmolike, main)" \
   --docs .claude/skills/cosmolike-dev \
   --suspected --questions-heading "Questions for the developers" \
   --banner "This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file)." \

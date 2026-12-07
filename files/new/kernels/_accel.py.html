@@ -1,0 +1,170 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/kernels/_accel.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / kernels/_accel.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>kernels/_accel.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 108 lines · 6 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The kernels&#x27; compiler: Numba&#x27;s decorators with the options every kernel uses, and an exact fused multiply-add.
+
+Numba is used because a kernel compiled by it keeps the C&#x27;s operations in their order and IEEE rounding (no
+fastmath) and gives a correctly rounded fused multiply-add, so that a kernel agrees with the translation&#x27;s plain loop
+(the `legacy` branch&#x27;s) to the last bit while running at compiled speed; `fma` rounds once, as `math.fma` and the
+hardware instruction do. Numba is required. The number of threads of the parallel kernels is set in
+`pycosmolike/numerics/accel.py` (`set_threads`, PYCOSMOLIKE_THREADS).
+
+The complex log, exp, and sin and NumPy&#x27;s complex division (`clog`, `cexp`, `csin`, `cdiv_np`) are imported from
+that module, the one import of `numerics/` in `kernels/`: They follow CPython&#x27;s and NumPy&#x27;s code, whose
+licenses pycosmolike&#x27;s LICENSE names for that file, so a second copy here is left to a decision on the LICENSE.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-njit'>njit</a> <span class='muted'>function · numba.njit with the kernels&#x27; options (no fastmath, NumPy&#x27;s error model, cached).</span></li>
+<li><a href='#def-njit_inline'>njit_inline</a> <span class='muted'>function · njit for the small functions the kernels call, compiled into each caller (inline=&#x27;always&#x27;)</span></li>
+<li><a href='#def-njit_parallel'>njit_parallel</a> <span class='muted'>function · njit for a kernel with a prange loop over independent items: Numba&#x27;s parallel option with </span></li>
+<li><a href='#def-fma'>fma</a> <span class='muted'>function · a*b + c rounded once, inside a Numba kernel (LLVM&#x27;s llvm.fma.f64; a hardware FMA on x86-64</span></li>
+<li><a href='#def-fma.codegen'>fma.codegen</a> <span class='muted'>function</span></li>
+<li><a href='#def-exp_row'>exp_row</a> <span class='muted'>function · exp of every element of row, in place, vectorizable (the comment above).</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<details><summary>External calls (1)</summary><p><code>dict</code></p></details>
+</section>
+<section class='def' id='def-njit'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span class='kind'>function</span>njit</h3>
+<p class='muted'>lines 27–29</p>
+<pre>def njit(f):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>numba.njit with the kernels&#x27; options (no fastmath, NumPy&#x27;s error model, cached).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>numba.njit</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L27"><span class="ln">27</span>def njit(f):</span>
+<span class="line" id="L28"><span class="ln">28</span>    &quot;&quot;&quot;numba.njit with the kernels&#x27; options (no fastmath, NumPy&#x27;s error model, cached).&quot;&quot;&quot;</span>
+<span class="line" id="L29"><span class="ln">29</span>    return numba.njit(cache=True, fastmath=False, error_model=&quot;numpy&quot;)(f)</span></pre></details>
+</section>
+<section class='def' id='def-njit_inline'><h3><span id="L30"></span><span id="L31"></span><span class='kind'>function</span>njit_inline</h3>
+<p class='muted'>lines 32–34</p>
+<pre>def njit_inline(f):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>njit for the small functions the kernels call, compiled into each caller (inline=&#x27;always&#x27;).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/background.py.html#def-_module_level_'>(module level)</a> <span class='muted'>(new/kernels/background.py)</span></li>
+<li><a href='../../../files/new/kernels/limber.py.html#def-_module_level_'>(module level)</a> <span class='muted'>(new/kernels/limber.py)</span> ×4</li>
+<li><a href='../../../files/new/kernels/splines.py.html#def-_module_level_'>(module level)</a> <span class='muted'>(new/kernels/splines.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numba.njit</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L32"><span class="ln">32</span>def njit_inline(f):</span>
+<span class="line" id="L33"><span class="ln">33</span>    &quot;&quot;&quot;njit for the small functions the kernels call, compiled into each caller (inline=&#x27;always&#x27;).&quot;&quot;&quot;</span>
+<span class="line" id="L34"><span class="ln">34</span>    return numba.njit(cache=True, fastmath=False, error_model=&quot;numpy&quot;, inline=&quot;always&quot;)(f)</span></pre></details>
+</section>
+<section class='def' id='def-njit_parallel'><h3><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span class='kind'>function</span>njit_parallel</h3>
+<p class='muted'>lines 43–47</p>
+<pre>def njit_parallel(f):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>njit for a kernel with a prange loop over independent items: Numba&#x27;s parallel option with only prange
+enabled; each item is computed serially by one thread, so the result is the serial one on any number of
+threads.</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>dict</code>, <code>numba.njit</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L43"><span class="ln">43</span>def njit_parallel(f):</span>
+<span class="line" id="L44"><span class="ln">44</span>    &quot;&quot;&quot;njit for a kernel with a prange loop over independent items: Numba&#x27;s parallel option with only prange</span>
+<span class="line" id="L45"><span class="ln">45</span>    enabled; each item is computed serially by one thread, so the result is the serial one on any number of</span>
+<span class="line" id="L46"><span class="ln">46</span>    threads.&quot;&quot;&quot;</span>
+<span class="line" id="L47"><span class="ln">47</span>    return numba.njit(cache=True, fastmath=False, error_model=&quot;numpy&quot;, parallel=dict(_PRANGE_ONLY))(f)</span></pre></details>
+</section>
+<section class='def' id='def-fma'><h3><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span class='kind'>function</span>fma</h3>
+<p class='muted'>lines 54–63</p>
+<pre>def fma(typingctx, a, b, c):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>a*b + c rounded once, inside a Numba kernel (LLVM&#x27;s llvm.fma.f64; a hardware FMA on x86-64 with FMA).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_gaussian_project_cov_transposed_nb'>_gaussian_project_cov_transposed_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_lensing_efficiency_cov_nb'>_lensing_efficiency_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_limber_spectra_cov_sum_nb'>_limber_spectra_cov_sum_nb</a> <span class='muted'>(new/kernels/covariance.py)</span> ×5</li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_nonlimber_pairs_cov_sum_nb'>_nonlimber_pairs_cov_sum_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_realspace_operator_cov_nb'>_realspace_operator_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span> ×4</li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_ssc_mask_variance_cov_nb'>_ssc_mask_variance_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span> ×12</li>
+<li><a href='../../../files/new/kernels/halo.py.html#def-_halo_moments_cov_i11_nb'>_halo_moments_cov_i11_nb</a> <span class='muted'>(new/kernels/halo.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/halo.py.html#def-_halo_moments_cov_pairs_nb'>_halo_moments_cov_pairs_nb</a> <span class='muted'>(new/kernels/halo.py)</span> ×5</li>
+<li><a href='../../../files/new/kernels/halo.py.html#def-_halo_response_cov_nb'>_halo_response_cov_nb</a> <span class='muted'>(new/kernels/halo.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/limber.py.html#def-_limber_fill_interp_nb'>_limber_fill_interp_nb</a> <span class='muted'>(new/kernels/limber.py)</span> ×2</li>
+<li><a href='../../../files/new/kernels/limber.py.html#def-_limber_fill_interp_rows_nb'>_limber_fill_interp_rows_nb</a> <span class='muted'>(new/kernels/limber.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numba.types.float64</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L54"><span class="ln">54</span>def fma(typingctx, a, b, c):</span>
+<span class="line" id="L55"><span class="ln">55</span>    &quot;&quot;&quot;a*b + c rounded once, inside a Numba kernel (LLVM&#x27;s llvm.fma.f64; a hardware FMA on x86-64 with FMA).&quot;&quot;&quot;</span>
+<span class="line" id="L56"><span class="ln">56</span>    sig = numba.types.float64(numba.types.float64, numba.types.float64, numba.types.float64)</span>
+<span class="line" id="L57"><span class="ln">57</span></span>
+<span class="line" id="L58"><span class="ln">58</span>    def codegen(context, builder, signature, args):</span>
+<span class="line" id="L59"><span class="ln">59</span>        double = llvmlite.ir.DoubleType()</span>
+<span class="line" id="L60"><span class="ln">60</span>        fn = cgutils.get_or_insert_function(builder.module, llvmlite.ir.FunctionType(double, [double]*3),</span>
+<span class="line" id="L61"><span class="ln">61</span>                                            &quot;llvm.fma.f64&quot;)</span>
+<span class="line" id="L62"><span class="ln">62</span>        return builder.call(fn, args)</span>
+<span class="line" id="L63"><span class="ln">63</span>    return sig, codegen</span></pre></details>
+</section>
+<section class='def' id='def-fma.codegen'><h3><span class='kind'>function</span>fma.codegen</h3>
+<p class='muted'>lines 58–62</p>
+<pre>def codegen(context, builder, signature, args):</pre>
+
+<details><summary>External calls (4)</summary><p><code>builder.call</code>, <code>llvmlite.ir.DoubleType</code>, <code>llvmlite.ir.FunctionType</code>, <code>numba.core.cgutils.get_or_insert_function</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L58"><span class="ln">58</span>    def codegen(context, builder, signature, args):</span>
+<span class="line" id="L59"><span class="ln">59</span>        double = llvmlite.ir.DoubleType()</span>
+<span class="line" id="L60"><span class="ln">60</span>        fn = cgutils.get_or_insert_function(builder.module, llvmlite.ir.FunctionType(double, [double]*3),</span>
+<span class="line" id="L61"><span class="ln">61</span>                                            &quot;llvm.fma.f64&quot;)</span>
+<span class="line" id="L62"><span class="ln">62</span>        return builder.call(fn, args)</span></pre></details>
+</section>
+<section class='def' id='def-exp_row'><h3><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span class='kind'>function</span>exp_row</h3>
+<p class='muted'>lines 78–108</p>
+<pre>def exp_row(row, bits):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>exp of every element of row, in place, vectorizable (the comment above).
+
+Parameters: row [n], written; bits [n] (int64), a work row.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_linear_power_logk_rows_cov_nb'>_linear_power_logk_rows_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/kernels/limber.py.html#def-_limber_p_nodes_nb'>_limber_p_nodes_nb</a> <span class='muted'>(new/kernels/limber.py)</span></li>
+<li><a href='../../../files/new/kernels/nonlimber.py.html#def-_C_cl_tomo_core_rows_nb'>_C_cl_tomo_core_rows_nb</a> <span class='muted'>(new/kernels/nonlimber.py)</span></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>bits.view</code>, <code>math.floor</code>, <code>max</code>, <code>min</code>, <code>numpy.int64</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L78"><span class="ln">78</span>def exp_row(row, bits):</span>
+<span class="line" id="L79"><span class="ln">79</span>    &quot;&quot;&quot;exp of every element of row, in place, vectorizable (the comment above).</span>
+<span class="line" id="L80"><span class="ln">80</span></span>
+<span class="line" id="L81"><span class="ln">81</span>    Parameters: row [n], written; bits [n] (int64), a work row.</span>
+<span class="line" id="L82"><span class="ln">82</span>    Returns: nothing.</span>
+<span class="line" id="L83"><span class="ln">83</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L84"><span class="ln">84</span>    n = row.shape[0]</span>
+<span class="line" id="L85"><span class="ln">85</span>    for m in range(n):</span>
+<span class="line" id="L86"><span class="ln">86</span>        x = row[m]</span>
+<span class="line" id="L87"><span class="ln">87</span>        k = math.floor(x * _LOG2E + 0.5)</span>
+<span class="line" id="L88"><span class="ln">88</span>        k = min(max(k, -1022.0), 1023.0)</span>
+<span class="line" id="L89"><span class="ln">89</span>        r = (x - k * _LN2_HI) - k * _LN2_LO</span>
+<span class="line" id="L90"><span class="ln">90</span>        p = 1.0 / 6227020800.0</span>
+<span class="line" id="L91"><span class="ln">91</span>        p = p * r + 1.0 / 479001600.0</span>
+<span class="line" id="L92"><span class="ln">92</span>        p = p * r + 1.0 / 39916800.0</span>
+<span class="line" id="L93"><span class="ln">93</span>        p = p * r + 1.0 / 3628800.0</span>
+<span class="line" id="L94"><span class="ln">94</span>        p = p * r + 1.0 / 362880.0</span>
+<span class="line" id="L95"><span class="ln">95</span>        p = p * r + 1.0 / 40320.0</span>
+<span class="line" id="L96"><span class="ln">96</span>        p = p * r + 1.0 / 5040.0</span>
+<span class="line" id="L97"><span class="ln">97</span>        p = p * r + 1.0 / 720.0</span>
+<span class="line" id="L98"><span class="ln">98</span>        p = p * r + 1.0 / 120.0</span>
+<span class="line" id="L99"><span class="ln">99</span>        p = p * r + 1.0 / 24.0</span>
+<span class="line" id="L100"><span class="ln">100</span>        p = p * r + 1.0 / 6.0</span>
+<span class="line" id="L101"><span class="ln">101</span>        p = p * r + 0.5</span>
+<span class="line" id="L102"><span class="ln">102</span>        p = p * r + 1.0</span>
+<span class="line" id="L103"><span class="ln">103</span>        p = p * r + 1.0</span>
+<span class="line" id="L104"><span class="ln">104</span>        row[m] = p</span>
+<span class="line" id="L105"><span class="ln">105</span>        bits[m] = (np.int64(k) + 1023) &lt;&lt; 52</span>
+<span class="line" id="L106"><span class="ln">106</span>    scale = bits.view(np.float64)</span>
+<span class="line" id="L107"><span class="ln">107</span>    for m in range(n):</span>
+<span class="line" id="L108"><span class="ln">108</span>        row[m] *= scale[m]</span></pre></details>
+</section>
+</main></body></html>

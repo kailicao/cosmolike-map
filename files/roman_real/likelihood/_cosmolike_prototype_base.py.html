@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ roman_real/likelihood/_cosmolike_prototype_base.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>roman_real/likelihood/_cosmolike_prototype_base.py</h1>
 <p class='muted'>1218 lines · 15 definitions · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: none needed; this file is Python.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 2 of 15 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: none needed; this file is Python.</p>
 <details class='vars' id='terms'><summary>Terms on this page (7)</summary><p><a href='../../../glossary.html#term-cosmology-chi' data-def='row 0 $z$, row 1 comoving distance $\chi(z)$ (installed in $\mathrm{Mpc}/h$; &lt;code&gt;chi(a)&lt;/code&gt; returns $c/H_0$ units); set by &lt;code&gt;set_distances&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L254-L257&quot;&gt;structs.h:254–257&lt;/a&gt;)'>cosmology.chi</a>, <a href='../../../glossary.html#term-cosmology-random' data-def='cache key of every cosmology-dependent table, redrawn by each cosmology setter when its input changed (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L175&quot;&gt;structs.h:175&lt;/a&gt;)'>cosmology.random</a>, <a href='../../../glossary.html#term-like-ndata' data-def='length of the full data vector, the sum of the probe blocks, masked rows included; set by &lt;code&gt;init_data_Mx2pt_N&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L434&quot;&gt;structs.h:434&lt;/a&gt;)'>like.Ndata</a>, <a href='../../../glossary.html#term-ntable-ntheta' data-def='number of angular bins and their range $[\theta_\mathrm{min},\theta_\mathrm{max}]$ in radians; set by &lt;code&gt;init_binning_real_space&lt;/code&gt; ($\mathrm{arcmin}$ in) (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L89&quot;&gt;89&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L105&quot;&gt;105&lt;/a&gt;)'>Ntable.Ntheta</a>, <a href='../../../glossary.html#term-ntable-photoz-interpolation-type' data-def='the midpoint path&#x27;s interpolant (0 cubic spline, 1 linear, 2+ Steffen); whether the $n(z)$ file&#x27;s $z$ column holds left edges (0, &lt;code&gt;Z_LOW&lt;/code&gt;) or sample points (1, &lt;code&gt;Z_MID&lt;/code&gt;); fine-grid nodes per histogram cell (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L160-L164&quot;&gt;structs.h:160–164&lt;/a&gt;)'>photoz_zmid_convention</a>, <a href='../../../glossary.html#term-nuisance-ia' data-def='IA redshift model (&lt;code&gt;NO_IA&lt;/code&gt;, &lt;code&gt;IA_NLA_LF&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_BINNING&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_EVOLUTION&lt;/code&gt;), NLA or TATT, C or Python FAST-PT; set by &lt;code&gt;init_IA_fastpt&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L338-L340&quot;&gt;structs.h:338–340&lt;/a&gt;)'>nuisance.IA</a>, <a href='../../../glossary.html#term-tomo-ggl-exclude' data-def='excluded lens–source pairs, flat list (lens, source, …), and their number; set by &lt;code&gt;init_ggl_exclude&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L518-L519&quot;&gt;structs.h:518–519&lt;/a&gt;)'>tomo.ggl_exclude</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> The Cobaya likelihood class behind every Roman real-space likelihood. It turns a sampled point of CoCoA's parameters into a CosmoLike theory vector and returns the Gaussian log-likelihood</p>
 <p>$$\ln\mathcal{L} = -\tfrac12\chi^2, \qquad \chi^2 = (t-d)^T\,C^{-1}\,(t-d),$$</p>
@@ -103,7 +105,7 @@
 <li><strong><code>ns</code> is read but not requested</strong> (<code>set_cosmo_related</code>). Run with <code>non_linear_emul = 1</code> and <code>ns</code> fixed rather than sampled, and with no other component requesting it; <code>get_param("ns")</code> should either return the value or fail, which shows whether <code>get_requirements</code> must list it.</li>
 <li><strong>Failures of the baryonic suppression</strong> (<code>set_cosmo_related</code>). Run one evaluation on the hybrid path (<code>use_emulator = 2</code>) with <code>external_baryon_suppression: True</code>, and check the log and the data vector; if the suppression is missing, the chain runs without baryons.</li>
 <li><strong>The redshift keys of the suppression</strong> (<code>set_cosmo_related</code>). Run an evaluation with the theory block and check that every requested redshift is found in the suppression dictionary; a miss shows that exact float keys are not guaranteed.</li>
-<li><strong>The emulator path's fixed accuracy</strong> (<code>initialize</code>, <code>init_accuracy_boost(0.35, -1)</code>). Compute the point-mass term at boost 0.35 and at 1; the data vector should change by less than 0.1%.</li>
+<li><strong>The emulator path's fixed accuracy</strong> (<code>initialize</code>, <code>init_accuracy_boost(0.35, -1)</code>). Compute the point-mass term at boost 0.35 and at 1; the data vector should change by less than 0.1%. <strong>Run (Dec 4, 2026), with the C:</strong> The point-mass term at boost 0.35 differs from that at boost 1 by a median $1.2\times10^{-4}$ of itself and by more than 0.1% in 186 of 530 entries; at PM values that move $\gamma_t$ by about one error bar, a few thousandths of one (scaled).</li>
 </ol></div>
 <h2 id='not-called'>Not called on the paths documented here</h2>
 <div class='notes'><ul>
@@ -112,7 +114,7 @@
 <h2 id='bugs'>Suspected bugs, by priority</h2>
 <p class='muted'>(a) may give wrong results; (b) may crash; (c) misbehaves silently (a wrong message, an ignored setting); (d) fragile: correct today, but breaks on a change or an unusual input.</p>
 <div class='notes'><ol>
-<li id='b1'><strong>(b)</strong> <strong>Suspected.</strong> With <code>use_emulator = 1</code> and a nonzero point mass (<code>roman_PM&lt;i&gt;</code>) for a probe set containing $\gamma_t$, the point-mass term is computed by <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__PointMass__get_pm"><code>PointMass::get_pm</code></a>, which first reads $\chi(a)$ of the lens bin's mean redshift (<a href="../../../files/cosmolike/cosmo3D.c.html#def-chi"><code>chi</code></a>), then the lensing efficiency <code>g_tomo</code>, itself built from $\chi$. No distance table was ever handed to CosmoLike on this path (question 1): <a class='term' href='../../../glossary.html#term-cosmology-chi'><code>cosmology.chi</code></a> is still <code>NULL</code> and <code>cosmology.chi_nz</code> 0, as <code>initial_setup</code> left them (<a href="../../../files/cosmolike/structs.c.html">cosmolike/structs.c</a>, <code>reset_cosmology_struct</code>). <a href="../../../files/cosmolike/cosmo3D.c.html#def-chi_all"><code>chi_all</code></a> then reads <code>cosmology.chi[0][-3]</code>, a null pointer: The run stops with a segmentation fault at the first such sample, rather than giving silently altered values. <strong>A possible fix:</strong> On the emulator path, when the point mass is used, call <code>ci.set_distances(z=self.z_interp_1D, chi=h*chi)</code>, with $\chi$ from <code>comoving_radial_distance</code> (in $\mathrm{Mpc}$, hence the factor $h$), which <code>get_requirements</code> already requests; or stop with an error when a nonzero point mass is used with <code>use_emulator = 1</code>.</li>
+<li id='b1'><strong>(b)</strong> <strong>Suspected.</strong> With <code>use_emulator = 1</code> and a nonzero point mass (<code>roman_PM&lt;i&gt;</code>) for a probe set containing $\gamma_t$, the point-mass term is computed by <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__PointMass__get_pm"><code>PointMass::get_pm</code></a>, which first reads $\chi(a)$ of the lens bin's mean redshift (<a href="../../../files/cosmolike/cosmo3D.c.html#def-chi"><code>chi</code></a>), then the lensing efficiency <code>g_tomo</code>, itself built from $\chi$. No distance table was ever handed to CosmoLike on this path (question 1): <a class='term' href='../../../glossary.html#term-cosmology-chi'><code>cosmology.chi</code></a> is still <code>NULL</code> and <code>cosmology.chi_nz</code> 0, as <code>initial_setup</code> left them (<a href="../../../files/cosmolike/structs.c.html">cosmolike/structs.c</a>, <code>reset_cosmology_struct</code>). <a href="../../../files/cosmolike/cosmo3D.c.html#def-chi_all"><code>chi_all</code></a> then reads <code>cosmology.chi[0][-3]</code>, a null pointer: The run stops with a segmentation fault at the first such sample, rather than giving silently altered values. <strong>Run (Dec 3, 2026):</strong> On the C's bindings, the emulator path's setup with a nonzero point mass and no distance table ends the process with a segmentation fault in <code>chi_all</code>, called from <code>PointMass::get_pm</code> (the emulators themselves were not run). <strong>A possible fix:</strong> On the emulator path, when the point mass is used, call <code>ci.set_distances(z=self.z_interp_1D, chi=h*chi)</code>, with $\chi$ from <code>comoving_radial_distance</code> (in $\mathrm{Mpc}$, hence the factor $h$), which <code>get_requirements</code> already requests; or stop with an error when a nonzero point mass is used with <code>use_emulator = 1</code>.</li>
 <li id='b2'><strong>(c)</strong> <strong>Suspected.</strong> With <code>external_baryon_suppression</code> on the hybrid path, or whenever the theory block fails, the evaluation continues without (or with part of) the suppression, and only a log line tells (Tests to run, 2). <strong>A possible fix:</strong> Add <code>baryon_suppression</code> to the hybrid path's requirements, and raise a <code>LoggedError</code> instead of logging, both for a failed retrieval and for a missing redshift.</li>
 </ol></div>
 <h2>Header comments</h2>
@@ -180,10 +182,11 @@ P(k) in (Mpc/h)^3, comoving distances chi in Mpc/h.</pre>
 <div class='notes'><p>Imports, the compiled module <code>ci</code> (on <code>PYTHONPATH</code> through <code>scripts/start_roman_real.sh</code>, per the comment), <code>COSMOLIKE_OMP_THREADS</code> (the user's <code>OMP_NUM_THREADS</code>, read once at import, 1 if unset) and <code>survey = "roman"</code>, the prefix of every nuisance-parameter name.</p></div>
 <details><summary>External calls (2)</summary><p><code>int</code>, <code>os.environ.get</code></p></details>
 </section>
-<section class='def' id='def-timer'><h3><span class='kind'>function</span>timer</h3>
+<section class='def' id='def-timer'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span class='kind'>function</span>timer</h3>
 <p class='muted'>lines 69–84 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L69-L84'>GitHub</a></p>
 <pre>def timer(label):</pre>
 <div class='notes'><p>A context manager that prints the wall-clock time of a <code>with timer(label):</code> block. Not called anywhere; a tool for manual timing.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Print the wall-clock time spent inside a `with timer(label):` block.
 
 @contextmanager turns this generator (a function containing yield) into a
@@ -213,10 +216,11 @@ Side effects: prints &quot;&lt;label&gt;: &lt;seconds&gt;s&quot;.</pre></details
 <span class="line" id="L83"><span class="ln">83</span>  yield</span>
 <span class="line" id="L84"><span class="ln">84</span>  print(f&quot;{label}: {time.perf_counter() - t0:.4f}s&quot;)</span></pre></details>
 </section>
-<section class='def' id='def-with_omp_threads'><h3><span class='kind'>function</span>with_omp_threads</h3>
+<section class='def' id='def-with_omp_threads'><h3><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span class='kind'>function</span>with_omp_threads</h3>
 <p class='muted'>lines 94–122 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L94-L122'>GitHub</a></p>
 <pre>def with_omp_threads(fn):</pre>
 <div class='notes'><p>A decorator: The wrapped method first calls <code>ci.set_omp_threads(COSMOLIKE_OMP_THREADS)</code>. The docstring gives the reason: Some Python libraries call <code>omp_set_num_threads(1)</code> silently, and the setting is process-wide, so CosmoLike's OpenMP loops would otherwise run on one core. The binding also keeps OpenBLAS at one thread (see <a href="../../../files/roman_real/interface/interface.cpp.html">roman_real/interface/interface.cpp</a>, <code>set_omp_threads</code>).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Return fn wrapped so that cosmolike&#x27;s OpenMP thread count is reset first.
 
 cosmolike&#x27;s hot loops are OpenMP parallel regions sized by
@@ -272,6 +276,7 @@ Returns:
 <p class='muted'>lines 118–121 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L118-L121'>GitHub</a></p>
 <pre>def wrapper(*args, **kwargs):</pre>
 <div class='notes'><p>The replacement function: resets the thread count, then calls the wrapped method unchanged.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Reset cosmolike&#x27;s OpenMP thread count, then call fn unchanged.</pre></details>
 <details><summary>External calls (3)</summary><p><code>cosmolike_roman_real_interface.set_omp_threads</code>, <code>fn</code>, <code>functools.wraps</code></p></details>
 <details><summary>Source</summary><pre class='src'><span class="line" id="L118"><span class="ln">118</span>    def wrapper(*args, **kwargs):</span>
@@ -279,10 +284,11 @@ Returns:
 <span class="line" id="L120"><span class="ln">120</span>        ci.set_omp_threads(COSMOLIKE_OMP_THREADS)</span>
 <span class="line" id="L121"><span class="ln">121</span>        return fn(*args, **kwargs)</span></pre></details>
 </section>
-<section class='def' id='def-_cosmolike_prototype_base'><h3><span class='kind'>class</span>_cosmolike_prototype_base</h3>
+<section class='def' id='def-_cosmolike_prototype_base'><h3><span id="L123"></span><span id="L124"></span><span id="L125"></span><span id="L126"></span><span id="L127"></span><span class='kind'>class</span>_cosmolike_prototype_base</h3>
 <p class='muted'>lines 128–1218 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L128-L1218'>GitHub</a></p>
 <pre>class _cosmolike_prototype_base(DataSetLikelihood):</pre>
 <div class='notes'><p>The likelihood class, a Cobaya <code>DataSetLikelihood</code>. Its leading underscore marks it as internal: Yaml files name its five children. The class docstring lists the main yaml options.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Gaussian likelihood of the Roman real-space data vector, via cosmolike.
 
 A name that starts with _ marks the class as internal: input yamls name
@@ -1417,6 +1423,7 @@ the same name (self.accuracyboost, self.use_emulator, ...). Main options:
 <li>with <code>use_baryon_pca</code>, loads the PC file into <code>ci.set_baryon_pcs</code>.</li>
 </ol>
 <p>The baryon options exclude each other in the order the comment gives (<code>create_baryon_pca</code>, then <code>external_baryon_suppression</code>, then <code>add_baryons_on_dv</code>): The code switches off the flags a higher option excludes. <code>add_baryons_on_dv</code> contaminates $P(k)$ with the simulation <code>which_bsims_add_on_dv</code> through <code>init_baryons_contamination</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Read the .dataset file, build the sampling grids and set up cosmolike.
 
 Steps:
@@ -1725,6 +1732,7 @@ covariance, mask, n(z) and optional baryon files.</pre></details>
 <p class='muted'>lines 444–586 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L444-L586'>GitHub</a></p>
 <pre>def get_requirements(self):</pre>
 <div class='notes'><p>Returns the dictionary of products the theory blocks must compute. Path 1: the emulators of the probe set, plus <code>H0</code> and $\chi(z)$ on <code>z_interp_1D</code> when $\gamma_t$ is in the set (never used: question 1). Path 2: <code>As</code>, <code>H0</code>, <code>omegam</code>, <code>omegab</code>, <code>mnu</code>, $P(k,z)$ of <code>delta_tot</code> on <code>z_interp_2D_camb</code> up to $k_\mathrm{max}$ = <code>kmax_boltzmann</code> $\times$ <code>accuracyboost</code> (in $1/\mathrm{Mpc}$), and $\chi(z)$. Path 0: the same, without <code>mnu</code> (unless <code>non_linear_emul = 1</code>), plus <code>omnuh2</code>, the <code>delta_nonu</code> spectrum, CAMB's <code>Cl</code> (<code>tt</code>; the comment: "DONT REMOVE THIS - SOME WEIRD BEHAVIOR IN CAMB WITHOUT WANTS_CL") and, with <code>external_baryon_suppression</code>, $S(k,z)$ on <code>z_interp_2D</code> and $k$ = <code>10**log10k_interp_2D</code> in $1/\mathrm{Mpc}$. Both paths add the Python FAST-PT tables when <code>IA_code = 1</code> and the EuclidEmulator2 inputs when <code>non_linear_emul = 1</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Return the products Cobaya&#x27;s theory blocks must compute for logp.
 
 Each key names a quantity a theory block provides (a parameter such as
@@ -1909,6 +1917,7 @@ Returns:
 <li><strong>Neutrinos:</strong> <a href="#def-_cosmolike_prototype_base.get_neutrino_inputs"><code>get_neutrino_inputs</code></a> gives $\Omega_\nu h^2$ and $\ln P_{\mathrm{lin},cb}$.</li>
 <li>Then <code>ci.set_cosmology</code> with $\Omega_m$, $\Omega_b$, $\Omega_\nu h^2$, $H_0$, the $k$ grid in $h/\mathrm{Mpc}$, the three spectra, $G$ on <code>z_growth</code>, and $\chi$ on <code>z_interp_1D</code> in $\mathrm{Mpc}/h$; with <code>IA_code = 1</code>, also the Python FAST-PT tables through <code>set_IA_PS</code> and <code>set_bias_PS</code> (row <code>-2</code> of the IA table holds $k$, whose ends give <code>kmin</code>, <code>kmax</code>).</li>
 </ul></div>
+<p><strong>Replaced by</strong> (the new design)</p><ul class='calls'><li><a href='../../../files/new/cobaya.py.html#def-CobayaTables.add_suppression'>CobayaTables.add_suppression</a> <span class='muted'>(cobaya.py)</span></li></ul>
 <details open><summary>Comments before it</summary><pre class='doc'>Hand the cosmology of the current sample to cosmolike.
 
 Reads from the theory blocks (CAMB or the hybrid emulators) the linear
@@ -2147,6 +2156,7 @@ IA_code = 1, its FAST-PT tables).</pre></details>
 <div class='notes'><p>Returns $(\Omega_\nu h^2, \ln P_{\mathrm{lin},cb})$. On the CAMB path, CAMB's <code>omnuh2</code> and its <code>delta_nonu</code> linear spectrum, converted as $P_\mathrm{lin}$. On the hybrid path, whose emulators were trained at $m_\nu = 0.06\,\mathrm{eV}$ and have no cb spectrum (the docstring), $\Omega_\nu h^2 = m_\nu\,(3.046/3)^{0.75}/94.0708$ and
 $$P_{\mathrm{lin},cb} = \frac{P_\mathrm{lin}}{(1-f_\nu)^2}, \qquad f_\nu = \frac{\Omega_\nu h^2}{\Omega_m h^2},$$
 the ratio far above the free-streaming scale, an approximation on cluster scales (the docstring, which points to <code>projects/des_cluster/README.md</code> for its size).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Return the massive-neutrino inputs of ci.set_cosmology.
 
 omegan2 is Omega_nu h^2 of massive neutrinos today, part of omegam.
@@ -2244,6 +2254,7 @@ Returns:
 <p class='muted'>lines 857–911 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L857-L911'>GitHub</a></p>
 <pre>def set_source_related(self, **params):</pre>
 <div class='notes'><p>Sets the shear calibration $m^i$ always; on paths 0 and 2 also the source photo-z shifts and the IA parameters (question 2), re-sending a copy of the source $n(z)$ first with <code>external_nz_modeling</code> (the comment marks where a user function would modify it). Missing names count as 0.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Hand the source-galaxy nuisance parameters of one sample to cosmolike.
 
 For each source bin i = 1..source_ntomo: the multiplicative shear bias
@@ -2327,6 +2338,7 @@ external_nz_modeling, re-sends the source n(z).</pre></details>
 <p class='muted'>lines 917–968 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L917-L968'>GitHub</a></p>
 <pre>def set_lens_related(self, **params):</pre>
 <div class='notes'><p>Sets the point mass always; on paths 0 and 2 also the five galaxy-bias vectors (<code>roman_B1_&lt;i&gt;</code> defaults to 1, the others to 0) and the lens photo-z shifts, re-sending a copy of the lens $n(z)$ first with <code>external_nz_modeling</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Hand the lens-galaxy nuisance parameters of one sample to cosmolike.
 
 For each lens bin i = 1..lens_ntomo: the point-mass amplitude
@@ -2406,6 +2418,7 @@ external_nz_modeling, re-sends the lens n(z).</pre></details>
 <p class='muted'>lines 973–987 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L973-L987'>GitHub</a></p>
 <pre>def compute_logp(self, datavector):</pre>
 <div class='notes'><p>$\ln\mathcal{L} = -\tfrac12\chi^2$, with $\chi^2$ from <code>ci.compute_chi2</code> (<a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__IP__get_chi2"><code>IP::get_chi2</code></a>), on the unmasked entries and with the masked inverse covariance that <code>init_data_real</code> loaded. The constant normalization is left out.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Return ln L = -chi^2/2 of a theory data vector.
 
 ci.compute_chi2 compares the vector with the data on the unmasked
@@ -2442,6 +2455,7 @@ Returns:
 <p class='muted'>lines 992–1001 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L992-L1001'>GitHub</a></p>
 <pre>def logp(self, **params):</pre>
 <div class='notes'><p>The method Cobaya calls at every point: <code>compute_logp(get_datavector(**params))</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Return the log-likelihood of one sample; Cobaya calls this method.
 
 Arguments:
@@ -2468,6 +2482,7 @@ Returns:
 <p class='muted'>lines 1007–1024 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L1007-L1024'>GitHub</a></p>
 <pre>def get_datavector(self, **params):</pre>
 <div class='notes'><p>Chooses the path (emulator or not) and returns the full-length theory vector as a float64 array, masked entries 0.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Return the full-length theory data vector of one sample.
 
 Dispatches to internal_get_datavector_emulator (use_emulator = 1) or to
@@ -2510,6 +2525,7 @@ Returns:
 <p class='muted'>lines 1030–1167 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L1030-L1167'>GitHub</a></p>
 <pre>def internal_get_datavector_emulator(self, **params):</pre>
 <div class='notes'><p>Path 1. Reads the point-mass amplitudes; when the probe set has $\gamma_t$ and one of them is nonzero, calls <code>set_lens_related</code> and <code>set_cosmo_related</code> (which sets nothing here: question 1 and suspected bug 1); always <code>set_source_related</code>. Places the emulators' blocks at their offsets in a zero vector of length $n_\xi + n_{\gamma_t} + n_w$ (sizes from <code>ci.compute_data_vector_3x2pt_real_sizes</code>), checking each block's length. Then <code>ci.compute_add_fpm_3x2pt_real_any_order</code> (or its <code>_with_pcs</code> variant) multiplies by the shear-calibration factors, adds the point mass when a PM is nonzero (<code>force_exclude_pm = 0</code>), and zeroes the masked entries (<a href="../../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_add_calib_and_set_mask_Mx2pt_N"><code>compute_add_calib_and_set_mask_Mx2pt_N</code></a>). Optionally writes the vector to <code>print_datavector_file</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Assemble the theory vector from the data-vector emulators.
 
 The emulator theory blocks return each two-point block without shear
@@ -2686,6 +2702,7 @@ print_datavector_file.</pre></details>
 <p class='muted'>lines 1173–1218 · <a href='https://github.com/CosmoLike/cocoa_roman_real/blob/0559522/likelihood/_cosmolike_prototype_base.py#L1173-L1218'>GitHub</a></p>
 <pre>def internal_get_datavector(self, **params):</pre>
 <div class='notes'><p>Paths 0 and 2: <code>set_cosmo_related</code>, then <code>set_lens_related</code> (not for <code>"xi"</code>), and <code>set_source_related</code>, then the masked theory vector (<code>ci.compute_data_vector_masked</code>, or <code>compute_data_vector_masked_with_baryon_pcs</code> with $Q_i$ = <code>roman_BARYON_Q&lt;i&gt;</code>). With <code>create_baryon_pca</code>, first computes and saves the PCs of the simulations <code>baryon_pca_select_sims</code> (question 3). Returns a list; <code>get_datavector</code> converts it.</p></div>
+<p><strong>Replaced by</strong> (the new design)</p><ul class='calls'><li><a href='../../../files/new/likelihood.py.html#def-Likelihood.baryon_amplitudes'>Likelihood.baryon_amplitudes</a> <span class='muted'>(likelihood.py)</span></li></ul>
 <details open><summary>Comments before it</summary><pre class='doc'>Compute the theory vector with cosmolike (CAMB and hybrid paths).
 
 Hands the cosmology and the nuisance parameters of the sample to

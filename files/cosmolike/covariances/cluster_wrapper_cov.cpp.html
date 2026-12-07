@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/cluster_wrapper_cov.cpp</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/cluster_wrapper_cov.cpp</h1>
 <p class='muted'>730 lines · 6 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/cluster_wrapper_cov.py</code>, 855 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 6 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/covariances/cluster_wrapper_cov.py</code>, 855 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (6)</summary><p><a href='../../../glossary.html#term-cluster-richness' data-def='the observed-richness bin edges $[\lambda_\mathrm{min}, \lambda_\mathrm{max})$ (Krause &amp;amp; Eifler 2017: $\lambda_\alpha$); set by &lt;code&gt;init_cluster_richness_bins&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L118-L119&quot;&gt;structs_cluster.h:118–119&lt;/a&gt;)'>cluster.richness_nbin</a>, <a href='../../../glossary.html#term-cluster-zdist-table' data-def='the selection kernels $\langle\phi_i\mid z\rangle$, the probability that a cluster at true $z$ has $z_\lambda$ in bin $i$ (Y1 eq. 6 in the comment), &lt;code&gt;[zdist_nbin+1][zdist_nz]&lt;/code&gt; with the $z$ row last; set by &lt;code&gt;set_cluster_zdist&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L135-L137&quot;&gt;structs_cluster.h:135–137&lt;/a&gt;)'>cluster.zdist_nbin</a>, <a href='../../../glossary.html#term-cosmology-chi' data-def='row 0 $z$, row 1 comoving distance $\chi(z)$ (installed in $\mathrm{Mpc}/h$; &lt;code&gt;chi(a)&lt;/code&gt; returns $c/H_0$ units); set by &lt;code&gt;set_distances&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L254-L257&quot;&gt;structs.h:254–257&lt;/a&gt;)'>cosmology.chi</a>, <a href='../../../glossary.html#term-cosmology-g' data-def='row 0 $z$, row 1 $G(z)$ with the linear growth factor $D = G\,a$, row 2 the growth rate $f = d\ln D/d\ln a$; set by &lt;code&gt;set_growth&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L278-L283&quot;&gt;structs.h:278–283&lt;/a&gt;)'>cosmology.G</a>, <a href='../../../glossary.html#term-cosmology-lnp' data-def='$\ln P_\mathrm{NL}(k,z)$ and $\ln P_\mathrm{lin}(k,z)$ tables, $k$ in $h/\mathrm{Mpc}$, $P$ in $(\mathrm{Mpc}/h)^3$; $\log_{10}k$ in the last column, $z$ in the last row; $P_\mathrm{NL}$ is $P_\mathrm{mm}$ of Krause &amp;amp; Eifler (&lt;a href=&quot;https://ui.adsabs.harvard.edu/abs/2017MNRAS.470.2100K&quot;&gt;2017&lt;/a&gt;) and $P_\delta$ of Fang et al.; set by &lt;code&gt;set_non_linear_power_spectrum&lt;/code&gt;, &lt;code&gt;set_linear_power_spectrum&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L195-L235&quot;&gt;structs.h:195–235&lt;/a&gt;)'>cosmology.lnPL</a>, <a href='../../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L539&quot;&gt;539&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L551&quot;&gt;551&lt;/a&gt;)'>redshift.shear_nbin</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> The notebook (Armadillo) layer of the cluster covariance components: five wrappers that check Armadillo inputs, copy them into padded C workspaces (<code>malloc2d</code>, <code>malloc3d</code>) with contiguous rows, call one cluster C routine each, and return a Python dict of NumPy arrays exported by CARMA. The production layer, <a href="../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html">cosmolike/covariances/cluster_interface_cov.cpp</a>, does the same on borrowed NumPy arrays and repeats the same checks; its page gives the equations of each quantity. One wrapper, <a href="#def-cosmolike_interface__covariance_cluster_nonlimber_cpp"><code>covariance_cluster_nonlimber_cpp</code></a>, serves both layers and is the only one that builds an input itself (the radial snapshot).</p>
 <p><strong>How it fits.</strong></p>
@@ -66,9 +68,10 @@
 <li><a href='#def-cosmolike_interface__covariance_cluster_halo_samples_cpp'>cosmolike_interface::covariance_cluster_halo_samples_cpp</a> <span class='muted'>function · Read physical halo inputs on a caller-owned covariance mass rule.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<section class='def' id='def-cosmolike_interface'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span class='kind'>namespace</span>cosmolike_interface</h3>
 <p class='muted'>lines 28–730 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp#L28-L730'>GitHub</a></p>
 <pre>namespace cosmolike_interface</pre>
+
 <details><summary>Source</summary><pre class='src'><span class="line" id="L28"><span class="ln">28</span>namespace cosmolike_interface {</span>
 <span class="line" id="L29"><span class="ln">29</span></span>
 <span class="line" id="L30"><span class="ln">30</span>// ---------------------------------------------------------------------------</span>
@@ -777,6 +780,7 @@
 <p class='muted'>lines 74–148 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp#L74-L148'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Checks shapes, $0&lt;\Omega_\mathrm{s}\le4\pi$, finite positive distances, finite nonnegative densities, and finite derivatives; copies density and derivative into planes 0 and 1 of one <code>malloc3d(4, ncount, nnode)</code> workspace, lets <code>counts_shell_cluster_cov</code> write planes 2 and 3, and returns <code>shell_density</code> and <code>shell_response</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Expose count-shell quantities without assigning a mass-selection model.
 NumPy supplies selected abundances and their background-density
 derivatives. C converts them to counts per radial distance, using the
@@ -882,6 +886,7 @@ shell_density (S_i) and shell_response (Phi_i).</pre></details>
 <p class='muted'>lines 181–326 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp#L181-L326'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Checks and copies as its production twin <a href="../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html#def-cosmolike_interface__covariance_cluster_spectra"><code>covariance_cluster_spectra</code></a>; returns <code>cluster_base</code> and the symmetric <code>cluster_cluster</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Project supplied cluster ingredients without importing a survey model.
 All arrays share the same radial nodes. The caller obtains normalized
 cluster windows, selected biases and one-halo profiles from its model.
@@ -1065,6 +1070,7 @@ category. Returns a dict of dimensionless arma::Cube: cluster_base
 <p class='muted'>lines 353–454 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp#L353-L454'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Checks <code>a_edges</code> (at least two, strictly increasing inside $(0,1)$), <code>nwindow</code> $\ge 2$, <code>nquad</code> in the supported list, <code>nonlimber_lmax</code> $\ge 2$, <code>nonlimber_nchi</code> $=2^n+1\ge65$, and <code>nonlimber_chi_min</code> $&gt;0$, and that <code>set_cosmology</code> and the samples have run (the docstring's other requirements, a flat cosmology with massless neutrinos and cluster magnification 0, are checked by <a href="../../../files/cosmolike/covariances/nonlimber_cluster_cov.c.html#def-cluster_nonlimber_cov"><code>cluster_nonlimber_cov</code></a>, which stops the process); builds the radial snapshot (owned by a <code>unique_ptr</code> released by <code>free_radial_cov</code>), calls <code>cluster_nonlimber_cov</code> with <code>a_edges[0]</code> as the far end of the FFTLog grid, and expands its triangle into the symmetric <code>correction</code> cube. The field count is <code>nlens + zdist_nbin*richness_nbin + nsource</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Non-Limber correction of the joint cluster forecast spectra.
 The Limber spectra of the joint forecast (all_pairs_spectra) sample the
 matter power at one wavenumber per shell, k = (ell+1/2)/f_K. Below
@@ -1204,6 +1210,7 @@ correction [nell,nfield,nfield], both owned NumPy arrays.</pre></details>
 <p class='muted'>lines 482–586 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp#L482-L586'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Checks shapes, finiteness, and nonnegative weights, copies into C's <code>[state][selection][mass]</code> and <code>[state][k][mass]</code> rows, and unpacks the flat population row <code>state*nselection + selection</code> into the seven named arrays.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Keep the selection and mass rule explicit at the notebook boundary.
 weight already contains the selected abundance and mass quadrature.
 Profiles are shared by every selection at a given state, so C can reuse
@@ -1342,6 +1349,7 @@ L^6 and L^6, kpair running over the k pairs (0,0),(0,1),...,(1,1),... .</pre></d
 <p class='muted'>lines 612–727 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/cluster_wrapper_cov.cpp#L612-L727'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Checks the initialized model and the inputs as <a href="../../../files/cosmolike/covariances/cluster_interface_cov.cpp.html#def-cosmolike_interface__covariance_cluster_halo_samples"><code>covariance_cluster_halo_samples</code></a> does, then samples <code>weight</code>, <code>bias</code>, and <code>profile</code> on the caller's mass nodes, ready for <code>covariance_cluster_moments_cpp</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Read physical halo inputs on a caller-owned covariance mass rule.
 This is separate from the supplied-weight moment integrator: notebooks
 can inspect the abundance/profile samples or pass an independent model
@@ -1485,8 +1493,8 @@ bias arma::Mat [state,mass] and profile arma::Cube [state,k,mass] in
 <span class="line" id="L726"><span class="ln">726</span>  return result;</span>
 <span class="line" id="L727"><span class="ln">727</span>}</span></pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-covariance_counts_shell_cpp'><summary>Python version (pycosmolike): covariance_counts_shell_cpp</summary><pre class='doc'>The count shells S_i = dN_i/dchi and their responses Phi_i to the background density, from selected
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-covariance_counts_shell_cpp'><summary>Python version (pycosmolike, legacy): covariance_counts_shell_cpp</summary><pre class='doc'>The count shells S_i = dN_i/dchi and their responses Phi_i to the background density, from selected
 abundances on radial nodes.
 
 Translates: cosmolike/covariances/cluster_wrapper_cov.cpp#cosmolike_interface::covariance_counts_shell_cpp
@@ -1581,7 +1589,7 @@ Returns: a dict of [ncount,nnode] arrays in L^-1, shell_density (S_i) and shell_
 <span class="ln">210</span>    result[&quot;shell_density&quot;] = np.asfortranarray(shell)
 <span class="ln">211</span>    result[&quot;shell_response&quot;] = np.asfortranarray(response)
 <span class="ln">212</span>    return result</pre></details>
-<details class='py' id='py-covariance_cluster_spectra_cpp'><summary>Python version (pycosmolike): covariance_cluster_spectra_cpp</summary><pre class='doc'>The Limber cluster-base and cluster-cluster spectra of supplied windows, biases, powers, and one-halo
+<details class='py' id='py-covariance_cluster_spectra_cpp'><summary>Python version (pycosmolike, legacy): covariance_cluster_spectra_cpp</summary><pre class='doc'>The Limber cluster-base and cluster-cluster spectra of supplied windows, biases, powers, and one-halo
 profiles.
 
 Translates: cosmolike/covariances/cluster_wrapper_cov.cpp#cosmolike_interface::covariance_cluster_spectra_cpp
@@ -1753,7 +1761,7 @@ Returns: a dict of dimensionless arrays, cluster_base [nell,ncluster,nbase] and 
 <span class="ln">404</span>    result[&quot;cluster_base&quot;] = np.asfortranarray(cross)
 <span class="ln">405</span>    result[&quot;cluster_cluster&quot;] = np.asfortranarray(auto_spectra)
 <span class="ln">406</span>    return result</pre></details>
-<details class='py' id='py-covariance_cluster_nonlimber_cpp'><summary>Python version (pycosmolike): covariance_cluster_nonlimber_cpp</summary><pre class='doc'>The non-Limber correction (exact minus matched-Limber separable linear spectra) of every pair of the joint
+<details class='py' id='py-covariance_cluster_nonlimber_cpp'><summary>Python version (pycosmolike, legacy): covariance_cluster_nonlimber_cpp</summary><pre class='doc'>The non-Limber correction (exact minus matched-Limber separable linear spectra) of every pair of the joint
 lens, cluster, and source fields, at ell = 2..nonlimber_lmax.
 
 Translates: cosmolike/covariances/cluster_wrapper_cov.cpp#cosmolike_interface::covariance_cluster_nonlimber_cpp
@@ -1876,7 +1884,7 @@ Returns: a dict, ell [nell] = 2..nonlimber_lmax and the symmetric correction [ne
 <span class="ln">550</span>    finally:
 <span class="ln">551</span>        # The unique_ptr&#x27;s deleter, run as radial leaves scope (C line 454).
 <span class="ln">552</span>        spectra_cov.free_radial_cov(radial)</pre></details>
-<details class='py' id='py-covariance_cluster_moments_cpp'><summary>Python version (pycosmolike): covariance_cluster_moments_cpp</summary><pre class='doc'>The selected halo-mass moments (densities, J01, J11, J02, J03) of supplied weights, biases, and profiles.
+<details class='py' id='py-covariance_cluster_moments_cpp'><summary>Python version (pycosmolike, legacy): covariance_cluster_moments_cpp</summary><pre class='doc'>The selected halo-mass moments (densities, J01, J11, J02, J03) of supplied weights, biases, and profiles.
 
 Translates: cosmolike/covariances/cluster_wrapper_cov.cpp#cosmolike_interface::covariance_cluster_moments_cpp
 (3ab49b0)
@@ -2000,7 +2008,7 @@ Returns: a dict, density and biased_density [state,selection]; J01 and J11 [stat
 <span class="ln">699</span>    result[&quot;J03_KKQ&quot;] = np.asfortranarray(j03_kkq)
 <span class="ln">700</span>    result[&quot;J03_KQQ&quot;] = np.asfortranarray(j03_kqq)
 <span class="ln">701</span>    return result</pre></details>
-<details class='py' id='py-covariance_cluster_halo_samples_cpp'><summary>Python version (pycosmolike): covariance_cluster_halo_samples_cpp</summary><pre class='doc'>The selected abundance weights, linear halo biases, and NFW profiles of the initialized cluster model on the
+<details class='py' id='py-covariance_cluster_halo_samples_cpp'><summary>Python version (pycosmolike, legacy): covariance_cluster_halo_samples_cpp</summary><pre class='doc'>The selected abundance weights, linear halo biases, and NFW profiles of the initialized cluster model on the
 caller&#x27;s states, wavenumbers, and mass nodes.
 
 Translates:

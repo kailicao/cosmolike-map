@@ -2,7 +2,9 @@
 <header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/halo_wrapper_cluster.cpp</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/halo_wrapper_cluster.cpp</h1>
 <p class='muted'>890 lines · 24 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/halo_wrapper_cluster.py</code>, 921 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 24 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/halo_wrapper_cluster.py</code>, 921 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (2)</summary><p><a href='../../glossary.html#term-cluster-richness' data-def='the observed-richness bin edges $[\lambda_\mathrm{min}, \lambda_\mathrm{max})$ (Krause &amp;amp; Eifler 2017: $\lambda_\alpha$); set by &lt;code&gt;init_cluster_richness_bins&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L118-L119&quot;&gt;structs_cluster.h:118–119&lt;/a&gt;)'>cluster.richness_nbin</a>, <a href='../../glossary.html#term-cluster-zdist-table' data-def='the selection kernels $\langle\phi_i\mid z\rangle$, the probability that a cluster at true $z$ has $z_\lambda$ in bin $i$ (Y1 eq. 6 in the comment), &lt;code&gt;[zdist_nbin+1][zdist_nz]&lt;/code&gt; with the $z$ row last; set by &lt;code&gt;set_cluster_zdist&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L135-L137&quot;&gt;structs_cluster.h:135–137&lt;/a&gt;)'>cluster.zdist_table</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file holds the C++ functions that make the cluster halo model (<a href="../../files/cosmolike/halo_cluster.c.html">cosmolike/halo_cluster.c</a>), the cluster redshift distributions (<a href="../../files/cosmolike/redshift_spline_cluster.c.html">cosmolike/redshift_spline_cluster.c</a>), and the cluster radial weights (<a href="../../files/cosmolike/radial_weights_cluster.c.html">cosmolike/radial_weights_cluster.c</a>) callable from Python, one number at a time (tests) or on whole arrays (notebooks): the cluster counterpart of <a href="../../files/cosmolike/halo_wrapper.cpp.html">cosmolike/halo_wrapper.cpp</a>. It holds no physics: Each wrapper checks its input, warms the cluster tables on the calling thread where they depend on the cosmology, and calls one C function, in a serial loop for the arrays.</p>
 <p><strong>How it fits, across files.</strong></p>
@@ -119,9 +121,10 @@
 <li><a href='#def-cosmolike_interface__W_mag_cluster_cpp__2_'>cosmolike_interface::W_mag_cluster_cpp (2)</a> <span class='muted'>function · W_mag_cluster(a) of every cluster bin and richness bin at many scale</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<section class='def' id='def-cosmolike_interface'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span class='kind'>namespace</span>cosmolike_interface</h3>
 <p class='muted'>lines 69–886 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L69-L886'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Pybind wrappers of the cluster halo model (halo_cluster.c), the
 cluster redshift distributions (redshift_spline_cluster.c) and the
 cluster radial kernels (radial_weights_cluster.c). The header
@@ -966,6 +969,7 @@ of the same shape, (rows, cols) or (rows, cols, slices).</pre></details>
 <p class='muted'>lines 92–99 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L92-L99'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Aborts unless <code>cluster.richness_nbin &gt; 0</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Abort unless the richness bins are set.
 The array overloads size their output with cluster.richness_nbin
 before any C function (and its own bin check) runs.
@@ -997,6 +1001,7 @@ nothing; no richness bins abort (spdlog::critical + exit)</pre></details>
 <p class='muted'>lines 114–121 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L114-L121'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Aborts unless <code>cluster.zdist_nbin &gt; 0</code> and <code>cluster.zdist_table</code> is set.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Abort unless the cluster redshift bins (the selection kernels
 &lt;phi_i|z&gt;) are set.
 Parameters:
@@ -1024,6 +1029,7 @@ nothing; no cluster bins abort (spdlog::critical + exit)</pre></details>
 <p class='muted'>lines 137–147 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L137-L147'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Aborts on an empty input array.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Abort unless the input array is non-empty.
 Parameters:
 fname - name of the calling wrapper, for the message
@@ -1059,6 +1065,7 @@ nothing; an empty array aborts (spdlog::critical + exit)</pre></details>
 <p class='muted'>lines 163–169 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L163-L169'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Aborts unless $k &gt; 0$ (the one-halo table is read at $\ln k$).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Abort unless k is a positive wavenumber (the one-halo table is read
 at ln k).
 Parameters:
@@ -1082,6 +1089,7 @@ nothing; k &lt;= 0 (or NaN) aborts (spdlog::critical + exit)</pre></details>
 <p class='muted'>lines 188–194 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L188-L194'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Aborts unless $0 &lt; a &lt; 1$, where the radial weights are defined.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Abort unless a is a scale factor strictly inside (0, 1).
 The radial kernels are defined there: W_cluster and W_mag_cluster
 abort on anything else, and H(a)/H0 and chi(a) are table reads at
@@ -1107,6 +1115,7 @@ nothing; a outside (0, 1) (or NaN) aborts (spdlog::critical + exit)</pre></detai
 <section class='def' id='def-cosmolike_interface__prob_richness_bin_given_m_cpp'><h3><span class='kind'>function</span>cosmolike_interface::prob_richness_bin_given_m_cpp</h3>
 <p class='muted'>lines 234–241 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L234-L241'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Probability that a halo of mass M at redshift z has observed richness
 in bin nl.
 Calls halo_cluster.c prob_richness_bin_given_m: a closed form, no
@@ -1133,6 +1142,7 @@ P(nl|M, z), in [0, 1]</pre></details>
 <section class='def' id='def-cosmolike_interface__prob_richness_bin_given_m_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::prob_richness_bin_given_m_cpp (2)</h3>
 <p class='muted'>lines 259–280 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L259-L280'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>P(nl|M, z) of every richness bin on a grid of masses and redshifts:
 the scalar overload in a serial loop.
 Parameters:
@@ -1174,6 +1184,7 @@ P(nl|M_i, z_j); the sum over nl is the probability of any bin</pre></details>
 <section class='def' id='def-cosmolike_interface__ncl_richness_cpp'><h3><span class='kind'>function</span>cosmolike_interface::ncl_richness_cpp</h3>
 <p class='muted'>lines 321–328 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L321-L328'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Comoving number density of the clusters of richness bin nl.
 Calls halo_cluster.c ncl_richness (cached table in a, spline in a)
 after cluster_warmup on the calling thread.
@@ -1200,6 +1211,7 @@ outside the a grid of the cluster bins</pre></details>
 <section class='def' id='def-cosmolike_interface__ncl_richness_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::ncl_richness_cpp (2)</h3>
 <p class='muted'>lines 344–359 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L344-L359'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>n_nl(a) of every richness bin at many scale factors: one warm-up,
 then halo_cluster.c ncl_richness in a serial loop.
 Parameters:
@@ -1234,6 +1246,7 @@ richness bin, in (c/H0)^-3; 0 outside the a grid of the cluster bins</pre></deta
 <section class='def' id='def-cosmolike_interface__bcl_richness_cpp'><h3><span class='kind'>function</span>cosmolike_interface::bcl_richness_cpp</h3>
 <p class='muted'>lines 382–389 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L382-L389'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Richness-weighted linear bias of the clusters of richness bin nl
 (with the Y1 mass-dependent selection bias inside the integral when
 cluster.selection_model = CLUSTER_SELECTION_Y1).
@@ -1261,6 +1274,7 @@ b_nl(a), dimensionless; 0 outside the a grid of the cluster bins</pre></details>
 <section class='def' id='def-cosmolike_interface__bcl_richness_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::bcl_richness_cpp (2)</h3>
 <p class='muted'>lines 405–420 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L405-L420'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>b_nl(a) of every richness bin at many scale factors: one warm-up,
 then halo_cluster.c bcl_richness in a serial loop.
 Parameters:
@@ -1296,6 +1310,7 @@ richness bin; 0 outside the a grid of the cluster bins</pre></details>
 <p class='muted'>lines 448–456 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L448-L456'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The comment adds that <code>cluster_warmup</code> builds the one-halo table only when cluster lensing is in the data vector; otherwise the first read builds it, on the calling thread.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>One-halo cluster-matter power spectrum of richness bin nl: the NFW
 profile of the clusters&#x27; own halos, the small-scale part of cluster
 lensing (no bias, no magnification).
@@ -1329,6 +1344,7 @@ P1h_nl(k, a) in (c/H0)^3; 0 outside the a grid of the cluster bins</pre></detail
 <section class='def' id='def-cosmolike_interface__pcm_1h_richness_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::pcm_1h_richness_cpp (2)</h3>
 <p class='muted'>lines 476–501 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L476-L501'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>P1h_nl(k, a) of every richness bin on a grid of wavenumbers and scale
 factors: one warm-up, then halo_cluster.c pcm_1h_richness in a serial
 loop.
@@ -1378,6 +1394,7 @@ bins</pre></details>
 <section class='def' id='def-cosmolike_interface__phi_cluster_cpp'><h3><span class='kind'>function</span>cosmolike_interface::phi_cluster_cpp</h3>
 <p class='muted'>lines 547–553 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L547-L553'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Selection kernel &lt;phi_ni|z&gt; of cluster bin ni at true redshift z.
 Calls redshift_spline_cluster.c phi_cluster: the piecewise-linear
 interpolant of the Python table inside the bin&#x27;s support, read from a
@@ -1403,6 +1420,7 @@ Returns:
 <section class='def' id='def-cosmolike_interface__phi_cluster_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::phi_cluster_cpp (2)</h3>
 <p class='muted'>lines 569–583 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L569-L583'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>&lt;phi_ni|z&gt; of every cluster bin at many redshifts:
 redshift_spline_cluster.c phi_cluster in a serial loop.
 Parameters:
@@ -1435,6 +1453,7 @@ redshift bin; 0 outside each bin&#x27;s support</pre></details>
 <section class='def' id='def-cosmolike_interface__nz_cluster_cpp'><h3><span class='kind'>function</span>cosmolike_interface::nz_cluster_cpp</h3>
 <p class='muted'>lines 609–617 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L609-L617'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Normalized true-redshift distribution of the clusters of redshift bin
 ni (and richness bin nl for the abundance-weighted kernel).
 Calls redshift_spline_cluster.c nz_cluster (cached table on the fine
@@ -1466,6 +1485,7 @@ support</pre></details>
 <section class='def' id='def-cosmolike_interface__nz_cluster_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::nz_cluster_cpp (2)</h3>
 <p class='muted'>lines 634–655 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L634-L655'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>n(z) of every cluster bin and richness bin at many redshifts: one
 warm-up, then redshift_spline_cluster.c nz_cluster in a serial loop.
 Parameters:
@@ -1508,6 +1528,7 @@ with the volume kernel); 0 outside each bin&#x27;s support</pre></details>
 <section class='def' id='def-cosmolike_interface__g_cluster_cpp'><h3><span class='kind'>function</span>cosmolike_interface::g_cluster_cpp</h3>
 <p class='muted'>lines 680–688 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L680-L688'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Lensing efficiency of the clusters of redshift bin ni (the g_lens
 convention): the kernel of cluster magnification.
 Calls redshift_spline_cluster.c g_cluster (cached table on a uniform
@@ -1538,6 +1559,7 @@ g(a), dimensionless: nonzero over the whole foreground of the bin,
 <section class='def' id='def-cosmolike_interface__g_cluster_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::g_cluster_cpp (2)</h3>
 <p class='muted'>lines 705–726 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L705-L726'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>g(a) of every cluster bin and richness bin at many scale factors: one
 warm-up, then redshift_spline_cluster.c g_cluster in a serial loop.
 Parameters:
@@ -1580,6 +1602,7 @@ g(a_i) of cluster bin ni and richness bin nl</pre></details>
 <section class='def' id='def-cosmolike_interface__W_cluster_cpp'><h3><span class='kind'>function</span>cosmolike_interface::W_cluster_cpp</h3>
 <p class='muted'>lines 752–760 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L752-L760'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Radial density kernel of the clusters of redshift bin ni,
 W_cluster(a) = n(z(a)) H(a)/H0 (it integrates to 1 over chi).
 Calls radial_weights_cluster.c W_cluster with H(a)/H0 = hoverh0(a)
@@ -1613,6 +1636,7 @@ the bin&#x27;s support</pre></details>
 <p class='muted'>lines 778–803 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L778-L803'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Computes $H/H_0$ = <code>hoverh0(a)</code> once per $a$ and reuses it for every bin.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>W_cluster(a) of every cluster bin and richness bin at many scale
 factors: one warm-up, then radial_weights_cluster.c W_cluster in a
 serial loop, with H(a)/H0 = hoverh0(a) computed once per a.
@@ -1662,6 +1686,7 @@ W_cluster(a_i) of cluster bin ni and richness bin nl</pre></details>
 <section class='def' id='def-cosmolike_interface__W_mag_cluster_cpp'><h3><span class='kind'>function</span>cosmolike_interface::W_mag_cluster_cpp</h3>
 <p class='muted'>lines 829–837 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L829-L837'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Magnification kernel of the clusters of redshift bin ni,
 W_mag_cluster(a) = 1.5 Omega_m f_K(chi(a))/a g_cluster(a), without
 the coefficient cluster.magnification the spectra multiply it by.
@@ -1692,10 +1717,11 @@ W_mag_cluster(a): nonzero over the whole foreground of the bin</pre></details>
 <span class="line" id="L836"><span class="ln">836</span>  return <a href="../../files/cosmolike/radial_weights_cluster.c.html#def-W_mag_cluster" title="W_mag_cluster in cosmolike/radial_weights_cluster.c">W_mag_cluster</a>(a, <a href="../../files/cosmolike/cosmo3D.c.html#def-f_K" title="f_K in cosmolike/cosmo3D.c">f_K</a>(<a href="../../files/cosmolike/cosmo3D.c.html#def-chi" title="chi in cosmolike/cosmo3D.c">chi</a>(a)), ni, nl);</span>
 <span class="line" id="L837"><span class="ln">837</span>}</span></pre></details>
 </section>
-<section class='def' id='def-cosmolike_interface__W_mag_cluster_cpp__2_'><h3><span class='kind'>function</span>cosmolike_interface::W_mag_cluster_cpp (2)</h3>
+<section class='def' id='def-cosmolike_interface__W_mag_cluster_cpp__2_'><h3><span id="L887"></span><span id="L888"></span><span id="L889"></span><span id="L890"></span><span class='kind'>function</span>cosmolike_interface::W_mag_cluster_cpp (2)</h3>
 <p class='muted'>lines 855–880 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/halo_wrapper_cluster.cpp#L855-L880'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Computes $f_K(\chi(a))$ once per $a$ and reuses it for every bin.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>W_mag_cluster(a) of every cluster bin and richness bin at many scale
 factors: one warm-up, then radial_weights_cluster.c W_mag_cluster in
 a serial loop, with fK = f_K(chi(a)) computed once per a.
@@ -1743,8 +1769,8 @@ W_mag_cluster(a_i) of cluster bin ni and richness bin nl</pre></details>
 <span class="line" id="L879"><span class="ln">879</span>  return result;</span>
 <span class="line" id="L880"><span class="ln">880</span>}</span></pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-check_richness_bins'><summary>Python version (pycosmolike): check_richness_bins</summary><pre class='doc'>Stop the program unless cluster.richness_nbin &gt; 0.
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-check_richness_bins'><summary>Python version (pycosmolike, legacy): check_richness_bins</summary><pre class='doc'>Stop the program unless cluster.richness_nbin &gt; 0.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::check_richness_bins (3ab49b0)
 
@@ -1768,7 +1794,7 @@ Returns:
 <span class="ln">128</span>        log.spdlog_critical(&quot;{}: richness bins not set (call &quot;
 <span class="ln">129</span>                            &quot;init_cluster_richness_bins first)&quot;, fname)
 <span class="ln">130</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-check_cluster_redshift_bins'><summary>Python version (pycosmolike): check_cluster_redshift_bins</summary><pre class='doc'>Stop the program unless cluster.zdist_nbin &gt; 0 and cluster.zdist_table is set.
+<details class='py' id='py-check_cluster_redshift_bins'><summary>Python version (pycosmolike, legacy): check_cluster_redshift_bins</summary><pre class='doc'>Stop the program unless cluster.zdist_nbin &gt; 0 and cluster.zdist_table is set.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::check_cluster_redshift_bins (3ab49b0)
 
@@ -1792,7 +1818,7 @@ Returns:
 <span class="ln">154</span>        log.spdlog_critical(&quot;{}: cluster selection kernels not set (call &quot;
 <span class="ln">155</span>                            &quot;set_cluster_zdist first)&quot;, fname)
 <span class="ln">156</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-check_not_empty'><summary>Python version (pycosmolike): check_not_empty</summary><pre class='doc'>Stop the program on an empty input array.
+<details class='py' id='py-check_not_empty'><summary>Python version (pycosmolike, legacy): check_not_empty</summary><pre class='doc'>Stop the program on an empty input array.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::check_not_empty (3ab49b0)
 
@@ -1819,7 +1845,7 @@ Returns:
 <span class="ln">180</span>    if 0 == x.size:
 <span class="ln">181</span>        log.spdlog_critical(&quot;{}: {} array size = 0&quot;, fname, name)
 <span class="ln">182</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-check_wavenumber'><summary>Python version (pycosmolike): check_wavenumber</summary><pre class='doc'>Stop the program unless k &gt; 0 (a NaN fails too).
+<details class='py' id='py-check_wavenumber'><summary>Python version (pycosmolike, legacy): check_wavenumber</summary><pre class='doc'>Stop the program unless k &gt; 0 (a NaN fails too).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::check_wavenumber (3ab49b0)
 
@@ -1844,7 +1870,7 @@ Returns:
 <span class="ln">206</span>    if not (k &gt; 0):
 <span class="ln">207</span>        log.spdlog_critical(&quot;{}: k = {} not positive&quot;, fname, k)
 <span class="ln">208</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-check_scale_factor'><summary>Python version (pycosmolike): check_scale_factor</summary><pre class='doc'>Stop the program unless 0 &lt; a &lt; 1 (a NaN fails too).
+<details class='py' id='py-check_scale_factor'><summary>Python version (pycosmolike, legacy): check_scale_factor</summary><pre class='doc'>Stop the program unless 0 &lt; a &lt; 1 (a NaN fails too).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::check_scale_factor (3ab49b0)
 
@@ -1869,7 +1895,7 @@ Returns:
 <span class="ln">235</span>    if not (a &gt; 0 and a &lt; 1):
 <span class="ln">236</span>        log.spdlog_critical(&quot;{}: a = {} outside (0, 1)&quot;, fname, a)
 <span class="ln">237</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-prob_richness_bin_given_m_cpp'><summary>Python version (pycosmolike): prob_richness_bin_given_m_cpp</summary><pre class='doc'>Probability P(nl|M, z) that a halo of mass M at redshift z has observed richness in bin nl.
+<details class='py' id='py-prob_richness_bin_given_m_cpp'><summary>Python version (pycosmolike, legacy): prob_richness_bin_given_m_cpp</summary><pre class='doc'>Probability P(nl|M, z) that a halo of mass M at redshift z has observed richness in bin nl.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::prob_richness_bin_given_m_cpp (3ab49b0)
 
@@ -1894,7 +1920,7 @@ Returns:
 <span class="ln">285</span>    &quot;&quot;&quot;
 <span class="ln">286</span>    # The C call (C line 240).
 <span class="ln">287</span>    return halo_cluster.prob_richness_bin_given_m(lnM, z, nl)</pre></details>
-<details class='py' id='py-prob_richness_bin_given_m_cpp_2'><summary>Python version (pycosmolike): prob_richness_bin_given_m_cpp_2</summary><pre class='doc'>P(nl|M, z) of every richness bin on a grid of masses and redshifts (a serial loop).
+<details class='py' id='py-prob_richness_bin_given_m_cpp_2'><summary>Python version (pycosmolike, legacy): prob_richness_bin_given_m_cpp_2</summary><pre class='doc'>P(nl|M, z) of every richness bin on a grid of masses and redshifts (a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::prob_richness_bin_given_m_cpp (2) (3ab49b0)
 
@@ -1931,7 +1957,7 @@ Returns:
 <span class="ln">322</span>            for i in range(lnM.size):
 <span class="ln">323</span>                result[i, j, nl] = halo_cluster.prob_richness_bin_given_m(lnM[i], z[j], nl)
 <span class="ln">324</span>    return result</pre></details>
-<details class='py' id='py-ncl_richness_cpp'><summary>Python version (pycosmolike): ncl_richness_cpp</summary><pre class='doc'>Comoving number density n_nl(a) of the clusters of richness bin nl, after the warm-up.
+<details class='py' id='py-ncl_richness_cpp'><summary>Python version (pycosmolike, legacy): ncl_richness_cpp</summary><pre class='doc'>Comoving number density n_nl(a) of the clusters of richness bin nl, after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::ncl_richness_cpp (3ab49b0)
 
@@ -1955,7 +1981,7 @@ Returns:
 <span class="ln">372</span>    # The warm-up, then the C call (C lines 326-327).
 <span class="ln">373</span>    halo_cluster.cluster_warmup()
 <span class="ln">374</span>    return halo_cluster.ncl_richness(a, nl)</pre></details>
-<details class='py' id='py-ncl_richness_cpp_2'><summary>Python version (pycosmolike): ncl_richness_cpp_2</summary><pre class='doc'>n_nl(a) of every richness bin at many scale factors (one warm-up, then a serial loop).
+<details class='py' id='py-ncl_richness_cpp_2'><summary>Python version (pycosmolike, legacy): ncl_richness_cpp_2</summary><pre class='doc'>n_nl(a) of every richness bin at many scale factors (one warm-up, then a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::ncl_richness_cpp (2) (3ab49b0)
 
@@ -1987,7 +2013,7 @@ Returns:
 <span class="ln">405</span>        for i in range(a.size):
 <span class="ln">406</span>            result[i, nl] = halo_cluster.ncl_richness(a[i], nl)
 <span class="ln">407</span>    return result</pre></details>
-<details class='py' id='py-bcl_richness_cpp'><summary>Python version (pycosmolike): bcl_richness_cpp</summary><pre class='doc'>Richness-weighted linear bias b_nl(a) of the clusters of richness bin nl, after the warm-up.
+<details class='py' id='py-bcl_richness_cpp'><summary>Python version (pycosmolike, legacy): bcl_richness_cpp</summary><pre class='doc'>Richness-weighted linear bias b_nl(a) of the clusters of richness bin nl, after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::bcl_richness_cpp (3ab49b0)
 
@@ -2011,7 +2037,7 @@ Returns:
 <span class="ln">436</span>    # The warm-up, then the C call (C lines 387-388).
 <span class="ln">437</span>    halo_cluster.cluster_warmup()
 <span class="ln">438</span>    return halo_cluster.bcl_richness(a, nl)</pre></details>
-<details class='py' id='py-bcl_richness_cpp_2'><summary>Python version (pycosmolike): bcl_richness_cpp_2</summary><pre class='doc'>b_nl(a) of every richness bin at many scale factors (one warm-up, then a serial loop).
+<details class='py' id='py-bcl_richness_cpp_2'><summary>Python version (pycosmolike, legacy): bcl_richness_cpp_2</summary><pre class='doc'>b_nl(a) of every richness bin at many scale factors (one warm-up, then a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::bcl_richness_cpp (2) (3ab49b0)
 
@@ -2043,7 +2069,7 @@ Returns:
 <span class="ln">469</span>        for i in range(a.size):
 <span class="ln">470</span>            result[i, nl] = halo_cluster.bcl_richness(a[i], nl)
 <span class="ln">471</span>    return result</pre></details>
-<details class='py' id='py-pcm_1h_richness_cpp'><summary>Python version (pycosmolike): pcm_1h_richness_cpp</summary><pre class='doc'>One-halo cluster-matter power spectrum P1h_nl(k, a) of richness bin nl, after the warm-up.
+<details class='py' id='py-pcm_1h_richness_cpp'><summary>Python version (pycosmolike, legacy): pcm_1h_richness_cpp</summary><pre class='doc'>One-halo cluster-matter power spectrum P1h_nl(k, a) of richness bin nl, after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::pcm_1h_richness_cpp (3ab49b0)
 
@@ -2069,7 +2095,7 @@ Returns:
 <span class="ln">505</span>    # The warm-up, then the C call (C lines 454-455).
 <span class="ln">506</span>    halo_cluster.cluster_warmup()
 <span class="ln">507</span>    return halo_cluster.pcm_1h_richness(k, a, nl)</pre></details>
-<details class='py' id='py-pcm_1h_richness_cpp_2'><summary>Python version (pycosmolike): pcm_1h_richness_cpp_2</summary><pre class='doc'>P1h_nl(k, a) of every richness bin on a grid of k and a (one warm-up, then a serial loop).
+<details class='py' id='py-pcm_1h_richness_cpp_2'><summary>Python version (pycosmolike, legacy): pcm_1h_richness_cpp_2</summary><pre class='doc'>P1h_nl(k, a) of every richness bin on a grid of k and a (one warm-up, then a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::pcm_1h_richness_cpp (2) (3ab49b0)
 
@@ -2109,7 +2135,7 @@ Returns:
 <span class="ln">546</span>            for i in range(k.size):
 <span class="ln">547</span>                result[i, j, nl] = halo_cluster.pcm_1h_richness(k[i], a[j], nl)
 <span class="ln">548</span>    return result</pre></details>
-<details class='py' id='py-phi_cluster_cpp'><summary>Python version (pycosmolike): phi_cluster_cpp</summary><pre class='doc'>Selection kernel &lt;phi_ni|z&gt; of cluster bin ni at true redshift z (no warm-up).
+<details class='py' id='py-phi_cluster_cpp'><summary>Python version (pycosmolike, legacy): phi_cluster_cpp</summary><pre class='doc'>Selection kernel &lt;phi_ni|z&gt; of cluster bin ni at true redshift z (no warm-up).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::phi_cluster_cpp (3ab49b0)
 
@@ -2132,7 +2158,7 @@ Returns:
 <span class="ln">600</span>    &quot;&quot;&quot;
 <span class="ln">601</span>    # The C call (C line 552).
 <span class="ln">602</span>    return redshift_spline_cluster.phi_cluster(z, ni)</pre></details>
-<details class='py' id='py-phi_cluster_cpp_2'><summary>Python version (pycosmolike): phi_cluster_cpp_2</summary><pre class='doc'>&lt;phi_ni|z&gt; of every cluster bin at many redshifts (a serial loop, no warm-up).
+<details class='py' id='py-phi_cluster_cpp_2'><summary>Python version (pycosmolike, legacy): phi_cluster_cpp_2</summary><pre class='doc'>&lt;phi_ni|z&gt; of every cluster bin at many redshifts (a serial loop, no warm-up).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::phi_cluster_cpp (2) (3ab49b0)
 
@@ -2163,7 +2189,7 @@ Returns:
 <span class="ln">632</span>        for i in range(z.size):
 <span class="ln">633</span>            result[i, ni] = redshift_spline_cluster.phi_cluster(z[i], ni)
 <span class="ln">634</span>    return result</pre></details>
-<details class='py' id='py-nz_cluster_cpp'><summary>Python version (pycosmolike): nz_cluster_cpp</summary><pre class='doc'>Normalized true-redshift distribution n(z) of cluster bin ni (richness bin nl), after the warm-up.
+<details class='py' id='py-nz_cluster_cpp'><summary>Python version (pycosmolike, legacy): nz_cluster_cpp</summary><pre class='doc'>Normalized true-redshift distribution n(z) of cluster bin ni (richness bin nl), after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::nz_cluster_cpp (3ab49b0)
 
@@ -2189,7 +2215,7 @@ Returns:
 <span class="ln">664</span>    # The warm-up, then the C call (C lines 615-616).
 <span class="ln">665</span>    halo_cluster.cluster_warmup()
 <span class="ln">666</span>    return redshift_spline_cluster.nz_cluster(z, ni, nl)</pre></details>
-<details class='py' id='py-nz_cluster_cpp_2'><summary>Python version (pycosmolike): nz_cluster_cpp_2</summary><pre class='doc'>n(z) of every cluster bin and richness bin at many redshifts (one warm-up, then a serial loop).
+<details class='py' id='py-nz_cluster_cpp_2'><summary>Python version (pycosmolike, legacy): nz_cluster_cpp_2</summary><pre class='doc'>n(z) of every cluster bin and richness bin at many redshifts (one warm-up, then a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::nz_cluster_cpp (2) (3ab49b0)
 
@@ -2225,7 +2251,7 @@ Returns:
 <span class="ln">701</span>            for i in range(z.size):
 <span class="ln">702</span>                result[i, ni, nl] = redshift_spline_cluster.nz_cluster(z[i], ni, nl)
 <span class="ln">703</span>    return result</pre></details>
-<details class='py' id='py-g_cluster_cpp'><summary>Python version (pycosmolike): g_cluster_cpp</summary><pre class='doc'>Lensing efficiency g(a) of cluster bin ni (richness bin nl), after the warm-up.
+<details class='py' id='py-g_cluster_cpp'><summary>Python version (pycosmolike, legacy): g_cluster_cpp</summary><pre class='doc'>Lensing efficiency g(a) of cluster bin ni (richness bin nl), after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::g_cluster_cpp (3ab49b0)
 
@@ -2251,7 +2277,7 @@ Returns:
 <span class="ln">732</span>    # The warm-up, then the C call (C lines 686-687).
 <span class="ln">733</span>    halo_cluster.cluster_warmup()
 <span class="ln">734</span>    return redshift_spline_cluster.g_cluster(a, ni, nl)</pre></details>
-<details class='py' id='py-g_cluster_cpp_2'><summary>Python version (pycosmolike): g_cluster_cpp_2</summary><pre class='doc'>g(a) of every cluster bin and richness bin at many scale factors (one warm-up, then a serial loop).
+<details class='py' id='py-g_cluster_cpp_2'><summary>Python version (pycosmolike, legacy): g_cluster_cpp_2</summary><pre class='doc'>g(a) of every cluster bin and richness bin at many scale factors (one warm-up, then a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::g_cluster_cpp (2) (3ab49b0)
 
@@ -2289,7 +2315,7 @@ Returns:
 <span class="ln">770</span>            for i in range(a.size):
 <span class="ln">771</span>                result[i, ni, nl] = redshift_spline_cluster.g_cluster(a[i], ni, nl)
 <span class="ln">772</span>    return result</pre></details>
-<details class='py' id='py-W_cluster_cpp'><summary>Python version (pycosmolike): W_cluster_cpp</summary><pre class='doc'>Radial density kernel W_cluster(a) of cluster bin ni (richness bin nl), after the warm-up.
+<details class='py' id='py-W_cluster_cpp'><summary>Python version (pycosmolike, legacy): W_cluster_cpp</summary><pre class='doc'>Radial density kernel W_cluster(a) of cluster bin ni (richness bin nl), after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::W_cluster_cpp (3ab49b0)
 
@@ -2315,7 +2341,7 @@ Returns:
 <span class="ln">802</span>    # The warm-up, then the C call with H(a)/H0 (C lines 758-759).
 <span class="ln">803</span>    halo_cluster.cluster_warmup()
 <span class="ln">804</span>    return radial_weights_cluster.W_cluster(a, ni, nl, cosmo3D.hoverh0(a))</pre></details>
-<details class='py' id='py-W_cluster_cpp_2'><summary>Python version (pycosmolike): W_cluster_cpp_2</summary><pre class='doc'>W_cluster(a) of every cluster bin and richness bin at many scale factors (one warm-up, then a serial loop).
+<details class='py' id='py-W_cluster_cpp_2'><summary>Python version (pycosmolike, legacy): W_cluster_cpp_2</summary><pre class='doc'>W_cluster(a) of every cluster bin and richness bin at many scale factors (one warm-up, then a serial loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::W_cluster_cpp (2) (3ab49b0)
 
@@ -2356,7 +2382,7 @@ Returns:
 <span class="ln">844</span>            for ni in range(structs_cluster.cluster.zdist_nbin):
 <span class="ln">845</span>                result[i, ni, nl] = radial_weights_cluster.W_cluster(a[i], ni, nl, hoverh0_a)
 <span class="ln">846</span>    return result</pre></details>
-<details class='py' id='py-W_mag_cluster_cpp'><summary>Python version (pycosmolike): W_mag_cluster_cpp</summary><pre class='doc'>Magnification kernel W_mag_cluster(a) of cluster bin ni (richness bin nl), after the warm-up.
+<details class='py' id='py-W_mag_cluster_cpp'><summary>Python version (pycosmolike, legacy): W_mag_cluster_cpp</summary><pre class='doc'>Magnification kernel W_mag_cluster(a) of cluster bin ni (richness bin nl), after the warm-up.
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::W_mag_cluster_cpp (3ab49b0)
 
@@ -2382,7 +2408,7 @@ Returns:
 <span class="ln">877</span>    # The warm-up, then the C call with f_K(chi(a)) (C lines 835-836).
 <span class="ln">878</span>    halo_cluster.cluster_warmup()
 <span class="ln">879</span>    return radial_weights_cluster.W_mag_cluster(a, cosmo3D.f_K(cosmo3D.chi(a)), ni, nl)</pre></details>
-<details class='py' id='py-W_mag_cluster_cpp_2'><summary>Python version (pycosmolike): W_mag_cluster_cpp_2</summary><pre class='doc'>W_mag_cluster(a) of every cluster bin and richness bin at many scale factors (one warm-up, then a loop).
+<details class='py' id='py-W_mag_cluster_cpp_2'><summary>Python version (pycosmolike, legacy): W_mag_cluster_cpp_2</summary><pre class='doc'>W_mag_cluster(a) of every cluster bin and richness bin at many scale factors (one warm-up, then a loop).
 
 Translates: cosmolike/halo_wrapper_cluster.cpp#cosmolike_interface::W_mag_cluster_cpp (2) (3ab49b0)
 

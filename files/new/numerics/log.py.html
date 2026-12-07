@@ -1,0 +1,611 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/numerics/log.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / numerics/log.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>numerics/log.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 239 lines · 21 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>CosmoLike&#x27;s logging: rxi&#x27;s log.c (log_fatal, log_warn, log_debug, ...; cocoa-cosmolike-core&#x27;s log.c/src) and the
+spdlog calls of the C++ files (spdlog::critical, spdlog::debug, spdlog::info, spdlog::set_level,
+spdlog::cfg::load_env_levels).
+
+The part for log.c translates rxi&#x27;s log.c (its state, level names, and message format), which carries this notice:
+Copyright (c) 2017 rxi, under the MIT License, whose permission notice is in this repository&#x27;s LICENSE.
+
+Stands for both by their C names (README, Conventions: Outside libraries): `log_fatal(fmt, *args)` takes the C&#x27;s
+printf format, `spdlog_critical(fmt, *args)` spdlog&#x27;s fmt format ({}, {:d}, {:.4e}). Neither stops the program: the
+C calls exit itself after log_fatal, and the translation raises SystemExit there.
+
+log.c writes every message (its level starts at LOG_TRACE, and CosmoLike never sets it or makes it quiet) to stderr.
+CosmoLike&#x27;s build defines LOG_USE_COLOR (cocoa_roman_real&#x27;s interface/MakefileCosmolike, under CLOG, which it sets),
+so a message reads &quot;[&lt;date&gt; &lt;time&gt;] [&lt;level&gt;] &lt;file&gt;:&lt;line&gt;: &lt;message&gt;&quot; with log.c&#x27;s ANSI escape codes: the level in
+its color (trace bright blue, debug cyan, info green, warn yellow, error red, fatal magenta), the file and line in
+gray. Without the macro (LOG_USE_COLOR = False here), log.c writes &quot;&lt;date&gt; &lt;time&gt; &lt;level&gt; &lt;file&gt;:&lt;line&gt;: &lt;message&gt;&quot;,
+the level padded to 5 characters, uncolored. The file and line are the Python caller&#x27;s, where the C prints its own
+__FILE__ and __LINE__. A printf length modifier (%ld, %zu, %lu, %lld) is dropped before Python&#x27;s % formatting, which
+otherwise agrees with C&#x27;s for the conversions used.
+
+spdlog&#x27;s default logger writes &quot;[&lt;date&gt; &lt;time&gt;.&lt;ms&gt;] [&lt;level&gt;] &lt;message&gt;&quot; for messages at or above its level, info
+to start (debug messages are hidden until spdlog_set_level(spdlog_level_debug) or SPDLOG_LEVEL=debug). Here it writes
+to stderr, with log.c&#x27;s messages, so that all diagnostics share one stream and stdout carries only results;
+spdlog&#x27;s default logger writes to stdout, in color on a terminal. {} formats a double
+as fmt does (the shortest representation that reads back, &quot;1&quot; for 1.0, not Python&#x27;s &quot;1.0&quot;) and a bool as
+&quot;true&quot;/&quot;false&quot;; other format specifications are Python&#x27;s, which agree with fmt&#x27;s for those used.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-_printf'>_printf</a> <span class='muted'>function · fmt formatted as C&#x27;s printf would, by Python&#x27;s %; the format itself if its conversions do </span></li>
+<li><a href='#def-log_log'>log_log</a> <span class='muted'>function · Write one message at a level to stderr, as log.c&#x27;s log_log: &quot;[&lt;date&gt; &lt;time&gt;] [&lt;level&gt;] &lt;fi</span></li>
+<li><a href='#def-_caller'>_caller</a> <span class='muted'>function · The file and line of the call to the log_* function (the C&#x27;s __FILE__ and __LINE__).</span></li>
+<li><a href='#def-log_trace'>log_trace</a> <span class='muted'>function · A trace message (printf format).</span></li>
+<li><a href='#def-log_debug'>log_debug</a> <span class='muted'>function · A debug message (printf format).</span></li>
+<li><a href='#def-log_info'>log_info</a> <span class='muted'>function · An info message (printf format).</span></li>
+<li><a href='#def-log_warn'>log_warn</a> <span class='muted'>function · A warning (printf format).</span></li>
+<li><a href='#def-log_error'>log_error</a> <span class='muted'>function · An error message (printf format).</span></li>
+<li><a href='#def-log_fatal'>log_fatal</a> <span class='muted'>function · A fatal error&#x27;s message (printf format). It does not stop the program: the caller does (th</span></li>
+<li><a href='#def-_fmt_formatter'>_fmt_formatter</a> <span class='muted'>class · str.format with fmt&#x27;s empty-specification output for doubles and bools.</span></li>
+<li><a href='#def-_fmt_formatter.format_field'>_fmt_formatter.format_field</a> <span class='muted'>method</span></li>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a> <span class='muted'>function · Write one message of the default logger at a level, if it is at or above the logger&#x27;s leve</span></li>
+<li><a href='#def-spdlog_trace'>spdlog_trace</a> <span class='muted'>function · A trace message of the default logger (fmt format).</span></li>
+<li><a href='#def-spdlog_debug'>spdlog_debug</a> <span class='muted'>function · A debug message of the default logger (fmt format).</span></li>
+<li><a href='#def-spdlog_info'>spdlog_info</a> <span class='muted'>function · An info message of the default logger (fmt format).</span></li>
+<li><a href='#def-spdlog_warn'>spdlog_warn</a> <span class='muted'>function · A warning of the default logger (fmt format).</span></li>
+<li><a href='#def-spdlog_error'>spdlog_error</a> <span class='muted'>function · An error message of the default logger (fmt format).</span></li>
+<li><a href='#def-spdlog_critical'>spdlog_critical</a> <span class='muted'>function · A critical message of the default logger (fmt format). It does not stop the program: the c</span></li>
+<li><a href='#def-spdlog_set_level'>spdlog_set_level</a> <span class='muted'>function · Set the default logger&#x27;s level (spdlog_level_trace to spdlog_level_off).</span></li>
+<li><a href='#def-_spdlog_level_from_str'>_spdlog_level_from_str</a> <span class='muted'>function · spdlog&#x27;s level::from_str: a level&#x27;s name (&quot;warn&quot; and &quot;err&quot; too), and off for a name it doe</span></li>
+<li><a href='#def-spdlog_cfg_load_env_levels'>spdlog_cfg_load_env_levels</a> <span class='muted'>function · Set the levels from the environment variable SPDLOG_LEVEL, as spdlog::cfg::load_env_levels</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_fmt_formatter'>_fmt_formatter</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>re.compile</code></p></details>
+</section>
+<section class='def' id='def-_printf'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span class='kind'>function</span>_printf</h3>
+<p class='muted'>lines 61–68</p>
+<pre>def _printf(fmt: str, args: tuple) -&gt; str:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>fmt formatted as C&#x27;s printf would, by Python&#x27;s %; the format itself if its conversions do not match the
+arguments (where C&#x27;s behavior is undefined).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>_printf_length.sub</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L61"><span class="ln">61</span>def _printf(fmt: str, args: tuple) -&gt; str:</span>
+<span class="line" id="L62"><span class="ln">62</span>    &quot;&quot;&quot;fmt formatted as C&#x27;s printf would, by Python&#x27;s %; the format itself if its conversions do not match the</span>
+<span class="line" id="L63"><span class="ln">63</span>    arguments (where C&#x27;s behavior is undefined).&quot;&quot;&quot;</span>
+<span class="line" id="L64"><span class="ln">64</span>    fmt = _printf_length.sub(r&quot;%\1\2&quot;, fmt)</span>
+<span class="line" id="L65"><span class="ln">65</span>    try:</span>
+<span class="line" id="L66"><span class="ln">66</span>        return fmt % args</span>
+<span class="line" id="L67"><span class="ln">67</span>    except (TypeError, ValueError):</span>
+<span class="line" id="L68"><span class="ln">68</span>        return fmt</span></pre></details>
+</section>
+<section class='def' id='def-log_log'><h3><span id="L69"></span><span id="L70"></span><span class='kind'>function</span>log_log</h3>
+<p class='muted'>lines 71–88</p>
+<pre>def log_log(level: int, file: str, line: int, fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Write one message at a level to stderr, as log.c&#x27;s log_log: &quot;[&lt;date&gt; &lt;time&gt;] [&lt;level&gt;] &lt;file&gt;:&lt;line&gt;: &lt;message&gt;&quot;,
+colored, or under LOG_USE_COLOR = False &quot;&lt;date&gt; &lt;time&gt; &lt;level&gt; &lt;file&gt;:&lt;line&gt;: &lt;message&gt;&quot;.
+
+level: LOG_TRACE to LOG_FATAL (below the set level, nothing is written); file, line: where the call is; fmt, args:
+the printf format and its arguments.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_printf'>_printf</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-log_debug'>log_debug</a></li>
+<li><a href='#def-log_error'>log_error</a></li>
+<li><a href='#def-log_fatal'>log_fatal</a></li>
+<li><a href='#def-log_info'>log_info</a></li>
+<li><a href='#def-log_trace'>log_trace</a></li>
+<li><a href='#def-log_warn'>log_warn</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>sys.stderr.flush</code>, <code>sys.stderr.write</code> ×4, <code>time.localtime</code>, <code>time.strftime</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L71"><span class="ln">71</span>def log_log(level: int, file: str, line: int, fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L72"><span class="ln">72</span>    &quot;&quot;&quot;Write one message at a level to stderr, as log.c&#x27;s log_log: &quot;[&lt;date&gt; &lt;time&gt;] [&lt;level&gt;] &lt;file&gt;:&lt;line&gt;: &lt;message&gt;&quot;,</span>
+<span class="line" id="L73"><span class="ln">73</span>    colored, or under LOG_USE_COLOR = False &quot;&lt;date&gt; &lt;time&gt; &lt;level&gt; &lt;file&gt;:&lt;line&gt;: &lt;message&gt;&quot;.</span>
+<span class="line" id="L74"><span class="ln">74</span></span>
+<span class="line" id="L75"><span class="ln">75</span>    level: LOG_TRACE to LOG_FATAL (below the set level, nothing is written); file, line: where the call is; fmt, args:</span>
+<span class="line" id="L76"><span class="ln">76</span>    the printf format and its arguments.</span>
+<span class="line" id="L77"><span class="ln">77</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L78"><span class="ln">78</span>    if level &lt; L_level: return</span>
+<span class="line" id="L79"><span class="ln">79</span>    if not L_quiet:</span>
+<span class="line" id="L80"><span class="ln">80</span>        buf = time.strftime(&quot;%Y-%m-%d %H:%M:%S&quot;, time.localtime())</span>
+<span class="line" id="L81"><span class="ln">81</span>        if LOG_USE_COLOR:</span>
+<span class="line" id="L82"><span class="ln">82</span>            sys.stderr.write(&quot;[%s] [%s%s\x1b[0m]\x1b[0m \x1b[90m%s:%d:\x1b[0m &quot;</span>
+<span class="line" id="L83"><span class="ln">83</span>                             % (buf, level_colors[level], level_names[level], file, line))</span>
+<span class="line" id="L84"><span class="ln">84</span>        else:</span>
+<span class="line" id="L85"><span class="ln">85</span>            sys.stderr.write(&quot;%s %-5s %s:%d: &quot; % (buf, level_names[level], file, line))</span>
+<span class="line" id="L86"><span class="ln">86</span>        sys.stderr.write(<a href="#def-_printf" title="_printf in new/numerics/log.py">_printf</a>(fmt, args))</span>
+<span class="line" id="L87"><span class="ln">87</span>        sys.stderr.write(&quot;\n&quot;)</span>
+<span class="line" id="L88"><span class="ln">88</span>        sys.stderr.flush()</span></pre></details>
+</section>
+<section class='def' id='def-_caller'><h3><span id="L89"></span><span id="L90"></span><span class='kind'>function</span>_caller</h3>
+<p class='muted'>lines 91–94</p>
+<pre>def _caller() -&gt; tuple[str, int]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The file and line of the call to the log_* function (the C&#x27;s __FILE__ and __LINE__).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-log_debug'>log_debug</a></li>
+<li><a href='#def-log_error'>log_error</a></li>
+<li><a href='#def-log_fatal'>log_fatal</a></li>
+<li><a href='#def-log_info'>log_info</a></li>
+<li><a href='#def-log_trace'>log_trace</a></li>
+<li><a href='#def-log_warn'>log_warn</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>sys._getframe</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L91"><span class="ln">91</span>def _caller() -&gt; tuple[str, int]:</span>
+<span class="line" id="L92"><span class="ln">92</span>    &quot;&quot;&quot;The file and line of the call to the log_* function (the C&#x27;s __FILE__ and __LINE__).&quot;&quot;&quot;</span>
+<span class="line" id="L93"><span class="ln">93</span>    frame = sys._getframe(2)</span>
+<span class="line" id="L94"><span class="ln">94</span>    return frame.f_code.co_filename, frame.f_lineno</span></pre></details>
+</section>
+<section class='def' id='def-log_trace'><h3><span id="L95"></span><span id="L96"></span><span class='kind'>function</span>log_trace</h3>
+<p class='muted'>lines 97–100</p>
+<pre>def log_trace(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A trace message (printf format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_caller'>_caller</a></li>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L97"><span class="ln">97</span>def log_trace(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L98"><span class="ln">98</span>    &quot;&quot;&quot;A trace message (printf format).&quot;&quot;&quot;</span>
+<span class="line" id="L99"><span class="ln">99</span>    file, line = <a href="#def-_caller" title="_caller in new/numerics/log.py">_caller</a>()</span>
+<span class="line" id="L100"><span class="ln">100</span>    <a href="#def-log_log" title="log_log in new/numerics/log.py">log_log</a>(LOG_TRACE, file, line, fmt, *args)</span></pre></details>
+</section>
+<section class='def' id='def-log_debug'><h3><span id="L101"></span><span id="L102"></span><span class='kind'>function</span>log_debug</h3>
+<p class='muted'>lines 103–106</p>
+<pre>def log_debug(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A debug message (printf format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_caller'>_caller</a></li>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L103"><span class="ln">103</span>def log_debug(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L104"><span class="ln">104</span>    &quot;&quot;&quot;A debug message (printf format).&quot;&quot;&quot;</span>
+<span class="line" id="L105"><span class="ln">105</span>    file, line = <a href="#def-_caller" title="_caller in new/numerics/log.py">_caller</a>()</span>
+<span class="line" id="L106"><span class="ln">106</span>    <a href="#def-log_log" title="log_log in new/numerics/log.py">log_log</a>(LOG_DEBUG, file, line, fmt, *args)</span></pre></details>
+</section>
+<section class='def' id='def-log_info'><h3><span id="L107"></span><span id="L108"></span><span class='kind'>function</span>log_info</h3>
+<p class='muted'>lines 109–112</p>
+<pre>def log_info(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An info message (printf format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_caller'>_caller</a></li>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L109"><span class="ln">109</span>def log_info(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L110"><span class="ln">110</span>    &quot;&quot;&quot;An info message (printf format).&quot;&quot;&quot;</span>
+<span class="line" id="L111"><span class="ln">111</span>    file, line = <a href="#def-_caller" title="_caller in new/numerics/log.py">_caller</a>()</span>
+<span class="line" id="L112"><span class="ln">112</span>    <a href="#def-log_log" title="log_log in new/numerics/log.py">log_log</a>(LOG_INFO, file, line, fmt, *args)</span></pre></details>
+</section>
+<section class='def' id='def-log_warn'><h3><span id="L113"></span><span id="L114"></span><span class='kind'>function</span>log_warn</h3>
+<p class='muted'>lines 115–118</p>
+<pre>def log_warn(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A warning (printf format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_caller'>_caller</a></li>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber'>C_gg_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber'>C_gs_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_ss_tomo_limber'>C_ss_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L115"><span class="ln">115</span>def log_warn(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L116"><span class="ln">116</span>    &quot;&quot;&quot;A warning (printf format).&quot;&quot;&quot;</span>
+<span class="line" id="L117"><span class="ln">117</span>    file, line = <a href="#def-_caller" title="_caller in new/numerics/log.py">_caller</a>()</span>
+<span class="line" id="L118"><span class="ln">118</span>    <a href="#def-log_log" title="log_log in new/numerics/log.py">log_log</a>(LOG_WARN, file, line, fmt, *args)</span></pre></details>
+</section>
+<section class='def' id='def-log_error'><h3><span id="L119"></span><span id="L120"></span><span class='kind'>function</span>log_error</h3>
+<p class='muted'>lines 121–124</p>
+<pre>def log_error(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An error message (printf format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_caller'>_caller</a></li>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L121"><span class="ln">121</span>def log_error(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L122"><span class="ln">122</span>    &quot;&quot;&quot;An error message (printf format).&quot;&quot;&quot;</span>
+<span class="line" id="L123"><span class="ln">123</span>    file, line = <a href="#def-_caller" title="_caller in new/numerics/log.py">_caller</a>()</span>
+<span class="line" id="L124"><span class="ln">124</span>    <a href="#def-log_log" title="log_log in new/numerics/log.py">log_log</a>(LOG_ERROR, file, line, fmt, *args)</span></pre></details>
+</section>
+<section class='def' id='def-log_fatal'><h3><span id="L125"></span><span id="L126"></span><span class='kind'>function</span>log_fatal</h3>
+<p class='muted'>lines 127–131</p>
+<pre>def log_fatal(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A fatal error&#x27;s message (printf format). It does not stop the program: the caller does (the C&#x27;s exit(1), the
+translation&#x27;s raise SystemExit(1)).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_caller'>_caller</a></li>
+<li><a href='#def-log_log'>log_log</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/background.py.html#def-set_chi_bucket_index'>set_chi_bucket_index</a> <span class='muted'>(new/cosmology/background.py)</span> ×2</li>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fft_size'>sigma2_fft_size</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_field_read'>sigma2_field_read</a> <span class='muted'>(new/cosmology/background.py)</span> ×2</li>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span> ×5</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×4</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-get_cached_gm_abl'>get_cached_gm_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/oneloop.py.html#def-get_FPT_IA'>get_FPT_IA</a> <span class='muted'>(new/cosmology/oneloop.py)</span> ×7</li>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-connected_matrix_cov'>connected_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/assembly_cov.py.html#def-gaussian_matrix_cov'>gaussian_matrix_cov</a> <span class='muted'>(new/covariance/assembly_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span> ×6</li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/gaussian_cov.py.html#def-gaussian_project_cov'>gaussian_project_cov</a> <span class='muted'>(new/covariance/gaussian_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/halo_cov.py.html#def-_halo_moments_cov_numba'>_halo_moments_cov_numba</a> <span class='muted'>(new/covariance/halo_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/halo_cov.py.html#def-halo_moments_cov'>halo_moments_cov</a> <span class='muted'>(new/covariance/halo_cov.py)</span> ×6</li>
+<li><a href='../../../files/new/covariance/ia_cov.py.html#def-tatt_spectra_cov'>tatt_spectra_cov</a> <span class='muted'>(new/covariance/ia_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/mask_cov.py.html#def-mask_pair_area_cov'>mask_pair_area_cov</a> <span class='muted'>(new/covariance/mask_cov.py)</span> ×6</li>
+<li><a href='../../../files/new/covariance/non_gaussian_cov.py.html#def-halo_response_cov'>halo_response_cov</a> <span class='muted'>(new/covariance/non_gaussian_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/non_gaussian_cov.py.html#def-halo_trispectrum_cov'>halo_trispectrum_cov</a> <span class='muted'>(new/covariance/non_gaussian_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/nonlimber_cov.py.html#def-nonlimber_pairs_cov'>nonlimber_pairs_cov</a> <span class='muted'>(new/covariance/nonlimber_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/nonlimber_cov.py.html#def-nonlimber_spectra_cov'>nonlimber_spectra_cov</a> <span class='muted'>(new/covariance/nonlimber_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/operators_cov.py.html#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>(new/covariance/operators_cov.py)</span> ×5</li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-fill_radial_cov'>fill_radial_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-lensing_efficiency_cov'>lensing_efficiency_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-limber_spectra_cov'>limber_spectra_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span> ×3</li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-power_rows_cov'>power_rows_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-radial_inputs_cov'>radial_inputs_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span> ×6</li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-radial_logchi_cov'>radial_logchi_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-tree_averages_logk_cov'>tree_averages_logk_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/ssc_cov.py.html#def-ssc_mask_variance_cov'>ssc_mask_variance_cov</a> <span class='muted'>(new/covariance/ssc_cov.py)</span> ×4</li>
+<li><a href='../../../files/new/halo/halomodel.py.html#def-conc'>conc</a> <span class='muted'>(new/halo/halomodel.py)</span></li>
+<li><a href='../../../files/new/halo/halomodel.py.html#def-fnu_params_at'>fnu_params_at</a> <span class='muted'>(new/halo/halomodel.py)</span> ×2</li>
+<li><a href='../../../files/new/halo/halomodel.py.html#def-hb1nu_params_at'>hb1nu_params_at</a> <span class='muted'>(new/halo/halomodel.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-_set_bin_average_rows'>_set_bin_average_rows</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-akima_upsample_uniform'>akima_upsample_uniform</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-calloc1d'>calloc1d</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-detect_uniform_segments'>detect_uniform_segments</a> <span class='muted'>(new/numerics/basics.py)</span> ×4</li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-histogram_upsample_uniform'>histogram_upsample_uniform</a> <span class='muted'>(new/numerics/basics.py)</span> ×3</li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc1d'>malloc1d</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc1d_int'>malloc1d_int</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc2d'>malloc2d</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc2d_fftwc'>malloc2d_fftwc</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc2d_int'>malloc2d_int</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc3d'>malloc3d</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc3d_complex'>malloc3d_complex</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc4d'>malloc4d</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc_gsl_interp'>malloc_gsl_interp</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc_gslint_glfixed'>malloc_gslint_glfixed</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-set_bin_average'>set_bin_average</a> <span class='muted'>(new/numerics/basics.py)</span> ×7</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-N_ggl'>N_ggl</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-N_shear'>N_shear</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-Z1'>Z1</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-Z2'>Z2</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-ZL'>ZL</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-ZS'>ZS</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-amax_lens'>amax_lens</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-amin_lens'>amin_lens</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-g_lens'>g_lens</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-g_tomo'>g_tomo</a> <span class='muted'>(new/survey/redshift.py)</span> ×3</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-int_for_zmean'>int_for_zmean</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-int_for_zmean_source'>int_for_zmean_source</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-norm_for_zmean'>norm_for_zmean</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_histogram_akima'>nz_histogram_akima</a> <span class='muted'>(new/survey/redshift.py)</span> ×4</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(new/survey/redshift.py)</span> ×5</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(new/survey/redshift.py)</span> ×4</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-pf_histo_n'>pf_histo_n</a> <span class='muted'>(new/survey/redshift.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-test_zoverlap'>test_zoverlap</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zdistr_histo_n'>zdistr_histo_n</a> <span class='muted'>(new/survey/redshift.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean'>zmean</a> <span class='muted'>(new/survey/redshift.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_all'>zmean_all</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_source'>zmean_source</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/tracers/bias.py.html#def-gb1'>gb1</a> <span class='muted'>(new/tracers/bias.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/bias.py.html#def-gb2'>gb2</a> <span class='muted'>(new/tracers/bias.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/bias.py.html#def-gb3'>gb3</a> <span class='muted'>(new/tracers/bias.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/bias.py.html#def-gbK'>gbK</a> <span class='muted'>(new/tracers/bias.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/bias.py.html#def-gbmag'>gbmag</a> <span class='muted'>(new/tracers/bias.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/bias.py.html#def-gbs2'>gbs2</a> <span class='muted'>(new/tracers/bias.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/ia.py.html#def-IA_A1_Z1Z2'>IA_A1_Z1Z2</a> <span class='muted'>(new/tracers/ia.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/ia.py.html#def-IA_A2_Z1Z2'>IA_A2_Z1Z2</a> <span class='muted'>(new/tracers/ia.py)</span> ×3</li>
+<li><a href='../../../files/new/tracers/ia.py.html#def-IA_BTA_Z1Z2'>IA_BTA_Z1Z2</a> <span class='muted'>(new/tracers/ia.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/weights.py.html#def-W_RSD'>W_RSD</a> <span class='muted'>(new/tracers/weights.py)</span> ×3</li>
+<li><a href='../../../files/new/tracers/weights.py.html#def-W_gal'>W_gal</a> <span class='muted'>(new/tracers/weights.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/weights.py.html#def-W_kappa'>W_kappa</a> <span class='muted'>(new/tracers/weights.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/weights.py.html#def-W_mag'>W_mag</a> <span class='muted'>(new/tracers/weights.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/weights.py.html#def-W_source'>W_source</a> <span class='muted'>(new/tracers/weights.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/weights.py.html#def-f_rsd'>f_rsd</a> <span class='muted'>(new/tracers/weights.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_cl_tomo_core'>C_cl_tomo_core</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber'>C_gg_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span> ×3</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber_nl_lin_nointerp_ells'>C_gg_tomo_limber_nl_lin_nointerp_ells</a> <span class='muted'>(new/twopoint/angular.py)</span> ×5</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber_work'>C_gg_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_core'>C_gs_tomo_core</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber'>C_gs_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber_nl_lin_nointerp_ells'>C_gs_tomo_limber_nl_lin_nointerp_ells</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber_work'>C_gs_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span> ×4</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_ss_tomo_limber'>C_ss_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_ss_tomo_limber_work'>C_ss_tomo_limber_work</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p1'>cfftlog_ells_p1</a> <span class='muted'>(new/twopoint/angular.py)</span> ×3</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p2'>cfftlog_ells_p2</a> <span class='muted'>(new/twopoint/angular.py)</span> ×2</li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-halo_IA_unsupported'>halo_IA_unsupported</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-set_include_HOD_GX'>set_include_HOD_GX</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-set_include_halo_IA'>set_include_halo_IA</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L127"><span class="ln">127</span>def log_fatal(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L128"><span class="ln">128</span>    &quot;&quot;&quot;A fatal error&#x27;s message (printf format). It does not stop the program: the caller does (the C&#x27;s exit(1), the</span>
+<span class="line" id="L129"><span class="ln">129</span>    translation&#x27;s raise SystemExit(1)).&quot;&quot;&quot;</span>
+<span class="line" id="L130"><span class="ln">130</span>    file, line = <a href="#def-_caller" title="_caller in new/numerics/log.py">_caller</a>()</span>
+<span class="line" id="L131"><span class="ln">131</span>    <a href="#def-log_log" title="log_log in new/numerics/log.py">log_log</a>(LOG_FATAL, file, line, fmt, *args)</span></pre></details>
+</section>
+<section class='def' id='def-_fmt_formatter'><h3><span id="L132"></span><span id="L133"></span><span id="L134"></span><span id="L135"></span><span id="L136"></span><span id="L137"></span><span id="L138"></span><span id="L139"></span><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span id="L145"></span><span id="L146"></span><span id="L147"></span><span id="L148"></span><span id="L149"></span><span id="L150"></span><span class='kind'>class</span>_fmt_formatter</h3>
+<p class='muted'>lines 151–168</p>
+<pre>class _fmt_formatter(string.Formatter):</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>str.format with fmt&#x27;s empty-specification output for doubles and bools.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L151"><span class="ln">151</span>class _fmt_formatter(string.Formatter):</span>
+<span class="line" id="L152"><span class="ln">152</span>    &quot;&quot;&quot;str.format with fmt&#x27;s empty-specification output for doubles and bools.&quot;&quot;&quot;</span>
+<span class="line" id="L153"><span class="ln">153</span></span>
+<span class="line" id="L154"><span class="ln">154</span>    def format_field(self, value: object, format_spec: str) -&gt; str:</span>
+<span class="line" id="L155"><span class="ln">155</span>        if format_spec == &quot;&quot; and isinstance(value, bool):</span>
+<span class="line" id="L156"><span class="ln">156</span>            return &quot;true&quot; if value else &quot;false&quot;</span>
+<span class="line" id="L157"><span class="ln">157</span>        if format_spec == &quot;&quot; and isinstance(value, float):</span>
+<span class="line" id="L158"><span class="ln">158</span>            text = repr(float(value))</span>
+<span class="line" id="L159"><span class="ln">159</span>            if text.endswith(&quot;.0&quot;): text = text[:-2]</span>
+<span class="line" id="L160"><span class="ln">160</span>            return text</span>
+<span class="line" id="L161"><span class="ln">161</span>        if hasattr(value, &quot;item&quot;) and not isinstance(value, (str, bytes)):</span>
+<span class="line" id="L162"><span class="ln">162</span>            try:</span>
+<span class="line" id="L163"><span class="ln">163</span>                value = value.item()</span>
+<span class="line" id="L164"><span class="ln">164</span>            except (TypeError, ValueError):</span>
+<span class="line" id="L165"><span class="ln">165</span>                pass</span>
+<span class="line" id="L166"><span class="ln">166</span>            if format_spec == &quot;&quot; and isinstance(value, (bool, float)):</span>
+<span class="line" id="L167"><span class="ln">167</span>                return self.format_field(value, format_spec)</span>
+<span class="line" id="L168"><span class="ln">168</span>        return super().format_field(value, format_spec)</span></pre></details>
+</section>
+<section class='def' id='def-_fmt_formatter.format_field'><h3><span class='kind'>method</span>_fmt_formatter.format_field</h3>
+<p class='muted'>lines 154–168</p>
+<pre>def format_field(self, value: object, format_spec: str) -&gt; str:</pre>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_fmt_formatter.format_field'>_fmt_formatter.format_field</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_fmt_formatter.format_field'>_fmt_formatter.format_field</a></li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>float</code>, <code>hasattr</code>, <code>isinstance</code> ×4, <code>repr</code>, <code>super</code>, <code>text.endswith</code>, <code>value.item</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L154"><span class="ln">154</span>    def format_field(self, value: object, format_spec: str) -&gt; str:</span>
+<span class="line" id="L155"><span class="ln">155</span>        if format_spec == &quot;&quot; and isinstance(value, bool):</span>
+<span class="line" id="L156"><span class="ln">156</span>            return &quot;true&quot; if value else &quot;false&quot;</span>
+<span class="line" id="L157"><span class="ln">157</span>        if format_spec == &quot;&quot; and isinstance(value, float):</span>
+<span class="line" id="L158"><span class="ln">158</span>            text = repr(float(value))</span>
+<span class="line" id="L159"><span class="ln">159</span>            if text.endswith(&quot;.0&quot;): text = text[:-2]</span>
+<span class="line" id="L160"><span class="ln">160</span>            return text</span>
+<span class="line" id="L161"><span class="ln">161</span>        if hasattr(value, &quot;item&quot;) and not isinstance(value, (str, bytes)):</span>
+<span class="line" id="L162"><span class="ln">162</span>            try:</span>
+<span class="line" id="L163"><span class="ln">163</span>                value = value.item()</span>
+<span class="line" id="L164"><span class="ln">164</span>            except (TypeError, ValueError):</span>
+<span class="line" id="L165"><span class="ln">165</span>                pass</span>
+<span class="line" id="L166"><span class="ln">166</span>            if format_spec == &quot;&quot; and isinstance(value, (bool, float)):</span>
+<span class="line" id="L167"><span class="ln">167</span>                return self.<a href="#def-_fmt_formatter.format_field" title="_fmt_formatter.format_field in new/numerics/log.py">format_field</a>(value, format_spec)</span>
+<span class="line" id="L168"><span class="ln">168</span>        return super().format_field(value, format_spec)</span></pre></details>
+</section>
+<section class='def' id='def-_spdlog_log'><h3><span id="L169"></span><span id="L170"></span><span id="L171"></span><span id="L172"></span><span id="L173"></span><span class='kind'>function</span>_spdlog_log</h3>
+<p class='muted'>lines 174–182</p>
+<pre>def _spdlog_log(level: int, fmt: str, args: tuple) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Write one message of the default logger at a level, if it is at or above the logger&#x27;s level.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-spdlog_critical'>spdlog_critical</a></li>
+<li><a href='#def-spdlog_debug'>spdlog_debug</a></li>
+<li><a href='#def-spdlog_error'>spdlog_error</a></li>
+<li><a href='#def-spdlog_info'>spdlog_info</a></li>
+<li><a href='#def-spdlog_trace'>spdlog_trace</a></li>
+<li><a href='#def-spdlog_warn'>spdlog_warn</a></li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>_spdlog_formatter.format</code>, <code>int</code> ×2, <code>sys.stderr.flush</code>, <code>sys.stderr.write</code>, <code>time.localtime</code>, <code>time.strftime</code>, <code>time.time</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L174"><span class="ln">174</span>def _spdlog_log(level: int, fmt: str, args: tuple) -&gt; None:</span>
+<span class="line" id="L175"><span class="ln">175</span>    &quot;&quot;&quot;Write one message of the default logger at a level, if it is at or above the logger&#x27;s level.&quot;&quot;&quot;</span>
+<span class="line" id="L176"><span class="ln">176</span>    if level &lt; _spdlog_level[0] or level == spdlog_level_off: return</span>
+<span class="line" id="L177"><span class="ln">177</span>    now = time.time()</span>
+<span class="line" id="L178"><span class="ln">178</span>    stamp = time.strftime(&quot;%Y-%m-%d %H:%M:%S&quot;, time.localtime(now))</span>
+<span class="line" id="L179"><span class="ln">179</span>    millis = int((now - int(now)) * 1000)</span>
+<span class="line" id="L180"><span class="ln">180</span>    sys.stderr.write(&quot;[%s.%03d] [%s] %s\n&quot; % (stamp, millis, _spdlog_level_names[level],</span>
+<span class="line" id="L181"><span class="ln">181</span>                                              _spdlog_formatter.format(fmt, *args)))</span>
+<span class="line" id="L182"><span class="ln">182</span>    sys.stderr.flush()</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_trace'><h3><span id="L183"></span><span id="L184"></span><span class='kind'>function</span>spdlog_trace</h3>
+<p class='muted'>lines 185–187</p>
+<pre>def spdlog_trace(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A trace message of the default logger (fmt format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L185"><span class="ln">185</span>def spdlog_trace(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L186"><span class="ln">186</span>    &quot;&quot;&quot;A trace message of the default logger (fmt format).&quot;&quot;&quot;</span>
+<span class="line" id="L187"><span class="ln">187</span>    <a href="#def-_spdlog_log" title="_spdlog_log in new/numerics/log.py">_spdlog_log</a>(spdlog_level_trace, fmt, args)</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_debug'><h3><span id="L188"></span><span id="L189"></span><span class='kind'>function</span>spdlog_debug</h3>
+<p class='muted'>lines 190–192</p>
+<pre>def spdlog_debug(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A debug message of the default logger (fmt format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L190"><span class="ln">190</span>def spdlog_debug(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L191"><span class="ln">191</span>    &quot;&quot;&quot;A debug message of the default logger (fmt format).&quot;&quot;&quot;</span>
+<span class="line" id="L192"><span class="ln">192</span>    <a href="#def-_spdlog_log" title="_spdlog_log in new/numerics/log.py">_spdlog_log</a>(spdlog_level_debug, fmt, args)</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_info'><h3><span id="L193"></span><span id="L194"></span><span class='kind'>function</span>spdlog_info</h3>
+<p class='muted'>lines 195–197</p>
+<pre>def spdlog_info(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An info message of the default logger (fmt format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/layout.py.html#def-Layout.apply_pairs'>Layout.apply_pairs</a> <span class='muted'>(new/layout.py)</span></li>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-TwoPoint.__init__'>TwoPoint.__init__</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+<li><a href='../../../files/new/twopoint/__init__.py.html#def-_fallback'>_fallback</a> <span class='muted'>(new/twopoint/__init__.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L195"><span class="ln">195</span>def spdlog_info(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L196"><span class="ln">196</span>    &quot;&quot;&quot;An info message of the default logger (fmt format).&quot;&quot;&quot;</span>
+<span class="line" id="L197"><span class="ln">197</span>    <a href="#def-_spdlog_log" title="_spdlog_log in new/numerics/log.py">_spdlog_log</a>(spdlog_level_info, fmt, args)</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_warn'><h3><span id="L198"></span><span id="L199"></span><span class='kind'>function</span>spdlog_warn</h3>
+<p class='muted'>lines 200–202</p>
+<pre>def spdlog_warn(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A warning of the default logger (fmt format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L200"><span class="ln">200</span>def spdlog_warn(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L201"><span class="ln">201</span>    &quot;&quot;&quot;A warning of the default logger (fmt format).&quot;&quot;&quot;</span>
+<span class="line" id="L202"><span class="ln">202</span>    <a href="#def-_spdlog_log" title="_spdlog_log in new/numerics/log.py">_spdlog_log</a>(spdlog_level_warn, fmt, args)</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_error'><h3><span id="L203"></span><span id="L204"></span><span class='kind'>function</span>spdlog_error</h3>
+<p class='muted'>lines 205–207</p>
+<pre>def spdlog_error(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An error message of the default logger (fmt format).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L205"><span class="ln">205</span>def spdlog_error(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L206"><span class="ln">206</span>    &quot;&quot;&quot;An error message of the default logger (fmt format).&quot;&quot;&quot;</span>
+<span class="line" id="L207"><span class="ln">207</span>    <a href="#def-_spdlog_log" title="_spdlog_log in new/numerics/log.py">_spdlog_log</a>(spdlog_level_err, fmt, args)</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_critical'><h3><span id="L208"></span><span id="L209"></span><span class='kind'>function</span>spdlog_critical</h3>
+<p class='muted'>lines 210–212</p>
+<pre>def spdlog_critical(fmt: str, *args: object) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A critical message of the default logger (fmt format). It does not stop the program: the caller does.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_log'>_spdlog_log</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-angles_cov'>angles_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_halo_moments'>covariance_halo_moments</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×5</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_halo_response'>covariance_halo_response</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_halo_trispectrum'>covariance_halo_trispectrum</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_mask_pair_area'>covariance_mask_pair_area</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_power'>covariance_power</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×3</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_project'>covariance_project</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_realspace_operator'>covariance_realspace_operator</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_ssc_mask_variance'>covariance_ssc_mask_variance</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_tree_averages_logk'>covariance_tree_averages_logk</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×5</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-finite_cov'>finite_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-matrix_cov'>matrix_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-quadrature_cov'>quadrature_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-raw_mask_cov'>raw_mask_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span> ×3</li>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-vector_cov'>vector_cov</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/matrix_interface_cov.py.html#def-connected_matrix_cpp'>connected_matrix_cpp</a> <span class='muted'>(new/covariance/matrix_interface_cov.py)</span> ×3</li>
+<li><a href='../../../files/new/covariance/matrix_interface_cov.py.html#def-gaussian_matrix_cpp'>gaussian_matrix_cpp</a> <span class='muted'>(new/covariance/matrix_interface_cov.py)</span> ×11</li>
+<li><a href='../../../files/new/covariance/production_interface_cov.py.html#def-covariance_limber_spectra'>covariance_limber_spectra</a> <span class='muted'>(new/covariance/production_interface_cov.py)</span> ×13</li>
+<li><a href='../../../files/new/likelihood.py.html#def-IP.get_dv_masked'>IP.get_dv_masked</a> <span class='muted'>(new/likelihood.py)</span></li>
+<li><a href='../../../files/new/likelihood.py.html#def-IP.get_dv_masked_sqzd'>IP.get_dv_masked_sqzd</a> <span class='muted'>(new/likelihood.py)</span></li>
+<li><a href='../../../files/new/likelihood.py.html#def-IP.get_index_sqzd'>IP.get_index_sqzd</a> <span class='muted'>(new/likelihood.py)</span></li>
+<li><a href='../../../files/new/likelihood.py.html#def-IP.get_inv_cov_masked'>IP.get_inv_cov_masked</a> <span class='muted'>(new/likelihood.py)</span> ×2</li>
+<li><a href='../../../files/new/likelihood.py.html#def-IP.get_inv_cov_masked_sqzd'>IP.get_inv_cov_masked_sqzd</a> <span class='muted'>(new/likelihood.py)</span> ×2</li>
+<li><a href='../../../files/new/likelihood.py.html#def-IP.get_mask'>IP.get_mask</a> <span class='muted'>(new/likelihood.py)</span></li>
+<li><a href='../../../files/new/npyio.py.html#def-read_table'>read_table</a> <span class='muted'>(new/npyio.py)</span> ×3</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L210"><span class="ln">210</span>def spdlog_critical(fmt: str, *args: object) -&gt; None:</span>
+<span class="line" id="L211"><span class="ln">211</span>    &quot;&quot;&quot;A critical message of the default logger (fmt format). It does not stop the program: the caller does.&quot;&quot;&quot;</span>
+<span class="line" id="L212"><span class="ln">212</span>    <a href="#def-_spdlog_log" title="_spdlog_log in new/numerics/log.py">_spdlog_log</a>(spdlog_level_critical, fmt, args)</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_set_level'><h3><span id="L213"></span><span id="L214"></span><span class='kind'>function</span>spdlog_set_level</h3>
+<p class='muted'>lines 215–217</p>
+<pre>def spdlog_set_level(log_level: int) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Set the default logger&#x27;s level (spdlog_level_trace to spdlog_level_off).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/model.py.html#def-Model._setup'>Model._setup</a> <span class='muted'>(new/model.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L215"><span class="ln">215</span>def spdlog_set_level(log_level: int) -&gt; None:</span>
+<span class="line" id="L216"><span class="ln">216</span>    &quot;&quot;&quot;Set the default logger&#x27;s level (spdlog_level_trace to spdlog_level_off).&quot;&quot;&quot;</span>
+<span class="line" id="L217"><span class="ln">217</span>    _spdlog_level[0] = log_level</span></pre></details>
+</section>
+<section class='def' id='def-_spdlog_level_from_str'><h3><span id="L218"></span><span id="L219"></span><span class='kind'>function</span>_spdlog_level_from_str</h3>
+<p class='muted'>lines 220–225</p>
+<pre>def _spdlog_level_from_str(name: str) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>spdlog&#x27;s level::from_str: a level&#x27;s name (&quot;warn&quot; and &quot;err&quot; too), and off for a name it does not know.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-spdlog_cfg_load_env_levels'>spdlog_cfg_load_env_levels</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>_spdlog_level_names.index</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L220"><span class="ln">220</span>def _spdlog_level_from_str(name: str) -&gt; int:</span>
+<span class="line" id="L221"><span class="ln">221</span>    &quot;&quot;&quot;spdlog&#x27;s level::from_str: a level&#x27;s name (&quot;warn&quot; and &quot;err&quot; too), and off for a name it does not know.&quot;&quot;&quot;</span>
+<span class="line" id="L222"><span class="ln">222</span>    if name in _spdlog_level_names: return _spdlog_level_names.index(name)</span>
+<span class="line" id="L223"><span class="ln">223</span>    if name == &quot;warn&quot;: return spdlog_level_warn</span>
+<span class="line" id="L224"><span class="ln">224</span>    if name == &quot;err&quot;: return spdlog_level_err</span>
+<span class="line" id="L225"><span class="ln">225</span>    return spdlog_level_off</span></pre></details>
+</section>
+<section class='def' id='def-spdlog_cfg_load_env_levels'><h3><span id="L226"></span><span id="L227"></span><span class='kind'>function</span>spdlog_cfg_load_env_levels</h3>
+<p class='muted'>lines 228–239</p>
+<pre>def spdlog_cfg_load_env_levels() -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Set the levels from the environment variable SPDLOG_LEVEL, as spdlog::cfg::load_env_levels: a comma-separated
+list of &quot;level&quot; (the default level) and &quot;logger=level&quot; entries (here only the default logger exists, so these
+are ignored); an unknown level name is skipped. Nothing changes if the variable is unset.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_spdlog_level_from_str'>_spdlog_level_from_str</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>entry.strip</code>, <code>os.environ.get</code>, <code>value.split</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L228"><span class="ln">228</span>def spdlog_cfg_load_env_levels() -&gt; None:</span>
+<span class="line" id="L229"><span class="ln">229</span>    &quot;&quot;&quot;Set the levels from the environment variable SPDLOG_LEVEL, as spdlog::cfg::load_env_levels: a comma-separated</span>
+<span class="line" id="L230"><span class="ln">230</span>    list of &quot;level&quot; (the default level) and &quot;logger=level&quot; entries (here only the default logger exists, so these</span>
+<span class="line" id="L231"><span class="ln">231</span>    are ignored); an unknown level name is skipped. Nothing changes if the variable is unset.&quot;&quot;&quot;</span>
+<span class="line" id="L232"><span class="ln">232</span>    value = os.environ.get(&quot;SPDLOG_LEVEL&quot;)</span>
+<span class="line" id="L233"><span class="ln">233</span>    if value is None: return</span>
+<span class="line" id="L234"><span class="ln">234</span>    for entry in value.split(&quot;,&quot;):</span>
+<span class="line" id="L235"><span class="ln">235</span>        entry = entry.strip().lower()</span>
+<span class="line" id="L236"><span class="ln">236</span>        if entry == &quot;&quot; or &quot;=&quot; in entry: continue</span>
+<span class="line" id="L237"><span class="ln">237</span>        level = <a href="#def-_spdlog_level_from_str" title="_spdlog_level_from_str in new/numerics/log.py">_spdlog_level_from_str</a>(entry)</span>
+<span class="line" id="L238"><span class="ln">238</span>        if level == spdlog_level_off and entry != &quot;off&quot;: continue</span>
+<span class="line" id="L239"><span class="ln">239</span>        _spdlog_level[0] = level</span></pre></details>
+</section>
+</main></body></html>

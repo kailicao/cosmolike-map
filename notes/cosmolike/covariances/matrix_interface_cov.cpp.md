@@ -29,7 +29,7 @@ None remain: This page's questions were moved to the tests, marked as not called
 
 ## Tests to run
 
-1. **Symmetry of the inputs.** Check $`C_{AB} = C_{BA}`$ and the symmetry of `projected` on the arrays the Python assembly supplies; they should hold to rounding.
+1. **Symmetry of the inputs.** Check $`C_{AB} = C_{BA}`$ and the symmetry of `projected` on the arrays the Python assembly supplies; they should hold to rounding. **Run (Dec 3, 2026), with pycosmolike's translation, in DC1's covariance at full accuracy:** The spectra handed to the Gaussian blocks have $`C_{AB}`$ and $`C_{BA}`$ as the same doubles at every entry. The projected trispectrum is symmetric to rounding: The largest difference between $`T_{AB}`$ and $`T_{BA}`$ is $`1.7\times10^{-15}`$ of its largest element.
 
 ## Bugs, by priority
 

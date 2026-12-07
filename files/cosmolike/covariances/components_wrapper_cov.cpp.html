@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/components_wrapper_cov.cpp</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/components_wrapper_cov.cpp</h1>
 <p class='muted'>1514 lines · 24 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/components_wrapper_cov.py</code>, 1659 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 24 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/covariances/components_wrapper_cov.py</code>, 1659 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (6)</summary><p><a href='../../../glossary.html#term-cosmology-chi' data-def='row 0 $z$, row 1 comoving distance $\chi(z)$ (installed in $\mathrm{Mpc}/h$; &lt;code&gt;chi(a)&lt;/code&gt; returns $c/H_0$ units); set by &lt;code&gt;set_distances&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L254-L257&quot;&gt;structs.h:254–257&lt;/a&gt;)'>cosmology.chi</a>, <a href='../../../glossary.html#term-cosmology-g' data-def='row 0 $z$, row 1 $G(z)$ with the linear growth factor $D = G\,a$, row 2 the growth rate $f = d\ln D/d\ln a$; set by &lt;code&gt;set_growth&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L278-L283&quot;&gt;structs.h:278–283&lt;/a&gt;)'>cosmology.G</a>, <a href='../../../glossary.html#term-cosmology-lnp' data-def='$\ln P_\mathrm{NL}(k,z)$ and $\ln P_\mathrm{lin}(k,z)$ tables, $k$ in $h/\mathrm{Mpc}$, $P$ in $(\mathrm{Mpc}/h)^3$; $\log_{10}k$ in the last column, $z$ in the last row; $P_\mathrm{NL}$ is $P_\mathrm{mm}$ of Krause &amp;amp; Eifler (&lt;a href=&quot;https://ui.adsabs.harvard.edu/abs/2017MNRAS.470.2100K&quot;&gt;2017&lt;/a&gt;) and $P_\delta$ of Fang et al.; set by &lt;code&gt;set_non_linear_power_spectrum&lt;/code&gt;, &lt;code&gt;set_linear_power_spectrum&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L195-L235&quot;&gt;structs.h:195–235&lt;/a&gt;)'>cosmology.lnP</a>, <a href='../../../glossary.html#term-cosmology-omega-b' data-def='$\Omega_b$; massive-neutrino density $\omega_\nu/h^2$ (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L181&quot;&gt;181&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L185&quot;&gt;185&lt;/a&gt;)'>cosmology.Omega_nu</a>, <a href='../../../glossary.html#term-nuisance-ia' data-def='IA redshift model (&lt;code&gt;NO_IA&lt;/code&gt;, &lt;code&gt;IA_NLA_LF&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_BINNING&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_EVOLUTION&lt;/code&gt;), NLA or TATT, C or Python FAST-PT; set by &lt;code&gt;init_IA_fastpt&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L338-L340&quot;&gt;structs.h:338–340&lt;/a&gt;)'>nuisance.IA_MODEL</a>, <a href='../../../glossary.html#term-redshift-shear-nbin' data-def='number of source and lens tomographic bins (at most 20); set by &lt;code&gt;set_source_sample_size&lt;/code&gt;, &lt;code&gt;set_lens_sample_size&lt;/code&gt; (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L539&quot;&gt;539&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L551&quot;&gt;551&lt;/a&gt;)'>redshift.shear_nbin</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> The notebook (Armadillo) layer of the covariance components: one <code>*_cpp</code> wrapper for each production binding of <a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html">cosmolike/covariances/components_interface_cov.cpp</a>, plus the notebook's spectrum builder, <a href="#def-cosmolike_interface__covariance_limber_spectra_cpp"><code>covariance_limber_spectra_cpp</code></a>, which computes every Limber cross-spectrum of the lens and source fields for the Gaussian covariance. Each wrapper checks its Armadillo inputs, copies them into padded C workspaces (<code>malloc2d</code>, <code>malloc3d</code>) with contiguous rows, calls the same C routine as the production layer, and copies the result back into an Armadillo object that CARMA exports to NumPy. The pipeline is drawn in the file's header comment; the covariance README describes it (<a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L116-L127">lines 116–127</a>, "Production interface and notebook wrappers").</p>
 <p><strong>How it fits.</strong></p>
@@ -154,9 +156,10 @@
 <li><a href='#def-cosmolike_interface__covariance_halo_response_cpp'>cosmolike_interface::covariance_halo_response_cpp</a> <span class='muted'>function · Halo-model power and its response to a background density mode.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-cosmolike_interface'><h3><span class='kind'>namespace</span>cosmolike_interface</h3>
+<section class='def' id='def-cosmolike_interface'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span class='kind'>namespace</span>cosmolike_interface</h3>
 <p class='muted'>lines 34–1514 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L34-L1514'>GitHub</a></p>
 <pre>namespace cosmolike_interface</pre>
+
 <details><summary>Source</summary><pre class='src'><span class="line" id="L34"><span class="ln">34</span>namespace cosmolike_interface {</span>
 <span class="line" id="L35"><span class="ln">35</span></span>
 <span class="line" id="L36"><span class="ln">36</span>// ---------------------------------------------------------------------------</span>
@@ -1643,6 +1646,7 @@
 <p class='muted'>lines 104–359 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L104-L359'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The spectrum builder (above). Checks, before any allocation: at least one $\ell$ and two edges; <code>nwindow</code> $\ge 2$; the cosmology tables and both samples initialized; an IA model of NLA or TATT when <code>include_ia</code>; finite $\ell \ge 1$ (the shear spin factor $\sqrt{(\ell-1)\ell(\ell+1)(\ell+2)}$ is real only there); edges strictly increasing inside $(0,1)$; a tabulated <code>nquad</code>; <code>nonlimber_lmax</code> 0 or $\ge 2$, <code>nonlimber_nchi</code> $=2^n+1\ge65$ (tested by the bit trick $m\,\&amp;\,(m-1) = 0$ for $m$ = <code>nonlimber_nchi</code> $-1$), <code>nonlimber_chi_min</code> $&gt;0$; with the non-Limber correction, no RSD, massless neutrinos (<code>cosmology.Omega_nu = 0</code>, since the separable field $D(a)\,\delta(k,1)$ misses scale-dependent growth), and integer $\ell$ below the cutoff (C reads the entry <code>(int) ell - 2</code>); and no RSD with TATT. A curved cosmology is stopped by <code>radial_inputs_cov</code> itself. C returns one row per unordered field pair in $i$-major order; both triangles of the cube receive the same number.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Inspect covariance spectra and their radial inputs in a notebook.
 PHYSICAL QUANTITY
 A Gaussian covariance pairs the fields of two measured spectra AB and
@@ -1953,6 +1957,7 @@ geometry and window tables so it can audit the integration inputs.</pre></detail
 <p class='muted'>lines 367–375 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L367-L375'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>A nonempty, finite column.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Numeric notebook arguments have fixed ranks: columns for grids and
 matrices for tabulated functions. notebook_input_cov has already copied
 each NumPy argument into Armadillo; CARMA only exports the results. The
@@ -1985,6 +1990,7 @@ two helpers reject empty arrays and NaN or infinite entries.</pre></details>
 <p class='muted'>lines 377–385 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L377-L385'>GitHub</a></p>
 <pre>static void matrix_cov(const arma::Mat&lt;double&gt;&amp; values, const char* name)</pre>
 <div class='notes'><p>A nonempty, finite matrix.</p></div>
+
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-cosmolike_interface__covariance_gaussian_wick_cpp'>cosmolike_interface::covariance_gaussian_wick_cpp</a></li>
 <li><a href='#def-cosmolike_interface__covariance_halo_moments_cpp'>cosmolike_interface::covariance_halo_moments_cpp</a></li>
@@ -2014,6 +2020,7 @@ two helpers reject empty arrays and NaN or infinite entries.</pre></details>
 <p class='muted'>lines 389–404 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L389-L404'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The tabulated Gauss–Legendre sizes (64, 96, 128, 256, …, 8192).</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Supported GSL rules, stored or generated at preparation time, are
 accepted: 64 for low-level tests and the public accuracy ladder.</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
@@ -2043,6 +2050,7 @@ accepted: 64 for low-level tests and the public accuracy ladder.</pre></details>
 <p class='muted'>lines 408–425 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L408-L425'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>At least two angle edges inside $[0,\pi]$, strictly increasing.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Angular-bin edges in radians: at least one bin, strictly increasing,
 inside [0,pi].</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -2076,6 +2084,7 @@ inside [0,pi].</pre></details>
 <p class='muted'>lines 435–451 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L435-L451'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Gauss–Legendre nodes and weights on $[-1,1]$, <code>[2, nquad]</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Supply the same precomputed GSL rule to Python-prepared integrals as to
 the C radial, mass and angular kernels. Row 0 contains nodes on [-1,1];
 row 1 contains positive weights for integration over that interval.
@@ -2114,6 +2123,7 @@ descriptor cannot invalidate the returned data.</pre></details>
 <p class='muted'>lines 469–519 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L469-L519'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$\sum_n L_{in}w_nR_{jn}$ through <code>gaussian_project_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Project supplied rows through a shared weighted sum.
 Every output is sum_node left[i,node]*weight[node]*right[j,node].
 For Gaussian covariance the nodes are multipoles. For density SSC they
@@ -2192,6 +2202,7 @@ each right row, always summing the nodes in increasing order.</pre></details>
 <p class='muted'>lines 537–571 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L537-L571'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$G(\ell)$ of one $AB$, $CD$ block through <code>gaussian_wick_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Gaussian covariance of two spectra C_AB and C_CD at each multipole.
 The four rows are the AC, BD, AD and BC pairings of an AB-by-CD block.
 Noise is supplied separately so real-space calculations can replace the
@@ -2253,6 +2264,7 @@ arma::Col [nell] in the squared units of the spectra.</pre></details>
 <p class='muted'>lines 587–616 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L587-L616'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The <code>[4, nbin, ell_max+1]</code> real-space operators through <code>realspace_operator_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Bin-averaged full-sky operators of the four real-space estimators.
 A correlation is X(theta) = sum_ell (2 ell+1)/(4 pi) d_ell(theta) C_ell,
 with spin kernels d^ell_(2,2), d^ell_(2,-2), d^ell_(2,0) and d^ell_(0,0)
@@ -2309,6 +2321,7 @@ gives the conversion of each source leg from the core C_ell convention.</pre></d
 <p class='muted'>lines 628–666 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L628-L666'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The <code>[nband, nell]</code> band weights through <code>bandpower_operator_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Mode-weighted Fourier band operator.
 Each integer multipole carries 2 ell+1 modes, so an unbiased band average
 is C_band = sum_(ell=first)^last (2 ell+1) C_ell / N_band with
@@ -2368,6 +2381,7 @@ inclusive absolute multipoles; bands may overlap.</pre></details>
 <p class='muted'>lines 682–719 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L682-L719'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>One pure-noise entry through <code>gaussian_noise_pair_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Pure real-space noise of two estimators in the same angular bin.
 White noise correlates only repeated catalogs. For w_AB and w_CD the C
 routine gaussian_noise_pair_cov returns
@@ -2428,6 +2442,7 @@ the bin, is in sr^2, so the returned covariance entry is dimensionless.</pre></d
 <p class='muted'>lines 725–746 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L725-L746'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The raw-mask convention $C^W_0 = \Omega_\mathrm{s}^2/4\pi$, as in production.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>A raw mask power is nonnegative and keeps C0=area^2/(4*pi). Checking
 that convention here, to a relative tolerance of 1e-8, prevents
 interpreting a normalized mask as raw.</pre></details>
@@ -2466,6 +2481,7 @@ interpreting a normalized mask as raw.</pre></details>
 <p class='muted'>lines 763–792 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L763-L792'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Pair areas per angular bin through <code>mask_pair_area_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Ordered-pair area of each angular bin inside one common binary footprint.
 n_A n_B A_pair is the expected number of ordered pairs in a bin, which
 sets the pure real-space noise. With the raw mask spectrum C_L^W, the C
@@ -2522,6 +2538,7 @@ they describe the footprint, not the signal. The result is an arma::Col
 <p class='muted'>lines 810–846 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L810-L846'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$\sigma_b^2(\chi)$ through <code>ssc_mask_variance_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Long-mode background strength of each radial shell for SSC.
 The output describes the background power of a radial shell in the
 long-mode Limber approximation. It has units of length; the radial
@@ -2586,6 +2603,7 @@ in the length unit of distance (c/H0), not a dimensionless variance.</pre></deta
 <p class='muted'>lines 866–922 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L866-L922'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$\Phi(\chi)$ through <code>ssc_shell_response_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Radial SSC response of projected spectra.
 Each row describes one observable at one multipole. Its shell response
 includes the change of matter clustering and, when present, the change
@@ -2671,6 +2689,7 @@ in (c/H0)^-1.</pre></details>
 <p class='muted'>lines 945–1046 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L945-L1046'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$I_{11}$ and the five pair moments through <code>halo_moments_cov</code>; returns a tuple with <code>None</code> when <code>pair_moments</code> is false.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Halo-model mass moments of the cold-matter-plus-baryon (cb) field.
 The C routine halo_moments_cov integrates, on the supplied mass panels,
 I_mu^beta(k1..k_mu; a) = integral dlnM (dn/dlnM) b_beta
@@ -2803,6 +2822,7 @@ lists the k pairs (0,0),(0,1),...,(1,1),... of each row of k.</pre></details>
 <p class='muted'>lines 1060–1102 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1060-L1102'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$P(k,a)$ for a matrix of $k$ through <code>power_rows_cov</code>, rows in parallel.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Matter power spectrum at one scale factor on a caller-chosen k grid.
 Read one vector or a matrix of physical wavenumbers at a shared a.
 Matrix rows are independent integration batches distributed by C over
@@ -2870,6 +2890,7 @@ Ntable setting changes.</pre></details>
 <p class='muted'>lines 1108–1117 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1108-L1117'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>A $k$ vector as a one-row matrix through <code>covariance_power_cpp</code>; unlike the production path, it does not use the serial core readers.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>A column vector is one requested k grid. Transpose it into a one-row
 matrix, reuse the same validation and core batch as the matrix
 overload, then return that single row as an arma::Col [nk], (c/H0)^3.</pre></details>
@@ -2895,6 +2916,7 @@ overload, then return that single row as an arma::Col [nk], (c/H0)^3.</pre></det
 <p class='muted'>lines 1132–1167 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1132-L1167'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>Linear power at $k = 10^{\log_{10}k + s}$ through <code>linear_power_logk_rows_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Linear power for a matrix of base-10 log wavenumbers plus one shift.
 The connected-covariance angle grid keeps the same log wavenumbers at
 every radial shell; only the scalar shift -log10(f_K) changes with the
@@ -2954,6 +2976,7 @@ result has its shape, in (c/H0)^3.</pre></details>
 <p class='muted'>lines 1181–1272 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1181-L1272'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The tree-level angular averages with the power read in the log domain, through <code>tree_averages_logk_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Tree-level averages fed by the log-domain reader, block by block.
 Bit-for-bit covariance_power_logk_cpp followed by
 covariance_tree_averages_cpp, but the npair x nangle power table never
@@ -3069,6 +3092,7 @@ result is an arma::Mat [3,npair] with rows AvgP, AvgB, AvgT.</pre></details>
 <p class='muted'>lines 1291–1371 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1291-L1371'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The tree-level angular averages $\langle P\rangle$, $\langle B\rangle$, $\langle T\rangle$ through <code>tree_averages_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Planar tree-level averages used by the halo trispectrum.
 For each pair of wavenumber magnitudes K and Q, the C routine
 tree_averages_cov averages over the angle theta between k and q, with
@@ -3179,6 +3203,7 @@ arma::Mat [npair,nangle], P_lin(|k+q|). The result is an arma::Mat
 <p class='muted'>lines 1393–1443 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1393-L1443'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>The five halo trispectrum terms through <code>halo_trispectrum_cov</code>.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>The five halo-model contributions to the angle-averaged trispectrum.
 Four density legs k,-k,q,-q can sit in one to four halos. The C routine
 halo_trispectrum_cov returns, at each point (K,Q,a),
@@ -3259,6 +3284,7 @@ arma::Mat [3,npoint]. The result is an arma::Mat [5,npoint] with rows
 <p class='muted'>lines 1464–1512 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/components_wrapper_cov.cpp#L1464-L1512'>GitHub</a></p>
 <pre></pre>
 <div class='notes'><p>$P_\mathrm{halo}$ and its response $D$ through <code>halo_response_cov</code>, after checking $P_\mathrm{halo} &gt; 0$ at every point.</p></div>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Halo-model power and its response to a background density mode.
 The C routine halo_response_cov evaluates, with P_2h = I11^2 P_lin,
 P_halo = P_2h + I02,
@@ -3331,8 +3357,8 @@ powers and responses are in (c/H0)^3.</pre></details>
 <span class="line" id="L1511"><span class="ln">1511</span>  return output;</span>
 <span class="line" id="L1512"><span class="ln">1512</span>}</span></pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-covariance_limber_spectra_cpp'><summary>Python version (pycosmolike): covariance_limber_spectra_cpp</summary><pre class='doc'>Every Limber cross-spectrum of the lens and source fields for the Gaussian covariance, with the radial
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-covariance_limber_spectra_cpp'><summary>Python version (pycosmolike, legacy): covariance_limber_spectra_cpp</summary><pre class='doc'>Every Limber cross-spectrum of the lens and source fields for the Gaussian covariance, with the radial
 geometry and windows it was integrated on.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_limber_spectra_cpp
@@ -3636,7 +3662,7 @@ Returns: a dict (C lines 82-90):
 <span class="ln">364</span>    spectra_cov.free_radial_cov(radial)
 <span class="ln">365</span>    radial = None
 <span class="ln">366</span>    return result</pre></details>
-<details class='py' id='py-vector_cov'><summary>Python version (pycosmolike): vector_cov</summary><pre class='doc'>Stop the program unless values is a nonempty column of finite numbers.
+<details class='py' id='py-vector_cov'><summary>Python version (pycosmolike, legacy): vector_cov</summary><pre class='doc'>Stop the program unless values is a nonempty column of finite numbers.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::vector_cov (3ab49b0)
 
@@ -3661,7 +3687,7 @@ Returns: nothing; an invalid column stops the program.</pre><pre class='src'><sp
 <span class="ln">390</span>        log.spdlog_critical(&quot;{}: {} must be a nonempty finite vector&quot;,
 <span class="ln">391</span>                            &quot;covariance_limber_spectra_cpp&quot;, name)
 <span class="ln">392</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-matrix_cov'><summary>Python version (pycosmolike): matrix_cov</summary><pre class='doc'>Stop the program unless values is a nonempty matrix of finite numbers.
+<details class='py' id='py-matrix_cov'><summary>Python version (pycosmolike, legacy): matrix_cov</summary><pre class='doc'>Stop the program unless values is a nonempty matrix of finite numbers.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::matrix_cov (3ab49b0)
 
@@ -3686,7 +3712,7 @@ Returns: nothing; an invalid matrix stops the program.</pre><pre class='src'><sp
 <span class="ln">410</span>        log.spdlog_critical(&quot;{}: {} must be a nonempty finite matrix&quot;,
 <span class="ln">411</span>                            &quot;covariance_limber_spectra_cpp&quot;, name)
 <span class="ln">412</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-quadrature_cov'><summary>Python version (pycosmolike): quadrature_cov</summary><pre class='doc'>Stop the program unless nquad is one of the tabulated Gauss-Legendre sizes (64, 96, 128, 256, ..., 8192).
+<details class='py' id='py-quadrature_cov'><summary>Python version (pycosmolike, legacy): quadrature_cov</summary><pre class='doc'>Stop the program unless nquad is one of the tabulated Gauss-Legendre sizes (64, 96, 128, 256, ..., 8192).
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::quadrature_cov (3ab49b0)
 
@@ -3716,7 +3742,7 @@ Returns: nothing; an unsupported size stops the program.</pre><pre class='src'><
 <span class="ln">439</span>        log.spdlog_critical(&quot;{}: unsupported quadrature rule&quot;,
 <span class="ln">440</span>                            &quot;covariance_limber_spectra_cpp&quot;)
 <span class="ln">441</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-angles_cov'><summary>Python version (pycosmolike): angles_cov</summary><pre class='doc'>Stop the program unless edges holds at least two angles inside [0, pi], strictly increasing.
+<details class='py' id='py-angles_cov'><summary>Python version (pycosmolike, legacy): angles_cov</summary><pre class='doc'>Stop the program unless edges holds at least two angles inside [0, pi], strictly increasing.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::angles_cov (3ab49b0)
 
@@ -3748,7 +3774,7 @@ Returns: nothing; invalid edges stop the program.</pre><pre class='src'><span cl
 <span class="ln">470</span>            log.spdlog_critical(&quot;{}: angle edges must increase strictly&quot;,
 <span class="ln">471</span>                                &quot;covariance_limber_spectra_cpp&quot;)
 <span class="ln">472</span>            raise SystemExit(1)</pre></details>
-<details class='py' id='py-covariance_integration_rule_cpp'><summary>Python version (pycosmolike): covariance_integration_rule_cpp</summary><pre class='doc'>Gauss-Legendre nodes and weights on [-1,1].
+<details class='py' id='py-covariance_integration_rule_cpp'><summary>Python version (pycosmolike, legacy): covariance_integration_rule_cpp</summary><pre class='doc'>Gauss-Legendre nodes and weights on [-1,1].
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_integration_rule_cpp
 (3ab49b0)
@@ -3778,7 +3804,7 @@ Returns: [2, nquad], row 0 the nodes, row 1 the weights.</pre><pre class='src'><
 <span class="ln">504</span>            -1.0, 1.0, node, output[0, node], output[1, node], rule)
 <span class="ln">505</span>    gsl.gsl_integration_glfixed_table_free(rule)
 <span class="ln">506</span>    return output</pre></details>
-<details class='py' id='py-covariance_project_cpp'><summary>Python version (pycosmolike): covariance_project_cpp</summary><pre class='doc'>sum_n left[i,n] weight[n] right[j,n], through gaussian_project_cov.
+<details class='py' id='py-covariance_project_cpp'><summary>Python version (pycosmolike, legacy): covariance_project_cpp</summary><pre class='doc'>sum_n left[i,n] weight[n] right[j,n], through gaussian_project_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_project_cpp
 (3ab49b0)
@@ -3842,7 +3868,7 @@ Returns: [nleft,nright], whose units are the product of the three inputs&#x27; u
 <span class="ln">576</span>    scratch = None
 <span class="ln">577</span>    result = None
 <span class="ln">578</span>    return output</pre></details>
-<details class='py' id='py-covariance_gaussian_wick_cpp'><summary>Python version (pycosmolike): covariance_gaussian_wick_cpp</summary><pre class='doc'>G(ell) of one AB, CD block through gaussian_wick_cov.
+<details class='py' id='py-covariance_gaussian_wick_cpp'><summary>Python version (pycosmolike, legacy): covariance_gaussian_wick_cpp</summary><pre class='doc'>G(ell) of one AB, CD block through gaussian_wick_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_gaussian_wick_cpp
 (3ab49b0)
@@ -3895,7 +3921,7 @@ Returns: [nell], in the squared units of the spectra.</pre><pre class='src'><spa
 <span class="ln">636</span>    # free(spectra): nothing in Python.
 <span class="ln">637</span>    spectra = None
 <span class="ln">638</span>    return output</pre></details>
-<details class='py' id='py-covariance_realspace_operator_cpp'><summary>Python version (pycosmolike): covariance_realspace_operator_cpp</summary><pre class='doc'>The [4, nbin, ell_max+1] real-space operators through realspace_operator_cov.
+<details class='py' id='py-covariance_realspace_operator_cpp'><summary>Python version (pycosmolike, legacy): covariance_realspace_operator_cpp</summary><pre class='doc'>The [4, nbin, ell_max+1] real-space operators through realspace_operator_cov.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_realspace_operator_cpp (3ab49b0)
@@ -3940,7 +3966,7 @@ Returns: [4, nbin, ell_max+1], dimensionless: xi+, xi-, gamma_t, w.</pre><pre cl
 <span class="ln">689</span>    # free(kernels): nothing in Python.
 <span class="ln">690</span>    kernels = None
 <span class="ln">691</span>    return output</pre></details>
-<details class='py' id='py-covariance_bandpower_operator_cpp'><summary>Python version (pycosmolike): covariance_bandpower_operator_cpp</summary><pre class='doc'>The [nband, nell] band weights through bandpower_operator_cov.
+<details class='py' id='py-covariance_bandpower_operator_cpp'><summary>Python version (pycosmolike, legacy): covariance_bandpower_operator_cpp</summary><pre class='doc'>The [nband, nell] band weights through bandpower_operator_cov.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_bandpower_operator_cpp (3ab49b0)
@@ -3993,7 +4019,7 @@ Returns: [nband, nell], dimensionless.</pre><pre class='src'><span class="ln">70
 <span class="ln">745</span>    # free(kernels): nothing in Python.
 <span class="ln">746</span>    kernels = None
 <span class="ln">747</span>    return output</pre></details>
-<details class='py' id='py-covariance_noise_pair_cpp'><summary>Python version (pycosmolike): covariance_noise_pair_cpp</summary><pre class='doc'>One pure-noise entry through gaussian_noise_pair_cov.
+<details class='py' id='py-covariance_noise_pair_cpp'><summary>Python version (pycosmolike, legacy): covariance_noise_pair_cpp</summary><pre class='doc'>One pure-noise entry through gaussian_noise_pair_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_noise_pair_cpp
 (3ab49b0)
@@ -4047,7 +4073,7 @@ Returns: the covariance entry, dimensionless.</pre><pre class='src'><span class=
 <span class="ln">805</span>    return gaussian_cov.gaussian_noise_pair_cov(gaussian_cov.probe_cov(probe_left),
 <span class="ln">806</span>                                                gaussian_cov.probe_cov(probe_right), fields, noise_ab,
 <span class="ln">807</span>                                                pair_area_sr2)</pre></details>
-<details class='py' id='py-raw_mask_cov'><summary>Python version (pycosmolike): raw_mask_cov</summary><pre class='doc'>Stop the program unless mask is a raw mask power, nonnegative with C0 = area^2/(4 pi), and area is in
+<details class='py' id='py-raw_mask_cov'><summary>Python version (pycosmolike, legacy): raw_mask_cov</summary><pre class='doc'>Stop the program unless mask is a raw mask power, nonnegative with C0 = area^2/(4 pi), and area is in
 (0, 4 pi].
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::raw_mask_cov (3ab49b0)
@@ -4086,7 +4112,7 @@ Returns: nothing; an invalid mask or area stops the program.</pre><pre class='sr
 <span class="ln">842</span>        log.spdlog_critical(&quot;{}: raw mask C0 must equal area_sr^2/(4*pi)&quot;,
 <span class="ln">843</span>                            &quot;covariance_noise_pair_cpp&quot;)
 <span class="ln">844</span>        raise SystemExit(1)</pre></details>
-<details class='py' id='py-covariance_mask_pair_area_cpp'><summary>Python version (pycosmolike): covariance_mask_pair_area_cpp</summary><pre class='doc'>Pair areas per angular bin through mask_pair_area_cov.
+<details class='py' id='py-covariance_mask_pair_area_cpp'><summary>Python version (pycosmolike, legacy): covariance_mask_pair_area_cpp</summary><pre class='doc'>Pair areas per angular bin through mask_pair_area_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_mask_pair_area_cpp
 (3ab49b0)
@@ -4132,7 +4158,7 @@ Returns: [nbin], in sr^2.</pre><pre class='src'><span class="ln">862</span>def c
 <span class="ln">895</span>    # free(kernels): nothing in Python.
 <span class="ln">896</span>    kernels = None
 <span class="ln">897</span>    return output</pre></details>
-<details class='py' id='py-covariance_ssc_mask_variance_cpp'><summary>Python version (pycosmolike): covariance_ssc_mask_variance_cpp</summary><pre class='doc'>sigma_b^2(chi) through ssc_mask_variance_cov.
+<details class='py' id='py-covariance_ssc_mask_variance_cpp'><summary>Python version (pycosmolike, legacy): covariance_ssc_mask_variance_cpp</summary><pre class='doc'>sigma_b^2(chi) through ssc_mask_variance_cov.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_ssc_mask_variance_cpp (3ab49b0)
@@ -4183,7 +4209,7 @@ Returns: [nnode], in c/H0.</pre><pre class='src'><span class="ln">917</span>def 
 <span class="ln">955</span>    # free(powers): nothing in Python.
 <span class="ln">956</span>    powers = None
 <span class="ln">957</span>    return output</pre></details>
-<details class='py' id='py-covariance_ssc_shell_response_cpp'><summary>Python version (pycosmolike): covariance_ssc_shell_response_cpp</summary><pre class='doc'>Phi(chi) through ssc_shell_response_cov.
+<details class='py' id='py-covariance_ssc_shell_response_cpp'><summary>Python version (pycosmolike, legacy): covariance_ssc_shell_response_cpp</summary><pre class='doc'>Phi(chi) through ssc_shell_response_cov.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_ssc_shell_response_cpp (3ab49b0)
@@ -4255,7 +4281,7 @@ Returns: [nrow,nnode], in (c/H0)^-1.</pre><pre class='src'><span class="ln">979<
 <span class="ln">1037</span>    # free(work): nothing in Python.
 <span class="ln">1038</span>    work = None
 <span class="ln">1039</span>    return output</pre></details>
-<details class='py' id='py-covariance_halo_moments_cpp'><summary>Python version (pycosmolike): covariance_halo_moments_cpp</summary><pre class='doc'>I11 and the five pair moments through halo_moments_cov.
+<details class='py' id='py-covariance_halo_moments_cpp'><summary>Python version (pycosmolike, legacy): covariance_halo_moments_cpp</summary><pre class='doc'>I11 and the five pair moments through halo_moments_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_halo_moments_cpp
 (3ab49b0)
@@ -4375,7 +4401,7 @@ Returns (C lines 940-943):
 <span class="ln">1160</span>    if not pair_moments:
 <span class="ln">1161</span>        return (np.asfortranarray(i11), None)
 <span class="ln">1162</span>    return (np.asfortranarray(i11), np.asfortranarray(moments))</pre></details>
-<details class='py' id='py-covariance_power_cpp'><summary>Python version (pycosmolike): covariance_power_cpp</summary><pre class='doc'>P(k,a) for a matrix of k through power_rows_cov, rows in parallel.
+<details class='py' id='py-covariance_power_cpp'><summary>Python version (pycosmolike, legacy): covariance_power_cpp</summary><pre class='doc'>P(k,a) for a matrix of k through power_rows_cov, rows in parallel.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_power_cpp (3ab49b0)
 
@@ -4427,7 +4453,7 @@ Returns: P, the shape of k, in (c/H0)^3.</pre><pre class='src'><span class="ln">
 <span class="ln">1219</span>    # free(work): nothing in Python.
 <span class="ln">1220</span>    work = None
 <span class="ln">1221</span>    return output</pre></details>
-<details class='py' id='py-covariance_power_vector_cpp'><summary>Python version (pycosmolike): covariance_power_vector_cpp</summary><pre class='doc'>P(k,a) for a k vector, as a one-row matrix through covariance_power_cpp.
+<details class='py' id='py-covariance_power_vector_cpp'><summary>Python version (pycosmolike, legacy): covariance_power_vector_cpp</summary><pre class='doc'>P(k,a) for a k vector, as a one-row matrix through covariance_power_cpp.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_power_vector_cpp (3ab49b0)
@@ -4452,7 +4478,7 @@ Returns: [nk], in (c/H0)^3.</pre><pre class='src'><span class="ln">1228</span>de
 <span class="ln">1241</span>    grid = k.reshape(1, k.size).copy()  # k.t()
 <span class="ln">1242</span>    power = covariance_power_cpp(a, grid, linear)
 <span class="ln">1243</span>    return power[0, :].copy()  # power.row(0).t()</pre></details>
-<details class='py' id='py-covariance_power_logk_cpp'><summary>Python version (pycosmolike): covariance_power_logk_cpp</summary><pre class='doc'>Linear power at k = 10^(log10k + shift) through linear_power_logk_rows_cov.
+<details class='py' id='py-covariance_power_logk_cpp'><summary>Python version (pycosmolike, legacy): covariance_power_logk_cpp</summary><pre class='doc'>Linear power at k = 10^(log10k + shift) through linear_power_logk_rows_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_power_logk_cpp
 (3ab49b0)
@@ -4500,7 +4526,7 @@ Returns: P, the shape of log10k, in (c/H0)^3.</pre><pre class='src'><span class=
 <span class="ln">1295</span>    # free(work): nothing in Python.
 <span class="ln">1296</span>    work = None
 <span class="ln">1297</span>    return output</pre></details>
-<details class='py' id='py-covariance_tree_averages_logk_cpp'><summary>Python version (pycosmolike): covariance_tree_averages_logk_cpp</summary><pre class='doc'>The tree-level angular averages with the power read in the log domain, through tree_averages_logk_cov.
+<details class='py' id='py-covariance_tree_averages_logk_cpp'><summary>Python version (pycosmolike, legacy): covariance_tree_averages_logk_cpp</summary><pre class='doc'>The tree-level angular averages with the power read in the log domain, through tree_averages_logk_cov.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_tree_averages_logk_cpp
@@ -4613,7 +4639,7 @@ Returns: [3,npair], rows AvgP, AvgB, AvgT.</pre><pre class='src'><span class="ln
 <span class="ln">1408</span>    logs = None
 <span class="ln">1409</span>    averages = None
 <span class="ln">1410</span>    return output</pre></details>
-<details class='py' id='py-covariance_tree_averages_cpp'><summary>Python version (pycosmolike): covariance_tree_averages_cpp</summary><pre class='doc'>The tree-level angular averages &lt;P&gt;, &lt;B&gt;, &lt;T&gt; through tree_averages_cov.
+<details class='py' id='py-covariance_tree_averages_cpp'><summary>Python version (pycosmolike, legacy): covariance_tree_averages_cpp</summary><pre class='doc'>The tree-level angular averages &lt;P&gt;, &lt;B&gt;, &lt;T&gt; through tree_averages_cov.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_tree_averages_cpp
 (3ab49b0)
@@ -4709,7 +4735,7 @@ Returns: [3,npair], rows AvgP, AvgB, AvgT in (c/H0)^3, ^6, ^9.</pre><pre class='
 <span class="ln">1512</span>    angular_power = None
 <span class="ln">1513</span>    averages = None
 <span class="ln">1514</span>    return output</pre></details>
-<details class='py' id='py-covariance_halo_trispectrum_cpp'><summary>Python version (pycosmolike): covariance_halo_trispectrum_cpp</summary><pre class='doc'>The five halo trispectrum terms through halo_trispectrum_cov.
+<details class='py' id='py-covariance_halo_trispectrum_cpp'><summary>Python version (pycosmolike, legacy): covariance_halo_trispectrum_cpp</summary><pre class='doc'>The five halo trispectrum terms through halo_trispectrum_cov.
 
 Translates:
 cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_halo_trispectrum_cpp (3ab49b0)
@@ -4775,7 +4801,7 @@ Returns: [5,npoint], rows 1h, 2h(1+3), 2h(2+2), 3h, 4h, each in (c/H0)^9.</pre><
 <span class="ln">1587</span>    # free(work): nothing in Python.
 <span class="ln">1588</span>    work = None
 <span class="ln">1589</span>    return output</pre></details>
-<details class='py' id='py-covariance_halo_response_cpp'><summary>Python version (pycosmolike): covariance_halo_response_cpp</summary><pre class='doc'>P_halo and its response D through halo_response_cov, after checking P_halo &gt; 0 at every point.
+<details class='py' id='py-covariance_halo_response_cpp'><summary>Python version (pycosmolike, legacy): covariance_halo_response_cpp</summary><pre class='doc'>P_halo and its response D through halo_response_cov, after checking P_halo &gt; 0 at every point.
 
 Translates: cosmolike/covariances/components_wrapper_cov.cpp#cosmolike_interface::covariance_halo_response_cpp
 (3ab49b0)

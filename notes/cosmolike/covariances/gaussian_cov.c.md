@@ -56,5 +56,5 @@ which is the pair-count form of the sampling terms of Friedrich et al. ([2021](h
 
 ## Tests to run
 
-1. **Overlapping angular bins.** Check the bin edges of every Roman data vector; if no two bins overlap, the equal-bin convention suffices.
+1. **Overlapping angular bins.** Check the bin edges of every Roman data vector; if no two bins overlap, the equal-bin convention suffices. **Run (Dec 3, 2026):** In `data/example1.dataset`, `data/ones.dataset`, and DC1's dataset, each bin's upper edge is the next bin's lower edge, the same double, so no two bins overlap.
 2. **The mask in the shape-noise term** (the pair area of `mask_pair_area_cov`). For the Roman footprint, compute the shape-noise term from the mask's pair counts and from the $`f_\mathrm{sky}`$ form, bin by bin, and compare the parameter errors; a change below 5% of the errors means the $`f_\mathrm{sky}`$ form suffices. Mode coupling of the cosmic-variance term needs a separate test, with a pseudo-$`C_\ell`$ coupling matrix.

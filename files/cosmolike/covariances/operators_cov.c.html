@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/operators_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/operators_cov.c</h1>
 <p class='muted'>692 lines · 2 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/operators_cov.py</code>, 762 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 2 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/covariances/operators_cov.py</code>, 800 lines, shown under each definition it translates.</p>
 <h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file builds the two linear operators that turn harmonic quantities on an integer multipole grid into measured rows: bin-averaged full-sky kernels for the four real-space estimators $\xi_+$, $\xi_-$, $\gamma_t$, and $w$, and mode-weighted averages over Fourier bands. They depend only on geometry (bin edges, band limits, $\ell_\mathrm{max}$, and the quadrature rule), not on cosmology, so a caller builds them once and keeps them across cosmologies. No global structure is read and nothing is cached (the code's comments; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md"><code>cosmolike/README.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md#L462-L463">lines 462–463</a>; <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L997-L1070">lines 997–1070</a>, "From spectra to measured bins").</p>
 <p><strong>How it fits.</strong></p>
@@ -30,16 +32,17 @@
 </ol></div>
 <h2 id='tests'>Tests to run</h2>
 <div class='notes'><ol>
-<li><strong>Called inside a parallel region.</strong> Add an assertion <code>!omp_in_parallel()</code> at the entry of <code>realspace_operator_cov</code> and build a Roman covariance; it should never fire.</li>
+<li><strong>Called inside a parallel region.</strong> Add an assertion <code>!omp_in_parallel()</code> at the entry of <code>realspace_operator_cov</code> and build a Roman covariance; it should never fire. <strong>Settled by reading the code (Dec 3, 2026):</strong> The two bindings that call <code>realspace_operator_cov</code> open no parallel region, and in the checkouts they are called only from <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/covariance/forecast_cluster.py"><code>cosmolike_notebook_utils/covariance/forecast_cluster.py</code></a>, serially. The Roman 3x2pt covariance does not call the operator, so the test needs a cluster covariance.</li>
 </ol></div>
 <h2>Contents</h2><ul class='toc'>
 <li><a href='#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>function · Area-averaged full-sky angular operators for observed scalar/shear fields.</span></li>
 <li><a href='#def-bandpower_operator_cov'>bandpower_operator_cov</a> <span class='muted'>function · Exact discrete Fourier-band averaging on an integer multipole grid.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-realspace_operator_cov'><h3><span class='kind'>function</span>realspace_operator_cov</h3>
+<section class='def' id='def-realspace_operator_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span id="L97"></span><span id="L98"></span><span id="L99"></span><span id="L100"></span><span id="L101"></span><span id="L102"></span><span id="L103"></span><span id="L104"></span><span id="L105"></span><span id="L106"></span><span id="L107"></span><span id="L108"></span><span id="L109"></span><span id="L110"></span><span id="L111"></span><span id="L112"></span><span id="L113"></span><span id="L114"></span><span id="L115"></span><span id="L116"></span><span id="L117"></span><span id="L118"></span><span id="L119"></span><span id="L120"></span><span id="L121"></span><span id="L122"></span><span id="L123"></span><span id="L124"></span><span id="L125"></span><span id="L126"></span><span id="L127"></span><span id="L128"></span><span id="L129"></span><span id="L130"></span><span id="L131"></span><span id="L132"></span><span id="L133"></span><span id="L134"></span><span id="L135"></span><span id="L136"></span><span id="L137"></span><span id="L138"></span><span id="L139"></span><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span id="L145"></span><span id="L146"></span><span id="L147"></span><span id="L148"></span><span id="L149"></span><span id="L150"></span><span id="L151"></span><span id="L152"></span><span id="L153"></span><span id="L154"></span><span id="L155"></span><span id="L156"></span><span id="L157"></span><span id="L158"></span><span id="L159"></span><span id="L160"></span><span id="L161"></span><span id="L162"></span><span class='kind'>function</span>realspace_operator_cov</h3>
 <p class='muted'>lines 163–564 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c#L163-L564'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Area-averaged full-sky angular operators for observed scalar/shear fields.
 PHYSICS AND NORMALIZATION
 A harmonic spectrum C_ell predicts a two-point correlation through
@@ -558,7 +561,7 @@ the caller can retain these geometry-only operators across cosmologies.</pre></d
 <span class="line" id="L562"><span class="ln">562</span>  free(geometry);</span>
 <span class="line" id="L563"><span class="ln">563</span>  free(nnode);</span>
 <span class="line" id="L564"><span class="ln">564</span>}</span></pre></details>
-<details class='py' id='py-realspace_operator_cov'><summary>Python version (pycosmolike): realspace_operator_cov</summary><pre class='doc'>The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell] = (2 ell+1)/(4 pi)
+<details class='py' id='py-realspace_operator_cov'><summary>Python version (pycosmolike, legacy): realspace_operator_cov</summary><pre class='doc'>The bin-averaged full-sky kernels of xi+, xi-, gamma_t, and w: kernel[probe*nbin+bin][ell] = (2 ell+1)/(4 pi)
 times the area average over the bin of the probe&#x27;s Wigner kernel, by Jacobi recurrences and Gauss-Legendre
 panels.
 
@@ -747,254 +750,262 @@ Returns: nothing; the operators are written into kernel.</pre><pre class='src'><
 <span class="ln">351</span>
 <span class="ln">352</span>        # Store A_n, B_n and C_n for advancing this probe&#x27;s polynomial by one
 <span class="ln">353</span>        # degree, plus the normalization mapping that degree to physical ell.
-<span class="ln">354</span>        for degree in range(ell_max-first_ell+1):
-<span class="ln">355</span>            n = float(degree)
-<span class="ln">356</span>            twice = 2.0*n+sum
-<span class="ln">357</span>            denominator = 2.0*(n+1.0)*(n+sum+1.0)
-<span class="ln">358</span>
-<span class="ln">359</span>            # A multiplies x P_n, B multiplies P_n and C multiplies P_(n-1).
-<span class="ln">360</span>            # DLMF 18.9.2 with a = alpha, b = beta and t = twice = 2n+a+b:
-<span class="ln">361</span>            #   A_n = (t+1)(t+2) / [2(n+1)(n+a+b+1)],
-<span class="ln">362</span>            #   B_n = (a^2-b^2)(t+1) / [2(n+1)(n+a+b+1) t],
-<span class="ln">363</span>            #   C_n = (n+a)(n+b)(t+2) / [(n+1)(n+a+b+1) t],
-<span class="ln">364</span>            # with a^2-b^2 = difference*sum; the 2 in the code&#x27;s C_n numerator
-<span class="ln">365</span>            # cancels the 2 of the shared denominator. At n = 0 the general B_n
-<span class="ln">366</span>            # is 0/0 for w (t = a+b = 0), so every probe uses the special form:
-<span class="ln">367</span>            # P_1 = A_0 x + (a-b)/2 gives B_0 = (a-b)/2, and C_0 multiplies
-<span class="ln">368</span>            # P_(-1) = 0, so it is set to zero.
-<span class="ln">369</span>            coefficient[probe][0][degree] = (twice+1.0)*(twice+2.0)/denominator
-<span class="ln">370</span>            if degree == 0:
-<span class="ln">371</span>                coefficient[probe][1][degree] = difference/2.0
-<span class="ln">372</span>                coefficient[probe][2][degree] = 0.0
-<span class="ln">373</span>            else:
-<span class="ln">374</span>                coefficient[probe][1][degree] = (difference*sum*(twice+1.0)
-<span class="ln">375</span>                                                 / (denominator*twice))
-<span class="ln">376</span>                coefficient[probe][2][degree] = (2.0*(n+alpha[probe])*(n+beta[probe])
-<span class="ln">377</span>                                                 * (twice+2.0)/(denominator*twice))
-<span class="ln">378</span>
-<span class="ln">379</span>            # Convert the area-averaged polynomial into the harmonic operator at
-<span class="ln">380</span>            # ell = degree + first_ell. Gamma_t also needs the square root of
-<span class="ln">381</span>            # the d^ell_(2,0) representation; ell &gt;= 2 keeps ell(ell-1) &gt; 0.
-<span class="ln">382</span>            ell = float(degree+first_ell)
-<span class="ln">383</span>            normalization = (2.0*ell+1.0)/(4.0*math.pi)
-<span class="ln">384</span>            if probe == gaussian_cov.GAMMA_T_COV:
-<span class="ln">385</span>                normalization *= math.sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)))
-<span class="ln">386</span>            coefficient[probe][3][degree] = normalization
-<span class="ln">387</span>
-<span class="ln">388</span>    # --- 3. SPIN POLYNOMIALS AND AREA AVERAGES ---
-<span class="ln">389</span>
-<span class="ln">390</span>    # Per-worker scratch work[worker][row][node], three rows per worker:
-<span class="ln">391</span>    #   row 0, previous: P_(n-1) at every node of the current bin;
-<span class="ln">392</span>    #   row 1, current:  P_n at every node;
-<span class="ln">393</span>    #   row 2, weight:   the node&#x27;s area weight times the probe&#x27;s half-angle
-<span class="ln">394</span>    #                    prefactor, which does not change with degree.
-<span class="ln">395</span>    # Every worker reuses its rows for the next bin; no allocation occurs
-<span class="ln">396</span>    # inside OpenMP (C lines 364-372).
-<span class="ln">397</span>    nthreads = omp.omp_get_max_threads()
-<span class="ln">398</span>    work = basics.malloc3d(nthreads, 3, max_nodes)
-<span class="ln">399</span>
-<span class="ln">400</span>    # A measured angular bin averages correlations over an annulus, rather
-<span class="ln">401</span>    # than observing the correlation at just its center. For each multipole
-<span class="ln">402</span>    # we therefore integrate the appropriate spin kernel over the sample
-<span class="ln">403</span>    # angles, using the area weights prepared above. The polynomial recurrence
-<span class="ln">404</span>    # obtains the next multipole from the previous two without starting over.
-<span class="ln">405</span>    # One iteration of the collapsed (probe,bin) loop builds one complete
-<span class="ln">406</span>    # output row; rows are independent, so static scheduling hands whole rows
-<span class="ln">407</span>    # to workers and no row is shared. SIMD evaluates two angles together:
-<span class="ln">408</span>    # the lanes accumulate even/odd-node contributions to the same bin
-<span class="ln">409</span>    # integral, so their subtotals are added after visiting all angles.
-<span class="ln">410</span>    # OpenMP: parallel for collapse(2) schedule(static) over (probe, bin) (C line 384)
-<span class="ln">411</span>    for probe in range(4):
-<span class="ln">412</span>        # For this probe, use each bin&#x27;s own geometry to fill its ell row.
-<span class="ln">413</span>        # The two SIMD lanes always refer to two angles inside that same bin.
-<span class="ln">414</span>        for bin in range(nbin):
-<span class="ln">415</span>            thread = omp.omp_get_thread_num()
-<span class="ln">416</span>            first_ell = 0 if probe == gaussian_cov.W_THETA_COV else 2
-<span class="ln">417</span>
-<span class="ln">418</span>            # Local restrict pointers. The three scratch rows are distinct padded
-<span class="ln">419</span>            # rows of this worker, the output row belongs to this (probe,bin)
-<span class="ln">420</span>            # alone, and the geometry is read-only, so a store through one
-<span class="ln">421</span>            # pointer never changes what another reads. restrict promises the
-<span class="ln">422</span>            # compiler exactly this, so it need not reload values after each
-<span class="ln">423</span>            # store. Writes cannot change another worker&#x27;s input or output.
-<span class="ln">424</span>            # (C lines 392-402)
-<span class="ln">425</span>            previous = work[thread][0]
-<span class="ln">426</span>            current = work[thread][1]
-<span class="ln">427</span>            weight = work[thread][2]
-<span class="ln">428</span>            output = kernel[probe*nbin+bin]
-<span class="ln">429</span>            cosine = geometry[0][bin]
-<span class="ln">430</span>
-<span class="ln">431</span>            # Start the recurrence at every node with P_(-1) = 0 in previous and
-<span class="ln">432</span>            # P_0 = 1 in current. Attach the probe&#x27;s half-angle prefactor h to
-<span class="ln">433</span>            # the area weight: c^4 for xi+, s^4 for xi-, s^2 c^2 for gamma_t and
-<span class="ln">434</span>            # 1 for w. It does not change with degree, so it is applied once.
-<span class="ln">435</span>            # (C lines 404-424)
-<span class="ln">436</span>            for node in range(nnode[bin]):
-<span class="ln">437</span>                sine2 = geometry[2][bin][node]
-<span class="ln">438</span>                cosine2 = geometry[3][bin][node]
-<span class="ln">439</span>                prefactor = 1.0
-<span class="ln">440</span>
-<span class="ln">441</span>                if probe == gaussian_cov.XI_PLUS_COV:
-<span class="ln">442</span>                    prefactor = cosine2*cosine2
-<span class="ln">443</span>                elif probe == gaussian_cov.XI_MINUS_COV:
-<span class="ln">444</span>                    prefactor = sine2*sine2
-<span class="ln">445</span>                elif probe == gaussian_cov.GAMMA_T_COV:
-<span class="ln">446</span>                    prefactor = sine2*cosine2
+<span class="ln">354</span>        if accel.USE_NUMBA and isinstance(coefficient, np.ndarray):
+<span class="ln">355</span>            # The Numba kernel of the loop below (accel.py).
+<span class="ln">356</span>            _realspace_operator_cov_coefficients_nb(float(alpha[probe]), float(beta[probe]),
+<span class="ln">357</span>                                                    probe == gaussian_cov.GAMMA_T_COV, first_ell,
+<span class="ln">358</span>                                                    ell_max-first_ell+1, coefficient[probe])
+<span class="ln">359</span>            continue
+<span class="ln">360</span>
+<span class="ln">361</span>        for degree in range(ell_max-first_ell+1):
+<span class="ln">362</span>            n = float(degree)
+<span class="ln">363</span>            twice = 2.0*n+sum
+<span class="ln">364</span>            denominator = 2.0*(n+1.0)*(n+sum+1.0)
+<span class="ln">365</span>
+<span class="ln">366</span>            # A multiplies x P_n, B multiplies P_n and C multiplies P_(n-1).
+<span class="ln">367</span>            # DLMF 18.9.2 with a = alpha, b = beta and t = twice = 2n+a+b:
+<span class="ln">368</span>            #   A_n = (t+1)(t+2) / [2(n+1)(n+a+b+1)],
+<span class="ln">369</span>            #   B_n = (a^2-b^2)(t+1) / [2(n+1)(n+a+b+1) t],
+<span class="ln">370</span>            #   C_n = (n+a)(n+b)(t+2) / [(n+1)(n+a+b+1) t],
+<span class="ln">371</span>            # with a^2-b^2 = difference*sum; the 2 in the code&#x27;s C_n numerator
+<span class="ln">372</span>            # cancels the 2 of the shared denominator. At n = 0 the general B_n
+<span class="ln">373</span>            # is 0/0 for w (t = a+b = 0), so every probe uses the special form:
+<span class="ln">374</span>            # P_1 = A_0 x + (a-b)/2 gives B_0 = (a-b)/2, and C_0 multiplies
+<span class="ln">375</span>            # P_(-1) = 0, so it is set to zero.
+<span class="ln">376</span>            coefficient[probe][0][degree] = (twice+1.0)*(twice+2.0)/denominator
+<span class="ln">377</span>            if degree == 0:
+<span class="ln">378</span>                coefficient[probe][1][degree] = difference/2.0
+<span class="ln">379</span>                coefficient[probe][2][degree] = 0.0
+<span class="ln">380</span>            else:
+<span class="ln">381</span>                coefficient[probe][1][degree] = (difference*sum*(twice+1.0)
+<span class="ln">382</span>                                                 / (denominator*twice))
+<span class="ln">383</span>                coefficient[probe][2][degree] = (2.0*(n+alpha[probe])*(n+beta[probe])
+<span class="ln">384</span>                                                 * (twice+2.0)/(denominator*twice))
+<span class="ln">385</span>
+<span class="ln">386</span>            # Convert the area-averaged polynomial into the harmonic operator at
+<span class="ln">387</span>            # ell = degree + first_ell. Gamma_t also needs the square root of
+<span class="ln">388</span>            # the d^ell_(2,0) representation; ell &gt;= 2 keeps ell(ell-1) &gt; 0.
+<span class="ln">389</span>            ell = float(degree+first_ell)
+<span class="ln">390</span>            normalization = (2.0*ell+1.0)/(4.0*math.pi)
+<span class="ln">391</span>            if probe == gaussian_cov.GAMMA_T_COV:
+<span class="ln">392</span>                normalization *= math.sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)))
+<span class="ln">393</span>            coefficient[probe][3][degree] = normalization
+<span class="ln">394</span>
+<span class="ln">395</span>    # --- 3. SPIN POLYNOMIALS AND AREA AVERAGES ---
+<span class="ln">396</span>
+<span class="ln">397</span>    # Per-worker scratch work[worker][row][node], three rows per worker:
+<span class="ln">398</span>    #   row 0, previous: P_(n-1) at every node of the current bin;
+<span class="ln">399</span>    #   row 1, current:  P_n at every node;
+<span class="ln">400</span>    #   row 2, weight:   the node&#x27;s area weight times the probe&#x27;s half-angle
+<span class="ln">401</span>    #                    prefactor, which does not change with degree.
+<span class="ln">402</span>    # Every worker reuses its rows for the next bin; no allocation occurs
+<span class="ln">403</span>    # inside OpenMP (C lines 364-372).
+<span class="ln">404</span>    nthreads = omp.omp_get_max_threads()
+<span class="ln">405</span>    work = basics.malloc3d(nthreads, 3, max_nodes)
+<span class="ln">406</span>
+<span class="ln">407</span>    # A measured angular bin averages correlations over an annulus, rather
+<span class="ln">408</span>    # than observing the correlation at just its center. For each multipole
+<span class="ln">409</span>    # we therefore integrate the appropriate spin kernel over the sample
+<span class="ln">410</span>    # angles, using the area weights prepared above. The polynomial recurrence
+<span class="ln">411</span>    # obtains the next multipole from the previous two without starting over.
+<span class="ln">412</span>    # One iteration of the collapsed (probe,bin) loop builds one complete
+<span class="ln">413</span>    # output row; rows are independent, so static scheduling hands whole rows
+<span class="ln">414</span>    # to workers and no row is shared. SIMD evaluates two angles together:
+<span class="ln">415</span>    # the lanes accumulate even/odd-node contributions to the same bin
+<span class="ln">416</span>    # integral, so their subtotals are added after visiting all angles.
+<span class="ln">417</span>    # OpenMP: parallel for collapse(2) schedule(static) over (probe, bin) (C line 384)
+<span class="ln">418</span>    for probe in range(4):
+<span class="ln">419</span>        # For this probe, use each bin&#x27;s own geometry to fill its ell row.
+<span class="ln">420</span>        # The two SIMD lanes always refer to two angles inside that same bin.
+<span class="ln">421</span>        for bin in range(nbin):
+<span class="ln">422</span>            thread = omp.omp_get_thread_num()
+<span class="ln">423</span>            first_ell = 0 if probe == gaussian_cov.W_THETA_COV else 2
+<span class="ln">424</span>
+<span class="ln">425</span>            # Local restrict pointers. The three scratch rows are distinct padded
+<span class="ln">426</span>            # rows of this worker, the output row belongs to this (probe,bin)
+<span class="ln">427</span>            # alone, and the geometry is read-only, so a store through one
+<span class="ln">428</span>            # pointer never changes what another reads. restrict promises the
+<span class="ln">429</span>            # compiler exactly this, so it need not reload values after each
+<span class="ln">430</span>            # store. Writes cannot change another worker&#x27;s input or output.
+<span class="ln">431</span>            # (C lines 392-402)
+<span class="ln">432</span>            previous = work[thread][0]
+<span class="ln">433</span>            current = work[thread][1]
+<span class="ln">434</span>            weight = work[thread][2]
+<span class="ln">435</span>            output = kernel[probe*nbin+bin]
+<span class="ln">436</span>            cosine = geometry[0][bin]
+<span class="ln">437</span>
+<span class="ln">438</span>            # Start the recurrence at every node with P_(-1) = 0 in previous and
+<span class="ln">439</span>            # P_0 = 1 in current. Attach the probe&#x27;s half-angle prefactor h to
+<span class="ln">440</span>            # the area weight: c^4 for xi+, s^4 for xi-, s^2 c^2 for gamma_t and
+<span class="ln">441</span>            # 1 for w. It does not change with degree, so it is applied once.
+<span class="ln">442</span>            # (C lines 404-424)
+<span class="ln">443</span>            for node in range(nnode[bin]):
+<span class="ln">444</span>                sine2 = geometry[2][bin][node]
+<span class="ln">445</span>                cosine2 = geometry[3][bin][node]
+<span class="ln">446</span>                prefactor = 1.0
 <span class="ln">447</span>
-<span class="ln">448</span>                previous[node] = 0.0
-<span class="ln">449</span>                current[node] = 1.0
-<span class="ln">450</span>                weight[node] = geometry[1][bin][node]*prefactor
-<span class="ln">451</span>
-<span class="ln">452</span>            # d^ell_(2,m) exists only for ell &gt;= 2: a spin-two field has no
-<span class="ln">453</span>            # ell=0 or ell=1 contribution, so the spin rows start with two zeros.
-<span class="ln">454</span>            # The w row has first_ell = 0 and keeps its monopole and dipole.
-<span class="ln">455</span>            # (C lines 426-431)
-<span class="ln">456</span>            for ell in range(first_ell):
-<span class="ln">457</span>                output[ell] = 0.0
+<span class="ln">448</span>                if probe == gaussian_cov.XI_PLUS_COV:
+<span class="ln">449</span>                    prefactor = cosine2*cosine2
+<span class="ln">450</span>                elif probe == gaussian_cov.XI_MINUS_COV:
+<span class="ln">451</span>                    prefactor = sine2*sine2
+<span class="ln">452</span>                elif probe == gaussian_cov.GAMMA_T_COV:
+<span class="ln">453</span>                    prefactor = sine2*cosine2
+<span class="ln">454</span>
+<span class="ln">455</span>                previous[node] = 0.0
+<span class="ln">456</span>                current[node] = 1.0
+<span class="ln">457</span>                weight[node] = geometry[1][bin][node]*prefactor
 <span class="ln">458</span>
-<span class="ln">459</span>            if accel.USE_NUMBA:  # the Numba kernel of the recurrence below (accel.py)
-<span class="ln">460</span>                _realspace_operator_cov_nb(coefficient[probe], cosine, weight, previous, current,
-<span class="ln">461</span>                                           int(nnode[bin]), first_ell, ell_max-first_ell+1, output)
-<span class="ln">462</span>            else:
-<span class="ln">463</span>                # Each degree n produces one harmonic-operator entry, at
-<span class="ln">464</span>                # ell = n + first_ell: sum the current polynomial over angles, then
-<span class="ln">465</span>                # advance its recurrence. SIMD keeps separate even/odd-node sums until
-<span class="ln">466</span>                # their final addition. All allowed rules are even, and nnode[bin] is
-<span class="ln">467</span>                # a multiple of nquad, so each two-node load has two real angular
-<span class="ln">468</span>                # samples of this bin (C lines 433-439).
-<span class="ln">469</span>                for degree in range(ell_max-first_ell+1):
-<span class="ln">470</span>                    # scalar: one degree, with A = coefficient[probe][0][degree] and B,
-<span class="ln">471</span>                    # C in roles 1, 2, visiting the nodes j in increasing order:
-<span class="ln">472</span>                    #   double subtotal[2] = {0.0, 0.0};
-<span class="ln">473</span>                    #   for (int j=0; j&lt;nnode[bin]; j++) {
-<span class="ln">474</span>                    #     subtotal[j%2] = fma(weight[j], current[j], subtotal[j%2]);
-<span class="ln">475</span>                    #     const double linear = fma(A, cosine[j], B);
-<span class="ln">476</span>                    #     const double next = fma(linear, current[j], -(C*previous[j]));
-<span class="ln">477</span>                    #     previous[j] = current[j];
-<span class="ln">478</span>                    #     current[j] = next;
-<span class="ln">479</span>                    #   }
-<span class="ln">480</span>                    #   output[degree+first_ell] = (subtotal[0]+subtotal[1])
-<span class="ln">481</span>                    #                              *coefficient[probe][3][degree];
-<span class="ln">482</span>                    # The first statement in the loop integrates the current polynomial
-<span class="ln">483</span>                    # over the bin; the other four advance it by one degree. The fma
-<span class="ln">484</span>                    # for next is what x86 with FMA computes; on arm64 SIMDe rounds
-<span class="ln">485</span>                    # linear*current[j] before subtracting C*previous[j] (see the top
-<span class="ln">486</span>                    # of this file). Lane 0 carries subtotal[0] (nodes 0, 2, 4, ...)
-<span class="ln">487</span>                    # and lane 1 subtotal[1] (nodes 1, 3, 5, ...), each accumulated in
-<span class="ln">488</span>                    # increasing node order, so the vector loop preserves this scalar
-<span class="ln">489</span>                    # summation order.
-<span class="ln">490</span>                    #
-<span class="ln">491</span>                    # Rolling rows. On entry to degree n, previous[j] = P_(n-1)(x_j)
-<span class="ln">492</span>                    # and current[j] = P_n(x_j) at every node j (0 and 1 when n = 0).
-<span class="ln">493</span>                    # A vector step at nodes node, node+1 reads both rows there and
-<span class="ln">494</span>                    # overwrites them with P_n and P_(n+1); nodes not yet visited still
-<span class="ln">495</span>                    # hold P_(n-1) and P_n. After the node loop previous holds P_n and
-<span class="ln">496</span>                    # current holds P_(n+1) at every node, ready for degree n+1. The
-<span class="ln">497</span>                    # last degree also computes a P_(n+1) beyond ell_max; it is unused.
-<span class="ln">498</span>                    # (C lines 440-467)
-<span class="ln">499</span>
-<span class="ln">500</span>                    # A_n in lanes 0 and 1 (set1_pd copies one double into both lanes):
-<span class="ln">501</span>                    # the recurrence coefficient is the same at the two angles, even
-<span class="ln">502</span>                    # though the polynomial values differ (C lines 469-472).
-<span class="ln">503</span>                    va = simde.simde_mm_set1_pd(coefficient[probe][0][degree])
-<span class="ln">504</span>
-<span class="ln">505</span>                    # B_n in both lanes (set1_pd): the angle-independent additive term
-<span class="ln">506</span>                    # of A_n x + B_n (C lines 474-476).
-<span class="ln">507</span>                    vb = simde.simde_mm_set1_pd(coefficient[probe][1][degree])
-<span class="ln">508</span>
-<span class="ln">509</span>                    # C_n in both lanes (set1_pd): the weight of the previous-degree
-<span class="ln">510</span>                    # contribution C_n P_(n-1) (C lines 478-480).
-<span class="ln">511</span>                    vc = simde.simde_mm_set1_pd(coefficient[probe][2][degree])
-<span class="ln">512</span>
-<span class="ln">513</span>                    # [0.0, 0.0] (setzero_pd clears both lanes): two partial bin
-<span class="ln">514</span>                    # integrals of this degree. Lane 0 will sum nodes 0,2,4,... and
-<span class="ln">515</span>                    # lane 1 nodes 1,3,5,..., always in this fixed order (C lines 482-485).
-<span class="ln">516</span>                    vsum = simde.simde_mm_setzero_pd()
-<span class="ln">517</span>
-<span class="ln">518</span>                    # Process two angles together: accumulate weight*P_n, advance both
-<span class="ln">519</span>                    # polynomials to P_(n+1), and save them for the next degree. Lane 0
-<span class="ln">520</span>                    # owns node and lane 1 owns node+1; their sums stay separate here.
-<span class="ln">521</span>                    # node advances by two up to the even nnode[bin]: no remainder.
-<span class="ln">522</span>                    # (C lines 487-539)
-<span class="ln">523</span>                    for node in range(0, nnode[bin], 2):
-<span class="ln">524</span>                        # vcurrent = [P_n at node, P_n at node+1]: loadu reads
-<span class="ln">525</span>                        # current[node] into lane 0 and current[node+1] into lane 1. It
-<span class="ln">526</span>                        # needs no vector alignment; both nodes exist in this bin.
-<span class="ln">527</span>                        vcurrent = simde.simde_mm_loadu_pd(current[node:])
-<span class="ln">528</span>
-<span class="ln">529</span>                        # vprevious = [P_(n-1) at node, at node+1], from previous[node]
-<span class="ln">530</span>                        # and previous[node+1] (loadu, no alignment needed).
-<span class="ln">531</span>                        vprevious = simde.simde_mm_loadu_pd(previous[node:])
-<span class="ln">532</span>
-<span class="ln">533</span>                        # vx = [cos(theta) at node, at node+1], from cosine[node] and
-<span class="ln">534</span>                        # cosine[node+1] (loadu): each lane&#x27;s polynomial argument x.
-<span class="ln">535</span>                        vx = simde.simde_mm_loadu_pd(cosine[node:])
-<span class="ln">536</span>
-<span class="ln">537</span>                        # vweight = [w h at node, at node+1], from weight[node] and
-<span class="ln">538</span>                        # weight[node+1] (loadu): area weight times half-angle prefactor.
-<span class="ln">539</span>                        vweight = simde.simde_mm_loadu_pd(weight[node:])
-<span class="ln">540</span>
-<span class="ln">541</span>                        # vsum[lane] = fma(weight, P_n, vsum[lane]): each lane adds
-<span class="ln">542</span>                        # weight*P_n of its own node to its own bin-integral subtotal,
-<span class="ln">543</span>                        # rounded once on x86 with FMA and on arm64. Lane 0 is never
-<span class="ln">544</span>                        # added to lane 1 here.
-<span class="ln">545</span>                        vsum = simde.simde_mm_fmadd_pd(vweight, vcurrent, vsum)
-<span class="ln">546</span>
-<span class="ln">547</span>                        # vlinear[lane] = fma(A_n, x, B_n) = A_n*cos(theta) + B_n at each
-<span class="ln">548</span>                        # lane&#x27;s angle, rounded once on x86 with FMA and on arm64.
-<span class="ln">549</span>                        vlinear = simde.simde_mm_fmadd_pd(va, vx, vb)
-<span class="ln">550</span>
-<span class="ln">551</span>                        # vbackward[lane] = C_n*P_(n-1), lane by lane. This product is
-<span class="ln">552</span>                        # rounded before it enters the subtraction in the next step.
-<span class="ln">553</span>                        vbackward = simde.simde_mm_mul_pd(vc, vprevious)
-<span class="ln">554</span>
-<span class="ln">555</span>                        # vnext[lane] = vlinear*P_n - vbackward = P_(n+1) at each angle.
-<span class="ln">556</span>                        # fmsub means multiply-minus-third-argument. With native x86 FMA
-<span class="ln">557</span>                        # it is fma(vlinear, P_n, -vbackward), one rounding; on arm64
-<span class="ln">558</span>                        # SIMDe rounds vlinear*P_n first and then the difference.
-<span class="ln">559</span>                        vnext = simde.simde_mm_fmsub_pd(vlinear, vcurrent, vbackward)
-<span class="ln">560</span>
-<span class="ln">561</span>                        # previous[node] and previous[node+1] = P_n of lanes 0 and 1:
-<span class="ln">562</span>                        # the degree just summed becomes the P_(n-1) of the next degree.
-<span class="ln">563</span>                        # storeu needs two valid doubles, but no vector-aligned address.
-<span class="ln">564</span>                        simde.simde_mm_storeu_pd(previous[node:], vcurrent)
-<span class="ln">565</span>
-<span class="ln">566</span>                        # current[node] and current[node+1] = P_(n+1) of lanes 0 and 1,
-<span class="ln">567</span>                        # the polynomial of the next degree (storeu, no alignment). Both
-<span class="ln">568</span>                        # rows have now advanced at these two nodes; later nodes still
-<span class="ln">569</span>                        # hold P_(n-1) and P_n until the loop reaches them.
-<span class="ln">570</span>                        simde.simde_mm_storeu_pd(current[node:], vnext)
-<span class="ln">571</span>
-<span class="ln">572</span>                    # The two lane subtotals of this degree, read out of the register
-<span class="ln">573</span>                    # (C lines 541-542).
-<span class="ln">574</span>                    sum = np.empty(2)
-<span class="ln">575</span>
-<span class="ln">576</span>                    # sum[0] = lane 0, the even-node subtotal, and sum[1] = lane 1, the
-<span class="ln">577</span>                    # odd-node subtotal. storeu allows this stack array without special
-<span class="ln">578</span>                    # vector alignment (C lines 544-547).
-<span class="ln">579</span>                    simde.simde_mm_storeu_pd(sum, vsum)
-<span class="ln">580</span>
-<span class="ln">581</span>                    # This is the only addition between lanes. Its order is fixed (even
-<span class="ln">582</span>                    # plus odd) and independent of the thread count. The normalization
-<span class="ln">583</span>                    # (2 ell+1)/(4 pi), with the d^ell_(2,0) square root for gamma_t,
-<span class="ln">584</span>                    # then converts the bin average of h P_n into K_ell at
-<span class="ln">585</span>                    # ell = degree + first_ell (C lines 549-555).
-<span class="ln">586</span>                    output[degree+first_ell] = ((sum[0]+sum[1])
-<span class="ln">587</span>                                                * coefficient[probe][3][degree])
-<span class="ln">588</span>
-<span class="ln">589</span>    # The scratch and tables released (C lines 560-563).
-<span class="ln">590</span>    # free(work): nothing in Python
-<span class="ln">591</span>    work = None
-<span class="ln">592</span>    # free(coefficient): nothing in Python
-<span class="ln">593</span>    coefficient = None
-<span class="ln">594</span>    # free(geometry): nothing in Python
-<span class="ln">595</span>    geometry = None
-<span class="ln">596</span>    # free(nnode): nothing in Python
-<span class="ln">597</span>    nnode = None  # noqa: F841</pre></details>
+<span class="ln">459</span>            # d^ell_(2,m) exists only for ell &gt;= 2: a spin-two field has no
+<span class="ln">460</span>            # ell=0 or ell=1 contribution, so the spin rows start with two zeros.
+<span class="ln">461</span>            # The w row has first_ell = 0 and keeps its monopole and dipole.
+<span class="ln">462</span>            # (C lines 426-431)
+<span class="ln">463</span>            for ell in range(first_ell):
+<span class="ln">464</span>                output[ell] = 0.0
+<span class="ln">465</span>
+<span class="ln">466</span>            if accel.USE_NUMBA:  # the Numba kernel of the recurrence below (accel.py)
+<span class="ln">467</span>                _realspace_operator_cov_nb(coefficient[probe], cosine, weight, previous, current,
+<span class="ln">468</span>                                           int(nnode[bin]), first_ell, ell_max-first_ell+1, output)
+<span class="ln">469</span>            else:
+<span class="ln">470</span>                # Each degree n produces one harmonic-operator entry, at
+<span class="ln">471</span>                # ell = n + first_ell: sum the current polynomial over angles, then
+<span class="ln">472</span>                # advance its recurrence. SIMD keeps separate even/odd-node sums until
+<span class="ln">473</span>                # their final addition. All allowed rules are even, and nnode[bin] is
+<span class="ln">474</span>                # a multiple of nquad, so each two-node load has two real angular
+<span class="ln">475</span>                # samples of this bin (C lines 433-439).
+<span class="ln">476</span>                for degree in range(ell_max-first_ell+1):
+<span class="ln">477</span>                    # scalar: one degree, with A = coefficient[probe][0][degree] and B,
+<span class="ln">478</span>                    # C in roles 1, 2, visiting the nodes j in increasing order:
+<span class="ln">479</span>                    #   double subtotal[2] = {0.0, 0.0};
+<span class="ln">480</span>                    #   for (int j=0; j&lt;nnode[bin]; j++) {
+<span class="ln">481</span>                    #     subtotal[j%2] = fma(weight[j], current[j], subtotal[j%2]);
+<span class="ln">482</span>                    #     const double linear = fma(A, cosine[j], B);
+<span class="ln">483</span>                    #     const double next = fma(linear, current[j], -(C*previous[j]));
+<span class="ln">484</span>                    #     previous[j] = current[j];
+<span class="ln">485</span>                    #     current[j] = next;
+<span class="ln">486</span>                    #   }
+<span class="ln">487</span>                    #   output[degree+first_ell] = (subtotal[0]+subtotal[1])
+<span class="ln">488</span>                    #                              *coefficient[probe][3][degree];
+<span class="ln">489</span>                    # The first statement in the loop integrates the current polynomial
+<span class="ln">490</span>                    # over the bin; the other four advance it by one degree. The fma
+<span class="ln">491</span>                    # for next is what x86 with FMA computes; on arm64 SIMDe rounds
+<span class="ln">492</span>                    # linear*current[j] before subtracting C*previous[j] (see the top
+<span class="ln">493</span>                    # of this file). Lane 0 carries subtotal[0] (nodes 0, 2, 4, ...)
+<span class="ln">494</span>                    # and lane 1 subtotal[1] (nodes 1, 3, 5, ...), each accumulated in
+<span class="ln">495</span>                    # increasing node order, so the vector loop preserves this scalar
+<span class="ln">496</span>                    # summation order.
+<span class="ln">497</span>                    #
+<span class="ln">498</span>                    # Rolling rows. On entry to degree n, previous[j] = P_(n-1)(x_j)
+<span class="ln">499</span>                    # and current[j] = P_n(x_j) at every node j (0 and 1 when n = 0).
+<span class="ln">500</span>                    # A vector step at nodes node, node+1 reads both rows there and
+<span class="ln">501</span>                    # overwrites them with P_n and P_(n+1); nodes not yet visited still
+<span class="ln">502</span>                    # hold P_(n-1) and P_n. After the node loop previous holds P_n and
+<span class="ln">503</span>                    # current holds P_(n+1) at every node, ready for degree n+1. The
+<span class="ln">504</span>                    # last degree also computes a P_(n+1) beyond ell_max; it is unused.
+<span class="ln">505</span>                    # (C lines 440-467)
+<span class="ln">506</span>
+<span class="ln">507</span>                    # A_n in lanes 0 and 1 (set1_pd copies one double into both lanes):
+<span class="ln">508</span>                    # the recurrence coefficient is the same at the two angles, even
+<span class="ln">509</span>                    # though the polynomial values differ (C lines 469-472).
+<span class="ln">510</span>                    va = simde.simde_mm_set1_pd(coefficient[probe][0][degree])
+<span class="ln">511</span>
+<span class="ln">512</span>                    # B_n in both lanes (set1_pd): the angle-independent additive term
+<span class="ln">513</span>                    # of A_n x + B_n (C lines 474-476).
+<span class="ln">514</span>                    vb = simde.simde_mm_set1_pd(coefficient[probe][1][degree])
+<span class="ln">515</span>
+<span class="ln">516</span>                    # C_n in both lanes (set1_pd): the weight of the previous-degree
+<span class="ln">517</span>                    # contribution C_n P_(n-1) (C lines 478-480).
+<span class="ln">518</span>                    vc = simde.simde_mm_set1_pd(coefficient[probe][2][degree])
+<span class="ln">519</span>
+<span class="ln">520</span>                    # [0.0, 0.0] (setzero_pd clears both lanes): two partial bin
+<span class="ln">521</span>                    # integrals of this degree. Lane 0 will sum nodes 0,2,4,... and
+<span class="ln">522</span>                    # lane 1 nodes 1,3,5,..., always in this fixed order (C lines 482-485).
+<span class="ln">523</span>                    vsum = simde.simde_mm_setzero_pd()
+<span class="ln">524</span>
+<span class="ln">525</span>                    # Process two angles together: accumulate weight*P_n, advance both
+<span class="ln">526</span>                    # polynomials to P_(n+1), and save them for the next degree. Lane 0
+<span class="ln">527</span>                    # owns node and lane 1 owns node+1; their sums stay separate here.
+<span class="ln">528</span>                    # node advances by two up to the even nnode[bin]: no remainder.
+<span class="ln">529</span>                    # (C lines 487-539)
+<span class="ln">530</span>                    for node in range(0, nnode[bin], 2):
+<span class="ln">531</span>                        # vcurrent = [P_n at node, P_n at node+1]: loadu reads
+<span class="ln">532</span>                        # current[node] into lane 0 and current[node+1] into lane 1. It
+<span class="ln">533</span>                        # needs no vector alignment; both nodes exist in this bin.
+<span class="ln">534</span>                        vcurrent = simde.simde_mm_loadu_pd(current[node:])
+<span class="ln">535</span>
+<span class="ln">536</span>                        # vprevious = [P_(n-1) at node, at node+1], from previous[node]
+<span class="ln">537</span>                        # and previous[node+1] (loadu, no alignment needed).
+<span class="ln">538</span>                        vprevious = simde.simde_mm_loadu_pd(previous[node:])
+<span class="ln">539</span>
+<span class="ln">540</span>                        # vx = [cos(theta) at node, at node+1], from cosine[node] and
+<span class="ln">541</span>                        # cosine[node+1] (loadu): each lane&#x27;s polynomial argument x.
+<span class="ln">542</span>                        vx = simde.simde_mm_loadu_pd(cosine[node:])
+<span class="ln">543</span>
+<span class="ln">544</span>                        # vweight = [w h at node, at node+1], from weight[node] and
+<span class="ln">545</span>                        # weight[node+1] (loadu): area weight times half-angle prefactor.
+<span class="ln">546</span>                        vweight = simde.simde_mm_loadu_pd(weight[node:])
+<span class="ln">547</span>
+<span class="ln">548</span>                        # vsum[lane] = fma(weight, P_n, vsum[lane]): each lane adds
+<span class="ln">549</span>                        # weight*P_n of its own node to its own bin-integral subtotal,
+<span class="ln">550</span>                        # rounded once on x86 with FMA and on arm64. Lane 0 is never
+<span class="ln">551</span>                        # added to lane 1 here.
+<span class="ln">552</span>                        vsum = simde.simde_mm_fmadd_pd(vweight, vcurrent, vsum)
+<span class="ln">553</span>
+<span class="ln">554</span>                        # vlinear[lane] = fma(A_n, x, B_n) = A_n*cos(theta) + B_n at each
+<span class="ln">555</span>                        # lane&#x27;s angle, rounded once on x86 with FMA and on arm64.
+<span class="ln">556</span>                        vlinear = simde.simde_mm_fmadd_pd(va, vx, vb)
+<span class="ln">557</span>
+<span class="ln">558</span>                        # vbackward[lane] = C_n*P_(n-1), lane by lane. This product is
+<span class="ln">559</span>                        # rounded before it enters the subtraction in the next step.
+<span class="ln">560</span>                        vbackward = simde.simde_mm_mul_pd(vc, vprevious)
+<span class="ln">561</span>
+<span class="ln">562</span>                        # vnext[lane] = vlinear*P_n - vbackward = P_(n+1) at each angle.
+<span class="ln">563</span>                        # fmsub means multiply-minus-third-argument. With native x86 FMA
+<span class="ln">564</span>                        # it is fma(vlinear, P_n, -vbackward), one rounding; on arm64
+<span class="ln">565</span>                        # SIMDe rounds vlinear*P_n first and then the difference.
+<span class="ln">566</span>                        vnext = simde.simde_mm_fmsub_pd(vlinear, vcurrent, vbackward)
+<span class="ln">567</span>
+<span class="ln">568</span>                        # previous[node] and previous[node+1] = P_n of lanes 0 and 1:
+<span class="ln">569</span>                        # the degree just summed becomes the P_(n-1) of the next degree.
+<span class="ln">570</span>                        # storeu needs two valid doubles, but no vector-aligned address.
+<span class="ln">571</span>                        simde.simde_mm_storeu_pd(previous[node:], vcurrent)
+<span class="ln">572</span>
+<span class="ln">573</span>                        # current[node] and current[node+1] = P_(n+1) of lanes 0 and 1,
+<span class="ln">574</span>                        # the polynomial of the next degree (storeu, no alignment). Both
+<span class="ln">575</span>                        # rows have now advanced at these two nodes; later nodes still
+<span class="ln">576</span>                        # hold P_(n-1) and P_n until the loop reaches them.
+<span class="ln">577</span>                        simde.simde_mm_storeu_pd(current[node:], vnext)
+<span class="ln">578</span>
+<span class="ln">579</span>                    # The two lane subtotals of this degree, read out of the register
+<span class="ln">580</span>                    # (C lines 541-542).
+<span class="ln">581</span>                    sum = np.empty(2)
+<span class="ln">582</span>
+<span class="ln">583</span>                    # sum[0] = lane 0, the even-node subtotal, and sum[1] = lane 1, the
+<span class="ln">584</span>                    # odd-node subtotal. storeu allows this stack array without special
+<span class="ln">585</span>                    # vector alignment (C lines 544-547).
+<span class="ln">586</span>                    simde.simde_mm_storeu_pd(sum, vsum)
+<span class="ln">587</span>
+<span class="ln">588</span>                    # This is the only addition between lanes. Its order is fixed (even
+<span class="ln">589</span>                    # plus odd) and independent of the thread count. The normalization
+<span class="ln">590</span>                    # (2 ell+1)/(4 pi), with the d^ell_(2,0) square root for gamma_t,
+<span class="ln">591</span>                    # then converts the bin average of h P_n into K_ell at
+<span class="ln">592</span>                    # ell = degree + first_ell (C lines 549-555).
+<span class="ln">593</span>                    output[degree+first_ell] = ((sum[0]+sum[1])
+<span class="ln">594</span>                                                * coefficient[probe][3][degree])
+<span class="ln">595</span>
+<span class="ln">596</span>    # The scratch and tables released (C lines 560-563).
+<span class="ln">597</span>    # free(work): nothing in Python
+<span class="ln">598</span>    work = None
+<span class="ln">599</span>    # free(coefficient): nothing in Python
+<span class="ln">600</span>    coefficient = None
+<span class="ln">601</span>    # free(geometry): nothing in Python
+<span class="ln">602</span>    geometry = None
+<span class="ln">603</span>    # free(nnode): nothing in Python
+<span class="ln">604</span>    nnode = None  # noqa: F841</pre></details>
 </section>
-<section class='def' id='def-bandpower_operator_cov'><h3><span class='kind'>function</span>bandpower_operator_cov</h3>
+<section class='def' id='def-bandpower_operator_cov'><h3><span id="L565"></span><span id="L566"></span><span id="L567"></span><span id="L568"></span><span id="L569"></span><span id="L570"></span><span id="L571"></span><span id="L572"></span><span id="L573"></span><span id="L574"></span><span id="L575"></span><span id="L576"></span><span id="L577"></span><span id="L578"></span><span id="L579"></span><span id="L580"></span><span id="L581"></span><span id="L582"></span><span id="L583"></span><span id="L584"></span><span id="L585"></span><span id="L586"></span><span id="L587"></span><span id="L588"></span><span id="L589"></span><span id="L590"></span><span id="L591"></span><span id="L592"></span><span id="L593"></span><span id="L594"></span><span id="L595"></span><span id="L596"></span><span id="L597"></span><span class='kind'>function</span>bandpower_operator_cov</h3>
 <p class='muted'>lines 598–692 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c#L598-L692'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Exact discrete Fourier-band averaging on an integer multipole grid.
 Each ell has 2 ell+1 angular modes (m = -ell..ell). A mode-weighted band
 counts each of its modes once:
@@ -1121,7 +1132,7 @@ multipole grid or inclusive band limits change.</pre></details>
 <span class="line" id="L690"><span class="ln">690</span>    }</span>
 <span class="line" id="L691"><span class="ln">691</span>  }</span>
 <span class="line" id="L692"><span class="ln">692</span>}</span></pre></details>
-<details class='py' id='py-bandpower_operator_cov'><summary>Python version (pycosmolike): bandpower_operator_cov</summary><pre class='doc'>The mode-weighted band operators: each integer ell inside an inclusive band gets (2 ell+1)/N_band, with
+<details class='py' id='py-bandpower_operator_cov'><summary>Python version (pycosmolike, legacy): bandpower_operator_cov</summary><pre class='doc'>The mode-weighted band operators: each integer ell inside an inclusive band gets (2 ell+1)/N_band, with
 N_band = (last-first+1)(last+first+1); all columns outside the band are zero.
 
 Translates: cosmolike/covariances/operators_cov.c#bandpower_operator_cov (3ab49b0)
@@ -1135,147 +1146,181 @@ Parameters:
     first: int [nband], the inclusive lower edges (absolute multipoles, not column IDs).
     last: int [nband], the inclusive upper edges; every band must fit within the supplied grid.
     kernel: [nband][nell], caller-owned rows, overwritten in full (no allocation or static cache).
-Returns: nothing; the weights are written into kernel.</pre><pre class='src'><span class="ln">629</span>def bandpower_operator_cov(nband: int, ell_min: int, nell: int, first: np.ndarray, last: np.ndarray,
-<span class="ln">630</span>                           kernel: np.ndarray) -&gt; None:
-<span class="ln">631</span>    &quot;&quot;&quot;The mode-weighted band operators: each integer ell inside an inclusive band gets (2 ell+1)/N_band, with
-<span class="ln">632</span>    N_band = (last-first+1)(last+first+1); all columns outside the band are zero.
-<span class="ln">633</span>
-<span class="ln">634</span>    Translates: cosmolike/covariances/operators_cov.c#bandpower_operator_cov (3ab49b0)
-<span class="ln">635</span>
-<span class="ln">636</span>    Header (lines 26-29): bounds are inclusive absolute multipoles, while output column zero corresponds to ell_min.
-<span class="ln">637</span>
-<span class="ln">638</span>    Parameters:
-<span class="ln">639</span>        nband: the number of Fourier bands.
-<span class="ln">640</span>        ell_min: the first integer multipole of the output columns.
-<span class="ln">641</span>        nell: the number of consecutive integer multipoles.
-<span class="ln">642</span>        first: int [nband], the inclusive lower edges (absolute multipoles, not column IDs).
-<span class="ln">643</span>        last: int [nband], the inclusive upper edges; every band must fit within the supplied grid.
-<span class="ln">644</span>        kernel: [nband][nell], caller-owned rows, overwritten in full (no allocation or static cache).
-<span class="ln">645</span>    Returns: nothing; the weights are written into kernel.
-<span class="ln">646</span>    &quot;&quot;&quot;
-<span class="ln">647</span>    # Invalid sizes and bands stop the program (C lines 607-620).
-<span class="ln">648</span>    if (nband &lt; 1
-<span class="ln">649</span>            or ell_min &lt; 0
-<span class="ln">650</span>            or nell &lt; 1):
-<span class="ln">651</span>        log.log_fatal(&quot;bandpower_operator_cov: invalid band count or ell grid&quot;)
-<span class="ln">652</span>        raise SystemExit(1)
-<span class="ln">653</span>    for band in range(nband):
-<span class="ln">654</span>        if (first[band] &lt; ell_min
-<span class="ln">655</span>                or last[band] &lt; first[band]
-<span class="ln">656</span>                or float(last[band]) &gt;= float(ell_min)+nell):
-<span class="ln">657</span>            log.log_fatal(&quot;bandpower_operator_cov: band %d outside ell grid&quot;, band)
-<span class="ln">658</span>            raise SystemExit(1)
-<span class="ln">659</span>
-<span class="ln">660</span>    # A Fourier band combines many multipoles. An ell with more independent
-<span class="ln">661</span>    # modes should contribute more to this average, hence its weight 2*ell+1.
-<span class="ln">662</span>    # Dividing by the band&#x27;s total mode count makes the weights sum to one.
-<span class="ln">663</span>    # One iteration fills one band&#x27;s row, leaving zero outside its limits;
-<span class="ln">664</span>    # rows are independent, so static scheduling hands whole rows to workers.
-<span class="ln">665</span>    # SIMD computes weights for two neighboring ell values; these are separate
-<span class="ln">666</span>    # operator entries, so they are stored separately rather than added here.
-<span class="ln">667</span>    # OpenMP: parallel for schedule(static) over band (C line 629)
-<span class="ln">668</span>    for band in range(nband):
-<span class="ln">669</span>        row = kernel[band]  # this band owns its writable row
-<span class="ln">670</span>        lower = float(first[band])
-<span class="ln">671</span>        upper = float(last[band])
-<span class="ln">672</span>
-<span class="ln">673</span>        # The sum of 2 ell+1 over this inclusive band is the mode count
-<span class="ln">674</span>        # N_band, a product of two integers that is exact in double precision.
-<span class="ln">675</span>        # (C lines 635-637)
-<span class="ln">676</span>        modes = (upper-lower+1.0)*(upper+lower+1.0)
-<span class="ln">677</span>
-<span class="ln">678</span>        # Both adjacent multipoles use the same band normalization. set1_pd
-<span class="ln">679</span>        # copies 1/N_band into lane 0 and lane 1: [1/N_band, 1/N_band]. The
-<span class="ln">680</span>        # reciprocal is rounded once here and shared by every vector step.
-<span class="ln">681</span>        # (C lines 639-642)
-<span class="ln">682</span>        vnorm = simde.simde_mm_set1_pd(1.0/modes)
-<span class="ln">683</span>
-<span class="ln">684</span>        # Multipoles outside this band must contribute zero to its average.
-<span class="ln">685</span>        # (C lines 644-647)
-<span class="ln">686</span>        for node in range(nell):
-<span class="ln">687</span>            row[node] = 0.0
-<span class="ln">688</span>
-<span class="ln">689</span>        # Convert absolute ell limits into indices of the supplied row.
-<span class="ln">690</span>        # (C lines 649-651)
-<span class="ln">691</span>        node = int(first[band])-ell_min
-<span class="ln">692</span>        end = int(last[band])-ell_min
-<span class="ln">693</span>
-<span class="ln">694</span>        # scalar: for each column j from node to end,
-<span class="ln">695</span>        #   const double mode = 2.0*((double) ell_min+j)+1.0;
-<span class="ln">696</span>        #   row[j] = mode*(1.0/modes);
-<span class="ln">697</span>        # The numerator counts full-sky modes at that multipole; the common
-<span class="ln">698</span>        # denominator makes their weights sum to one across the whole band.
-<span class="ln">699</span>        # The vector loop takes j = node (lane 0) and node+1 (lane 1) per step,
-<span class="ln">700</span>        # only while both are in the band, and writes two separate weights,
-<span class="ln">701</span>        # not their sum. Mathematically each is (2 ell+1)/N_band; the scalar
-<span class="ln">702</span>        # remainder below divides directly, which can differ from
-<span class="ln">703</span>        # mode*(1/N_band) in the last bit.
-<span class="ln">704</span>        # The loop&#x27;s index carries on past it, so it is a while loop (C lines 653-682).
-<span class="ln">705</span>        while node+1 &lt;= end:
-<span class="ln">706</span>            # mode = 2 ell+1 at ell = ell_min+node, an exact integer in double
-<span class="ln">707</span>            # precision. Increasing ell by one adds two modes:
-<span class="ln">708</span>            # (2(ell+1)+1) = mode+2, also exact.
-<span class="ln">709</span>            mode = 2.0*(float(ell_min)+node)+1.0
-<span class="ln">710</span>
-<span class="ln">711</span>            # set_pd(high, low) takes lane 1 first. Its second argument becomes
-<span class="ln">712</span>            # lane 0, so the vector is [mode, mode+2] in increasing ell order.
-<span class="ln">713</span>            vmode = simde.simde_mm_set_pd(mode+2.0, mode)
-<span class="ln">714</span>
-<span class="ln">715</span>            # Multiply matching lanes, each product rounded once:
-<span class="ln">716</span>            # [(2 ell+1)/N_band, (2(ell+1)+1)/N_band], the weights of columns
-<span class="ln">717</span>            # node and node+1. The two weights are independent.
-<span class="ln">718</span>            vband_weight = simde.simde_mm_mul_pd(vmode, vnorm)
-<span class="ln">719</span>
-<span class="ln">720</span>            # Write lane 0 to row[node] and lane 1 to row[node+1]. storeu allows
-<span class="ln">721</span>            # an ordinary double-array address without special vector alignment;
-<span class="ln">722</span>            # node+1 &lt;= end keeps both writes inside the band.
-<span class="ln">723</span>            simde.simde_mm_storeu_pd(row[node:], vband_weight)
-<span class="ln">724</span>            node += 2
-<span class="ln">725</span>
-<span class="ln">726</span>        # An odd number of multipoles leaves one final weight, node == end.
-<span class="ln">727</span>        # Compute it scalarly so no two-value store writes beyond the band
-<span class="ln">728</span>        # boundary. This direct division can differ from the vector lanes&#x27;
-<span class="ln">729</span>        # mode*(1/N_band) in the last bit (C lines 684-690).
-<span class="ln">730</span>        if node &lt;= end:
-<span class="ln">731</span>            row[node] = (2.0*(float(ell_min)+node)+1.0)/modes</pre></details>
+Returns: nothing; the weights are written into kernel.</pre><pre class='src'><span class="ln">636</span>def bandpower_operator_cov(nband: int, ell_min: int, nell: int, first: np.ndarray, last: np.ndarray,
+<span class="ln">637</span>                           kernel: np.ndarray) -&gt; None:
+<span class="ln">638</span>    &quot;&quot;&quot;The mode-weighted band operators: each integer ell inside an inclusive band gets (2 ell+1)/N_band, with
+<span class="ln">639</span>    N_band = (last-first+1)(last+first+1); all columns outside the band are zero.
+<span class="ln">640</span>
+<span class="ln">641</span>    Translates: cosmolike/covariances/operators_cov.c#bandpower_operator_cov (3ab49b0)
+<span class="ln">642</span>
+<span class="ln">643</span>    Header (lines 26-29): bounds are inclusive absolute multipoles, while output column zero corresponds to ell_min.
+<span class="ln">644</span>
+<span class="ln">645</span>    Parameters:
+<span class="ln">646</span>        nband: the number of Fourier bands.
+<span class="ln">647</span>        ell_min: the first integer multipole of the output columns.
+<span class="ln">648</span>        nell: the number of consecutive integer multipoles.
+<span class="ln">649</span>        first: int [nband], the inclusive lower edges (absolute multipoles, not column IDs).
+<span class="ln">650</span>        last: int [nband], the inclusive upper edges; every band must fit within the supplied grid.
+<span class="ln">651</span>        kernel: [nband][nell], caller-owned rows, overwritten in full (no allocation or static cache).
+<span class="ln">652</span>    Returns: nothing; the weights are written into kernel.
+<span class="ln">653</span>    &quot;&quot;&quot;
+<span class="ln">654</span>    # Invalid sizes and bands stop the program (C lines 607-620).
+<span class="ln">655</span>    if (nband &lt; 1
+<span class="ln">656</span>            or ell_min &lt; 0
+<span class="ln">657</span>            or nell &lt; 1):
+<span class="ln">658</span>        log.log_fatal(&quot;bandpower_operator_cov: invalid band count or ell grid&quot;)
+<span class="ln">659</span>        raise SystemExit(1)
+<span class="ln">660</span>    for band in range(nband):
+<span class="ln">661</span>        if (first[band] &lt; ell_min
+<span class="ln">662</span>                or last[band] &lt; first[band]
+<span class="ln">663</span>                or float(last[band]) &gt;= float(ell_min)+nell):
+<span class="ln">664</span>            log.log_fatal(&quot;bandpower_operator_cov: band %d outside ell grid&quot;, band)
+<span class="ln">665</span>            raise SystemExit(1)
+<span class="ln">666</span>
+<span class="ln">667</span>    # A Fourier band combines many multipoles. An ell with more independent
+<span class="ln">668</span>    # modes should contribute more to this average, hence its weight 2*ell+1.
+<span class="ln">669</span>    # Dividing by the band&#x27;s total mode count makes the weights sum to one.
+<span class="ln">670</span>    # One iteration fills one band&#x27;s row, leaving zero outside its limits;
+<span class="ln">671</span>    # rows are independent, so static scheduling hands whole rows to workers.
+<span class="ln">672</span>    # SIMD computes weights for two neighboring ell values; these are separate
+<span class="ln">673</span>    # operator entries, so they are stored separately rather than added here.
+<span class="ln">674</span>    # OpenMP: parallel for schedule(static) over band (C line 629)
+<span class="ln">675</span>    for band in range(nband):
+<span class="ln">676</span>        row = kernel[band]  # this band owns its writable row
+<span class="ln">677</span>        lower = float(first[band])
+<span class="ln">678</span>        upper = float(last[band])
+<span class="ln">679</span>
+<span class="ln">680</span>        # The sum of 2 ell+1 over this inclusive band is the mode count
+<span class="ln">681</span>        # N_band, a product of two integers that is exact in double precision.
+<span class="ln">682</span>        # (C lines 635-637)
+<span class="ln">683</span>        modes = (upper-lower+1.0)*(upper+lower+1.0)
+<span class="ln">684</span>
+<span class="ln">685</span>        # Both adjacent multipoles use the same band normalization. set1_pd
+<span class="ln">686</span>        # copies 1/N_band into lane 0 and lane 1: [1/N_band, 1/N_band]. The
+<span class="ln">687</span>        # reciprocal is rounded once here and shared by every vector step.
+<span class="ln">688</span>        # (C lines 639-642)
+<span class="ln">689</span>        vnorm = simde.simde_mm_set1_pd(1.0/modes)
+<span class="ln">690</span>
+<span class="ln">691</span>        # Multipoles outside this band must contribute zero to its average.
+<span class="ln">692</span>        # (C lines 644-647)
+<span class="ln">693</span>        for node in range(nell):
+<span class="ln">694</span>            row[node] = 0.0
+<span class="ln">695</span>
+<span class="ln">696</span>        # Convert absolute ell limits into indices of the supplied row.
+<span class="ln">697</span>        # (C lines 649-651)
+<span class="ln">698</span>        node = int(first[band])-ell_min
+<span class="ln">699</span>        end = int(last[band])-ell_min
+<span class="ln">700</span>
+<span class="ln">701</span>        # scalar: for each column j from node to end,
+<span class="ln">702</span>        #   const double mode = 2.0*((double) ell_min+j)+1.0;
+<span class="ln">703</span>        #   row[j] = mode*(1.0/modes);
+<span class="ln">704</span>        # The numerator counts full-sky modes at that multipole; the common
+<span class="ln">705</span>        # denominator makes their weights sum to one across the whole band.
+<span class="ln">706</span>        # The vector loop takes j = node (lane 0) and node+1 (lane 1) per step,
+<span class="ln">707</span>        # only while both are in the band, and writes two separate weights,
+<span class="ln">708</span>        # not their sum. Mathematically each is (2 ell+1)/N_band; the scalar
+<span class="ln">709</span>        # remainder below divides directly, which can differ from
+<span class="ln">710</span>        # mode*(1/N_band) in the last bit.
+<span class="ln">711</span>        # The loop&#x27;s index carries on past it, so it is a while loop (C lines 653-682).
+<span class="ln">712</span>        while node+1 &lt;= end:
+<span class="ln">713</span>            # mode = 2 ell+1 at ell = ell_min+node, an exact integer in double
+<span class="ln">714</span>            # precision. Increasing ell by one adds two modes:
+<span class="ln">715</span>            # (2(ell+1)+1) = mode+2, also exact.
+<span class="ln">716</span>            mode = 2.0*(float(ell_min)+node)+1.0
+<span class="ln">717</span>
+<span class="ln">718</span>            # set_pd(high, low) takes lane 1 first. Its second argument becomes
+<span class="ln">719</span>            # lane 0, so the vector is [mode, mode+2] in increasing ell order.
+<span class="ln">720</span>            vmode = simde.simde_mm_set_pd(mode+2.0, mode)
+<span class="ln">721</span>
+<span class="ln">722</span>            # Multiply matching lanes, each product rounded once:
+<span class="ln">723</span>            # [(2 ell+1)/N_band, (2(ell+1)+1)/N_band], the weights of columns
+<span class="ln">724</span>            # node and node+1. The two weights are independent.
+<span class="ln">725</span>            vband_weight = simde.simde_mm_mul_pd(vmode, vnorm)
+<span class="ln">726</span>
+<span class="ln">727</span>            # Write lane 0 to row[node] and lane 1 to row[node+1]. storeu allows
+<span class="ln">728</span>            # an ordinary double-array address without special vector alignment;
+<span class="ln">729</span>            # node+1 &lt;= end keeps both writes inside the band.
+<span class="ln">730</span>            simde.simde_mm_storeu_pd(row[node:], vband_weight)
+<span class="ln">731</span>            node += 2
+<span class="ln">732</span>
+<span class="ln">733</span>        # An odd number of multipoles leaves one final weight, node == end.
+<span class="ln">734</span>        # Compute it scalarly so no two-value store writes beyond the band
+<span class="ln">735</span>        # boundary. This direct division can differ from the vector lanes&#x27;
+<span class="ln">736</span>        # mode*(1/N_band) in the last bit (C lines 684-690).
+<span class="ln">737</span>        if node &lt;= end:
+<span class="ln">738</span>            row[node] = (2.0*(float(ell_min)+node)+1.0)/modes</pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-_realspace_operator_cov_nb'><summary>Python version (pycosmolike): _realspace_operator_cov_nb</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-_realspace_operator_cov_coefficients_nb'><summary>Python version (pycosmolike, legacy): _realspace_operator_cov_coefficients_nb</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the Jacobi recurrence
+(DLMF 18.9.2) and the normalization at ell = n + first_ell, in the plain loop&#x27;s operations and order.
+
+Parameters: alpha, beta, the Jacobi indices of the probe; is_gamma_t (the probe takes the square-root
+    factor); first_ell; ndegree; coefficient [4][&gt;=ndegree], written.
+Returns: nothing.</pre><pre class='src'><span class="ln">742</span>def _realspace_operator_cov_coefficients_nb(alpha, beta, is_gamma_t, first_ell, ndegree, coefficient):
+<span class="ln">743</span>    &quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the Jacobi recurrence
+<span class="ln">744</span>    (DLMF 18.9.2) and the normalization at ell = n + first_ell, in the plain loop&#x27;s operations and order.
+<span class="ln">745</span>
+<span class="ln">746</span>    Parameters: alpha, beta, the Jacobi indices of the probe; is_gamma_t (the probe takes the square-root
+<span class="ln">747</span>        factor); first_ell; ndegree; coefficient [4][&gt;=ndegree], written.
+<span class="ln">748</span>    Returns: nothing.
+<span class="ln">749</span>    &quot;&quot;&quot;
+<span class="ln">750</span>    sum = alpha+beta
+<span class="ln">751</span>    difference = alpha-beta
+<span class="ln">752</span>    for degree in range(ndegree):
+<span class="ln">753</span>        n = float(degree)
+<span class="ln">754</span>        twice = 2.0*n+sum
+<span class="ln">755</span>        denominator = 2.0*(n+1.0)*(n+sum+1.0)
+<span class="ln">756</span>        coefficient[0, degree] = (twice+1.0)*(twice+2.0)/denominator
+<span class="ln">757</span>        if degree == 0:
+<span class="ln">758</span>            coefficient[1, degree] = difference/2.0
+<span class="ln">759</span>            coefficient[2, degree] = 0.0
+<span class="ln">760</span>        else:
+<span class="ln">761</span>            coefficient[1, degree] = (difference*sum*(twice+1.0)
+<span class="ln">762</span>                                      / (denominator*twice))
+<span class="ln">763</span>            coefficient[2, degree] = (2.0*(n+alpha)*(n+beta)
+<span class="ln">764</span>                                      * (twice+2.0)/(denominator*twice))
+<span class="ln">765</span>        ell = float(degree+first_ell)
+<span class="ln">766</span>        normalization = (2.0*ell+1.0)/(4.0*math.pi)
+<span class="ln">767</span>        if is_gamma_t:
+<span class="ln">768</span>            normalization *= math.sqrt((ell+2.0)*(ell+1.0)/(ell*(ell-1.0)))
+<span class="ln">769</span>        coefficient[3, degree] = normalization</pre></details>
+<details class='py' id='py-_realspace_operator_cov_nb'><summary>Python version (pycosmolike, legacy): _realspace_operator_cov_nb</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
 weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
 as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
-multiply-adds, in the plain loop&#x27;s operations and order.
+multiply-adds, each value by the plain loop&#x27;s operations. The sum and the recurrence are two passes over the
+nodes (the plain loop takes them node pair by node pair; the recurrence of a node reads nothing of another).
 
 Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
     current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
     output [first_ell+ndegree], written from first_ell on.
-Returns: nothing.</pre><pre class='src'><span class="ln">735</span>def _realspace_operator_cov_nb(coefficient, cosine, weight, previous, current, nnode, first_ell, ndegree, output):
-<span class="ln">736</span>    &quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
-<span class="ln">737</span>    weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
-<span class="ln">738</span>    as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
-<span class="ln">739</span>    multiply-adds, in the plain loop&#x27;s operations and order.
-<span class="ln">740</span>
-<span class="ln">741</span>    Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
-<span class="ln">742</span>        current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
-<span class="ln">743</span>        output [first_ell+ndegree], written from first_ell on.
-<span class="ln">744</span>    Returns: nothing.
-<span class="ln">745</span>    &quot;&quot;&quot;
-<span class="ln">746</span>    for degree in range(ndegree):
-<span class="ln">747</span>        a = coefficient[0, degree]
-<span class="ln">748</span>        b = coefficient[1, degree]
-<span class="ln">749</span>        c = coefficient[2, degree]
-<span class="ln">750</span>        sum0 = 0.0
-<span class="ln">751</span>        sum1 = 0.0
-<span class="ln">752</span>        for node in range(0, nnode, 2):
-<span class="ln">753</span>            sum0 = accel.fma(weight[node], current[node], sum0)
-<span class="ln">754</span>            sum1 = accel.fma(weight[node+1], current[node+1], sum1)
-<span class="ln">755</span>            for lane in range(2):
-<span class="ln">756</span>                q = node+lane
-<span class="ln">757</span>                linear = accel.fma(a, cosine[q], b)
-<span class="ln">758</span>                backward = c*previous[q]
-<span class="ln">759</span>                following = accel.fma(linear, current[q], -backward)
-<span class="ln">760</span>                previous[q] = current[q]
-<span class="ln">761</span>                current[q] = following
-<span class="ln">762</span>        output[degree+first_ell] = (sum0+sum1)*coefficient[3, degree]</pre></details>
+Returns: nothing.</pre><pre class='src'><span class="ln">773</span>def _realspace_operator_cov_nb(coefficient, cosine, weight, previous, current, nnode, first_ell, ndegree, output):
+<span class="ln">774</span>    &quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
+<span class="ln">775</span>    weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
+<span class="ln">776</span>    as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
+<span class="ln">777</span>    multiply-adds, each value by the plain loop&#x27;s operations. The sum and the recurrence are two passes over the
+<span class="ln">778</span>    nodes (the plain loop takes them node pair by node pair; the recurrence of a node reads nothing of another).
+<span class="ln">779</span>
+<span class="ln">780</span>    Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
+<span class="ln">781</span>        current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
+<span class="ln">782</span>        output [first_ell+ndegree], written from first_ell on.
+<span class="ln">783</span>    Returns: nothing.
+<span class="ln">784</span>    &quot;&quot;&quot;
+<span class="ln">785</span>    for degree in range(ndegree):
+<span class="ln">786</span>        a = coefficient[0, degree]
+<span class="ln">787</span>        b = coefficient[1, degree]
+<span class="ln">788</span>        c = coefficient[2, degree]
+<span class="ln">789</span>        sum0 = 0.0
+<span class="ln">790</span>        sum1 = 0.0
+<span class="ln">791</span>        for node in range(0, nnode, 2):
+<span class="ln">792</span>            sum0 = accel.fma(weight[node], current[node], sum0)
+<span class="ln">793</span>            sum1 = accel.fma(weight[node+1], current[node+1], sum1)
+<span class="ln">794</span>        for q in range(nnode):
+<span class="ln">795</span>            linear = accel.fma(a, cosine[q], b)
+<span class="ln">796</span>            backward = c*previous[q]
+<span class="ln">797</span>            following = accel.fma(linear, current[q], -backward)
+<span class="ln">798</span>            previous[q] = current[q]
+<span class="ln">799</span>            current[q] = following
+<span class="ln">800</span>        output[degree+first_ell] = (sum0+sum1)*coefficient[3, degree]</pre></details>
 <details class='review'><summary>Review (round 1)</summary><div class='notes'><p>Checked: the Jacobi forms of the rotation matrices and the $d^\ell_{20}$ normalization (comment lines 89–91, against the standard Jacobi form of $d^\ell_{m&#x27;m}$), the panel count $\lceil\ell_\mathrm{max}\Delta\theta/128\rceil$ (<a href="#L219">line 219</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/operators_cov.c#L219' title='these lines on GitHub'>↗</a>), the <code>nquad</code> list, the band weights; Fang et al. (2020a), Section 5, equations counted: 5.12–5.14 are $\overline{P^w_\ell}$, $\overline{P^{\gamma_t}_\ell}$, $\overline{G^+\pm G^-}$.</p>
 <ol>
 <li><strong>Corrected (an equation tied to a paper):</strong> The kernel is called "the bin-averaged weight $\overline{P^\Xi_\ell}$ of Fang et al. (2020a, Eqs. 5.12–5.14) written with rotation matrices". This holds for $w$ only. Fang et al.'s $\gamma_t$ weight is $\frac{2\ell+1}{4\pi\ell(\ell+1)}P^2_\ell=\frac{2\ell+1}{4\pi}\sqrt{\frac{(\ell-1)(\ell+2)}{\ell(\ell+1)}}d^\ell_{20}$, the core's convention that the page's next paragraph contrasts with this file's kernels (and likewise for $\xi_\pm$). <strong>Fix:</strong> Tie the kernel to Eq. 5.12 for $w$ only, and say that Eqs. 5.13–5.14 carry the core's factor.</li>

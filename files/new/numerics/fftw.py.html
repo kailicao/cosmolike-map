@@ -1,0 +1,404 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/numerics/fftw.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / numerics/fftw.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>numerics/fftw.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 167 lines · 16 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>FFTW 3 as CosmoLike calls it: one-dimensional complex, real-to-complex (r2c), and complex-to-real (c2r) plans, their
+execution on the planned arrays or on new ones, and their destruction.
+
+Stands for FFTW&#x27;s C interface, by its C names (README, Conventions: Outside libraries). A plan records its length n
+(from n, not from the arrays, since plans are made on views), its kind, its sign, and the arrays it was planned on;
+`fftw_execute` runs it on those, `fftw_execute_dft`, `fftw_execute_dft_r2c`, and `fftw_execute_dft_c2r` on new ones,
+writing the output in place. An `fftw_complex` array is either complex128 (where &lt;complex.h&gt; comes first, so FFTW&#x27;s
+fftw_complex is C99&#x27;s double complex) or float64 with a last axis of 2, [mode, 0] the real part (the arrays of
+basics.malloc2d_fftwc); both are accepted, as input and output. An array longer than the transform (a view to the
+end of a block) is used for its first n (or n/2+1) elements.
+
+The transforms are NumPy&#x27;s (pocketfft), unnormalized as FFTW&#x27;s are: forward sum_j x_j e^(-2 pi i jk/n), backward
+with e^(+2 pi i jk/n) (numpy.fft.ifft and irfft with norm=&quot;forward&quot;, which leaves the backward transforms
+unscaled); irfft, as FFTW&#x27;s c2r, ignores the imaginary parts of the zero and, for even n, the Nyquist modes. Not
+bitwise: pocketfft and FFTW&#x27;s codelets round differently, agreeing to a few units in the last place times log n.
+FFTW&#x27;s c2r may overwrite its input (FFTW_DESTROY_INPUT, its default); here the input is left as it was, so a C
+caller that reads it afterwards would see other values. Planning with FFTW_ESTIMATE does not touch the arrays, as
+here.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-fftw_plan'>fftw_plan</a> <span class='muted'>class · A plan: the transform&#x27;s kind (&quot;dft&quot;, &quot;r2c&quot;, or &quot;c2r&quot;), its length n, its sign (for &quot;dft&quot;),</span></li>
+<li><a href='#def-fftw_plan.__init__'>fftw_plan.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-_read_complex'>_read_complex</a> <span class='muted'>function · The first m complex values of an fftw_complex array (complex128, or float64 with a last ax</span></li>
+<li><a href='#def-_write_complex'>_write_complex</a> <span class='muted'>function · Write complex values into the first len(values) entries of an fftw_complex array, in place</span></li>
+<li><a href='#def-fftw_plan_dft_1d'>fftw_plan_dft_1d</a> <span class='muted'>function · A plan for the complex DFT of length n from in_ to out.</span></li>
+<li><a href='#def-fftw_plan_dft_r2c_1d'>fftw_plan_dft_r2c_1d</a> <span class='muted'>function · A plan for the real-to-complex DFT of length n: n doubles in in_ to n/2+1 complex values i</span></li>
+<li><a href='#def-fftw_plan_dft_c2r_1d'>fftw_plan_dft_c2r_1d</a> <span class='muted'>function · A plan for the complex-to-real DFT of length n (unnormalized): n/2+1 complex values in in_</span></li>
+<li><a href='#def-fftw_execute_dft'>fftw_execute_dft</a> <span class='muted'>function · Run a complex plan on new arrays: out = the unnormalized DFT of in_ with the plan&#x27;s sign, </span></li>
+<li><a href='#def-fftw_execute_dft_r2c'>fftw_execute_dft_r2c</a> <span class='muted'>function · Run a real-to-complex plan on new arrays: out[k] = sum_j in_[j] e^(-2 pi i jk/n), k = 0 to</span></li>
+<li><a href='#def-fftw_execute_dft_c2r'>fftw_execute_dft_c2r</a> <span class='muted'>function · Run a complex-to-real plan on new arrays: out[j] = sum over the Hermitian spectrum of in_ </span></li>
+<li><a href='#def-fftw_execute_dft_r2c_rows'>fftw_execute_dft_r2c_rows</a> <span class='muted'>function · Not in FFTW: fftw_execute_dft_r2c on each row of in_rows (at least n columns) into the sam</span></li>
+<li><a href='#def-fftw_execute_dft_c2r_rows'>fftw_execute_dft_c2r_rows</a> <span class='muted'>function · Not in FFTW: fftw_execute_dft_c2r on each row of in_rows (complex128, at least n/2+1 colum</span></li>
+<li><a href='#def-fftw_execute_dft_c2r_rows.chunk'>fftw_execute_dft_c2r_rows.chunk</a> <span class='muted'>function</span></li>
+<li><a href='#def-_c2r_rows_pool'>_c2r_rows_pool</a> <span class='muted'>function · The thread pool of fftw_execute_dft_c2r_rows, made at the first use and again when the num</span></li>
+<li><a href='#def-fftw_execute'>fftw_execute</a> <span class='muted'>function · Run a plan on the arrays it was planned on.</span></li>
+<li><a href='#def-fftw_destroy_plan'>fftw_destroy_plan</a> <span class='muted'>function · Destroy a plan: nothing in Python.</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-fftw_plan'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span class='kind'>class</span>fftw_plan</h3>
+<p class='muted'>lines 39–49</p>
+<pre>class fftw_plan:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A plan: the transform&#x27;s kind (&quot;dft&quot;, &quot;r2c&quot;, or &quot;c2r&quot;), its length n, its sign (for &quot;dft&quot;), its flags, and the
+arrays it was planned on (in and out).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_plan_dft_1d'>fftw_plan_dft_1d</a></li>
+<li><a href='#def-fftw_plan_dft_c2r_1d'>fftw_plan_dft_c2r_1d</a></li>
+<li><a href='#def-fftw_plan_dft_r2c_1d'>fftw_plan_dft_r2c_1d</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L39"><span class="ln">39</span>class fftw_plan:</span>
+<span class="line" id="L40"><span class="ln">40</span>    &quot;&quot;&quot;A plan: the transform&#x27;s kind (&quot;dft&quot;, &quot;r2c&quot;, or &quot;c2r&quot;), its length n, its sign (for &quot;dft&quot;), its flags, and the</span>
+<span class="line" id="L41"><span class="ln">41</span>    arrays it was planned on (in and out).&quot;&quot;&quot;</span>
+<span class="line" id="L42"><span class="ln">42</span></span>
+<span class="line" id="L43"><span class="ln">43</span>    def __init__(self, kind: str, n: int, in_: np.ndarray, out: np.ndarray, sign: int, flags: int) -&gt; None:</span>
+<span class="line" id="L44"><span class="ln">44</span>        self.kind = kind</span>
+<span class="line" id="L45"><span class="ln">45</span>        self.n = n</span>
+<span class="line" id="L46"><span class="ln">46</span>        self.in_ = in_</span>
+<span class="line" id="L47"><span class="ln">47</span>        self.out = out</span>
+<span class="line" id="L48"><span class="ln">48</span>        self.sign = sign</span>
+<span class="line" id="L49"><span class="ln">49</span>        self.flags = flags</span></pre></details>
+</section>
+<section class='def' id='def-fftw_plan.__init__'><h3><span class='kind'>method</span>fftw_plan.__init__</h3>
+<p class='muted'>lines 43–49</p>
+<pre>def __init__(self, kind: str, n: int, in_: np.ndarray, out: np.ndarray, sign: int, flags: int) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L43"><span class="ln">43</span>    def __init__(self, kind: str, n: int, in_: np.ndarray, out: np.ndarray, sign: int, flags: int) -&gt; None:</span>
+<span class="line" id="L44"><span class="ln">44</span>        self.kind = kind</span>
+<span class="line" id="L45"><span class="ln">45</span>        self.n = n</span>
+<span class="line" id="L46"><span class="ln">46</span>        self.in_ = in_</span>
+<span class="line" id="L47"><span class="ln">47</span>        self.out = out</span>
+<span class="line" id="L48"><span class="ln">48</span>        self.sign = sign</span>
+<span class="line" id="L49"><span class="ln">49</span>        self.flags = flags</span></pre></details>
+</section>
+<section class='def' id='def-_read_complex'><h3><span id="L50"></span><span id="L51"></span><span class='kind'>function</span>_read_complex</h3>
+<p class='muted'>lines 52–55</p>
+<pre>def _read_complex(a: np.ndarray, m: int) -&gt; np.ndarray:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The first m complex values of an fftw_complex array (complex128, or float64 with a last axis of 2), copied.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute_dft'>fftw_execute_dft</a></li>
+<li><a href='#def-fftw_execute_dft_c2r'>fftw_execute_dft_c2r</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.array</code>, <code>numpy.iscomplexobj</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L52"><span class="ln">52</span>def _read_complex(a: np.ndarray, m: int) -&gt; np.ndarray:</span>
+<span class="line" id="L53"><span class="ln">53</span>    &quot;&quot;&quot;The first m complex values of an fftw_complex array (complex128, or float64 with a last axis of 2), copied.&quot;&quot;&quot;</span>
+<span class="line" id="L54"><span class="ln">54</span>    if np.iscomplexobj(a): return np.array(a[:m], dtype=np.complex128)</span>
+<span class="line" id="L55"><span class="ln">55</span>    return a[:m, 0] + 1j * a[:m, 1]</span></pre></details>
+</section>
+<section class='def' id='def-_write_complex'><h3><span id="L56"></span><span id="L57"></span><span class='kind'>function</span>_write_complex</h3>
+<p class='muted'>lines 58–65</p>
+<pre>def _write_complex(a: np.ndarray, values: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Write complex values into the first len(values) entries of an fftw_complex array, in place.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute_dft'>fftw_execute_dft</a></li>
+<li><a href='#def-fftw_execute_dft_r2c'>fftw_execute_dft_r2c</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>len</code>, <code>numpy.iscomplexobj</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L58"><span class="ln">58</span>def _write_complex(a: np.ndarray, values: np.ndarray) -&gt; None:</span>
+<span class="line" id="L59"><span class="ln">59</span>    &quot;&quot;&quot;Write complex values into the first len(values) entries of an fftw_complex array, in place.&quot;&quot;&quot;</span>
+<span class="line" id="L60"><span class="ln">60</span>    m = len(values)</span>
+<span class="line" id="L61"><span class="ln">61</span>    if np.iscomplexobj(a):</span>
+<span class="line" id="L62"><span class="ln">62</span>        a[:m] = values</span>
+<span class="line" id="L63"><span class="ln">63</span>    else:</span>
+<span class="line" id="L64"><span class="ln">64</span>        a[:m, 0] = values.real</span>
+<span class="line" id="L65"><span class="ln">65</span>        a[:m, 1] = values.imag</span></pre></details>
+</section>
+<section class='def' id='def-fftw_plan_dft_1d'><h3><span id="L66"></span><span id="L67"></span><span class='kind'>function</span>fftw_plan_dft_1d</h3>
+<p class='muted'>lines 68–73</p>
+<pre>def fftw_plan_dft_1d(n: int, in_: np.ndarray, out: np.ndarray, sign: int, flags: int) -&gt; fftw_plan:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A plan for the complex DFT of length n from in_ to out.
+
+sign: FFTW_FORWARD (-1) or FFTW_BACKWARD (+1); flags: the planner flags (FFTW_ESTIMATE). Returns the plan.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-fftw_plan'>fftw_plan</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×3</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L68"><span class="ln">68</span>def fftw_plan_dft_1d(n: int, in_: np.ndarray, out: np.ndarray, sign: int, flags: int) -&gt; fftw_plan:</span>
+<span class="line" id="L69"><span class="ln">69</span>    &quot;&quot;&quot;A plan for the complex DFT of length n from in_ to out.</span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span>    sign: FFTW_FORWARD (-1) or FFTW_BACKWARD (+1); flags: the planner flags (FFTW_ESTIMATE). Returns the plan.</span>
+<span class="line" id="L72"><span class="ln">72</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L73"><span class="ln">73</span>    return <a href="#def-fftw_plan" title="fftw_plan in new/numerics/fftw.py">fftw_plan</a>(&quot;dft&quot;, n, in_, out, sign, flags)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_plan_dft_r2c_1d'><h3><span id="L74"></span><span id="L75"></span><span class='kind'>function</span>fftw_plan_dft_r2c_1d</h3>
+<p class='muted'>lines 76–79</p>
+<pre>def fftw_plan_dft_r2c_1d(n: int, in_: np.ndarray, out: np.ndarray, flags: int) -&gt; fftw_plan:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A plan for the real-to-complex DFT of length n: n doubles in in_ to n/2+1 complex values in out. Returns the
+plan.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-fftw_plan'>fftw_plan</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt_complex.py.html#def-fftconvolve_real'>fftconvolve_real</a> <span class='muted'>(new/cosmology/fastpt_complex.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p1'>cfftlog_ells_p1</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L76"><span class="ln">76</span>def fftw_plan_dft_r2c_1d(n: int, in_: np.ndarray, out: np.ndarray, flags: int) -&gt; fftw_plan:</span>
+<span class="line" id="L77"><span class="ln">77</span>    &quot;&quot;&quot;A plan for the real-to-complex DFT of length n: n doubles in in_ to n/2+1 complex values in out. Returns the</span>
+<span class="line" id="L78"><span class="ln">78</span>    plan.&quot;&quot;&quot;</span>
+<span class="line" id="L79"><span class="ln">79</span>    return <a href="#def-fftw_plan" title="fftw_plan in new/numerics/fftw.py">fftw_plan</a>(&quot;r2c&quot;, n, in_, out, FFTW_FORWARD, flags)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_plan_dft_c2r_1d'><h3><span id="L80"></span><span id="L81"></span><span class='kind'>function</span>fftw_plan_dft_c2r_1d</h3>
+<p class='muted'>lines 82–85</p>
+<pre>def fftw_plan_dft_c2r_1d(n: int, in_: np.ndarray, out: np.ndarray, flags: int) -&gt; fftw_plan:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A plan for the complex-to-real DFT of length n (unnormalized): n/2+1 complex values in in_ to n doubles in out.
+Returns the plan.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-fftw_plan'>fftw_plan</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt_complex.py.html#def-fftconvolve_real'>fftconvolve_real</a> <span class='muted'>(new/cosmology/fastpt_complex.py)</span></li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p2'>cfftlog_ells_p2</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L82"><span class="ln">82</span>def fftw_plan_dft_c2r_1d(n: int, in_: np.ndarray, out: np.ndarray, flags: int) -&gt; fftw_plan:</span>
+<span class="line" id="L83"><span class="ln">83</span>    &quot;&quot;&quot;A plan for the complex-to-real DFT of length n (unnormalized): n/2+1 complex values in in_ to n doubles in out.</span>
+<span class="line" id="L84"><span class="ln">84</span>    Returns the plan.&quot;&quot;&quot;</span>
+<span class="line" id="L85"><span class="ln">85</span>    return <a href="#def-fftw_plan" title="fftw_plan in new/numerics/fftw.py">fftw_plan</a>(&quot;c2r&quot;, n, in_, out, FFTW_BACKWARD, flags)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute_dft'><h3><span id="L86"></span><span id="L87"></span><span class='kind'>function</span>fftw_execute_dft</h3>
+<p class='muted'>lines 88–94</p>
+<pre>def fftw_execute_dft(p: fftw_plan, in_: np.ndarray, out: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Run a complex plan on new arrays: out = the unnormalized DFT of in_ with the plan&#x27;s sign, in place.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_read_complex'>_read_complex</a></li>
+<li><a href='#def-_write_complex'>_write_complex</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute'>fftw_execute</a></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×3</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×3</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.fft.fft</code>, <code>numpy.fft.ifft</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L88"><span class="ln">88</span>def fftw_execute_dft(p: fftw_plan, in_: np.ndarray, out: np.ndarray) -&gt; None:</span>
+<span class="line" id="L89"><span class="ln">89</span>    &quot;&quot;&quot;Run a complex plan on new arrays: out = the unnormalized DFT of in_ with the plan&#x27;s sign, in place.&quot;&quot;&quot;</span>
+<span class="line" id="L90"><span class="ln">90</span>    n = p.n</span>
+<span class="line" id="L91"><span class="ln">91</span>    x = <a href="#def-_read_complex" title="_read_complex in new/numerics/fftw.py">_read_complex</a>(in_, n)</span>
+<span class="line" id="L92"><span class="ln">92</span>    if p.sign == FFTW_FORWARD: y = np.fft.fft(x, n)</span>
+<span class="line" id="L93"><span class="ln">93</span>    else: y = np.fft.ifft(x, n, norm=&quot;forward&quot;)</span>
+<span class="line" id="L94"><span class="ln">94</span>    <a href="#def-_write_complex" title="_write_complex in new/numerics/fftw.py">_write_complex</a>(out, y)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute_dft_r2c'><h3><span id="L95"></span><span id="L96"></span><span class='kind'>function</span>fftw_execute_dft_r2c</h3>
+<p class='muted'>lines 97–101</p>
+<pre>def fftw_execute_dft_r2c(p: fftw_plan, in_: np.ndarray, out: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Run a real-to-complex plan on new arrays: out[k] = sum_j in_[j] e^(-2 pi i jk/n), k = 0 to n/2, in place.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_write_complex'>_write_complex</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute'>fftw_execute</a></li>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×2</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.array</code>, <code>numpy.fft.rfft</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L97"><span class="ln">97</span>def fftw_execute_dft_r2c(p: fftw_plan, in_: np.ndarray, out: np.ndarray) -&gt; None:</span>
+<span class="line" id="L98"><span class="ln">98</span>    &quot;&quot;&quot;Run a real-to-complex plan on new arrays: out[k] = sum_j in_[j] e^(-2 pi i jk/n), k = 0 to n/2, in place.&quot;&quot;&quot;</span>
+<span class="line" id="L99"><span class="ln">99</span>    n = p.n</span>
+<span class="line" id="L100"><span class="ln">100</span>    x = np.array(in_[:n], dtype=np.float64)</span>
+<span class="line" id="L101"><span class="ln">101</span>    <a href="#def-_write_complex" title="_write_complex in new/numerics/fftw.py">_write_complex</a>(out, np.fft.rfft(x, n))</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute_dft_c2r'><h3><span id="L102"></span><span id="L103"></span><span class='kind'>function</span>fftw_execute_dft_c2r</h3>
+<p class='muted'>lines 104–109</p>
+<pre>def fftw_execute_dft_c2r(p: fftw_plan, in_: np.ndarray, out: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Run a complex-to-real plan on new arrays: out[j] = sum over the Hermitian spectrum of in_ (n/2+1 values) of
+in_[k] e^(+2 pi i jk/n), unnormalized, in place.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_read_complex'>_read_complex</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute'>fftw_execute</a></li>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span></li>
+<li><a href='../../../files/new/cosmology/fastpt_complex.py.html#def-fftconvolve_real'>fftconvolve_real</a> <span class='muted'>(new/cosmology/fastpt_complex.py)</span></li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.fft.irfft</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L104"><span class="ln">104</span>def fftw_execute_dft_c2r(p: fftw_plan, in_: np.ndarray, out: np.ndarray) -&gt; None:</span>
+<span class="line" id="L105"><span class="ln">105</span>    &quot;&quot;&quot;Run a complex-to-real plan on new arrays: out[j] = sum over the Hermitian spectrum of in_ (n/2+1 values) of</span>
+<span class="line" id="L106"><span class="ln">106</span>    in_[k] e^(+2 pi i jk/n), unnormalized, in place.&quot;&quot;&quot;</span>
+<span class="line" id="L107"><span class="ln">107</span>    n = p.n</span>
+<span class="line" id="L108"><span class="ln">108</span>    x = <a href="#def-_read_complex" title="_read_complex in new/numerics/fftw.py">_read_complex</a>(in_, n // 2 + 1)</span>
+<span class="line" id="L109"><span class="ln">109</span>    out[:n] = np.fft.irfft(x, n, norm=&quot;forward&quot;)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute_dft_r2c_rows'><h3><span id="L110"></span><span id="L111"></span><span class='kind'>function</span>fftw_execute_dft_r2c_rows</h3>
+<p class='muted'>lines 112–118</p>
+<pre>def fftw_execute_dft_r2c_rows(p: fftw_plan, in_rows: np.ndarray, out_rows: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in FFTW: fftw_execute_dft_r2c on each row of in_rows (at least n columns) into the same row of out_rows
+(complex128, at least n/2+1 columns), in one call of NumPy&#x27;s real FFT along the last axis. Each row&#x27;s values are
+those of a call of fftw_execute_dft_r2c on that row (NumPy&#x27;s pocketfft transforms the rows of a batch as it
+transforms a single row; checked bit for bit on the transform sizes of the FFTLog).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p1'>cfftlog_ells_p1</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.array</code>, <code>numpy.fft.rfft</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L112"><span class="ln">112</span>def fftw_execute_dft_r2c_rows(p: fftw_plan, in_rows: np.ndarray, out_rows: np.ndarray) -&gt; None:</span>
+<span class="line" id="L113"><span class="ln">113</span>    &quot;&quot;&quot;Not in FFTW: fftw_execute_dft_r2c on each row of in_rows (at least n columns) into the same row of out_rows</span>
+<span class="line" id="L114"><span class="ln">114</span>    (complex128, at least n/2+1 columns), in one call of NumPy&#x27;s real FFT along the last axis. Each row&#x27;s values are</span>
+<span class="line" id="L115"><span class="ln">115</span>    those of a call of fftw_execute_dft_r2c on that row (NumPy&#x27;s pocketfft transforms the rows of a batch as it</span>
+<span class="line" id="L116"><span class="ln">116</span>    transforms a single row; checked bit for bit on the transform sizes of the FFTLog).&quot;&quot;&quot;</span>
+<span class="line" id="L117"><span class="ln">117</span>    n = p.n</span>
+<span class="line" id="L118"><span class="ln">118</span>    out_rows[:, :n // 2 + 1] = np.fft.rfft(np.array(in_rows[:, :n], dtype=np.float64), n, axis=-1)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute_dft_c2r_rows'><h3><span id="L119"></span><span id="L120"></span><span class='kind'>function</span>fftw_execute_dft_c2r_rows</h3>
+<p class='muted'>lines 121–139</p>
+<pre>def fftw_execute_dft_c2r_rows(p: fftw_plan, in_rows: np.ndarray, out_rows: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in FFTW: fftw_execute_dft_c2r on each row of in_rows (complex128, at least n/2+1 columns) into the same row
+of out_rows (at least n columns), in one call of NumPy&#x27;s inverse real FFT along the last axis. Each row&#x27;s values
+are those of a call of fftw_execute_dft_c2r on that row (NumPy&#x27;s pocketfft transforms the rows of a batch as it
+transforms a single row; checked bit for bit on the transform sizes of the FFTLog). With more than one thread
+(accel.threads(), on the Numba path), a batch of C2R_ROWS_THREADS_MIN elements or more is transformed in
+contiguous chunks of rows, one per thread, with the same values (tests/test_kernels.py).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_c2r_rows_pool'>_c2r_rows_pool</a></li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-threads'>threads</a> <span class='muted'>(new/numerics/accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-_cfftlog_ells_p2_rows'>_cfftlog_ells_p2_rows</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>list</code>, <code>min</code>, <code>numpy.fft.irfft</code>, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L121"><span class="ln">121</span>def fftw_execute_dft_c2r_rows(p: fftw_plan, in_rows: np.ndarray, out_rows: np.ndarray) -&gt; None:</span>
+<span class="line" id="L122"><span class="ln">122</span>    &quot;&quot;&quot;Not in FFTW: fftw_execute_dft_c2r on each row of in_rows (complex128, at least n/2+1 columns) into the same row</span>
+<span class="line" id="L123"><span class="ln">123</span>    of out_rows (at least n columns), in one call of NumPy&#x27;s inverse real FFT along the last axis. Each row&#x27;s values</span>
+<span class="line" id="L124"><span class="ln">124</span>    are those of a call of fftw_execute_dft_c2r on that row (NumPy&#x27;s pocketfft transforms the rows of a batch as it</span>
+<span class="line" id="L125"><span class="ln">125</span>    transforms a single row; checked bit for bit on the transform sizes of the FFTLog). With more than one thread</span>
+<span class="line" id="L126"><span class="ln">126</span>    (accel.threads(), on the Numba path), a batch of C2R_ROWS_THREADS_MIN elements or more is transformed in</span>
+<span class="line" id="L127"><span class="ln">127</span>    contiguous chunks of rows, one per thread, with the same values (tests/test_kernels.py).&quot;&quot;&quot;</span>
+<span class="line" id="L128"><span class="ln">128</span>    n = p.n</span>
+<span class="line" id="L129"><span class="ln">129</span>    rows = in_rows.shape[0]</span>
+<span class="line" id="L130"><span class="ln">130</span>    parts = min(accel.<a href="../../../files/new/numerics/accel.py.html#def-threads" title="threads in new/numerics/accel.py">threads</a>(), rows) if rows * n &gt;= C2R_ROWS_THREADS_MIN else 1</span>
+<span class="line" id="L131"><span class="ln">131</span>    if parts &lt;= 1:</span>
+<span class="line" id="L132"><span class="ln">132</span>        out_rows[:, :n] = np.fft.irfft(in_rows[:, :n // 2 + 1], n, norm=&quot;forward&quot;, axis=-1)</span>
+<span class="line" id="L133"><span class="ln">133</span>        return</span>
+<span class="line" id="L134"><span class="ln">134</span>    edges = [rows * k // parts for k in range(parts + 1)]</span>
+<span class="line" id="L135"><span class="ln">135</span></span>
+<span class="line" id="L136"><span class="ln">136</span>    def chunk(k: int) -&gt; None:</span>
+<span class="line" id="L137"><span class="ln">137</span>        out_rows[edges[k]:edges[k + 1], :n] = np.fft.irfft(in_rows[edges[k]:edges[k + 1], :n // 2 + 1], n,</span>
+<span class="line" id="L138"><span class="ln">138</span>                                                           norm=&quot;forward&quot;, axis=-1)</span>
+<span class="line" id="L139"><span class="ln">139</span>    list(<a href="#def-_c2r_rows_pool" title="_c2r_rows_pool in new/numerics/fftw.py">_c2r_rows_pool</a>(parts).map(chunk, range(parts)))</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute_dft_c2r_rows.chunk'><h3><span class='kind'>function</span>fftw_execute_dft_c2r_rows.chunk</h3>
+<p class='muted'>lines 136–138</p>
+<pre>def chunk(k: int) -&gt; None:</pre>
+
+<details><summary>External calls (1)</summary><p><code>numpy.fft.irfft</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L136"><span class="ln">136</span>    def chunk(k: int) -&gt; None:</span>
+<span class="line" id="L137"><span class="ln">137</span>        out_rows[edges[k]:edges[k + 1], :n] = np.fft.irfft(in_rows[edges[k]:edges[k + 1], :n // 2 + 1], n,</span>
+<span class="line" id="L138"><span class="ln">138</span>                                                           norm=&quot;forward&quot;, axis=-1)</span></pre></details>
+</section>
+<section class='def' id='def-_c2r_rows_pool'><h3><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span id="L145"></span><span class='kind'>function</span>_c2r_rows_pool</h3>
+<p class='muted'>lines 146–155</p>
+<pre>def _c2r_rows_pool(threads: int) -&gt; ThreadPoolExecutor:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The thread pool of fftw_execute_dft_c2r_rows, made at the first use and again when the number of threads
+changes or in a forked process (a pool&#x27;s threads do not follow a fork).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute_dft_c2r_rows'>fftw_execute_dft_c2r_rows</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>concurrent.futures.ThreadPoolExecutor</code>, <code>os.getpid</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L146"><span class="ln">146</span>def _c2r_rows_pool(threads: int) -&gt; ThreadPoolExecutor:</span>
+<span class="line" id="L147"><span class="ln">147</span>    &quot;&quot;&quot;The thread pool of fftw_execute_dft_c2r_rows, made at the first use and again when the number of threads</span>
+<span class="line" id="L148"><span class="ln">148</span>    changes or in a forked process (a pool&#x27;s threads do not follow a fork).&quot;&quot;&quot;</span>
+<span class="line" id="L149"><span class="ln">149</span>    global _c2r_rows_pool_kept</span>
+<span class="line" id="L150"><span class="ln">150</span>    kept = _c2r_rows_pool_kept</span>
+<span class="line" id="L151"><span class="ln">151</span>    if kept is None or kept[0] != os.getpid() or kept[1] != threads:</span>
+<span class="line" id="L152"><span class="ln">152</span>        if kept is not None and kept[0] == os.getpid():</span>
+<span class="line" id="L153"><span class="ln">153</span>            kept[2].shutdown(wait=True)</span>
+<span class="line" id="L154"><span class="ln">154</span>        kept = _c2r_rows_pool_kept = (os.getpid(), threads, ThreadPoolExecutor(threads))</span>
+<span class="line" id="L155"><span class="ln">155</span>    return kept[2]</span></pre></details>
+</section>
+<section class='def' id='def-fftw_execute'><h3><span id="L156"></span><span id="L157"></span><span class='kind'>function</span>fftw_execute</h3>
+<p class='muted'>lines 158–162</p>
+<pre>def fftw_execute(p: fftw_plan) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Run a plan on the arrays it was planned on.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-fftw_execute_dft'>fftw_execute_dft</a></li>
+<li><a href='#def-fftw_execute_dft_c2r'>fftw_execute_dft_c2r</a></li>
+<li><a href='#def-fftw_execute_dft_r2c'>fftw_execute_dft_r2c</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/fastpt_complex.py.html#def-fftconvolve_real'>fftconvolve_real</a> <span class='muted'>(new/cosmology/fastpt_complex.py)</span> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L158"><span class="ln">158</span>def fftw_execute(p: fftw_plan) -&gt; None:</span>
+<span class="line" id="L159"><span class="ln">159</span>    &quot;&quot;&quot;Run a plan on the arrays it was planned on.&quot;&quot;&quot;</span>
+<span class="line" id="L160"><span class="ln">160</span>    if p.kind == &quot;dft&quot;: <a href="#def-fftw_execute_dft" title="fftw_execute_dft in new/numerics/fftw.py">fftw_execute_dft</a>(p, p.in_, p.out)</span>
+<span class="line" id="L161"><span class="ln">161</span>    elif p.kind == &quot;r2c&quot;: <a href="#def-fftw_execute_dft_r2c" title="fftw_execute_dft_r2c in new/numerics/fftw.py">fftw_execute_dft_r2c</a>(p, p.in_, p.out)</span>
+<span class="line" id="L162"><span class="ln">162</span>    else: <a href="#def-fftw_execute_dft_c2r" title="fftw_execute_dft_c2r in new/numerics/fftw.py">fftw_execute_dft_c2r</a>(p, p.in_, p.out)</span></pre></details>
+</section>
+<section class='def' id='def-fftw_destroy_plan'><h3><span id="L163"></span><span id="L164"></span><span class='kind'>function</span>fftw_destroy_plan</h3>
+<p class='muted'>lines 165–167</p>
+<pre>def fftw_destroy_plan(p: fftw_plan | None) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Destroy a plan: nothing in Python.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span> ×2</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abJ1J2Jk'>J_abJ1J2Jk</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×5</li>
+<li><a href='../../../files/new/cosmology/fastpt.py.html#def-J_abl'>J_abl</a> <span class='muted'>(new/cosmology/fastpt.py)</span> ×4</li>
+<li><a href='../../../files/new/cosmology/fastpt_complex.py.html#def-fftconvolve_real'>fftconvolve_real</a> <span class='muted'>(new/cosmology/fastpt_complex.py)</span> ×3</li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_create_cov'>fftlog_create_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_free_cov'>fftlog_free_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p1'>cfftlog_ells_p1</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-cfftlog_ells_p2'>cfftlog_ells_p2</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L165"><span class="ln">165</span>def fftw_destroy_plan(p: fftw_plan | None) -&gt; None:</span>
+<span class="line" id="L166"><span class="ln">166</span>    &quot;&quot;&quot;Destroy a plan: nothing in Python.&quot;&quot;&quot;</span>
+<span class="line" id="L167"><span class="ln">167</span>    return None</span></pre></details>
+</section>
+</main></body></html>

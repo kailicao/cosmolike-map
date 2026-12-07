@@ -22,7 +22,7 @@
 
 ## Tests to run
 
-1. **Real-space bins against the dataset.** Compare the angular edges written in this script ($`2.5\text{–}250\,\mathrm{arcmin}`$, 15 bins) with those of `data/example1.dataset`; they must agree for the covariance to fit the data vector.
+1. **Real-space bins against the dataset.** Compare the angular edges written in this script ($`2.5\text{–}250\,\mathrm{arcmin}`$, 15 bins) with those of `data/example1.dataset`; they must agree for the covariance to fit the data vector. **Run (Dec 3, 2026):** The script's 16 edges (`np.geomspace(2.5, 250, 16)` arcmin) equal those the core forms from the dataset's bins (15 bins from 2.5 to 250 arcmin, the same in `data/example1.dataset`, `data/ones.dataset`, and DC1's file) to $`9\times10^{-16}`$, a rounding step.
 
 ### (module level)
 

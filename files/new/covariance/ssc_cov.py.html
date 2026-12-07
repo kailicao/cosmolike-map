@@ -1,0 +1,128 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/covariance/ssc_cov.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / covariance/ssc_cov.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>covariance/ssc_cov.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 170 lines · 1 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The two building blocks of the super-sample covariance: the strength sigma_b^2(chi) of the survey-averaged
+long-wavelength density at each radial node, from the mask&#x27;s raw angular power spectrum, and the shell response
+Phi_AB(ell, chi) of each measured angular spectrum to that background.
+
+Translates cosmolike/covariances/ssc_cov.c and its header ssc_cov.h (cocoa-cosmolike-core, 3ab49b0). The header
+declares only the two functions (with C linkage); their contracts (header lines 8-30, 32-55) are in the docstrings.
+The SIMDe vectors (v2d, two doubles) go through `simde.py` by the C names; the OpenMP pragmas are comments, and the
+loops run in order. C&#x27;s pointer tables `const double* const*` are 2D arrays or lists of rows; `distance+node` is the
+view `distance[node:]`; a `restrict` pointer is a plain row reference. C&#x27;s scalar `fma` is `math.fma` (one rounding,
+Python 3.13).</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-ssc_mask_variance_cov'>ssc_mask_variance_cov</a> <span class='muted'>function · The background strength sigma_b^2(chi_p) = sum_L (2L+1) mask_cl[L] power[p][L] / (area_sr^</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-ssc_mask_variance_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span id="L169"></span><span id="L170"></span><span class='kind'>function</span>ssc_mask_variance_cov</h3>
+<p class='muted'>lines 97–168</p>
+<pre>def ssc_mask_variance_cov(nnode: int, nmask: int, area_sr: float, mask_cl: np.ndarray, distance: np.ndarray,
+                          power: np.ndarray, sigma2: np.ndarray) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The background strength sigma_b^2(chi_p) = sum_L (2L+1) mask_cl[L] power[p][L] / (area_sr^2 distance[p]^2) at
+each radial node, in the long-mode Limber approximation, from a raw angular mask spectrum (C_0 = area_sr^2/(4 pi);
+any other normalization stops the run). It has units of length (it multiplies the radial Dirac delta); no dchi
+weight is included.
+
+Translates: cosmolike/covariances/ssc_cov.c#ssc_mask_variance_cov (3ab49b0)
+
+Parameters:
+    nnode: radial samples (positive).
+    nmask: mask multipoles L = 0, ..., nmask-1 (positive).
+    area_sr: the integral of the mask W, in steradians (not square degrees).
+    mask_cl: [nmask], the nonnegative raw C_L^W, not C_L/C_0 or a unit-variance mask.
+    distance: [nnode], positive f_K at each radial sample, in one common unit.
+    power: [nnode][nmask] (a 2D array or a list of rows), finite nonnegative linear P_lin((L+1/2)/f_K, a), in
+        that same unit cubed.
+    sigma2: [nnode], written: the background strength; caller-owned, disjoint from the inputs.
+Returns: nothing; the result is written into sigma2.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/new/kernels/covariance.py.html#def-_ssc_mask_variance_cov_nb'>_ssc_mask_variance_cov_nb</a> <span class='muted'>(new/kernels/covariance.py)</span></li>
+<li><a href='../../../files/new/numerics/accel.py.html#def-rows_2d'>rows_2d</a> <span class='muted'>(new/numerics/accel.py)</span></li>
+<li><a href='../../../files/new/numerics/log.py.html#def-log_fatal'>log_fatal</a> <span class='muted'>(new/numerics/log.py)</span> ×4</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_ssc_mask_variance'>covariance_ssc_mask_variance</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>SystemExit</code> ×4, <code>abs</code>, <code>math.isfinite</code> ×4, <code>numpy.asarray</code> ×2, <code>numpy.empty</code>, <code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L97"><span class="ln">97</span>def ssc_mask_variance_cov(nnode: int, nmask: int, area_sr: float, mask_cl: np.ndarray, distance: np.ndarray,</span>
+<span class="line" id="L98"><span class="ln">98</span>                          power: np.ndarray, sigma2: np.ndarray) -&gt; None:</span>
+<span class="line" id="L99"><span class="ln">99</span>    &quot;&quot;&quot;The background strength sigma_b^2(chi_p) = sum_L (2L+1) mask_cl[L] power[p][L] / (area_sr^2 distance[p]^2) at</span>
+<span class="line" id="L100"><span class="ln">100</span>    each radial node, in the long-mode Limber approximation, from a raw angular mask spectrum (C_0 = area_sr^2/(4 pi);</span>
+<span class="line" id="L101"><span class="ln">101</span>    any other normalization stops the run). It has units of length (it multiplies the radial Dirac delta); no dchi</span>
+<span class="line" id="L102"><span class="ln">102</span>    weight is included.</span>
+<span class="line" id="L103"><span class="ln">103</span></span>
+<span class="line" id="L104"><span class="ln">104</span>    Translates: cosmolike/covariances/ssc_cov.c#ssc_mask_variance_cov (3ab49b0)</span>
+<span class="line" id="L105"><span class="ln">105</span></span>
+<span class="line" id="L106"><span class="ln">106</span>    Parameters:</span>
+<span class="line" id="L107"><span class="ln">107</span>        nnode: radial samples (positive).</span>
+<span class="line" id="L108"><span class="ln">108</span>        nmask: mask multipoles L = 0, ..., nmask-1 (positive).</span>
+<span class="line" id="L109"><span class="ln">109</span>        area_sr: the integral of the mask W, in steradians (not square degrees).</span>
+<span class="line" id="L110"><span class="ln">110</span>        mask_cl: [nmask], the nonnegative raw C_L^W, not C_L/C_0 or a unit-variance mask.</span>
+<span class="line" id="L111"><span class="ln">111</span>        distance: [nnode], positive f_K at each radial sample, in one common unit.</span>
+<span class="line" id="L112"><span class="ln">112</span>        power: [nnode][nmask] (a 2D array or a list of rows), finite nonnegative linear P_lin((L+1/2)/f_K, a), in</span>
+<span class="line" id="L113"><span class="ln">113</span>            that same unit cubed.</span>
+<span class="line" id="L114"><span class="ln">114</span>        sigma2: [nnode], written: the background strength; caller-owned, disjoint from the inputs.</span>
+<span class="line" id="L115"><span class="ln">115</span>    Returns: nothing; the result is written into sigma2.</span>
+<span class="line" id="L116"><span class="ln">116</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L117"><span class="ln">117</span>    # Invalid sizes or area stop the program (C lines 99-105).</span>
+<span class="line" id="L118"><span class="ln">118</span>    if (nnode &lt; 1</span>
+<span class="line" id="L119"><span class="ln">119</span>            or nmask &lt; 1</span>
+<span class="line" id="L120"><span class="ln">120</span>            or not math.isfinite(area_sr)</span>
+<span class="line" id="L121"><span class="ln">121</span>            or area_sr &lt;= 0.0):</span>
+<span class="line" id="L122"><span class="ln">122</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;ssc_mask_variance_cov needs positive sizes and mask area&quot;)</span>
+<span class="line" id="L123"><span class="ln">123</span>        raise SystemExit(1)</span>
+<span class="line" id="L124"><span class="ln">124</span></span>
+<span class="line" id="L125"><span class="ln">125</span>    # The monopole checks the mask convention before any background sum.</span>
+<span class="line" id="L126"><span class="ln">126</span>    # A raw spectrum has C_0 = area^2/(4 pi). A file normalized to C_0 = 1,</span>
+<span class="line" id="L127"><span class="ln">127</span>    # or to a unit zero-lag correlation, would rescale sigma_b^2 without any</span>
+<span class="line" id="L128"><span class="ln">128</span>    # visible sign, so it stops here. The relative tolerance 1e-8 accepts</span>
+<span class="line" id="L129"><span class="ln">129</span>    # rounding in a stored spectrum, not a different normalization.</span>
+<span class="line" id="L130"><span class="ln">130</span>    # (C lines 106-117)</span>
+<span class="line" id="L131"><span class="ln">131</span>    monopole = area_sr*area_sr/(4.0*math.pi)</span>
+<span class="line" id="L132"><span class="ln">132</span>    if (not math.isfinite(mask_cl[0])</span>
+<span class="line" id="L133"><span class="ln">133</span>            or abs(mask_cl[0]/monopole-1.0) &gt; 1.e-8):</span>
+<span class="line" id="L134"><span class="ln">134</span>        log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;ssc_mask_variance_cov needs raw C_0 = area^2/(4 pi); &quot;</span>
+<span class="line" id="L135"><span class="ln">135</span>                      &quot;got %g, expected %g&quot;, mask_cl[0], monopole)</span>
+<span class="line" id="L136"><span class="ln">136</span>        raise SystemExit(1)</span>
+<span class="line" id="L137"><span class="ln">137</span></span>
+<span class="line" id="L138"><span class="ln">138</span>    # A mask power cannot be negative: each C_L^W is a sum of squared</span>
+<span class="line" id="L139"><span class="ln">139</span>    # magnitudes |w_LM|^2. Every radial distance must be positive because</span>
+<span class="line" id="L140"><span class="ln">140</span>    # the result is divided by f_K^2.</span>
+<span class="line" id="L141"><span class="ln">141</span>    # (C lines 118-128)</span>
+<span class="line" id="L142"><span class="ln">142</span>    for ell in range(nmask):</span>
+<span class="line" id="L143"><span class="ln">143</span>        if (not math.isfinite(mask_cl[ell])</span>
+<span class="line" id="L144"><span class="ln">144</span>                or mask_cl[ell] &lt; 0.0):</span>
+<span class="line" id="L145"><span class="ln">145</span>            log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;ssc_mask_variance_cov: invalid mask C_%d = %g&quot;,</span>
+<span class="line" id="L146"><span class="ln">146</span>                          ell, mask_cl[ell])</span>
+<span class="line" id="L147"><span class="ln">147</span>            raise SystemExit(1)</span>
+<span class="line" id="L148"><span class="ln">148</span></span>
+<span class="line" id="L149"><span class="ln">149</span>    # (C lines 130-137)</span>
+<span class="line" id="L150"><span class="ln">150</span>    for node in range(nnode):</span>
+<span class="line" id="L151"><span class="ln">151</span>        if (not math.isfinite(distance[node])</span>
+<span class="line" id="L152"><span class="ln">152</span>                or distance[node] &lt;= 0.0):</span>
+<span class="line" id="L153"><span class="ln">153</span>            log.<a href="../../../files/new/numerics/log.py.html#def-log_fatal" title="log_fatal in new/numerics/log.py">log_fatal</a>(&quot;ssc_mask_variance_cov: need positive finite f_K[%d]&quot;,</span>
+<span class="line" id="L154"><span class="ln">154</span>                          node)</span>
+<span class="line" id="L155"><span class="ln">155</span>            raise SystemExit(1)</span>
+<span class="line" id="L156"><span class="ln">156</span></span>
+<span class="line" id="L157"><span class="ln">157</span>    # Area normalization is common to every radial sample. Distance is not:</span>
+<span class="line" id="L158"><span class="ln">158</span>    # each lane receives its own f_K^-2 only after the angular sum is done.</span>
+<span class="line" id="L159"><span class="ln">159</span>    # (C lines 139-141)</span>
+<span class="line" id="L160"><span class="ln">160</span>    inv_area2 = 1.0/(area_sr*area_sr)</span>
+<span class="line" id="L161"><span class="ln">161</span></span>
+<span class="line" id="L162"><span class="ln">162</span>    out = np.empty(nnode)</span>
+<span class="line" id="L163"><span class="ln">163</span>    <a href="../../../files/new/kernels/covariance.py.html#def-_ssc_mask_variance_cov_nb" title="_ssc_mask_variance_cov_nb in new/kernels/covariance.py">_ssc_mask_variance_cov_nb</a>(np.asarray(mask_cl[:nmask], dtype=np.float64),</span>
+<span class="line" id="L164"><span class="ln">164</span>                              np.asarray(distance[:nnode], dtype=np.float64), accel.<a href="../../../files/new/numerics/accel.py.html#def-rows_2d" title="rows_2d in new/numerics/accel.py">rows_2d</a>(power, nnode, nmask),</span>
+<span class="line" id="L165"><span class="ln">165</span>                              inv_area2, out)</span>
+<span class="line" id="L166"><span class="ln">166</span>    for node in range(nnode):</span>
+<span class="line" id="L167"><span class="ln">167</span>        sigma2[node] = out[node]</span>
+<span class="line" id="L168"><span class="ln">168</span>    return</span></pre></details>
+</section>
+</main></body></html>

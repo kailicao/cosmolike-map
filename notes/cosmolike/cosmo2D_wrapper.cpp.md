@@ -44,7 +44,7 @@ None remain: This page's questions were moved to the tests, marked as not called
 
 ## Tests to run
 
-1. **`C_gg_tomo_cpp` against the likelihood.** Compare `C_gg_tomo_cpp` with [`C_gg_tomo_ells`](cosmo2D.c.md#c_gg_tomo_ells) at the Fourier band centers below the non-Limber cutoff; a difference above 0.1% means that the notebook does not show what the likelihood computes.
+1. **`C_gg_tomo_cpp` against the likelihood.** Compare `C_gg_tomo_cpp` with [`C_gg_tomo_ells`](cosmo2D.c.md#c_gg_tomo_ells) at the Fourier band centers below the non-Limber cutoff; a difference above 0.1% means that the notebook does not show what the likelihood computes. **Run (Dec 3, 2026), with pycosmolike's translation:** With DC1's cosmology and lens sample, at the logarithmic centers of the Roman Fourier project's bands below `LMAX_NOLIMBER` ($`\ell = 35.3`$, 48.9, 67.8, 94.0, and 130.2), `C_gg_tomo_cpp` differs from [`C_gg_tomo_ells`](cosmo2D.c.md#c_gg_tomo_ells) by up to 2.0%, and by more than 0.1% in 35 of the 40 values; at the integers from 2 to 148, by up to 0.89%. So, below $`\ell = 150`$, the notebook does not show what the likelihood computes. Most of the difference is the truncation to an integer $`\ell`$; the rest matches a second difference read from the two functions, not separated by a run: the tolerance (0.01 here, 0 in the likelihood's function).
 
 ## Bugs, by priority
 

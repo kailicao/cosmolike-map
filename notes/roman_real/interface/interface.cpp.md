@@ -126,7 +126,7 @@ with $`X`$ the $`C_{\kappa\kappa}(\ell)`$ or $`\xi_\pm(\theta)`$ of the point. T
 
 ## Tests to run
 
-1. **Default of `init_fpt_internal_boost`.** Compute the Roman data vector with the boost at 0.5 (the core's default) and 1.0 (the binding's and the yaml files'); a change of $`\chi^2`$ below 0.1 would make 0.5 safe as the one default.
+1. **Default of `init_fpt_internal_boost`.** Compute the Roman data vector with the boost at 0.5 (the core's default) and 1.0 (the binding's and the yaml files'); a change of $`\chi^2`$ below 0.1 would make 0.5 safe as the one default. **Run (Dec 3, 2026), with pycosmolike's translation:** DC1's model (NLA, linear bias) never calls FAST-PT, so its vector is the same bytes at 0.5 and 1.0. With TATT switched on for the test (`roman_A2_1 = -1.36`, `roman_A2_2 = -2.5`, `roman_BTA_1 = 1`, at the reference locations commented out in the Roman project's example yaml files), where TATT moves the vector by $`\Delta\chi^2 = 621`$ from NLA, the boost at 0.5 against 1.0 gives $`\Delta\chi^2 = 2.3\times10^{-7}`$, far below 0.1. Not run: a model with one-loop galaxy bias.
 
 ### PYBIND11_MODULE
 

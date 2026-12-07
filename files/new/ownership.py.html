@@ -1,0 +1,74 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/ownership.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / ownership.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
+<h1>ownership.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 38 lines · 2 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>Who set up CosmoLike&#x27;s global structures last: one active owner per process.
+
+Functions
+---------
+claim : Take the globals for a new owner (a `Model`&#x27;s setup, or a covariance made without a model); returns its token.
+holds : Whether a token is still the active owner&#x27;s.
+
+Notes
+-----
+While the families run on the legacy translation (`pycosmolike._cosmolike`), every `Model` writes its state into the
+same global structures, and `Model.from_config` resets them (`initial_setup`), so a second setup in a process silently
+changes what the first model&#x27;s next vector reads (one active `Model` per process; README, The object-oriented
+package). Each setup claims the globals here; a model whose token is no longer the active one raises instead of
+computing (`Model.activate` sets it up again). Legacy code that resets the globals by itself (the legacy driver,
+`initial_setup` called directly) is not seen here.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-claim'>claim</a> <span class='muted'>function · Take the globals for a new owner; every earlier token stops holding them.</span></li>
+<li><a href='#def-holds'>holds</a> <span class='muted'>function · Whether `token` is the active owner&#x27;s (False for None).</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-claim'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span class='kind'>function</span>claim</h3>
+<p class='muted'>lines 22–33</p>
+<pre>def claim() -&gt; object:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Take the globals for a new owner; every earlier token stops holding them.
+
+Returns
+-------
+object
+    The new owner&#x27;s token.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/new/covariance/__init__.py.html#def-Covariance.compute'>Covariance.compute</a> <span class='muted'>(new/covariance/__init__.py)</span></li>
+<li><a href='../../files/new/model.py.html#def-Model._setup'>Model._setup</a> <span class='muted'>(new/model.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>object</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L22"><span class="ln">22</span>def claim() -&gt; object:</span>
+<span class="line" id="L23"><span class="ln">23</span>    &quot;&quot;&quot;Take the globals for a new owner; every earlier token stops holding them.</span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span>    Returns</span>
+<span class="line" id="L26"><span class="ln">26</span>    -------</span>
+<span class="line" id="L27"><span class="ln">27</span>    object</span>
+<span class="line" id="L28"><span class="ln">28</span>        The new owner&#x27;s token.</span>
+<span class="line" id="L29"><span class="ln">29</span></span>
+<span class="line" id="L30"><span class="ln">30</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L31"><span class="ln">31</span>    global _active</span>
+<span class="line" id="L32"><span class="ln">32</span>    _active = object()</span>
+<span class="line" id="L33"><span class="ln">33</span>    return _active</span></pre></details>
+</section>
+<section class='def' id='def-holds'><h3><span id="L34"></span><span id="L35"></span><span class='kind'>function</span>holds</h3>
+<p class='muted'>lines 36–38</p>
+<pre>def holds(token: object) -&gt; bool:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Whether `token` is the active owner&#x27;s (False for None).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../files/new/model.py.html#def-Model.activate'>Model.activate</a> <span class='muted'>(new/model.py)</span></li>
+<li><a href='../../files/new/model.py.html#def-Model.is_active'>Model.is_active</a> <span class='muted'>(new/model.py)</span></li>
+<li><a href='../../files/new/model.py.html#def-Model.require_active'>Model.require_active</a> <span class='muted'>(new/model.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L36"><span class="ln">36</span>def holds(token: object) -&gt; bool:</span>
+<span class="line" id="L37"><span class="ln">37</span>    &quot;&quot;&quot;Whether `token` is the active owner&#x27;s (False for None).&quot;&quot;&quot;</span>
+<span class="line" id="L38"><span class="ln">38</span>    return token is not None and token is _active</span></pre></details>
+</section>
+</main></body></html>

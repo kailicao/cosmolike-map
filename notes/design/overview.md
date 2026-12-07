@@ -1,6 +1,6 @@
 # A new design for CosmoLike in Python
 
-*A high-level design (Nov 13, 2026), a draft until it is reviewed: the structure a Python version of CosmoLike, pycosmolike, is meant to have, kept in mind while the current code is mapped and its suspected bugs are checked. It names responsibilities, not functions, so that bug fixes and small changes to CosmoLike leave it unchanged; the functions behind each responsibility are on the file pages linked below. Its scope is the path the Roman real-space 3x2pt analysis uses, the data vector and its covariance; where the other paths (Fourier space, CMB lensing, clusters) would fit is said along the way.*
+*A high-level design (Nov 13, 2026), a draft until it is reviewed: the structure a Python version of CosmoLike, pycosmolike, is meant to have, kept in mind while the current code is mapped and its suspected bugs are checked. It names responsibilities, not functions, so that bug fixes and small changes to CosmoLike leave it unchanged; the functions behind each responsibility are on the file pages linked below. Its scope is the path the Roman real-space 3x2pt analysis uses, the data vector and its covariance; where the other paths (Fourier space, CMB lensing, clusters) would fit is said along the way. Its first stage is implemented in pycosmolike's `main` branch, whose pages are on the overview.*
 
 ## Goals
 
@@ -137,7 +137,7 @@ The pages' "Tests to run" say, for many of these, how to find out whether the va
 
 ## The two suspected bugs that may change results
 
-Both are on the [suspected bugs page](../bugs.html), unconfirmed by CosmoLike's developers. The design touches each in one place, so that a fix, once confirmed, reaches the data vector and the covariance alike.
+Both are on the [suspected bugs page](../../bugs.json), unconfirmed by CosmoLike's developers. The design touches each in one place, so that a fix, once confirmed, reaches the data vector and the covariance alike.
 
 - **The window of `J_abl`** ([`J_abl`](../cfastpt/cfastpt.c.md#j_abl)) appears to taper the low and middle frequencies of the bias spectra and leave the Nyquist end, the reverse of the tensor terms' window in [`J_abJ1J2Jk`](../cfastpt/cfastpt.c.md#j_abj1j2jk). It reaches results only when a galaxy bias $`b_2`$ is nonzero, which the Roman parameter files fix at 0 (the page of [cfastpt/cfastpt.c](../cfastpt/cfastpt.c.md) gives the history and a test). In the new code both go through one FFTLog kernel with one window function, in `OneLoop`; the bias tables then feed the one-loop terms of galaxy–galaxy lensing and clustering in `TwoPoint`. The legacy translation keeps the window as it is, so that the first benchmarks match; the shared kernel is the fix, made in its own step with its own new benchmark.
 - **$`W_\mathrm{RSD}`$ at $`\ell+\frac12`$** ([`W_RSD`](../cosmolike/radial_weights.c.md#w_rsd)): The callers pass $`l = \ell+\frac12`$, which places the two shells at $`\chi_0 = (\ell+\frac12)/k`$ and $`\chi_1 = (\ell+\frac32)/k`$ as Fang et al. ([2020a](https://ui.adsabs.harvard.edu/abs/2020JCAP...05..010F), Eq. 4.4) do, but the same $`l`$ enters the prefactors,

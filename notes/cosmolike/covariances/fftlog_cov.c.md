@@ -33,6 +33,6 @@ None remain: This page's questions were moved to the tests, marked as not called
 
 ## Tests to run
 
-1. **The taper and the radial support.** For the Roman windows, vary the taper width ($`N/8`$) and the padding one at a time by a factor of two; the Gaussian matrices should change by less than $`10^{-6}`$ relative.
+1. **The taper and the radial support.** For the Roman windows, vary the taper width ($`N/8`$) and the padding one at a time by a factor of two; the Gaussian matrices should change by less than $`10^{-6}`$ relative. **Run (Dec 3, 2026), with pycosmolike's translation:** On DC1's covariance at full accuracy, a zero guard twice as wide changes the Gaussian matrices by $`2\times10^{-12}`$; the taper's width halved changes them by $`6\times10^{-7}`$, and doubled by $`1.8\times10^{-6}`$, just above $`10^{-6}`$; the $`\chi^2`$ of a draw from the covariance moves by less than $`10^{-4}`$ in every case.
 2. **The $`3\times10^{-9}`$ floor.** In the high-$`\ell`$ test, vary the taper, the log-gamma seed's accuracy, and the phase recurrence (against direct evaluation) one at a time; the one that moves the floor is its source.
 3. **The $`j_\ell''`$ kernel** (`FFTLOG_RSD_COV`). Compare it with a direct integral of a smooth window for several $`\ell`$; agreement to $`10^{-6}`$ relative validates it.

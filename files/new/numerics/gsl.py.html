@@ -1,0 +1,1952 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>new/numerics/gsl.py · CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ Object-oriented version (pycosmolike, main) / numerics/gsl.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
+<h1>numerics/gsl.py</h1>
+<p class='muted'>Object-oriented version (pycosmolike, main): 1075 lines · 70 definitions</p>
+<h2>Header comments</h2>
+<pre class='doc'>The GNU Scientific Library (GSL 2.7) as CosmoLike calls it: one-dimensional interpolation (linear, natural cubic
+spline, Akima, Steffen) and splines, bilinear two-dimensional interpolation, fixed-order Gauss-Legendre quadrature,
+the Cholesky decomposition and inverse of a matrix, the special functions used (Si, Ci, Gamma, the incomplete Gamma,
+erf, log Gamma of a complex argument, Legendre polynomials and their derivatives), and the error codes and messages.
+
+Stands for GSL&#x27;s C interface, by its C names, so that each translated line reads like the C&#x27;s (README, Conventions:
+Outside libraries). A function that writes through a pointer returns what it writes after its status, and still takes
+the pointer&#x27;s argument (`status, y = gsl.gsl_interp_eval_e(interp, xa, ya, x, acc, y)`); one that writes into an
+array fills it in place and returns the status. Structures are classes with the C&#x27;s fields (`gsl_function` with
+`.function` and `.params`, `gsl_sf_result` with `.val` and `.err`, a Gauss-Legendre table with `.n`); `*_free` does
+nothing, as `free` does in the translation.
+
+The routines are written from the published algorithms, not from GSL&#x27;s code: linear interpolation; the natural cubic
+spline, its second derivatives from the symmetric tridiagonal system (solved by an L D L^T factorization; e.g. Press
+et al., Numerical Recipes, 3rd ed., 2007, Sec. 3.3); Akima&#x27;s interpolation (Akima 1970, J. ACM 17, 589), with his
+end extrapolation of the slopes; Steffen&#x27;s monotone interpolation (Steffen 1990, A&amp;A 239, 443), with his one-sided end
+slopes (his eqs. 26-27); bilinear interpolation on a rectangular grid; the Gauss-Legendre nodes by Newton&#x27;s iteration
+on the three-term Legendre recurrence, and their weights 2/((1 - x^2) P_n&#x27;(x)^2) (Abramowitz &amp; Stegun 1964,
+25.4.29); and the Legendre polynomials by the three-term recurrence (l+1) P_{l+1} = (2l+1) x P_l - l P_{l-1}, their
+derivatives by P&#x27;_{l+1} = x P&#x27;_l + (l+1) P_l. The special functions come from SciPy and Python&#x27;s `math` (the
+incomplete Gamma of a negative order from the recurrence in a and a continued fraction, as its docstring says), and
+the Cholesky routines from NumPy. Results agree with GSL&#x27;s to rounding (a few units in the last place in the values;
+more where an iteration or a sum of many terms accumulates them), not necessarily bit for bit.
+
+Errors. CosmoLike never installs a GSL error handler, so GSL&#x27;s default handler is in force: where GSL calls
+GSL_ERROR (an invalid argument, a domain error, a matrix not positive definite), it prints &quot;gsl: &lt;file&gt;:&lt;line&gt;:
+ERROR: &lt;reason&gt;&quot; and &quot;Default GSL error handler invoked.&quot; to stderr and aborts. `gsl_error` does the same, with the
+GSL source file&#x27;s name and line 0 (the line is not known here), and stops with `raise SystemExit(134)` (the shell&#x27;s
+status for SIGABRT) instead of aborting the interpreter. A status returned without GSL_ERROR (such as
+gsl_interp_eval_e outside the data&#x27;s range) is returned here too.</pre>
+
+
+<h2>Contents</h2><ul class='toc'>
+<li><a href='#def-gsl_strerror'>gsl_strerror</a> <span class='muted'>function · The message GSL gives for an error code (&quot;unknown error code&quot; for one it does not know).</span></li>
+<li><a href='#def-gsl_error'>gsl_error</a> <span class='muted'>function · GSL&#x27;s default error handler: print the error to stderr and stop.</span></li>
+<li><a href='#def-gsl_function'>gsl_function</a> <span class='muted'>class · A function and its parameters, called as function(x, params) (GSL_FN_EVAL).</span></li>
+<li><a href='#def-gsl_function.__init__'>gsl_function.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_sf_result'>gsl_sf_result</a> <span class='muted'>class · A special function&#x27;s value and its absolute error estimate.</span></li>
+<li><a href='#def-gsl_sf_result.__init__'>gsl_sf_result.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_matrix'>gsl_matrix</a> <span class='muted'>class · A dense matrix of doubles: size1 rows, size2 columns, the elements in `data`, a (size1, si</span></li>
+<li><a href='#def-gsl_matrix.__init__'>gsl_matrix.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_matrix_calloc'>gsl_matrix_calloc</a> <span class='muted'>function · A matrix of n1 rows and n2 columns, its elements zero.</span></li>
+<li><a href='#def-gsl_matrix_free'>gsl_matrix_free</a> <span class='muted'>function · Free a matrix: nothing in Python.</span></li>
+<li><a href='#def-gsl_matrix_set_zero'>gsl_matrix_set_zero</a> <span class='muted'>function · Set every element of m to zero, in place.</span></li>
+<li><a href='#def-gsl_matrix_get'>gsl_matrix_get</a> <span class='muted'>function · The element (i, j) of m (GSL_ERROR, and 0, if an index is out of range, as with GSL_RANGE_</span></li>
+<li><a href='#def-gsl_matrix_set'>gsl_matrix_set</a> <span class='muted'>function · Set the element (i, j) of m to x, in place (GSL_ERROR if an index is out of range).</span></li>
+<li><a href='#def-gsl_linalg_cholesky_decomp'>gsl_linalg_cholesky_decomp</a> <span class='muted'>function · Factor a symmetric positive-definite matrix A = L L^T in place: L in the lower triangle an</span></li>
+<li><a href='#def-gsl_linalg_cholesky_invert'>gsl_linalg_cholesky_invert</a> <span class='muted'>function · Replace a Cholesky factor (as gsl_linalg_cholesky_decomp leaves it) by the inverse of the </span></li>
+<li><a href='#def-gsl_interp_type'>gsl_interp_type</a> <span class='muted'>class · An interpolation type: its name and the minimum number of points it needs.</span></li>
+<li><a href='#def-gsl_interp_type.__init__'>gsl_interp_type.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_interp_accel'>gsl_interp_accel</a> <span class='muted'>class · GSL&#x27;s lookup accelerator: the last interval found, and the hit and miss counts (all zero t</span></li>
+<li><a href='#def-gsl_interp_accel.__init__'>gsl_interp_accel.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_interp'>gsl_interp</a> <span class='muted'>class · An interpolation object: its type, the data&#x27;s range (set by gsl_interp_init), its size, an</span></li>
+<li><a href='#def-gsl_interp.__init__'>gsl_interp.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_spline'>gsl_spline</a> <span class='muted'>class · An interpolation object with its own copies of the data, x and y.</span></li>
+<li><a href='#def-gsl_spline.__init__'>gsl_spline.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_interp_bsearch'>gsl_interp_bsearch</a> <span class='muted'>function · The index i of the interval x_array[i] &lt;= x &lt; x_array[i+1] by bisection between index_lo a</span></li>
+<li><a href='#def-gsl_interp_accel_find'>gsl_interp_accel_find</a> <span class='muted'>function · The interval of x, through the accelerator&#x27;s cache (the same index as gsl_interp_bsearch).</span></li>
+<li><a href='#def-_interp_index'>_interp_index</a> <span class='muted'>function · The interval of x, through the accelerator if there is one, else by bisection (as each typ</span></li>
+<li><a href='#def-gsl_interp_alloc'>gsl_interp_alloc</a> <span class='muted'>function · An interpolation object of type T for size points.</span></li>
+<li><a href='#def-gsl_interp_free'>gsl_interp_free</a> <span class='muted'>function · Free an interpolation object: nothing in Python.</span></li>
+<li><a href='#def-_solve_symm_tridiag'>_solve_symm_tridiag</a> <span class='muted'>function · The solution of a symmetric tridiagonal system (diagonal diag[0:N], off-diagonal offdiag[0</span></li>
+<li><a href='#def-_cspline_init'>_cspline_init</a> <span class='muted'>function · The natural cubic spline&#x27;s coefficients c, half the second derivatives at the points (so t</span></li>
+<li><a href='#def-_akima_init'>_akima_init</a> <span class='muted'>function · Akima&#x27;s coefficients b, c, d (on interval i the interpolant is y_i + b_i dx + c_i dx^2 + d</span></li>
+<li><a href='#def-_steffen_copysign'>_steffen_copysign</a> <span class='muted'>function · -x if x and y have opposite signs, else x (so a zero y keeps x&#x27;s sign).</span></li>
+<li><a href='#def-_steffen_end_slope'>_steffen_end_slope</a> <span class='muted'>function · Steffen&#x27;s slope at an end point (his eqs. 26-27): the slope of the parabola through the th</span></li>
+<li><a href='#def-_steffen_init'>_steffen_init</a> <span class='muted'>function · Steffen&#x27;s monotone cubic coefficients a, b, c, d (on interval i the interpolant is a_i dx^</span></li>
+<li><a href='#def-gsl_interp_init'>gsl_interp_init</a> <span class='muted'>function · Prepare interp for the data (xa, ya): store the range and compute the type&#x27;s coefficients.</span></li>
+<li><a href='#def-_interp_eval'>_interp_eval</a> <span class='muted'>function · The type&#x27;s value (deriv False) or derivative (deriv True) at x inside the range: (status, </span></li>
+<li><a href='#def-gsl_interp_eval_e'>gsl_interp_eval_e</a> <span class='muted'>function · The interpolated value at x.</span></li>
+<li><a href='#def-gsl_interp_eval_deriv'>gsl_interp_eval_deriv</a> <span class='muted'>function · The derivative of the interpolant at x (GSL_ERROR &quot;interpolation error&quot; outside [xmin, xma</span></li>
+<li><a href='#def-gsl_spline_alloc'>gsl_spline_alloc</a> <span class='muted'>function · A spline of type T for size points (GSL_ERROR if size &lt; T.min_size).</span></li>
+<li><a href='#def-gsl_spline_free'>gsl_spline_free</a> <span class='muted'>function · Free a spline: nothing in Python.</span></li>
+<li><a href='#def-gsl_spline_init'>gsl_spline_init</a> <span class='muted'>function · Copy the data (xa, ya) into the spline and prepare its interpolation object.</span></li>
+<li><a href='#def-gsl_spline_eval_deriv'>gsl_spline_eval_deriv</a> <span class='muted'>function · The derivative of the spline at x (gsl_interp_eval_deriv on the spline&#x27;s copies of the dat</span></li>
+<li><a href='#def-gsl_interp2d_type'>gsl_interp2d_type</a> <span class='muted'>class · A two-dimensional interpolation type: its name and the minimum number of points in each di</span></li>
+<li><a href='#def-gsl_interp2d_type.__init__'>gsl_interp2d_type.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_interp2d'>gsl_interp2d</a> <span class='muted'>class · A two-dimensional interpolation object: its type, the data&#x27;s ranges (set by gsl_interp2d_i</span></li>
+<li><a href='#def-gsl_interp2d.__init__'>gsl_interp2d.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-gsl_interp2d_alloc'>gsl_interp2d_alloc</a> <span class='muted'>function · A two-dimensional interpolation object for xsize by ysize points (GSL_ERROR if either is b</span></li>
+<li><a href='#def-gsl_interp2d_free'>gsl_interp2d_free</a> <span class='muted'>function · Free a two-dimensional interpolation object: nothing in Python.</span></li>
+<li><a href='#def-gsl_interp2d_set'>gsl_interp2d_set</a> <span class='muted'>function · Store z as the value at (x_i, y_j): zarr[j*xsize + i] = z, in place.</span></li>
+<li><a href='#def-gsl_interp2d_init'>gsl_interp2d_init</a> <span class='muted'>function · Prepare interp for the grid (xarr, yarr) and values zarr: store the ranges (bilinear needs</span></li>
+<li><a href='#def-gsl_interp2d_eval_extrap_e'>gsl_interp2d_eval_extrap_e</a> <span class='muted'>function · The bilinear value at (x, y), extrapolated from the edge cell outside the grid.</span></li>
+<li><a href='#def-gsl_integration_glfixed_table'>gsl_integration_glfixed_table</a> <span class='muted'>class · A Gauss-Legendre table of n points: the m = (n+1)/2 non-negative nodes x of [-1, 1] in inc</span></li>
+<li><a href='#def-gsl_integration_glfixed_table.__init__'>gsl_integration_glfixed_table.__init__</a> <span class='muted'>method</span></li>
+<li><a href='#def-_gauss_legendre_half'>_gauss_legendre_half</a> <span class='muted'>function · The non-negative Gauss-Legendre nodes of order n, increasing, and their weights, as read-o</span></li>
+<li><a href='#def-_gauss_legendre_half.legendre_pair'>_gauss_legendre_half.legendre_pair</a> <span class='muted'>function</span></li>
+<li><a href='#def-gsl_integration_glfixed_table_alloc'>gsl_integration_glfixed_table_alloc</a> <span class='muted'>function · The Gauss-Legendre table of n points.</span></li>
+<li><a href='#def-gsl_integration_glfixed_table_free'>gsl_integration_glfixed_table_free</a> <span class='muted'>function · Free a Gauss-Legendre table: nothing in Python.</span></li>
+<li><a href='#def-gsl_integration_glfixed'>gsl_integration_glfixed</a> <span class='muted'>function · The n-point Gauss-Legendre estimate of the integral of f over [a, b], summed as the symmet</span></li>
+<li><a href='#def-gsl_integration_glfixed_point'>gsl_integration_glfixed_point</a> <span class='muted'>function · The i-th point of the n-point Gauss-Legendre rule on [a, b], the points in increasing orde</span></li>
+<li><a href='#def-gsl_sf_Si'>gsl_sf_Si</a> <span class='muted'>function · The sine integral Si(x), the integral of sin(t)/t from 0 to x. From scipy.special.sici: ag</span></li>
+<li><a href='#def-gsl_sf_Ci'>gsl_sf_Ci</a> <span class='muted'>function · The cosine integral Ci(x) for x &gt; 0 (GSL_ERROR &quot;domain error&quot; for x &lt;= 0). From scipy.spec</span></li>
+<li><a href='#def-gsl_sf_gamma'>gsl_sf_gamma</a> <span class='muted'>function · Gamma(x) (GSL_ERROR &quot;domain error&quot; at 0 and the negative integers, &quot;overflow&quot; for x &gt;= 171</span></li>
+<li><a href='#def-_gamma_inc_cf'>_gamma_inc_cf</a> <span class='muted'>function · Gamma(a, x) for x &gt;= 1 and any real a, from its continued fraction (Abramowitz &amp; Stegun 6.</span></li>
+<li><a href='#def-gsl_sf_gamma_inc'>gsl_sf_gamma_inc</a> <span class='muted'>function · The unnormalized upper incomplete Gamma function Gamma(a, x), the integral of t^(a-1) e^-t</span></li>
+<li><a href='#def-gsl_sf_erf_e'>gsl_sf_erf_e</a> <span class='muted'>function · The error function erf(x).</span></li>
+<li><a href='#def-gsl_sf_lngamma_complex_e'>gsl_sf_lngamma_complex_e</a> <span class='muted'>function · log Gamma(z) for complex z = zr + i zi: lnr.val = log|Gamma(z)|, arg.val = arg Gamma(z) re</span></li>
+<li><a href='#def-gsl_sf_lngamma_complex_array'>gsl_sf_lngamma_complex_array</a> <span class='muted'>function · Not in GSL: gsl_sf_lngamma_complex_e for one real part zr &gt; 0 and an array of imaginary pa</span></li>
+<li><a href='#def-_remainder_array'>_remainder_array</a> <span class='muted'>function · Not in GSL: math.remainder(v, y) for every element v of x and a finite y &gt; 0, by NumPy&#x27;s e</span></li>
+<li><a href='#def-gsl_sf_legendre_Pl_array'>gsl_sf_legendre_Pl_array</a> <span class='muted'>function · P_l(x) for l = 0 to lmax into result_array, in place, by the upward recurrence (l+1) P_{l+</span></li>
+<li><a href='#def-gsl_sf_legendre_Pl_deriv_array'>gsl_sf_legendre_Pl_deriv_array</a> <span class='muted'>function · P_l(x) and dP_l/dx for l = 0 to lmax into result_array and result_deriv_array, in place: P</span></li>
+</ul>
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp2d_type'>gsl_interp2d_type</a></li>
+<li><a href='#def-gsl_interp_type'>gsl_interp_type</a> ×4</li>
+</ul>
+</section>
+<section class='def' id='def-gsl_strerror'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span id="L97"></span><span id="L98"></span><span id="L99"></span><span id="L100"></span><span id="L101"></span><span id="L102"></span><span id="L103"></span><span id="L104"></span><span id="L105"></span><span id="L106"></span><span id="L107"></span><span id="L108"></span><span id="L109"></span><span id="L110"></span><span id="L111"></span><span id="L112"></span><span id="L113"></span><span id="L114"></span><span id="L115"></span><span id="L116"></span><span id="L117"></span><span id="L118"></span><span id="L119"></span><span id="L120"></span><span id="L121"></span><span id="L122"></span><span id="L123"></span><span id="L124"></span><span id="L125"></span><span class='kind'>function</span>gsl_strerror</h3>
+<p class='muted'>lines 126–131</p>
+<pre>def gsl_strerror(gsl_errno: int) -&gt; str:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The message GSL gives for an error code (&quot;unknown error code&quot; for one it does not know).
+
+gsl_errno: the status a GSL function returned. Returns the message, as gsl_strerror&#x27;s.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/basics.py.html#def-set_bin_average'>set_bin_average</a> <span class='muted'>(new/numerics/basics.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(new/survey/redshift.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(new/survey/redshift.py)</span> ×2</li>
+<li><a href='../../../files/new/tracers/__init__.py.html#def-_nz_interpolant'>_nz_interpolant</a> <span class='muted'>(new/tracers/__init__.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>_gsl_strerror_messages.get</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L126"><span class="ln">126</span>def gsl_strerror(gsl_errno: int) -&gt; str:</span>
+<span class="line" id="L127"><span class="ln">127</span>    &quot;&quot;&quot;The message GSL gives for an error code (&quot;unknown error code&quot; for one it does not know).</span>
+<span class="line" id="L128"><span class="ln">128</span></span>
+<span class="line" id="L129"><span class="ln">129</span>    gsl_errno: the status a GSL function returned. Returns the message, as gsl_strerror&#x27;s.</span>
+<span class="line" id="L130"><span class="ln">130</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L131"><span class="ln">131</span>    return _gsl_strerror_messages.get(gsl_errno, &#x27;unknown error code&#x27;)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_error'><h3><span id="L132"></span><span id="L133"></span><span class='kind'>function</span>gsl_error</h3>
+<p class='muted'>lines 134–144</p>
+<pre>def gsl_error(reason: str, file: str, line: int, gsl_errno: int) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>GSL&#x27;s default error handler: print the error to stderr and stop.
+
+reason: the message; file, line: where in GSL&#x27;s source the error was raised (the line is 0 here, not known);
+gsl_errno: the error code. GSL then calls abort(); here `raise SystemExit(134)`, the shell&#x27;s status for SIGABRT.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_integration_glfixed_point'>gsl_integration_glfixed_point</a></li>
+<li><a href='#def-gsl_integration_glfixed_table_alloc'>gsl_integration_glfixed_table_alloc</a></li>
+<li><a href='#def-gsl_interp2d_alloc'>gsl_interp2d_alloc</a></li>
+<li><a href='#def-gsl_interp2d_init'>gsl_interp2d_init</a> ×3</li>
+<li><a href='#def-gsl_interp2d_set'>gsl_interp2d_set</a> ×2</li>
+<li><a href='#def-gsl_interp_alloc'>gsl_interp_alloc</a></li>
+<li><a href='#def-gsl_interp_eval_deriv'>gsl_interp_eval_deriv</a> ×2</li>
+<li><a href='#def-gsl_interp_init'>gsl_interp_init</a> ×3</li>
+<li><a href='#def-gsl_linalg_cholesky_decomp'>gsl_linalg_cholesky_decomp</a> ×2</li>
+<li><a href='#def-gsl_linalg_cholesky_invert'>gsl_linalg_cholesky_invert</a></li>
+<li><a href='#def-gsl_matrix_calloc'>gsl_matrix_calloc</a> ×2</li>
+<li><a href='#def-gsl_matrix_get'>gsl_matrix_get</a> ×2</li>
+<li><a href='#def-gsl_matrix_set'>gsl_matrix_set</a> ×2</li>
+<li><a href='#def-gsl_sf_Ci'>gsl_sf_Ci</a></li>
+<li><a href='#def-gsl_sf_gamma'>gsl_sf_gamma</a> ×3</li>
+<li><a href='#def-gsl_sf_gamma_inc'>gsl_sf_gamma_inc</a></li>
+<li><a href='#def-gsl_sf_legendre_Pl_array'>gsl_sf_legendre_Pl_array</a></li>
+<li><a href='#def-gsl_sf_legendre_Pl_deriv_array'>gsl_sf_legendre_Pl_deriv_array</a></li>
+<li><a href='#def-gsl_sf_lngamma_complex_e'>gsl_sf_lngamma_complex_e</a></li>
+<li><a href='#def-gsl_spline_alloc'>gsl_spline_alloc</a></li>
+<li><a href='#def-gsl_spline_init'>gsl_spline_init</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>SystemExit</code>, <code>sys.stderr.flush</code>, <code>sys.stderr.write</code> ×2, <code>sys.stdout.flush</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L134"><span class="ln">134</span>def gsl_error(reason: str, file: str, line: int, gsl_errno: int) -&gt; None:</span>
+<span class="line" id="L135"><span class="ln">135</span>    &quot;&quot;&quot;GSL&#x27;s default error handler: print the error to stderr and stop.</span>
+<span class="line" id="L136"><span class="ln">136</span></span>
+<span class="line" id="L137"><span class="ln">137</span>    reason: the message; file, line: where in GSL&#x27;s source the error was raised (the line is 0 here, not known);</span>
+<span class="line" id="L138"><span class="ln">138</span>    gsl_errno: the error code. GSL then calls abort(); here `raise SystemExit(134)`, the shell&#x27;s status for SIGABRT.</span>
+<span class="line" id="L139"><span class="ln">139</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L140"><span class="ln">140</span>    sys.stdout.flush()</span>
+<span class="line" id="L141"><span class="ln">141</span>    sys.stderr.write(&quot;gsl: %s:%d: ERROR: %s\n&quot; % (file, line, reason))</span>
+<span class="line" id="L142"><span class="ln">142</span>    sys.stderr.write(&quot;Default GSL error handler invoked.\n&quot;)</span>
+<span class="line" id="L143"><span class="ln">143</span>    sys.stderr.flush()</span>
+<span class="line" id="L144"><span class="ln">144</span>    raise SystemExit(134)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_function'><h3><span id="L145"></span><span id="L146"></span><span id="L147"></span><span id="L148"></span><span id="L149"></span><span class='kind'>class</span>gsl_function</h3>
+<p class='muted'>lines 150–155</p>
+<pre>class gsl_function:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A function and its parameters, called as function(x, params) (GSL_FN_EVAL).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_all'>zmean_all</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_source'>zmean_source</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L150"><span class="ln">150</span>class gsl_function:</span>
+<span class="line" id="L151"><span class="ln">151</span>    &quot;&quot;&quot;A function and its parameters, called as function(x, params) (GSL_FN_EVAL).&quot;&quot;&quot;</span>
+<span class="line" id="L152"><span class="ln">152</span></span>
+<span class="line" id="L153"><span class="ln">153</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L154"><span class="ln">154</span>        self.function: Callable[[float, object], float] | None = None</span>
+<span class="line" id="L155"><span class="ln">155</span>        self.params: object = None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_function.__init__'><h3><span class='kind'>method</span>gsl_function.__init__</h3>
+<p class='muted'>lines 153–155</p>
+<pre>def __init__(self) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L153"><span class="ln">153</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L154"><span class="ln">154</span>        self.function: Callable[[float, object], float] | None = None</span>
+<span class="line" id="L155"><span class="ln">155</span>        self.params: object = None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_result'><h3><span id="L156"></span><span id="L157"></span><span class='kind'>class</span>gsl_sf_result</h3>
+<p class='muted'>lines 158–163</p>
+<pre>class gsl_sf_result:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A special function&#x27;s value and its absolute error estimate.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_erf_e'>gsl_sf_erf_e</a></li>
+<li><a href='#def-gsl_sf_lngamma_complex_e'>gsl_sf_lngamma_complex_e</a> ×2</li>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span> ×4</li>
+</ul>
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_erf_e'>gsl_sf_erf_e</a></li>
+<li><a href='#def-gsl_sf_lngamma_complex_e'>gsl_sf_lngamma_complex_e</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L158"><span class="ln">158</span>class gsl_sf_result:</span>
+<span class="line" id="L159"><span class="ln">159</span>    &quot;&quot;&quot;A special function&#x27;s value and its absolute error estimate.&quot;&quot;&quot;</span>
+<span class="line" id="L160"><span class="ln">160</span></span>
+<span class="line" id="L161"><span class="ln">161</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L162"><span class="ln">162</span>        self.val: float = 0.0</span>
+<span class="line" id="L163"><span class="ln">163</span>        self.err: float = 0.0</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_result.__init__'><h3><span class='kind'>method</span>gsl_sf_result.__init__</h3>
+<p class='muted'>lines 161–163</p>
+<pre>def __init__(self) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L161"><span class="ln">161</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L162"><span class="ln">162</span>        self.val: float = 0.0</span>
+<span class="line" id="L163"><span class="ln">163</span>        self.err: float = 0.0</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix'><h3><span id="L164"></span><span id="L165"></span><span id="L166"></span><span id="L167"></span><span id="L168"></span><span class='kind'>class</span>gsl_matrix</h3>
+<p class='muted'>lines 169–177</p>
+<pre>class gsl_matrix:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A dense matrix of doubles: size1 rows, size2 columns, the elements in `data`, a (size1, size2) float64 array
+(the C&#x27;s row-major block with tda = size2).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_matrix_calloc'>gsl_matrix_calloc</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L169"><span class="ln">169</span>class gsl_matrix:</span>
+<span class="line" id="L170"><span class="ln">170</span>    &quot;&quot;&quot;A dense matrix of doubles: size1 rows, size2 columns, the elements in `data`, a (size1, size2) float64 array</span>
+<span class="line" id="L171"><span class="ln">171</span>    (the C&#x27;s row-major block with tda = size2).&quot;&quot;&quot;</span>
+<span class="line" id="L172"><span class="ln">172</span></span>
+<span class="line" id="L173"><span class="ln">173</span>    def __init__(self, size1: int, size2: int) -&gt; None:</span>
+<span class="line" id="L174"><span class="ln">174</span>        self.size1: int = size1</span>
+<span class="line" id="L175"><span class="ln">175</span>        self.size2: int = size2</span>
+<span class="line" id="L176"><span class="ln">176</span>        self.tda: int = size2</span>
+<span class="line" id="L177"><span class="ln">177</span>        self.data: np.ndarray = np.zeros((size1, size2), dtype=np.float64)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix.__init__'><h3><span class='kind'>method</span>gsl_matrix.__init__</h3>
+<p class='muted'>lines 173–177</p>
+<pre>def __init__(self, size1: int, size2: int) -&gt; None:</pre>
+
+<details><summary>External calls (1)</summary><p><code>numpy.zeros</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L173"><span class="ln">173</span>    def __init__(self, size1: int, size2: int) -&gt; None:</span>
+<span class="line" id="L174"><span class="ln">174</span>        self.size1: int = size1</span>
+<span class="line" id="L175"><span class="ln">175</span>        self.size2: int = size2</span>
+<span class="line" id="L176"><span class="ln">176</span>        self.tda: int = size2</span>
+<span class="line" id="L177"><span class="ln">177</span>        self.data: np.ndarray = np.zeros((size1, size2), dtype=np.float64)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix_calloc'><h3><span id="L178"></span><span id="L179"></span><span class='kind'>function</span>gsl_matrix_calloc</h3>
+<p class='muted'>lines 180–190</p>
+<pre>def gsl_matrix_calloc(n1: int, n2: int) -&gt; gsl_matrix:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A matrix of n1 rows and n2 columns, its elements zero.
+
+n1, n2: the dimensions. Returns the matrix (GSL_ERROR, &quot;matrix dimension n1 must be positive integer&quot;, if
+either dimension is zero).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×2</li>
+<li><a href='#def-gsl_matrix'>gsl_matrix</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L180"><span class="ln">180</span>def gsl_matrix_calloc(n1: int, n2: int) -&gt; gsl_matrix:</span>
+<span class="line" id="L181"><span class="ln">181</span>    &quot;&quot;&quot;A matrix of n1 rows and n2 columns, its elements zero.</span>
+<span class="line" id="L182"><span class="ln">182</span></span>
+<span class="line" id="L183"><span class="ln">183</span>    n1, n2: the dimensions. Returns the matrix (GSL_ERROR, &quot;matrix dimension n1 must be positive integer&quot;, if</span>
+<span class="line" id="L184"><span class="ln">184</span>    either dimension is zero).</span>
+<span class="line" id="L185"><span class="ln">185</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L186"><span class="ln">186</span>    if n1 == 0:</span>
+<span class="line" id="L187"><span class="ln">187</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;matrix dimension n1 must be positive integer&quot;, &quot;matrix/init_source.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L188"><span class="ln">188</span>    if n2 == 0:</span>
+<span class="line" id="L189"><span class="ln">189</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;matrix dimension n2 must be positive integer&quot;, &quot;matrix/init_source.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L190"><span class="ln">190</span>    return <a href="#def-gsl_matrix" title="gsl_matrix in new/numerics/gsl.py">gsl_matrix</a>(n1, n2)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix_free'><h3><span id="L191"></span><span id="L192"></span><span class='kind'>function</span>gsl_matrix_free</h3>
+<p class='muted'>lines 193–195</p>
+<pre>def gsl_matrix_free(m: gsl_matrix | None) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Free a matrix: nothing in Python.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L193"><span class="ln">193</span>def gsl_matrix_free(m: gsl_matrix | None) -&gt; None:</span>
+<span class="line" id="L194"><span class="ln">194</span>    &quot;&quot;&quot;Free a matrix: nothing in Python.&quot;&quot;&quot;</span>
+<span class="line" id="L195"><span class="ln">195</span>    return None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix_set_zero'><h3><span id="L196"></span><span id="L197"></span><span class='kind'>function</span>gsl_matrix_set_zero</h3>
+<p class='muted'>lines 198–200</p>
+<pre>def gsl_matrix_set_zero(m: gsl_matrix) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Set every element of m to zero, in place.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L198"><span class="ln">198</span>def gsl_matrix_set_zero(m: gsl_matrix) -&gt; None:</span>
+<span class="line" id="L199"><span class="ln">199</span>    &quot;&quot;&quot;Set every element of m to zero, in place.&quot;&quot;&quot;</span>
+<span class="line" id="L200"><span class="ln">200</span>    m.data[:, :] = 0.0</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix_get'><h3><span id="L201"></span><span id="L202"></span><span class='kind'>function</span>gsl_matrix_get</h3>
+<p class='muted'>lines 203–211</p>
+<pre>def gsl_matrix_get(m: gsl_matrix, i: int, j: int) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The element (i, j) of m (GSL_ERROR, and 0, if an index is out of range, as with GSL_RANGE_CHECK on).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L203"><span class="ln">203</span>def gsl_matrix_get(m: gsl_matrix, i: int, j: int) -&gt; float:</span>
+<span class="line" id="L204"><span class="ln">204</span>    &quot;&quot;&quot;The element (i, j) of m (GSL_ERROR, and 0, if an index is out of range, as with GSL_RANGE_CHECK on).&quot;&quot;&quot;</span>
+<span class="line" id="L205"><span class="ln">205</span>    if i &lt; 0 or i &gt;= m.size1:</span>
+<span class="line" id="L206"><span class="ln">206</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;first index out of range&quot;, &quot;matrix/getset.h&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L207"><span class="ln">207</span>        return 0.0</span>
+<span class="line" id="L208"><span class="ln">208</span>    if j &lt; 0 or j &gt;= m.size2:</span>
+<span class="line" id="L209"><span class="ln">209</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;second index out of range&quot;, &quot;matrix/getset.h&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L210"><span class="ln">210</span>        return 0.0</span>
+<span class="line" id="L211"><span class="ln">211</span>    return float(m.data[i, j])</span></pre></details>
+</section>
+<section class='def' id='def-gsl_matrix_set'><h3><span id="L212"></span><span id="L213"></span><span class='kind'>function</span>gsl_matrix_set</h3>
+<p class='muted'>lines 214–222</p>
+<pre>def gsl_matrix_set(m: gsl_matrix, i: int, j: int, x: float) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Set the element (i, j) of m to x, in place (GSL_ERROR if an index is out of range).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L214"><span class="ln">214</span>def gsl_matrix_set(m: gsl_matrix, i: int, j: int, x: float) -&gt; None:</span>
+<span class="line" id="L215"><span class="ln">215</span>    &quot;&quot;&quot;Set the element (i, j) of m to x, in place (GSL_ERROR if an index is out of range).&quot;&quot;&quot;</span>
+<span class="line" id="L216"><span class="ln">216</span>    if i &lt; 0 or i &gt;= m.size1:</span>
+<span class="line" id="L217"><span class="ln">217</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;first index out of range&quot;, &quot;matrix/getset.h&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L218"><span class="ln">218</span>        return</span>
+<span class="line" id="L219"><span class="ln">219</span>    if j &lt; 0 or j &gt;= m.size2:</span>
+<span class="line" id="L220"><span class="ln">220</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;second index out of range&quot;, &quot;matrix/getset.h&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L221"><span class="ln">221</span>        return</span>
+<span class="line" id="L222"><span class="ln">222</span>    m.data[i, j] = x</span></pre></details>
+</section>
+<section class='def' id='def-gsl_linalg_cholesky_decomp'><h3><span id="L223"></span><span id="L224"></span><span class='kind'>function</span>gsl_linalg_cholesky_decomp</h3>
+<p class='muted'>lines 225–244</p>
+<pre>def gsl_linalg_cholesky_decomp(A: gsl_matrix) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Factor a symmetric positive-definite matrix A = L L^T in place: L in the lower triangle and diagonal, L^T in
+the upper triangle (the layout gsl_linalg_cholesky_invert reads).
+
+Only the lower triangle of A is read. Returns GSL_SUCCESS; GSL_ERROR &quot;matrix is not positive definite&quot; (EDOM)
+otherwise, and &quot;cholesky decomposition requires square matrix&quot; (ENOTSQR). Not bitwise: L comes from NumPy&#x27;s
+LAPACK (dpotrf); it agrees with GSL&#x27;s factor to a few units in the last place.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.linalg.cholesky</code>, <code>numpy.tril</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L225"><span class="ln">225</span>def gsl_linalg_cholesky_decomp(A: gsl_matrix) -&gt; int:</span>
+<span class="line" id="L226"><span class="ln">226</span>    &quot;&quot;&quot;Factor a symmetric positive-definite matrix A = L L^T in place: L in the lower triangle and diagonal, L^T in</span>
+<span class="line" id="L227"><span class="ln">227</span>    the upper triangle (the layout gsl_linalg_cholesky_invert reads).</span>
+<span class="line" id="L228"><span class="ln">228</span></span>
+<span class="line" id="L229"><span class="ln">229</span>    Only the lower triangle of A is read. Returns GSL_SUCCESS; GSL_ERROR &quot;matrix is not positive definite&quot; (EDOM)</span>
+<span class="line" id="L230"><span class="ln">230</span>    otherwise, and &quot;cholesky decomposition requires square matrix&quot; (ENOTSQR). Not bitwise: L comes from NumPy&#x27;s</span>
+<span class="line" id="L231"><span class="ln">231</span>    LAPACK (dpotrf); it agrees with GSL&#x27;s factor to a few units in the last place.</span>
+<span class="line" id="L232"><span class="ln">232</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L233"><span class="ln">233</span>    if A.size1 != A.size2:</span>
+<span class="line" id="L234"><span class="ln">234</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;cholesky decomposition requires square matrix&quot;, &quot;linalg/cholesky.c&quot;, 0, GSL_ENOTSQR)</span>
+<span class="line" id="L235"><span class="ln">235</span>        return GSL_ENOTSQR</span>
+<span class="line" id="L236"><span class="ln">236</span>    lower = np.tril(A.data)</span>
+<span class="line" id="L237"><span class="ln">237</span>    symmetric = lower + np.tril(A.data, -1).T</span>
+<span class="line" id="L238"><span class="ln">238</span>    try:</span>
+<span class="line" id="L239"><span class="ln">239</span>        L = np.linalg.cholesky(symmetric)</span>
+<span class="line" id="L240"><span class="ln">240</span>    except np.linalg.LinAlgError:</span>
+<span class="line" id="L241"><span class="ln">241</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;matrix is not positive definite&quot;, &quot;linalg/cholesky.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L242"><span class="ln">242</span>        return GSL_EDOM</span>
+<span class="line" id="L243"><span class="ln">243</span>    A.data[:, :] = L + np.tril(L, -1).T</span>
+<span class="line" id="L244"><span class="ln">244</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+<section class='def' id='def-gsl_linalg_cholesky_invert'><h3><span id="L245"></span><span id="L246"></span><span class='kind'>function</span>gsl_linalg_cholesky_invert</h3>
+<p class='muted'>lines 247–264</p>
+<pre>def gsl_linalg_cholesky_invert(LLT: gsl_matrix) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Replace a Cholesky factor (as gsl_linalg_cholesky_decomp leaves it) by the inverse of the original matrix,
+A^-1 = L^-T L^-1, the full symmetric matrix.
+
+Only the lower triangle (L) is read. Returns GSL_SUCCESS. Not bitwise: the triangular inverse and product are
+NumPy&#x27;s; they agree with GSL&#x27;s to a few units in the last place.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>numpy.eye</code>, <code>numpy.linalg.solve</code>, <code>numpy.tril</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L247"><span class="ln">247</span>def gsl_linalg_cholesky_invert(LLT: gsl_matrix) -&gt; int:</span>
+<span class="line" id="L248"><span class="ln">248</span>    &quot;&quot;&quot;Replace a Cholesky factor (as gsl_linalg_cholesky_decomp leaves it) by the inverse of the original matrix,</span>
+<span class="line" id="L249"><span class="ln">249</span>    A^-1 = L^-T L^-1, the full symmetric matrix.</span>
+<span class="line" id="L250"><span class="ln">250</span></span>
+<span class="line" id="L251"><span class="ln">251</span>    Only the lower triangle (L) is read. Returns GSL_SUCCESS. Not bitwise: the triangular inverse and product are</span>
+<span class="line" id="L252"><span class="ln">252</span>    NumPy&#x27;s; they agree with GSL&#x27;s to a few units in the last place.</span>
+<span class="line" id="L253"><span class="ln">253</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L254"><span class="ln">254</span>    if LLT.size1 != LLT.size2:</span>
+<span class="line" id="L255"><span class="ln">255</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;cholesky matrix must be square&quot;, &quot;linalg/cholesky.c&quot;, 0, GSL_ENOTSQR)</span>
+<span class="line" id="L256"><span class="ln">256</span>        return GSL_ENOTSQR</span>
+<span class="line" id="L257"><span class="ln">257</span>    L = np.tril(LLT.data)</span>
+<span class="line" id="L258"><span class="ln">258</span>    Linv = np.linalg.solve(L, np.eye(LLT.size1))</span>
+<span class="line" id="L259"><span class="ln">259</span>    Linv = np.tril(Linv)</span>
+<span class="line" id="L260"><span class="ln">260</span>    Ainv = Linv.T @ Linv</span>
+<span class="line" id="L261"><span class="ln">261</span>    # Exactly symmetric, as the full matrix GSL returns is.</span>
+<span class="line" id="L262"><span class="ln">262</span>    Ainv = np.tril(Ainv) + np.tril(Ainv, -1).T</span>
+<span class="line" id="L263"><span class="ln">263</span>    LLT.data[:, :] = Ainv</span>
+<span class="line" id="L264"><span class="ln">264</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_type'><h3><span id="L265"></span><span id="L266"></span><span id="L267"></span><span id="L268"></span><span id="L269"></span><span class='kind'>class</span>gsl_interp_type</h3>
+<p class='muted'>lines 270–275</p>
+<pre>class gsl_interp_type:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An interpolation type: its name and the minimum number of points it needs.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a> ×4</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L270"><span class="ln">270</span>class gsl_interp_type:</span>
+<span class="line" id="L271"><span class="ln">271</span>    &quot;&quot;&quot;An interpolation type: its name and the minimum number of points it needs.&quot;&quot;&quot;</span>
+<span class="line" id="L272"><span class="ln">272</span></span>
+<span class="line" id="L273"><span class="ln">273</span>    def __init__(self, name: str, min_size: int) -&gt; None:</span>
+<span class="line" id="L274"><span class="ln">274</span>        self.name: str = name</span>
+<span class="line" id="L275"><span class="ln">275</span>        self.min_size: int = min_size</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_type.__init__'><h3><span class='kind'>method</span>gsl_interp_type.__init__</h3>
+<p class='muted'>lines 273–275</p>
+<pre>def __init__(self, name: str, min_size: int) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L273"><span class="ln">273</span>    def __init__(self, name: str, min_size: int) -&gt; None:</span>
+<span class="line" id="L274"><span class="ln">274</span>        self.name: str = name</span>
+<span class="line" id="L275"><span class="ln">275</span>        self.min_size: int = min_size</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_accel'><h3><span id="L276"></span><span id="L277"></span><span id="L278"></span><span id="L279"></span><span id="L280"></span><span id="L281"></span><span id="L282"></span><span id="L283"></span><span class='kind'>class</span>gsl_interp_accel</h3>
+<p class='muted'>lines 284–291</p>
+<pre>class gsl_interp_accel:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>GSL&#x27;s lookup accelerator: the last interval found, and the hit and miss counts (all zero to start, as
+`gsl_interp_accel accel = {0}`).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/basics.py.html#def-akima_upsample_uniform'>akima_upsample_uniform</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L284"><span class="ln">284</span>class gsl_interp_accel:</span>
+<span class="line" id="L285"><span class="ln">285</span>    &quot;&quot;&quot;GSL&#x27;s lookup accelerator: the last interval found, and the hit and miss counts (all zero to start, as</span>
+<span class="line" id="L286"><span class="ln">286</span>    `gsl_interp_accel accel = {0}`).&quot;&quot;&quot;</span>
+<span class="line" id="L287"><span class="ln">287</span></span>
+<span class="line" id="L288"><span class="ln">288</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L289"><span class="ln">289</span>        self.cache: int = 0</span>
+<span class="line" id="L290"><span class="ln">290</span>        self.miss_count: int = 0</span>
+<span class="line" id="L291"><span class="ln">291</span>        self.hit_count: int = 0</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_accel.__init__'><h3><span class='kind'>method</span>gsl_interp_accel.__init__</h3>
+<p class='muted'>lines 288–291</p>
+<pre>def __init__(self) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L288"><span class="ln">288</span>    def __init__(self) -&gt; None:</span>
+<span class="line" id="L289"><span class="ln">289</span>        self.cache: int = 0</span>
+<span class="line" id="L290"><span class="ln">290</span>        self.miss_count: int = 0</span>
+<span class="line" id="L291"><span class="ln">291</span>        self.hit_count: int = 0</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp'><h3><span id="L292"></span><span id="L293"></span><span class='kind'>class</span>gsl_interp</h3>
+<p class='muted'>lines 294–303</p>
+<pre>class gsl_interp:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An interpolation object: its type, the data&#x27;s range (set by gsl_interp_init), its size, and the type&#x27;s state
+(the coefficients gsl_interp_init computes).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_alloc'>gsl_interp_alloc</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L294"><span class="ln">294</span>class gsl_interp:</span>
+<span class="line" id="L295"><span class="ln">295</span>    &quot;&quot;&quot;An interpolation object: its type, the data&#x27;s range (set by gsl_interp_init), its size, and the type&#x27;s state</span>
+<span class="line" id="L296"><span class="ln">296</span>    (the coefficients gsl_interp_init computes).&quot;&quot;&quot;</span>
+<span class="line" id="L297"><span class="ln">297</span></span>
+<span class="line" id="L298"><span class="ln">298</span>    def __init__(self, T: gsl_interp_type, size: int) -&gt; None:</span>
+<span class="line" id="L299"><span class="ln">299</span>        self.type: gsl_interp_type = T</span>
+<span class="line" id="L300"><span class="ln">300</span>        self.xmin: float = 0.0</span>
+<span class="line" id="L301"><span class="ln">301</span>        self.xmax: float = 0.0</span>
+<span class="line" id="L302"><span class="ln">302</span>        self.size: int = size</span>
+<span class="line" id="L303"><span class="ln">303</span>        self.state: dict[str, list[float]] | None = None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp.__init__'><h3><span class='kind'>method</span>gsl_interp.__init__</h3>
+<p class='muted'>lines 298–303</p>
+<pre>def __init__(self, T: gsl_interp_type, size: int) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L298"><span class="ln">298</span>    def __init__(self, T: gsl_interp_type, size: int) -&gt; None:</span>
+<span class="line" id="L299"><span class="ln">299</span>        self.type: gsl_interp_type = T</span>
+<span class="line" id="L300"><span class="ln">300</span>        self.xmin: float = 0.0</span>
+<span class="line" id="L301"><span class="ln">301</span>        self.xmax: float = 0.0</span>
+<span class="line" id="L302"><span class="ln">302</span>        self.size: int = size</span>
+<span class="line" id="L303"><span class="ln">303</span>        self.state: dict[str, list[float]] | None = None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_spline'><h3><span id="L304"></span><span id="L305"></span><span class='kind'>class</span>gsl_spline</h3>
+<p class='muted'>lines 306–313</p>
+<pre>class gsl_spline:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An interpolation object with its own copies of the data, x and y.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_spline_alloc'>gsl_spline_alloc</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L306"><span class="ln">306</span>class gsl_spline:</span>
+<span class="line" id="L307"><span class="ln">307</span>    &quot;&quot;&quot;An interpolation object with its own copies of the data, x and y.&quot;&quot;&quot;</span>
+<span class="line" id="L308"><span class="ln">308</span></span>
+<span class="line" id="L309"><span class="ln">309</span>    def __init__(self, interp: gsl_interp, size: int) -&gt; None:</span>
+<span class="line" id="L310"><span class="ln">310</span>        self.interp: gsl_interp = interp</span>
+<span class="line" id="L311"><span class="ln">311</span>        self.x: np.ndarray = np.zeros(size, dtype=np.float64)</span>
+<span class="line" id="L312"><span class="ln">312</span>        self.y: np.ndarray = np.zeros(size, dtype=np.float64)</span>
+<span class="line" id="L313"><span class="ln">313</span>        self.size: int = size</span></pre></details>
+</section>
+<section class='def' id='def-gsl_spline.__init__'><h3><span class='kind'>method</span>gsl_spline.__init__</h3>
+<p class='muted'>lines 309–313</p>
+<pre>def __init__(self, interp: gsl_interp, size: int) -&gt; None:</pre>
+
+<details><summary>External calls (1)</summary><p><code>numpy.zeros</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L309"><span class="ln">309</span>    def __init__(self, interp: gsl_interp, size: int) -&gt; None:</span>
+<span class="line" id="L310"><span class="ln">310</span>        self.interp: gsl_interp = interp</span>
+<span class="line" id="L311"><span class="ln">311</span>        self.x: np.ndarray = np.zeros(size, dtype=np.float64)</span>
+<span class="line" id="L312"><span class="ln">312</span>        self.y: np.ndarray = np.zeros(size, dtype=np.float64)</span>
+<span class="line" id="L313"><span class="ln">313</span>        self.size: int = size</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_bsearch'><h3><span id="L314"></span><span id="L315"></span><span class='kind'>function</span>gsl_interp_bsearch</h3>
+<p class='muted'>lines 316–327</p>
+<pre>def gsl_interp_bsearch(x_array: np.ndarray, x: float, index_lo: int, index_hi: int) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The index i of the interval x_array[i] &lt;= x &lt; x_array[i+1] by bisection between index_lo and index_hi (x
+equal to the last point gives the last interval; x outside the range, the first or last interval).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_interp_index'>_interp_index</a></li>
+<li><a href='#def-gsl_interp_accel_find'>gsl_interp_accel_find</a> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L316"><span class="ln">316</span>def gsl_interp_bsearch(x_array: np.ndarray, x: float, index_lo: int, index_hi: int) -&gt; int:</span>
+<span class="line" id="L317"><span class="ln">317</span>    &quot;&quot;&quot;The index i of the interval x_array[i] &lt;= x &lt; x_array[i+1] by bisection between index_lo and index_hi (x</span>
+<span class="line" id="L318"><span class="ln">318</span>    equal to the last point gives the last interval; x outside the range, the first or last interval).&quot;&quot;&quot;</span>
+<span class="line" id="L319"><span class="ln">319</span>    ilo = index_lo</span>
+<span class="line" id="L320"><span class="ln">320</span>    ihi = index_hi</span>
+<span class="line" id="L321"><span class="ln">321</span>    while ihi &gt; ilo + 1:</span>
+<span class="line" id="L322"><span class="ln">322</span>        i = (ihi + ilo) // 2</span>
+<span class="line" id="L323"><span class="ln">323</span>        if x_array[i] &gt; x:</span>
+<span class="line" id="L324"><span class="ln">324</span>            ihi = i</span>
+<span class="line" id="L325"><span class="ln">325</span>        else:</span>
+<span class="line" id="L326"><span class="ln">326</span>            ilo = i</span>
+<span class="line" id="L327"><span class="ln">327</span>    return ilo</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_accel_find'><h3><span id="L328"></span><span id="L329"></span><span class='kind'>function</span>gsl_interp_accel_find</h3>
+<p class='muted'>lines 330–341</p>
+<pre>def gsl_interp_accel_find(a: gsl_interp_accel, xa: np.ndarray, size: int, x: float) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The interval of x, through the accelerator&#x27;s cache (the same index as gsl_interp_bsearch).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_bsearch'>gsl_interp_bsearch</a> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_interp_index'>_interp_index</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L330"><span class="ln">330</span>def gsl_interp_accel_find(a: gsl_interp_accel, xa: np.ndarray, size: int, x: float) -&gt; int:</span>
+<span class="line" id="L331"><span class="ln">331</span>    &quot;&quot;&quot;The interval of x, through the accelerator&#x27;s cache (the same index as gsl_interp_bsearch).&quot;&quot;&quot;</span>
+<span class="line" id="L332"><span class="ln">332</span>    x_index = a.cache</span>
+<span class="line" id="L333"><span class="ln">333</span>    if x &lt; xa[x_index]:</span>
+<span class="line" id="L334"><span class="ln">334</span>        a.miss_count += 1</span>
+<span class="line" id="L335"><span class="ln">335</span>        a.cache = <a href="#def-gsl_interp_bsearch" title="gsl_interp_bsearch in new/numerics/gsl.py">gsl_interp_bsearch</a>(xa, x, 0, x_index)</span>
+<span class="line" id="L336"><span class="ln">336</span>    elif x &gt;= xa[x_index + 1]:</span>
+<span class="line" id="L337"><span class="ln">337</span>        a.miss_count += 1</span>
+<span class="line" id="L338"><span class="ln">338</span>        a.cache = <a href="#def-gsl_interp_bsearch" title="gsl_interp_bsearch in new/numerics/gsl.py">gsl_interp_bsearch</a>(xa, x, x_index, size - 1)</span>
+<span class="line" id="L339"><span class="ln">339</span>    else:</span>
+<span class="line" id="L340"><span class="ln">340</span>        a.hit_count += 1</span>
+<span class="line" id="L341"><span class="ln">341</span>    return a.cache</span></pre></details>
+</section>
+<section class='def' id='def-_interp_index'><h3><span id="L342"></span><span id="L343"></span><span class='kind'>function</span>_interp_index</h3>
+<p class='muted'>lines 344–348</p>
+<pre>def _interp_index(xa: np.ndarray, size: int, x: float, a: gsl_interp_accel | None) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The interval of x, through the accelerator if there is one, else by bisection (as each type&#x27;s eval does).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_accel_find'>gsl_interp_accel_find</a></li>
+<li><a href='#def-gsl_interp_bsearch'>gsl_interp_bsearch</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_interp_eval'>_interp_eval</a></li>
+<li><a href='#def-gsl_interp2d_eval_extrap_e'>gsl_interp2d_eval_extrap_e</a> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L344"><span class="ln">344</span>def _interp_index(xa: np.ndarray, size: int, x: float, a: gsl_interp_accel | None) -&gt; int:</span>
+<span class="line" id="L345"><span class="ln">345</span>    &quot;&quot;&quot;The interval of x, through the accelerator if there is one, else by bisection (as each type&#x27;s eval does).&quot;&quot;&quot;</span>
+<span class="line" id="L346"><span class="ln">346</span>    if a is not None:</span>
+<span class="line" id="L347"><span class="ln">347</span>        return <a href="#def-gsl_interp_accel_find" title="gsl_interp_accel_find in new/numerics/gsl.py">gsl_interp_accel_find</a>(a, xa, size, x)</span>
+<span class="line" id="L348"><span class="ln">348</span>    return <a href="#def-gsl_interp_bsearch" title="gsl_interp_bsearch in new/numerics/gsl.py">gsl_interp_bsearch</a>(xa, x, 0, size - 1)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_alloc'><h3><span id="L349"></span><span id="L350"></span><span class='kind'>function</span>gsl_interp_alloc</h3>
+<p class='muted'>lines 351–359</p>
+<pre>def gsl_interp_alloc(T: gsl_interp_type, size: int) -&gt; gsl_interp:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>An interpolation object of type T for size points.
+
+T: gsl_interp_linear, gsl_interp_cspline, gsl_interp_akima, or gsl_interp_steffen; size: the number of points.
+Returns the object (GSL_ERROR &quot;insufficient number of points for interpolation type&quot; if size &lt; T.min_size).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_interp'>gsl_interp</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_spline_alloc'>gsl_spline_alloc</a></li>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc_gsl_interp'>malloc_gsl_interp</a> <span class='muted'>(new/numerics/basics.py)</span> ×3</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L351"><span class="ln">351</span>def gsl_interp_alloc(T: gsl_interp_type, size: int) -&gt; gsl_interp:</span>
+<span class="line" id="L352"><span class="ln">352</span>    &quot;&quot;&quot;An interpolation object of type T for size points.</span>
+<span class="line" id="L353"><span class="ln">353</span></span>
+<span class="line" id="L354"><span class="ln">354</span>    T: gsl_interp_linear, gsl_interp_cspline, gsl_interp_akima, or gsl_interp_steffen; size: the number of points.</span>
+<span class="line" id="L355"><span class="ln">355</span>    Returns the object (GSL_ERROR &quot;insufficient number of points for interpolation type&quot; if size &lt; T.min_size).</span>
+<span class="line" id="L356"><span class="ln">356</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L357"><span class="ln">357</span>    if size &lt; T.min_size:</span>
+<span class="line" id="L358"><span class="ln">358</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;insufficient number of points for interpolation type&quot;, &quot;interpolation/interp.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L359"><span class="ln">359</span>    return <a href="#def-gsl_interp" title="gsl_interp in new/numerics/gsl.py">gsl_interp</a>(T, size)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_free'><h3><span id="L360"></span><span id="L361"></span><span class='kind'>function</span>gsl_interp_free</h3>
+<p class='muted'>lines 362–364</p>
+<pre>def gsl_interp_free(interp: gsl_interp | None) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Free an interpolation object: nothing in Python.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L362"><span class="ln">362</span>def gsl_interp_free(interp: gsl_interp | None) -&gt; None:</span>
+<span class="line" id="L363"><span class="ln">363</span>    &quot;&quot;&quot;Free an interpolation object: nothing in Python.&quot;&quot;&quot;</span>
+<span class="line" id="L364"><span class="ln">364</span>    return None</span></pre></details>
+</section>
+<section class='def' id='def-_solve_symm_tridiag'><h3><span id="L365"></span><span id="L366"></span><span class='kind'>function</span>_solve_symm_tridiag</h3>
+<p class='muted'>lines 367–384</p>
+<pre>def _solve_symm_tridiag(diag: list[float], offdiag: list[float], b: list[float], N: int) -&gt; list[float]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The solution of a symmetric tridiagonal system (diagonal diag[0:N], off-diagonal offdiag[0:N-1], right-hand
+side b) by the factorization L D L^T (L unit lower bidiagonal), then forward and back substitution.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_cspline_init'>_cspline_init</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L367"><span class="ln">367</span>def _solve_symm_tridiag(diag: list[float], offdiag: list[float], b: list[float], N: int) -&gt; list[float]:</span>
+<span class="line" id="L368"><span class="ln">368</span>    &quot;&quot;&quot;The solution of a symmetric tridiagonal system (diagonal diag[0:N], off-diagonal offdiag[0:N-1], right-hand</span>
+<span class="line" id="L369"><span class="ln">369</span>    side b) by the factorization L D L^T (L unit lower bidiagonal), then forward and back substitution.&quot;&quot;&quot;</span>
+<span class="line" id="L370"><span class="ln">370</span>    d = [0.0] * N    # D&#x27;s diagonal</span>
+<span class="line" id="L371"><span class="ln">371</span>    lo = [0.0] * N   # L&#x27;s subdiagonal, lo[i] = L[i+1, i]</span>
+<span class="line" id="L372"><span class="ln">372</span>    z = [0.0] * N    # L z = b</span>
+<span class="line" id="L373"><span class="ln">373</span>    x = [0.0] * N</span>
+<span class="line" id="L374"><span class="ln">374</span>    d[0] = diag[0]</span>
+<span class="line" id="L375"><span class="ln">375</span>    z[0] = b[0]</span>
+<span class="line" id="L376"><span class="ln">376</span>    for i in range(1, N):</span>
+<span class="line" id="L377"><span class="ln">377</span>        lo[i-1] = offdiag[i-1] / d[i-1]</span>
+<span class="line" id="L378"><span class="ln">378</span>        d[i] = diag[i] - lo[i-1] * offdiag[i-1]</span>
+<span class="line" id="L379"><span class="ln">379</span>        z[i] = b[i] - lo[i-1] * z[i-1]</span>
+<span class="line" id="L380"><span class="ln">380</span>    # D L^T x = z.</span>
+<span class="line" id="L381"><span class="ln">381</span>    x[N-1] = z[N-1] / d[N-1]</span>
+<span class="line" id="L382"><span class="ln">382</span>    for i in range(N - 2, -1, -1):</span>
+<span class="line" id="L383"><span class="ln">383</span>        x[i] = z[i] / d[i] - lo[i] * x[i+1]</span>
+<span class="line" id="L384"><span class="ln">384</span>    return x</span></pre></details>
+</section>
+<section class='def' id='def-_cspline_init'><h3><span id="L385"></span><span id="L386"></span><span class='kind'>function</span>_cspline_init</h3>
+<p class='muted'>lines 387–410</p>
+<pre>def _cspline_init(xa: list[float], ya: list[float], size: int) -&gt; dict[str, list[float]]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The natural cubic spline&#x27;s coefficients c, half the second derivatives at the points (so that on interval i
+the spline is y_i + b_i dx + c_i dx^2 + d_i dx^3): c[0] = c[size-1] = 0, the others from the tridiagonal system
+h_{i-1} c_{i-1} + 2 (h_{i-1} + h_i) c_i + h_i c_{i+1} = 3 (s_i - s_{i-1}), with h_i the interval&#x27;s width and
+s_i its slope.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_solve_symm_tridiag'>_solve_symm_tridiag</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_init'>gsl_interp_init</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L387"><span class="ln">387</span>def _cspline_init(xa: list[float], ya: list[float], size: int) -&gt; dict[str, list[float]]:</span>
+<span class="line" id="L388"><span class="ln">388</span>    &quot;&quot;&quot;The natural cubic spline&#x27;s coefficients c, half the second derivatives at the points (so that on interval i</span>
+<span class="line" id="L389"><span class="ln">389</span>    the spline is y_i + b_i dx + c_i dx^2 + d_i dx^3): c[0] = c[size-1] = 0, the others from the tridiagonal system</span>
+<span class="line" id="L390"><span class="ln">390</span>    h_{i-1} c_{i-1} + 2 (h_{i-1} + h_i) c_i + h_i c_{i+1} = 3 (s_i - s_{i-1}), with h_i the interval&#x27;s width and</span>
+<span class="line" id="L391"><span class="ln">391</span>    s_i its slope.&quot;&quot;&quot;</span>
+<span class="line" id="L392"><span class="ln">392</span>    c = [0.0] * size</span>
+<span class="line" id="L393"><span class="ln">393</span>    N = size - 2  # the interior points</span>
+<span class="line" id="L394"><span class="ln">394</span>    diag = [0.0] * N</span>
+<span class="line" id="L395"><span class="ln">395</span>    offdiag = [0.0] * N</span>
+<span class="line" id="L396"><span class="ln">396</span>    rhs = [0.0] * N</span>
+<span class="line" id="L397"><span class="ln">397</span>    for i in range(N):</span>
+<span class="line" id="L398"><span class="ln">398</span>        h_lo = xa[i+1] - xa[i]</span>
+<span class="line" id="L399"><span class="ln">399</span>        h_hi = xa[i+2] - xa[i+1]</span>
+<span class="line" id="L400"><span class="ln">400</span>        s_lo = (ya[i+1] - ya[i]) / h_lo</span>
+<span class="line" id="L401"><span class="ln">401</span>        s_hi = (ya[i+2] - ya[i+1]) / h_hi</span>
+<span class="line" id="L402"><span class="ln">402</span>        diag[i] = 2.0 * (h_lo + h_hi)</span>
+<span class="line" id="L403"><span class="ln">403</span>        offdiag[i] = h_hi</span>
+<span class="line" id="L404"><span class="ln">404</span>        rhs[i] = 3.0 * (s_hi - s_lo)</span>
+<span class="line" id="L405"><span class="ln">405</span>    if N == 1:</span>
+<span class="line" id="L406"><span class="ln">406</span>        c[1] = rhs[0] / diag[0]</span>
+<span class="line" id="L407"><span class="ln">407</span>    else:</span>
+<span class="line" id="L408"><span class="ln">408</span>        sol = <a href="#def-_solve_symm_tridiag" title="_solve_symm_tridiag in new/numerics/gsl.py">_solve_symm_tridiag</a>(diag, offdiag, rhs, N)</span>
+<span class="line" id="L409"><span class="ln">409</span>        c[1:size-1] = sol</span>
+<span class="line" id="L410"><span class="ln">410</span>    return {&#x27;c&#x27;: c}</span></pre></details>
+</section>
+<section class='def' id='def-_akima_init'><h3><span id="L411"></span><span id="L412"></span><span class='kind'>function</span>_akima_init</h3>
+<p class='muted'>lines 413–447</p>
+<pre>def _akima_init(xa: list[float], ya: list[float], size: int) -&gt; dict[str, list[float]]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Akima&#x27;s coefficients b, c, d (on interval i the interpolant is y_i + b_i dx + c_i dx^2 + d_i dx^3), with
+Akima&#x27;s end extrapolation of the slopes: two slopes added at each end so that the second differences continue,
+m_{-1} = 2 m_0 - m_1, m_{-2} = 3 m_0 - 2 m_1 (and likewise at the far end).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_init'>gsl_interp_init</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>math.fabs</code> ×2, <code>range</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L413"><span class="ln">413</span>def _akima_init(xa: list[float], ya: list[float], size: int) -&gt; dict[str, list[float]]:</span>
+<span class="line" id="L414"><span class="ln">414</span>    &quot;&quot;&quot;Akima&#x27;s coefficients b, c, d (on interval i the interpolant is y_i + b_i dx + c_i dx^2 + d_i dx^3), with</span>
+<span class="line" id="L415"><span class="ln">415</span>    Akima&#x27;s end extrapolation of the slopes: two slopes added at each end so that the second differences continue,</span>
+<span class="line" id="L416"><span class="ln">416</span>    m_{-1} = 2 m_0 - m_1, m_{-2} = 3 m_0 - 2 m_1 (and likewise at the far end).&quot;&quot;&quot;</span>
+<span class="line" id="L417"><span class="ln">417</span>    nm = size - 1</span>
+<span class="line" id="L418"><span class="ln">418</span>    # m[k + 2] holds the slope of interval k, k = -2 .. size.</span>
+<span class="line" id="L419"><span class="ln">419</span>    m = [0.0] * (size + 3)</span>
+<span class="line" id="L420"><span class="ln">420</span>    for k in range(nm):</span>
+<span class="line" id="L421"><span class="ln">421</span>        m[k+2] = (ya[k+1] - ya[k]) / (xa[k+1] - xa[k])</span>
+<span class="line" id="L422"><span class="ln">422</span>    m[1] = 2.0 * m[2] - m[3]</span>
+<span class="line" id="L423"><span class="ln">423</span>    m[0] = 3.0 * m[2] - 2.0 * m[3]</span>
+<span class="line" id="L424"><span class="ln">424</span>    m[nm+2] = 2.0 * m[nm+1] - m[nm]</span>
+<span class="line" id="L425"><span class="ln">425</span>    m[nm+3] = 3.0 * m[nm+1] - 2.0 * m[nm]</span>
+<span class="line" id="L426"><span class="ln">426</span></span>
+<span class="line" id="L427"><span class="ln">427</span>    # The slope at each point (Akima 1970, eq. 1), the mean of the neighbouring slopes where both weights vanish.</span>
+<span class="line" id="L428"><span class="ln">428</span>    t = [0.0] * size</span>
+<span class="line" id="L429"><span class="ln">429</span>    for i in range(size):</span>
+<span class="line" id="L430"><span class="ln">430</span>        m_im2, m_im1, m_i, m_ip1 = m[i], m[i+1], m[i+2], m[i+3]</span>
+<span class="line" id="L431"><span class="ln">431</span>        w1 = math.fabs(m_ip1 - m_i)</span>
+<span class="line" id="L432"><span class="ln">432</span>        w2 = math.fabs(m_im1 - m_im2)</span>
+<span class="line" id="L433"><span class="ln">433</span>        if w1 + w2 == 0.0:</span>
+<span class="line" id="L434"><span class="ln">434</span>            t[i] = 0.5 * (m_im1 + m_i)</span>
+<span class="line" id="L435"><span class="ln">435</span>        else:</span>
+<span class="line" id="L436"><span class="ln">436</span>            t[i] = (w1 * m_im1 + w2 * m_i) / (w1 + w2)</span>
+<span class="line" id="L437"><span class="ln">437</span></span>
+<span class="line" id="L438"><span class="ln">438</span>    b = [0.0] * size</span>
+<span class="line" id="L439"><span class="ln">439</span>    c = [0.0] * size</span>
+<span class="line" id="L440"><span class="ln">440</span>    d = [0.0] * size</span>
+<span class="line" id="L441"><span class="ln">441</span>    for i in range(nm):</span>
+<span class="line" id="L442"><span class="ln">442</span>        h = xa[i+1] - xa[i]</span>
+<span class="line" id="L443"><span class="ln">443</span>        s = m[i+2]</span>
+<span class="line" id="L444"><span class="ln">444</span>        b[i] = t[i]</span>
+<span class="line" id="L445"><span class="ln">445</span>        c[i] = (3.0 * s - 2.0 * t[i] - t[i+1]) / h</span>
+<span class="line" id="L446"><span class="ln">446</span>        d[i] = (t[i] + t[i+1] - 2.0 * s) / (h * h)</span>
+<span class="line" id="L447"><span class="ln">447</span>    return {&#x27;b&#x27;: b, &#x27;c&#x27;: c, &#x27;d&#x27;: d}</span></pre></details>
+</section>
+<section class='def' id='def-_steffen_copysign'><h3><span id="L448"></span><span id="L449"></span><span class='kind'>function</span>_steffen_copysign</h3>
+<p class='muted'>lines 450–454</p>
+<pre>def _steffen_copysign(x: float, y: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>-x if x and y have opposite signs, else x (so a zero y keeps x&#x27;s sign).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_steffen_init'>_steffen_init</a> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L450"><span class="ln">450</span>def _steffen_copysign(x: float, y: float) -&gt; float:</span>
+<span class="line" id="L451"><span class="ln">451</span>    &quot;&quot;&quot;-x if x and y have opposite signs, else x (so a zero y keeps x&#x27;s sign).&quot;&quot;&quot;</span>
+<span class="line" id="L452"><span class="ln">452</span>    if (x &lt; 0.0 &lt; y) or (y &lt; 0.0 &lt; x):</span>
+<span class="line" id="L453"><span class="ln">453</span>        return -x</span>
+<span class="line" id="L454"><span class="ln">454</span>    return x</span></pre></details>
+</section>
+<section class='def' id='def-_steffen_end_slope'><h3><span id="L455"></span><span id="L456"></span><span class='kind'>function</span>_steffen_end_slope</h3>
+<p class='muted'>lines 457–465</p>
+<pre>def _steffen_end_slope(s0: float, s1: float, h0: float, h1: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Steffen&#x27;s slope at an end point (his eqs. 26-27): the slope of the parabola through the three end points,
+set to zero if its sign differs from the end interval&#x27;s slope s0, and limited to 2 s0.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_steffen_init'>_steffen_init</a> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>math.fabs</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L457"><span class="ln">457</span>def _steffen_end_slope(s0: float, s1: float, h0: float, h1: float) -&gt; float:</span>
+<span class="line" id="L458"><span class="ln">458</span>    &quot;&quot;&quot;Steffen&#x27;s slope at an end point (his eqs. 26-27): the slope of the parabola through the three end points,</span>
+<span class="line" id="L459"><span class="ln">459</span>    set to zero if its sign differs from the end interval&#x27;s slope s0, and limited to 2 s0.&quot;&quot;&quot;</span>
+<span class="line" id="L460"><span class="ln">460</span>    p = s0 * (1.0 + h0 / (h0 + h1)) - s1 * (h0 / (h0 + h1))</span>
+<span class="line" id="L461"><span class="ln">461</span>    if p * s0 &lt;= 0.0:</span>
+<span class="line" id="L462"><span class="ln">462</span>        return 0.0</span>
+<span class="line" id="L463"><span class="ln">463</span>    if math.fabs(p) &gt; 2.0 * math.fabs(s0):</span>
+<span class="line" id="L464"><span class="ln">464</span>        return 2.0 * s0</span>
+<span class="line" id="L465"><span class="ln">465</span>    return p</span></pre></details>
+</section>
+<section class='def' id='def-_steffen_init'><h3><span id="L466"></span><span id="L467"></span><span class='kind'>function</span>_steffen_init</h3>
+<p class='muted'>lines 468–492</p>
+<pre>def _steffen_init(xa: list[float], ya: list[float], size: int) -&gt; dict[str, list[float]]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Steffen&#x27;s monotone cubic coefficients a, b, c, d (on interval i the interpolant is a_i dx^3 + b_i dx^2 +
+c_i dx + d_i), his limited slopes at the interior points (eq. 11) and one-sided ones at the ends (eqs. 26-27).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_steffen_copysign'>_steffen_copysign</a> ×2</li>
+<li><a href='#def-_steffen_end_slope'>_steffen_end_slope</a> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_init'>gsl_interp_init</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>math.fabs</code> ×3, <code>min</code>, <code>range</code> ×4</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L468"><span class="ln">468</span>def _steffen_init(xa: list[float], ya: list[float], size: int) -&gt; dict[str, list[float]]:</span>
+<span class="line" id="L469"><span class="ln">469</span>    &quot;&quot;&quot;Steffen&#x27;s monotone cubic coefficients a, b, c, d (on interval i the interpolant is a_i dx^3 + b_i dx^2 +</span>
+<span class="line" id="L470"><span class="ln">470</span>    c_i dx + d_i), his limited slopes at the interior points (eq. 11) and one-sided ones at the ends (eqs. 26-27).&quot;&quot;&quot;</span>
+<span class="line" id="L471"><span class="ln">471</span>    nm = size - 1</span>
+<span class="line" id="L472"><span class="ln">472</span>    h = [xa[i+1] - xa[i] for i in range(nm)]</span>
+<span class="line" id="L473"><span class="ln">473</span>    s = [(ya[i+1] - ya[i]) / h[i] for i in range(nm)]</span>
+<span class="line" id="L474"><span class="ln">474</span></span>
+<span class="line" id="L475"><span class="ln">475</span>    yp = [0.0] * size</span>
+<span class="line" id="L476"><span class="ln">476</span>    yp[0] = <a href="#def-_steffen_end_slope" title="_steffen_end_slope in new/numerics/gsl.py">_steffen_end_slope</a>(s[0], s[1], h[0], h[1])</span>
+<span class="line" id="L477"><span class="ln">477</span>    yp[nm] = <a href="#def-_steffen_end_slope" title="_steffen_end_slope in new/numerics/gsl.py">_steffen_end_slope</a>(s[nm-1], s[nm-2], h[nm-1], h[nm-2])</span>
+<span class="line" id="L478"><span class="ln">478</span>    for i in range(1, nm):</span>
+<span class="line" id="L479"><span class="ln">479</span>        p = (s[i-1] * h[i] + s[i] * h[i-1]) / (h[i-1] + h[i])</span>
+<span class="line" id="L480"><span class="ln">480</span>        sign_sum = <a href="#def-_steffen_copysign" title="_steffen_copysign in new/numerics/gsl.py">_steffen_copysign</a>(1.0, s[i-1]) + <a href="#def-_steffen_copysign" title="_steffen_copysign in new/numerics/gsl.py">_steffen_copysign</a>(1.0, s[i])</span>
+<span class="line" id="L481"><span class="ln">481</span>        yp[i] = sign_sum * min(math.fabs(s[i-1]), math.fabs(s[i]), 0.5 * math.fabs(p))</span>
+<span class="line" id="L482"><span class="ln">482</span></span>
+<span class="line" id="L483"><span class="ln">483</span>    a = [0.0] * size</span>
+<span class="line" id="L484"><span class="ln">484</span>    b = [0.0] * size</span>
+<span class="line" id="L485"><span class="ln">485</span>    c = [0.0] * size</span>
+<span class="line" id="L486"><span class="ln">486</span>    d = [0.0] * size</span>
+<span class="line" id="L487"><span class="ln">487</span>    for i in range(nm):</span>
+<span class="line" id="L488"><span class="ln">488</span>        a[i] = (yp[i] + yp[i+1] - 2.0 * s[i]) / (h[i] * h[i])</span>
+<span class="line" id="L489"><span class="ln">489</span>        b[i] = (3.0 * s[i] - 2.0 * yp[i] - yp[i+1]) / h[i]</span>
+<span class="line" id="L490"><span class="ln">490</span>        c[i] = yp[i]</span>
+<span class="line" id="L491"><span class="ln">491</span>        d[i] = ya[i]</span>
+<span class="line" id="L492"><span class="ln">492</span>    return {&#x27;a&#x27;: a, &#x27;b&#x27;: b, &#x27;c&#x27;: c, &#x27;d&#x27;: d}</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_init'><h3><span id="L493"></span><span id="L494"></span><span class='kind'>function</span>gsl_interp_init</h3>
+<p class='muted'>lines 495–524</p>
+<pre>def gsl_interp_init(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, size: int) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Prepare interp for the data (xa, ya): store the range and compute the type&#x27;s coefficients.
+
+xa: strictly increasing abscissae; ya: values; size: the number of points, which must equal interp.size. Returns
+GSL_SUCCESS (GSL_ERROR if the sizes differ or the x values do not increase strictly).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_akima_init'>_akima_init</a></li>
+<li><a href='#def-_cspline_init'>_cspline_init</a></li>
+<li><a href='#def-_steffen_init'>_steffen_init</a></li>
+<li><a href='#def-gsl_error'>gsl_error</a> ×3</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_spline_init'>gsl_spline_init</a></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/tracers/__init__.py.html#def-_nz_interpolant'>_nz_interpolant</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>float</code> ×2, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L495"><span class="ln">495</span>def gsl_interp_init(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, size: int) -&gt; int:</span>
+<span class="line" id="L496"><span class="ln">496</span>    &quot;&quot;&quot;Prepare interp for the data (xa, ya): store the range and compute the type&#x27;s coefficients.</span>
+<span class="line" id="L497"><span class="ln">497</span></span>
+<span class="line" id="L498"><span class="ln">498</span>    xa: strictly increasing abscissae; ya: values; size: the number of points, which must equal interp.size. Returns</span>
+<span class="line" id="L499"><span class="ln">499</span>    GSL_SUCCESS (GSL_ERROR if the sizes differ or the x values do not increase strictly).</span>
+<span class="line" id="L500"><span class="ln">500</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L501"><span class="ln">501</span>    if size != interp.size:</span>
+<span class="line" id="L502"><span class="ln">502</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;data must match size of interpolation object&quot;, &quot;interpolation/interp.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L503"><span class="ln">503</span>        return GSL_EINVAL</span>
+<span class="line" id="L504"><span class="ln">504</span>    x = [float(v) for v in xa[:size]]</span>
+<span class="line" id="L505"><span class="ln">505</span>    y = [float(v) for v in ya[:size]]</span>
+<span class="line" id="L506"><span class="ln">506</span>    for i in range(1, size):</span>
+<span class="line" id="L507"><span class="ln">507</span>        if not x[i-1] &lt; x[i]:</span>
+<span class="line" id="L508"><span class="ln">508</span>            <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;x values must be strictly increasing&quot;, &quot;interpolation/interp.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L509"><span class="ln">509</span>            return GSL_EINVAL</span>
+<span class="line" id="L510"><span class="ln">510</span>    interp.xmin = x[0]</span>
+<span class="line" id="L511"><span class="ln">511</span>    interp.xmax = x[size-1]</span>
+<span class="line" id="L512"><span class="ln">512</span>    name = interp.type.name</span>
+<span class="line" id="L513"><span class="ln">513</span>    if name == &#x27;linear&#x27;:</span>
+<span class="line" id="L514"><span class="ln">514</span>        interp.state = {}</span>
+<span class="line" id="L515"><span class="ln">515</span>    elif name == &#x27;cspline&#x27;:</span>
+<span class="line" id="L516"><span class="ln">516</span>        interp.state = <a href="#def-_cspline_init" title="_cspline_init in new/numerics/gsl.py">_cspline_init</a>(x, y, size)</span>
+<span class="line" id="L517"><span class="ln">517</span>    elif name == &#x27;akima&#x27;:</span>
+<span class="line" id="L518"><span class="ln">518</span>        interp.state = <a href="#def-_akima_init" title="_akima_init in new/numerics/gsl.py">_akima_init</a>(x, y, size)</span>
+<span class="line" id="L519"><span class="ln">519</span>    elif name == &#x27;steffen&#x27;:</span>
+<span class="line" id="L520"><span class="ln">520</span>        interp.state = <a href="#def-_steffen_init" title="_steffen_init in new/numerics/gsl.py">_steffen_init</a>(x, y, size)</span>
+<span class="line" id="L521"><span class="ln">521</span>    else:</span>
+<span class="line" id="L522"><span class="ln">522</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;unknown interpolation type&quot;, &quot;interpolation/interp.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L523"><span class="ln">523</span>        return GSL_EINVAL</span>
+<span class="line" id="L524"><span class="ln">524</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+<section class='def' id='def-_interp_eval'><h3><span id="L525"></span><span id="L526"></span><span class='kind'>function</span>_interp_eval</h3>
+<p class='muted'>lines 527–569</p>
+<pre>def _interp_eval(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, x: float, a: gsl_interp_accel | None,
+                 deriv: bool) -&gt; tuple[int, float]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The type&#x27;s value (deriv False) or derivative (deriv True) at x inside the range: (status, value).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_interp_index'>_interp_index</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_eval_deriv'>gsl_interp_eval_deriv</a></li>
+<li><a href='#def-gsl_interp_eval_e'>gsl_interp_eval_e</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code> ×9</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L527"><span class="ln">527</span>def _interp_eval(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, x: float, a: gsl_interp_accel | None,</span>
+<span class="line" id="L528"><span class="ln">528</span>                 deriv: bool) -&gt; tuple[int, float]:</span>
+<span class="line" id="L529"><span class="ln">529</span>    &quot;&quot;&quot;The type&#x27;s value (deriv False) or derivative (deriv True) at x inside the range: (status, value).&quot;&quot;&quot;</span>
+<span class="line" id="L530"><span class="ln">530</span>    size = interp.size</span>
+<span class="line" id="L531"><span class="ln">531</span>    i = <a href="#def-_interp_index" title="_interp_index in new/numerics/gsl.py">_interp_index</a>(xa, size, x, a)</span>
+<span class="line" id="L532"><span class="ln">532</span>    x_lo = float(xa[i])</span>
+<span class="line" id="L533"><span class="ln">533</span>    x_hi = float(xa[i+1])</span>
+<span class="line" id="L534"><span class="ln">534</span>    h = x_hi - x_lo</span>
+<span class="line" id="L535"><span class="ln">535</span>    if not h &gt; 0.0:</span>
+<span class="line" id="L536"><span class="ln">536</span>        return GSL_EINVAL, GSL_NAN</span>
+<span class="line" id="L537"><span class="ln">537</span>    dx = x - x_lo</span>
+<span class="line" id="L538"><span class="ln">538</span>    name = interp.type.name</span>
+<span class="line" id="L539"><span class="ln">539</span>    state = interp.state</span>
+<span class="line" id="L540"><span class="ln">540</span>    if name == &#x27;linear&#x27;:</span>
+<span class="line" id="L541"><span class="ln">541</span>        slope = (float(ya[i+1]) - float(ya[i])) / h</span>
+<span class="line" id="L542"><span class="ln">542</span>        if deriv:</span>
+<span class="line" id="L543"><span class="ln">543</span>            return GSL_SUCCESS, slope</span>
+<span class="line" id="L544"><span class="ln">544</span>        return GSL_SUCCESS, float(ya[i]) + dx * slope</span>
+<span class="line" id="L545"><span class="ln">545</span>    if name == &#x27;cspline&#x27;:</span>
+<span class="line" id="L546"><span class="ln">546</span>        c_lo = state[&#x27;c&#x27;][i]</span>
+<span class="line" id="L547"><span class="ln">547</span>        c_hi = state[&#x27;c&#x27;][i+1]</span>
+<span class="line" id="L548"><span class="ln">548</span>        slope = (float(ya[i+1]) - float(ya[i])) / h</span>
+<span class="line" id="L549"><span class="ln">549</span>        b = slope - h * (c_hi + 2.0 * c_lo) / 3.0</span>
+<span class="line" id="L550"><span class="ln">550</span>        d = (c_hi - c_lo) / (3.0 * h)</span>
+<span class="line" id="L551"><span class="ln">551</span>        if deriv:</span>
+<span class="line" id="L552"><span class="ln">552</span>            return GSL_SUCCESS, b + dx * (2.0 * c_lo + 3.0 * d * dx)</span>
+<span class="line" id="L553"><span class="ln">553</span>        return GSL_SUCCESS, float(ya[i]) + dx * (b + dx * (c_lo + dx * d))</span>
+<span class="line" id="L554"><span class="ln">554</span>    if name == &#x27;akima&#x27;:</span>
+<span class="line" id="L555"><span class="ln">555</span>        b = state[&#x27;b&#x27;][i]</span>
+<span class="line" id="L556"><span class="ln">556</span>        c = state[&#x27;c&#x27;][i]</span>
+<span class="line" id="L557"><span class="ln">557</span>        d = state[&#x27;d&#x27;][i]</span>
+<span class="line" id="L558"><span class="ln">558</span>        if deriv:</span>
+<span class="line" id="L559"><span class="ln">559</span>            return GSL_SUCCESS, b + dx * (2.0 * c + 3.0 * d * dx)</span>
+<span class="line" id="L560"><span class="ln">560</span>        return GSL_SUCCESS, float(ya[i]) + dx * (b + dx * (c + dx * d))</span>
+<span class="line" id="L561"><span class="ln">561</span>    if name == &#x27;steffen&#x27;:</span>
+<span class="line" id="L562"><span class="ln">562</span>        a3 = state[&#x27;a&#x27;][i]</span>
+<span class="line" id="L563"><span class="ln">563</span>        b2 = state[&#x27;b&#x27;][i]</span>
+<span class="line" id="L564"><span class="ln">564</span>        c1 = state[&#x27;c&#x27;][i]</span>
+<span class="line" id="L565"><span class="ln">565</span>        d0 = state[&#x27;d&#x27;][i]</span>
+<span class="line" id="L566"><span class="ln">566</span>        if deriv:</span>
+<span class="line" id="L567"><span class="ln">567</span>            return GSL_SUCCESS, c1 + dx * (2.0 * b2 + 3.0 * a3 * dx)</span>
+<span class="line" id="L568"><span class="ln">568</span>        return GSL_SUCCESS, d0 + dx * (c1 + dx * (b2 + dx * a3))</span>
+<span class="line" id="L569"><span class="ln">569</span>    return GSL_EINVAL, GSL_NAN</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_eval_e'><h3><span id="L570"></span><span id="L571"></span><span class='kind'>function</span>gsl_interp_eval_e</h3>
+<p class='muted'>lines 572–582</p>
+<pre>def gsl_interp_eval_e(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, x: float, a: gsl_interp_accel | None,
+                      y: float) -&gt; tuple[int, float]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The interpolated value at x.
+
+interp: prepared by gsl_interp_init with (xa, ya); x: the point; a: an accelerator, or None; y: the C&#x27;s output
+pointer (its value unused). Returns (status, y): GSL_EDOM and NaN outside [xmin, xmax] (no GSL_ERROR, as in GSL&#x27;s
+_e function), else the type&#x27;s status and value.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_interp_eval'>_interp_eval</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/tracers/__init__.py.html#def-_nz_interpolant'>_nz_interpolant</a> <span class='muted'>(new/tracers/__init__.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L572"><span class="ln">572</span>def gsl_interp_eval_e(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, x: float, a: gsl_interp_accel | None,</span>
+<span class="line" id="L573"><span class="ln">573</span>                      y: float) -&gt; tuple[int, float]:</span>
+<span class="line" id="L574"><span class="ln">574</span>    &quot;&quot;&quot;The interpolated value at x.</span>
+<span class="line" id="L575"><span class="ln">575</span></span>
+<span class="line" id="L576"><span class="ln">576</span>    interp: prepared by gsl_interp_init with (xa, ya); x: the point; a: an accelerator, or None; y: the C&#x27;s output</span>
+<span class="line" id="L577"><span class="ln">577</span>    pointer (its value unused). Returns (status, y): GSL_EDOM and NaN outside [xmin, xmax] (no GSL_ERROR, as in GSL&#x27;s</span>
+<span class="line" id="L578"><span class="ln">578</span>    _e function), else the type&#x27;s status and value.</span>
+<span class="line" id="L579"><span class="ln">579</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L580"><span class="ln">580</span>    if x &lt; interp.xmin or x &gt; interp.xmax:</span>
+<span class="line" id="L581"><span class="ln">581</span>        return GSL_EDOM, GSL_NAN</span>
+<span class="line" id="L582"><span class="ln">582</span>    return <a href="#def-_interp_eval" title="_interp_eval in new/numerics/gsl.py">_interp_eval</a>(interp, xa, ya, x, a, False)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp_eval_deriv'><h3><span id="L583"></span><span id="L584"></span><span class='kind'>function</span>gsl_interp_eval_deriv</h3>
+<p class='muted'>lines 585–596</p>
+<pre>def gsl_interp_eval_deriv(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, x: float,
+                          a: gsl_interp_accel | None) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The derivative of the interpolant at x (GSL_ERROR &quot;interpolation error&quot; outside [xmin, xmax], and on a type&#x27;s
+error status).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_interp_eval'>_interp_eval</a></li>
+<li><a href='#def-gsl_error'>gsl_error</a> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_spline_eval_deriv'>gsl_spline_eval_deriv</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L585"><span class="ln">585</span>def gsl_interp_eval_deriv(interp: gsl_interp, xa: np.ndarray, ya: np.ndarray, x: float,</span>
+<span class="line" id="L586"><span class="ln">586</span>                          a: gsl_interp_accel | None) -&gt; float:</span>
+<span class="line" id="L587"><span class="ln">587</span>    &quot;&quot;&quot;The derivative of the interpolant at x (GSL_ERROR &quot;interpolation error&quot; outside [xmin, xmax], and on a type&#x27;s</span>
+<span class="line" id="L588"><span class="ln">588</span>    error status).&quot;&quot;&quot;</span>
+<span class="line" id="L589"><span class="ln">589</span>    if x &lt; interp.xmin or x &gt; interp.xmax:</span>
+<span class="line" id="L590"><span class="ln">590</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;interpolation error&quot;, &quot;interpolation/interp.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L591"><span class="ln">591</span>        return GSL_NAN</span>
+<span class="line" id="L592"><span class="ln">592</span>    status, dydx = <a href="#def-_interp_eval" title="_interp_eval in new/numerics/gsl.py">_interp_eval</a>(interp, xa, ya, x, a, True)</span>
+<span class="line" id="L593"><span class="ln">593</span>    if status != GSL_SUCCESS:</span>
+<span class="line" id="L594"><span class="ln">594</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;interpolation error&quot;, &quot;interpolation/interp.c&quot;, 0, status)</span>
+<span class="line" id="L595"><span class="ln">595</span>        return GSL_NAN</span>
+<span class="line" id="L596"><span class="ln">596</span>    return dydx</span></pre></details>
+</section>
+<section class='def' id='def-gsl_spline_alloc'><h3><span id="L597"></span><span id="L598"></span><span class='kind'>function</span>gsl_spline_alloc</h3>
+<p class='muted'>lines 599–603</p>
+<pre>def gsl_spline_alloc(T: gsl_interp_type, size: int) -&gt; gsl_spline:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A spline of type T for size points (GSL_ERROR if size &lt; T.min_size).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_interp_alloc'>gsl_interp_alloc</a></li>
+<li><a href='#def-gsl_spline'>gsl_spline</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_histogram_akima'>nz_histogram_akima</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L599"><span class="ln">599</span>def gsl_spline_alloc(T: gsl_interp_type, size: int) -&gt; gsl_spline:</span>
+<span class="line" id="L600"><span class="ln">600</span>    &quot;&quot;&quot;A spline of type T for size points (GSL_ERROR if size &lt; T.min_size).&quot;&quot;&quot;</span>
+<span class="line" id="L601"><span class="ln">601</span>    if size &lt; T.min_size:</span>
+<span class="line" id="L602"><span class="ln">602</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;insufficient number of points for interpolation type&quot;, &quot;interpolation/spline.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L603"><span class="ln">603</span>    return <a href="#def-gsl_spline" title="gsl_spline in new/numerics/gsl.py">gsl_spline</a>(<a href="#def-gsl_interp_alloc" title="gsl_interp_alloc in new/numerics/gsl.py">gsl_interp_alloc</a>(T, size), size)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_spline_free'><h3><span id="L604"></span><span id="L605"></span><span class='kind'>function</span>gsl_spline_free</h3>
+<p class='muted'>lines 606–608</p>
+<pre>def gsl_spline_free(spline: gsl_spline | None) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Free a spline: nothing in Python.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/survey/redshift.py.html#def-nz_histogram_akima'>nz_histogram_akima</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L606"><span class="ln">606</span>def gsl_spline_free(spline: gsl_spline | None) -&gt; None:</span>
+<span class="line" id="L607"><span class="ln">607</span>    &quot;&quot;&quot;Free a spline: nothing in Python.&quot;&quot;&quot;</span>
+<span class="line" id="L608"><span class="ln">608</span>    return None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_spline_init'><h3><span id="L609"></span><span id="L610"></span><span class='kind'>function</span>gsl_spline_init</h3>
+<p class='muted'>lines 611–622</p>
+<pre>def gsl_spline_init(spline: gsl_spline, xa: np.ndarray, ya: np.ndarray, size: int) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Copy the data (xa, ya) into the spline and prepare its interpolation object.
+
+size must equal the spline&#x27;s size. Returns gsl_interp_init&#x27;s status (GSL_ERROR &quot;data must match size of spline
+object&quot; if the sizes differ).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_interp_init'>gsl_interp_init</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/basics.py.html#def-akima_upsample_uniform'>akima_upsample_uniform</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.asarray</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L611"><span class="ln">611</span>def gsl_spline_init(spline: gsl_spline, xa: np.ndarray, ya: np.ndarray, size: int) -&gt; int:</span>
+<span class="line" id="L612"><span class="ln">612</span>    &quot;&quot;&quot;Copy the data (xa, ya) into the spline and prepare its interpolation object.</span>
+<span class="line" id="L613"><span class="ln">613</span></span>
+<span class="line" id="L614"><span class="ln">614</span>    size must equal the spline&#x27;s size. Returns gsl_interp_init&#x27;s status (GSL_ERROR &quot;data must match size of spline</span>
+<span class="line" id="L615"><span class="ln">615</span>    object&quot; if the sizes differ).</span>
+<span class="line" id="L616"><span class="ln">616</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L617"><span class="ln">617</span>    if size != spline.size:</span>
+<span class="line" id="L618"><span class="ln">618</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;data must match size of spline object&quot;, &quot;interpolation/spline.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L619"><span class="ln">619</span>        return GSL_EINVAL</span>
+<span class="line" id="L620"><span class="ln">620</span>    spline.x[:] = np.asarray(xa[:size], dtype=np.float64)</span>
+<span class="line" id="L621"><span class="ln">621</span>    spline.y[:] = np.asarray(ya[:size], dtype=np.float64)</span>
+<span class="line" id="L622"><span class="ln">622</span>    return <a href="#def-gsl_interp_init" title="gsl_interp_init in new/numerics/gsl.py">gsl_interp_init</a>(spline.interp, spline.x, spline.y, size)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_spline_eval_deriv'><h3><span id="L623"></span><span id="L624"></span><span class='kind'>function</span>gsl_spline_eval_deriv</h3>
+<p class='muted'>lines 625–627</p>
+<pre>def gsl_spline_eval_deriv(spline: gsl_spline, x: float, a: gsl_interp_accel | None) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The derivative of the spline at x (gsl_interp_eval_deriv on the spline&#x27;s copies of the data).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp_eval_deriv'>gsl_interp_eval_deriv</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/basics.py.html#def-akima_upsample_uniform'>akima_upsample_uniform</a> <span class='muted'>(new/numerics/basics.py)</span> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L625"><span class="ln">625</span>def gsl_spline_eval_deriv(spline: gsl_spline, x: float, a: gsl_interp_accel | None) -&gt; float:</span>
+<span class="line" id="L626"><span class="ln">626</span>    &quot;&quot;&quot;The derivative of the spline at x (gsl_interp_eval_deriv on the spline&#x27;s copies of the data).&quot;&quot;&quot;</span>
+<span class="line" id="L627"><span class="ln">627</span>    return <a href="#def-gsl_interp_eval_deriv" title="gsl_interp_eval_deriv in new/numerics/gsl.py">gsl_interp_eval_deriv</a>(spline.interp, spline.x, spline.y, x, a)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_type'><h3><span id="L628"></span><span id="L629"></span><span id="L630"></span><span id="L631"></span><span id="L632"></span><span class='kind'>class</span>gsl_interp2d_type</h3>
+<p class='muted'>lines 633–638</p>
+<pre>class gsl_interp2d_type:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A two-dimensional interpolation type: its name and the minimum number of points in each direction.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-_module_level_'>(module level)</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L633"><span class="ln">633</span>class gsl_interp2d_type:</span>
+<span class="line" id="L634"><span class="ln">634</span>    &quot;&quot;&quot;A two-dimensional interpolation type: its name and the minimum number of points in each direction.&quot;&quot;&quot;</span>
+<span class="line" id="L635"><span class="ln">635</span></span>
+<span class="line" id="L636"><span class="ln">636</span>    def __init__(self, name: str, min_size: int) -&gt; None:</span>
+<span class="line" id="L637"><span class="ln">637</span>        self.name: str = name</span>
+<span class="line" id="L638"><span class="ln">638</span>        self.min_size: int = min_size</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_type.__init__'><h3><span class='kind'>method</span>gsl_interp2d_type.__init__</h3>
+<p class='muted'>lines 636–638</p>
+<pre>def __init__(self, name: str, min_size: int) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L636"><span class="ln">636</span>    def __init__(self, name: str, min_size: int) -&gt; None:</span>
+<span class="line" id="L637"><span class="ln">637</span>        self.name: str = name</span>
+<span class="line" id="L638"><span class="ln">638</span>        self.min_size: int = min_size</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d'><h3><span id="L639"></span><span id="L640"></span><span id="L641"></span><span id="L642"></span><span id="L643"></span><span class='kind'>class</span>gsl_interp2d</h3>
+<p class='muted'>lines 644–655</p>
+<pre>class gsl_interp2d:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A two-dimensional interpolation object: its type, the data&#x27;s ranges (set by gsl_interp2d_init), and its
+sizes.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_interp2d_alloc'>gsl_interp2d_alloc</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L644"><span class="ln">644</span>class gsl_interp2d:</span>
+<span class="line" id="L645"><span class="ln">645</span>    &quot;&quot;&quot;A two-dimensional interpolation object: its type, the data&#x27;s ranges (set by gsl_interp2d_init), and its</span>
+<span class="line" id="L646"><span class="ln">646</span>    sizes.&quot;&quot;&quot;</span>
+<span class="line" id="L647"><span class="ln">647</span></span>
+<span class="line" id="L648"><span class="ln">648</span>    def __init__(self, T: gsl_interp2d_type, xsize: int, ysize: int) -&gt; None:</span>
+<span class="line" id="L649"><span class="ln">649</span>        self.type: gsl_interp2d_type = T</span>
+<span class="line" id="L650"><span class="ln">650</span>        self.xmin: float = 0.0</span>
+<span class="line" id="L651"><span class="ln">651</span>        self.xmax: float = 0.0</span>
+<span class="line" id="L652"><span class="ln">652</span>        self.ymin: float = 0.0</span>
+<span class="line" id="L653"><span class="ln">653</span>        self.ymax: float = 0.0</span>
+<span class="line" id="L654"><span class="ln">654</span>        self.xsize: int = xsize</span>
+<span class="line" id="L655"><span class="ln">655</span>        self.ysize: int = ysize</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d.__init__'><h3><span class='kind'>method</span>gsl_interp2d.__init__</h3>
+<p class='muted'>lines 648–655</p>
+<pre>def __init__(self, T: gsl_interp2d_type, xsize: int, ysize: int) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L648"><span class="ln">648</span>    def __init__(self, T: gsl_interp2d_type, xsize: int, ysize: int) -&gt; None:</span>
+<span class="line" id="L649"><span class="ln">649</span>        self.type: gsl_interp2d_type = T</span>
+<span class="line" id="L650"><span class="ln">650</span>        self.xmin: float = 0.0</span>
+<span class="line" id="L651"><span class="ln">651</span>        self.xmax: float = 0.0</span>
+<span class="line" id="L652"><span class="ln">652</span>        self.ymin: float = 0.0</span>
+<span class="line" id="L653"><span class="ln">653</span>        self.ymax: float = 0.0</span>
+<span class="line" id="L654"><span class="ln">654</span>        self.xsize: int = xsize</span>
+<span class="line" id="L655"><span class="ln">655</span>        self.ysize: int = ysize</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_alloc'><h3><span id="L656"></span><span id="L657"></span><span class='kind'>function</span>gsl_interp2d_alloc</h3>
+<p class='muted'>lines 658–663</p>
+<pre>def gsl_interp2d_alloc(T: gsl_interp2d_type, xsize: int, ysize: int) -&gt; gsl_interp2d:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A two-dimensional interpolation object for xsize by ysize points (GSL_ERROR if either is below T.min_size).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_interp2d'>gsl_interp2d</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L658"><span class="ln">658</span>def gsl_interp2d_alloc(T: gsl_interp2d_type, xsize: int, ysize: int) -&gt; gsl_interp2d:</span>
+<span class="line" id="L659"><span class="ln">659</span>    &quot;&quot;&quot;A two-dimensional interpolation object for xsize by ysize points (GSL_ERROR if either is below T.min_size).&quot;&quot;&quot;</span>
+<span class="line" id="L660"><span class="ln">660</span>    if xsize &lt; T.min_size or ysize &lt; T.min_size:</span>
+<span class="line" id="L661"><span class="ln">661</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;insufficient number of points for interpolation type&quot;, &quot;interpolation/interp2d.c&quot;, 0,</span>
+<span class="line" id="L662"><span class="ln">662</span>                  GSL_EINVAL)</span>
+<span class="line" id="L663"><span class="ln">663</span>    return <a href="#def-gsl_interp2d" title="gsl_interp2d in new/numerics/gsl.py">gsl_interp2d</a>(T, xsize, ysize)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_free'><h3><span id="L664"></span><span id="L665"></span><span class='kind'>function</span>gsl_interp2d_free</h3>
+<p class='muted'>lines 666–668</p>
+<pre>def gsl_interp2d_free(interp: gsl_interp2d | None) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Free a two-dimensional interpolation object: nothing in Python.</pre></details>
+
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L666"><span class="ln">666</span>def gsl_interp2d_free(interp: gsl_interp2d | None) -&gt; None:</span>
+<span class="line" id="L667"><span class="ln">667</span>    &quot;&quot;&quot;Free a two-dimensional interpolation object: nothing in Python.&quot;&quot;&quot;</span>
+<span class="line" id="L668"><span class="ln">668</span>    return None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_set'><h3><span id="L669"></span><span id="L670"></span><span class='kind'>function</span>gsl_interp2d_set</h3>
+<p class='muted'>lines 671–683</p>
+<pre>def gsl_interp2d_set(interp: gsl_interp2d, zarr: np.ndarray, i: int, j: int, z: float) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Store z as the value at (x_i, y_j): zarr[j*xsize + i] = z, in place.
+
+Returns GSL_SUCCESS (GSL_ERROR if i &gt;= xsize or j &gt;= ysize).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×2</li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L671"><span class="ln">671</span>def gsl_interp2d_set(interp: gsl_interp2d, zarr: np.ndarray, i: int, j: int, z: float) -&gt; int:</span>
+<span class="line" id="L672"><span class="ln">672</span>    &quot;&quot;&quot;Store z as the value at (x_i, y_j): zarr[j*xsize + i] = z, in place.</span>
+<span class="line" id="L673"><span class="ln">673</span></span>
+<span class="line" id="L674"><span class="ln">674</span>    Returns GSL_SUCCESS (GSL_ERROR if i &gt;= xsize or j &gt;= ysize).</span>
+<span class="line" id="L675"><span class="ln">675</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L676"><span class="ln">676</span>    if i &gt;= interp.xsize:</span>
+<span class="line" id="L677"><span class="ln">677</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;x index out of range&quot;, &quot;interpolation/interp2d.c&quot;, 0, GSL_ERANGE)</span>
+<span class="line" id="L678"><span class="ln">678</span>        return GSL_ERANGE</span>
+<span class="line" id="L679"><span class="ln">679</span>    if j &gt;= interp.ysize:</span>
+<span class="line" id="L680"><span class="ln">680</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;y index out of range&quot;, &quot;interpolation/interp2d.c&quot;, 0, GSL_ERANGE)</span>
+<span class="line" id="L681"><span class="ln">681</span>        return GSL_ERANGE</span>
+<span class="line" id="L682"><span class="ln">682</span>    zarr[j * interp.xsize + i] = z</span>
+<span class="line" id="L683"><span class="ln">683</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_init'><h3><span id="L684"></span><span id="L685"></span><span class='kind'>function</span>gsl_interp2d_init</h3>
+<p class='muted'>lines 686–707</p>
+<pre>def gsl_interp2d_init(interp: gsl_interp2d, xarr: np.ndarray, yarr: np.ndarray, zarr: np.ndarray, xsize: int,
+                      ysize: int) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Prepare interp for the grid (xarr, yarr) and values zarr: store the ranges (bilinear needs nothing else).
+
+Returns GSL_SUCCESS (GSL_ERROR if the sizes differ from the object&#x27;s or x or y do not increase strictly).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×3</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>float</code> ×4, <code>range</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L686"><span class="ln">686</span>def gsl_interp2d_init(interp: gsl_interp2d, xarr: np.ndarray, yarr: np.ndarray, zarr: np.ndarray, xsize: int,</span>
+<span class="line" id="L687"><span class="ln">687</span>                      ysize: int) -&gt; int:</span>
+<span class="line" id="L688"><span class="ln">688</span>    &quot;&quot;&quot;Prepare interp for the grid (xarr, yarr) and values zarr: store the ranges (bilinear needs nothing else).</span>
+<span class="line" id="L689"><span class="ln">689</span></span>
+<span class="line" id="L690"><span class="ln">690</span>    Returns GSL_SUCCESS (GSL_ERROR if the sizes differ from the object&#x27;s or x or y do not increase strictly).</span>
+<span class="line" id="L691"><span class="ln">691</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L692"><span class="ln">692</span>    if xsize != interp.xsize or ysize != interp.ysize:</span>
+<span class="line" id="L693"><span class="ln">693</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;data must match size of interpolation object&quot;, &quot;interpolation/interp2d.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L694"><span class="ln">694</span>        return GSL_EINVAL</span>
+<span class="line" id="L695"><span class="ln">695</span>    for i in range(1, xsize):</span>
+<span class="line" id="L696"><span class="ln">696</span>        if not xarr[i-1] &lt; xarr[i]:</span>
+<span class="line" id="L697"><span class="ln">697</span>            <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;x values must be strictly increasing&quot;, &quot;interpolation/interp2d.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L698"><span class="ln">698</span>            return GSL_EINVAL</span>
+<span class="line" id="L699"><span class="ln">699</span>    for j in range(1, ysize):</span>
+<span class="line" id="L700"><span class="ln">700</span>        if not yarr[j-1] &lt; yarr[j]:</span>
+<span class="line" id="L701"><span class="ln">701</span>            <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;y values must be strictly increasing&quot;, &quot;interpolation/interp2d.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L702"><span class="ln">702</span>            return GSL_EINVAL</span>
+<span class="line" id="L703"><span class="ln">703</span>    interp.xmin = float(xarr[0])</span>
+<span class="line" id="L704"><span class="ln">704</span>    interp.xmax = float(xarr[xsize-1])</span>
+<span class="line" id="L705"><span class="ln">705</span>    interp.ymin = float(yarr[0])</span>
+<span class="line" id="L706"><span class="ln">706</span>    interp.ymax = float(yarr[ysize-1])</span>
+<span class="line" id="L707"><span class="ln">707</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+<section class='def' id='def-gsl_interp2d_eval_extrap_e'><h3><span id="L708"></span><span id="L709"></span><span class='kind'>function</span>gsl_interp2d_eval_extrap_e</h3>
+<p class='muted'>lines 710–734</p>
+<pre>def gsl_interp2d_eval_extrap_e(interp: gsl_interp2d, xarr: np.ndarray, yarr: np.ndarray, zarr: np.ndarray, x: float,
+                               y: float, xa: gsl_interp_accel | None, ya: gsl_interp_accel | None,
+                               z: float) -&gt; tuple[int, float]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The bilinear value at (x, y), extrapolated from the edge cell outside the grid.
+
+The cell [x_i, x_{i+1}] x [y_j, y_{j+1}] that holds (x, y) (the first or last cell in a direction where the
+point is outside the grid); with t = (x - x_i)/(x_{i+1} - x_i) and u = (y - y_j)/(y_{j+1} - y_j), z = (1-t)(1-u)
+z_{i,j} + t (1-u) z_{i+1,j} + t u z_{i+1,j+1} + (1-t) u z_{i,j+1}. xa, ya: accelerators, or None; z: the C&#x27;s
+output pointer (its value unused). Returns (GSL_SUCCESS, z).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_interp_index'>_interp_index</a> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code> ×8</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L710"><span class="ln">710</span>def gsl_interp2d_eval_extrap_e(interp: gsl_interp2d, xarr: np.ndarray, yarr: np.ndarray, zarr: np.ndarray, x: float,</span>
+<span class="line" id="L711"><span class="ln">711</span>                               y: float, xa: gsl_interp_accel | None, ya: gsl_interp_accel | None,</span>
+<span class="line" id="L712"><span class="ln">712</span>                               z: float) -&gt; tuple[int, float]:</span>
+<span class="line" id="L713"><span class="ln">713</span>    &quot;&quot;&quot;The bilinear value at (x, y), extrapolated from the edge cell outside the grid.</span>
+<span class="line" id="L714"><span class="ln">714</span></span>
+<span class="line" id="L715"><span class="ln">715</span>    The cell [x_i, x_{i+1}] x [y_j, y_{j+1}] that holds (x, y) (the first or last cell in a direction where the</span>
+<span class="line" id="L716"><span class="ln">716</span>    point is outside the grid); with t = (x - x_i)/(x_{i+1} - x_i) and u = (y - y_j)/(y_{j+1} - y_j), z = (1-t)(1-u)</span>
+<span class="line" id="L717"><span class="ln">717</span>    z_{i,j} + t (1-u) z_{i+1,j} + t u z_{i+1,j+1} + (1-t) u z_{i,j+1}. xa, ya: accelerators, or None; z: the C&#x27;s</span>
+<span class="line" id="L718"><span class="ln">718</span>    output pointer (its value unused). Returns (GSL_SUCCESS, z).</span>
+<span class="line" id="L719"><span class="ln">719</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L720"><span class="ln">720</span>    xsize = interp.xsize</span>
+<span class="line" id="L721"><span class="ln">721</span>    i = <a href="#def-_interp_index" title="_interp_index in new/numerics/gsl.py">_interp_index</a>(xarr, xsize, x, xa)</span>
+<span class="line" id="L722"><span class="ln">722</span>    j = <a href="#def-_interp_index" title="_interp_index in new/numerics/gsl.py">_interp_index</a>(yarr, interp.ysize, y, ya)</span>
+<span class="line" id="L723"><span class="ln">723</span>    x_lo = float(xarr[i])</span>
+<span class="line" id="L724"><span class="ln">724</span>    x_hi = float(xarr[i+1])</span>
+<span class="line" id="L725"><span class="ln">725</span>    y_lo = float(yarr[j])</span>
+<span class="line" id="L726"><span class="ln">726</span>    y_hi = float(yarr[j+1])</span>
+<span class="line" id="L727"><span class="ln">727</span>    z_ll = float(zarr[j * xsize + i])</span>
+<span class="line" id="L728"><span class="ln">728</span>    z_hl = float(zarr[j * xsize + i + 1])</span>
+<span class="line" id="L729"><span class="ln">729</span>    z_lh = float(zarr[(j + 1) * xsize + i])</span>
+<span class="line" id="L730"><span class="ln">730</span>    z_hh = float(zarr[(j + 1) * xsize + i + 1])</span>
+<span class="line" id="L731"><span class="ln">731</span>    t = (x - x_lo) / (x_hi - x_lo)</span>
+<span class="line" id="L732"><span class="ln">732</span>    u = (y - y_lo) / (y_hi - y_lo)</span>
+<span class="line" id="L733"><span class="ln">733</span>    value = (1.0 - t) * (1.0 - u) * z_ll + t * (1.0 - u) * z_hl + t * u * z_hh + (1.0 - t) * u * z_lh</span>
+<span class="line" id="L734"><span class="ln">734</span>    return GSL_SUCCESS, value</span></pre></details>
+</section>
+<section class='def' id='def-gsl_integration_glfixed_table'><h3><span id="L735"></span><span id="L736"></span><span id="L737"></span><span id="L738"></span><span id="L739"></span><span class='kind'>class</span>gsl_integration_glfixed_table</h3>
+<p class='muted'>lines 740–748</p>
+<pre>class gsl_integration_glfixed_table:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>A Gauss-Legendre table of n points: the m = (n+1)/2 non-negative nodes x of [-1, 1] in increasing order
+(x[0] = 0 for odd n) and their weights w.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_integration_glfixed_table_alloc'>gsl_integration_glfixed_table_alloc</a></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L740"><span class="ln">740</span>class gsl_integration_glfixed_table:</span>
+<span class="line" id="L741"><span class="ln">741</span>    &quot;&quot;&quot;A Gauss-Legendre table of n points: the m = (n+1)/2 non-negative nodes x of [-1, 1] in increasing order</span>
+<span class="line" id="L742"><span class="ln">742</span>    (x[0] = 0 for odd n) and their weights w.&quot;&quot;&quot;</span>
+<span class="line" id="L743"><span class="ln">743</span></span>
+<span class="line" id="L744"><span class="ln">744</span>    def __init__(self, n: int, x: np.ndarray, w: np.ndarray) -&gt; None:</span>
+<span class="line" id="L745"><span class="ln">745</span>        self.n: int = n</span>
+<span class="line" id="L746"><span class="ln">746</span>        self.x: np.ndarray = x</span>
+<span class="line" id="L747"><span class="ln">747</span>        self.w: np.ndarray = w</span>
+<span class="line" id="L748"><span class="ln">748</span>        self.precomputed: int = 0</span></pre></details>
+</section>
+<section class='def' id='def-gsl_integration_glfixed_table.__init__'><h3><span class='kind'>method</span>gsl_integration_glfixed_table.__init__</h3>
+<p class='muted'>lines 744–748</p>
+<pre>def __init__(self, n: int, x: np.ndarray, w: np.ndarray) -&gt; None:</pre>
+
+<details><summary>Source</summary><pre class='src'><span class="line" id="L744"><span class="ln">744</span>    def __init__(self, n: int, x: np.ndarray, w: np.ndarray) -&gt; None:</span>
+<span class="line" id="L745"><span class="ln">745</span>        self.n: int = n</span>
+<span class="line" id="L746"><span class="ln">746</span>        self.x: np.ndarray = x</span>
+<span class="line" id="L747"><span class="ln">747</span>        self.w: np.ndarray = w</span>
+<span class="line" id="L748"><span class="ln">748</span>        self.precomputed: int = 0</span></pre></details>
+</section>
+<section class='def' id='def-_gauss_legendre_half'><h3><span id="L749"></span><span id="L750"></span><span id="L751"></span><span class='kind'>function</span>_gauss_legendre_half</h3>
+<p class='muted'>lines 752–807</p>
+<pre>def _gauss_legendre_half(n: int) -&gt; tuple[np.ndarray, np.ndarray]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The non-negative Gauss-Legendre nodes of order n, increasing, and their weights, as read-only arrays.
+
+Newton&#x27;s iteration on P_n, evaluated by the three-term recurrence in long double (80-bit on x86-64), from the
+starting values cos(pi (k - 1/4)/(n + 1/2)), k = 1..m, until the steps fall below long double&#x27;s resolution; the
+weights 2/((1 - x^2) P_n&#x27;(x)^2) at the converged nodes, corrected to first order for the nodes&#x27; last bit, in long
+double, then rounded to double.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_integration_glfixed_table_alloc'>gsl_integration_glfixed_table_alloc</a></li>
+</ul>
+<details><summary>External calls (12)</summary><p><code>functools.lru_cache</code>, <code>ld</code> ×8, <code>legendre_pair</code> ×2, <code>numpy.abs</code>, <code>numpy.arange</code>, <code>numpy.array</code> ×2, <code>numpy.cos</code>, <code>numpy.finfo</code>, <code>numpy.full</code>, <code>numpy.max</code>, <code>numpy.zeros</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L752"><span class="ln">752</span>def _gauss_legendre_half(n: int) -&gt; tuple[np.ndarray, np.ndarray]:</span>
+<span class="line" id="L753"><span class="ln">753</span>    &quot;&quot;&quot;The non-negative Gauss-Legendre nodes of order n, increasing, and their weights, as read-only arrays.</span>
+<span class="line" id="L754"><span class="ln">754</span></span>
+<span class="line" id="L755"><span class="ln">755</span>    Newton&#x27;s iteration on P_n, evaluated by the three-term recurrence in long double (80-bit on x86-64), from the</span>
+<span class="line" id="L756"><span class="ln">756</span>    starting values cos(pi (k - 1/4)/(n + 1/2)), k = 1..m, until the steps fall below long double&#x27;s resolution; the</span>
+<span class="line" id="L757"><span class="ln">757</span>    weights 2/((1 - x^2) P_n&#x27;(x)^2) at the converged nodes, corrected to first order for the nodes&#x27; last bit, in long</span>
+<span class="line" id="L758"><span class="ln">758</span>    double, then rounded to double.</span>
+<span class="line" id="L759"><span class="ln">759</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L760"><span class="ln">760</span>    m = (n + 1) // 2</span>
+<span class="line" id="L761"><span class="ln">761</span>    ld = np.longdouble</span>
+<span class="line" id="L762"><span class="ln">762</span>    k = np.arange(1, m + 1, dtype=ld)</span>
+<span class="line" id="L763"><span class="ln">763</span>    pi = ld(&quot;3.14159265358979323846264338327950288&quot;)</span>
+<span class="line" id="L764"><span class="ln">764</span>    x = np.cos(pi * (k - ld(0.25)) / (ld(n) + ld(0.5)))</span>
+<span class="line" id="L765"><span class="ln">765</span>    if n % 2 == 1:</span>
+<span class="line" id="L766"><span class="ln">766</span>        x[m-1] = ld(0)</span>
+<span class="line" id="L767"><span class="ln">767</span>    one = ld(1)</span>
+<span class="line" id="L768"><span class="ln">768</span>    tiny = np.finfo(ld).eps</span>
+<span class="line" id="L769"><span class="ln">769</span></span>
+<span class="line" id="L770"><span class="ln">770</span>    def legendre_pair(xv: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]:</span>
+<span class="line" id="L771"><span class="ln">771</span>        p_prev = np.ones_like(xv)   # P_0</span>
+<span class="line" id="L772"><span class="ln">772</span>        p = xv.copy()               # P_1</span>
+<span class="line" id="L773"><span class="ln">773</span>        for j in range(1, n):</span>
+<span class="line" id="L774"><span class="ln">774</span>            p_prev, p = p, ((2 * j + 1) * xv * p - j * p_prev) / (j + 1)</span>
+<span class="line" id="L775"><span class="ln">775</span>        return p, p_prev            # P_n, P_{n-1}</span>
+<span class="line" id="L776"><span class="ln">776</span></span>
+<span class="line" id="L777"><span class="ln">777</span>    if n == 1:</span>
+<span class="line" id="L778"><span class="ln">778</span>        x = np.zeros(1, dtype=ld)</span>
+<span class="line" id="L779"><span class="ln">779</span>    else:</span>
+<span class="line" id="L780"><span class="ln">780</span>        for _ in range(100):</span>
+<span class="line" id="L781"><span class="ln">781</span>            pn, pnm1 = legendre_pair(x)</span>
+<span class="line" id="L782"><span class="ln">782</span>            one_minus_x2 = (one - x) * (one + x)</span>
+<span class="line" id="L783"><span class="ln">783</span>            dpn = n * (pnm1 - x * pn) / one_minus_x2</span>
+<span class="line" id="L784"><span class="ln">784</span>            step = pn / dpn</span>
+<span class="line" id="L785"><span class="ln">785</span>            if n % 2 == 1:</span>
+<span class="line" id="L786"><span class="ln">786</span>                step[m-1] = ld(0)</span>
+<span class="line" id="L787"><span class="ln">787</span>            x = x - step</span>
+<span class="line" id="L788"><span class="ln">788</span>            if np.max(np.abs(step)) &lt;= 2 * tiny:</span>
+<span class="line" id="L789"><span class="ln">789</span>                break</span>
+<span class="line" id="L790"><span class="ln">790</span>    if n == 1:</span>
+<span class="line" id="L791"><span class="ln">791</span>        w = np.full(1, ld(2))</span>
+<span class="line" id="L792"><span class="ln">792</span>    else:</span>
+<span class="line" id="L793"><span class="ln">793</span>        # 2/((1 - x^2) P_n&#x27;(x)^2), with P_n&#x27; = n (P_{n-1} - x P_n)/(1 - x^2), then moved to the exact node to first</span>
+<span class="line" id="L794"><span class="ln">794</span>        # order: x* = x - P_n/P_n&#x27;, and d ln w/dx = -2x/(1 - x^2) there (Legendre&#x27;s equation), so the last bit of a</span>
+<span class="line" id="L795"><span class="ln">795</span>        # node near +-1 does not reach the weight.</span>
+<span class="line" id="L796"><span class="ln">796</span>        pn, pnm1 = legendre_pair(x)</span>
+<span class="line" id="L797"><span class="ln">797</span>        one_minus_x2 = (one - x) * (one + x)</span>
+<span class="line" id="L798"><span class="ln">798</span>        dpn = n * (pnm1 - x * pn) / one_minus_x2</span>
+<span class="line" id="L799"><span class="ln">799</span>        w = 2 / (one_minus_x2 * dpn * dpn)</span>
+<span class="line" id="L800"><span class="ln">800</span>        w = w * (one + 2 * x * (pn / dpn) / one_minus_x2)</span>
+<span class="line" id="L801"><span class="ln">801</span>    xs = np.array(x[::-1], dtype=np.float64)</span>
+<span class="line" id="L802"><span class="ln">802</span>    ws = np.array(w[::-1], dtype=np.float64)</span>
+<span class="line" id="L803"><span class="ln">803</span>    if n % 2 == 1:</span>
+<span class="line" id="L804"><span class="ln">804</span>        xs[0] = 0.0</span>
+<span class="line" id="L805"><span class="ln">805</span>    xs.flags.writeable = False</span>
+<span class="line" id="L806"><span class="ln">806</span>    ws.flags.writeable = False</span>
+<span class="line" id="L807"><span class="ln">807</span>    return xs, ws</span></pre></details>
+</section>
+<section class='def' id='def-_gauss_legendre_half.legendre_pair'><h3><span class='kind'>function</span>_gauss_legendre_half.legendre_pair</h3>
+<p class='muted'>lines 770–775</p>
+<pre>def legendre_pair(xv: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]:</pre>
+
+<details><summary>External calls (3)</summary><p><code>numpy.ones_like</code>, <code>range</code>, <code>xv.copy</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L770"><span class="ln">770</span>    def legendre_pair(xv: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]:</span>
+<span class="line" id="L771"><span class="ln">771</span>        p_prev = np.ones_like(xv)   # P_0</span>
+<span class="line" id="L772"><span class="ln">772</span>        p = xv.copy()               # P_1</span>
+<span class="line" id="L773"><span class="ln">773</span>        for j in range(1, n):</span>
+<span class="line" id="L774"><span class="ln">774</span>            p_prev, p = p, ((2 * j + 1) * xv * p - j * p_prev) / (j + 1)</span>
+<span class="line" id="L775"><span class="ln">775</span>        return p, p_prev            # P_n, P_{n-1}</span></pre></details>
+</section>
+<section class='def' id='def-gsl_integration_glfixed_table_alloc'><h3><span id="L808"></span><span id="L809"></span><span class='kind'>function</span>gsl_integration_glfixed_table_alloc</h3>
+<p class='muted'>lines 810–822</p>
+<pre>def gsl_integration_glfixed_table_alloc(n: int) -&gt; gsl_integration_glfixed_table:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The Gauss-Legendre table of n points.
+
+n: the number of points (GSL_ERROR if n is 0). Returns the table. Not bitwise: GSL takes some orders from printed
+tables and computes the others by its own iteration. Here the nodes come from Newton&#x27;s iteration on the Legendre
+recurrence in long double (80-bit on x86-64) and the weights 2/((1 - x^2) P_n&#x27;(x)^2) are computed there
+too, then rounded to double: nodes within an ulp, weights within a few 1e-16 (relative) of the exact values,
+stored as their non-negative half.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gauss_legendre_half'>_gauss_legendre_half</a></li>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_integration_glfixed_table'>gsl_integration_glfixed_table</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/basics.py.html#def-malloc_gslint_glfixed'>malloc_gslint_glfixed</a> <span class='muted'>(new/numerics/basics.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>int</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L810"><span class="ln">810</span>def gsl_integration_glfixed_table_alloc(n: int) -&gt; gsl_integration_glfixed_table:</span>
+<span class="line" id="L811"><span class="ln">811</span>    &quot;&quot;&quot;The Gauss-Legendre table of n points.</span>
+<span class="line" id="L812"><span class="ln">812</span></span>
+<span class="line" id="L813"><span class="ln">813</span>    n: the number of points (GSL_ERROR if n is 0). Returns the table. Not bitwise: GSL takes some orders from printed</span>
+<span class="line" id="L814"><span class="ln">814</span>    tables and computes the others by its own iteration. Here the nodes come from Newton&#x27;s iteration on the Legendre</span>
+<span class="line" id="L815"><span class="ln">815</span>    recurrence in long double (80-bit on x86-64) and the weights 2/((1 - x^2) P_n&#x27;(x)^2) are computed there</span>
+<span class="line" id="L816"><span class="ln">816</span>    too, then rounded to double: nodes within an ulp, weights within a few 1e-16 (relative) of the exact values,</span>
+<span class="line" id="L817"><span class="ln">817</span>    stored as their non-negative half.</span>
+<span class="line" id="L818"><span class="ln">818</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L819"><span class="ln">819</span>    if n == 0:</span>
+<span class="line" id="L820"><span class="ln">820</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;n must be positive&quot;, &quot;integration/glfixed.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L821"><span class="ln">821</span>    xs, ws = <a href="#def-_gauss_legendre_half" title="_gauss_legendre_half in new/numerics/gsl.py">_gauss_legendre_half</a>(int(n))</span>
+<span class="line" id="L822"><span class="ln">822</span>    return <a href="#def-gsl_integration_glfixed_table" title="gsl_integration_glfixed_table in new/numerics/gsl.py">gsl_integration_glfixed_table</a>(int(n), xs, ws)</span></pre></details>
+</section>
+<section class='def' id='def-gsl_integration_glfixed_table_free'><h3><span id="L823"></span><span id="L824"></span><span class='kind'>function</span>gsl_integration_glfixed_table_free</h3>
+<p class='muted'>lines 825–827</p>
+<pre>def gsl_integration_glfixed_table_free(t: gsl_integration_glfixed_table | None) -&gt; None:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Free a Gauss-Legendre table: nothing in Python.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_integration_rule'>covariance_integration_rule</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/halo_cov.py.html#def-halo_moments_cov'>halo_moments_cov</a> <span class='muted'>(new/covariance/halo_cov.py)</span> ×2</li>
+<li><a href='../../../files/new/covariance/operators_cov.py.html#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>(new/covariance/operators_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-radial_inputs_cov'>radial_inputs_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_all'>zmean_all</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_source'>zmean_source</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gg_tomo_limber_nl_lin_nointerp_ells'>C_gg_tomo_limber_nl_lin_nointerp_ells</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber'>C_gs_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_gs_tomo_limber_nl_lin_nointerp_ells'>C_gs_tomo_limber_nl_lin_nointerp_ells</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-C_ss_tomo_limber'>C_ss_tomo_limber</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L825"><span class="ln">825</span>def gsl_integration_glfixed_table_free(t: gsl_integration_glfixed_table | None) -&gt; None:</span>
+<span class="line" id="L826"><span class="ln">826</span>    &quot;&quot;&quot;Free a Gauss-Legendre table: nothing in Python.&quot;&quot;&quot;</span>
+<span class="line" id="L827"><span class="ln">827</span>    return None</span></pre></details>
+</section>
+<section class='def' id='def-gsl_integration_glfixed'><h3><span id="L828"></span><span id="L829"></span><span class='kind'>function</span>gsl_integration_glfixed</h3>
+<p class='muted'>lines 830–853</p>
+<pre>def gsl_integration_glfixed(f: gsl_function, a: float, b: float, t: gsl_integration_glfixed_table) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The n-point Gauss-Legendre estimate of the integral of f over [a, b], summed as the symmetric pairs from the
+centre outwards (the centre point first for odd n), then scaled by (b - a)/2.
+
+f: the function, called as f.function(x, f.params); a, b: the limits; t: the table. Returns the estimate.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_all'>zmean_all</a> <span class='muted'>(new/survey/redshift.py)</span> ×2</li>
+<li><a href='../../../files/new/survey/redshift.py.html#def-zmean_source'>zmean_source</a> <span class='muted'>(new/survey/redshift.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>float</code> ×3, <code>func</code> ×3, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L830"><span class="ln">830</span>def gsl_integration_glfixed(f: gsl_function, a: float, b: float, t: gsl_integration_glfixed_table) -&gt; float:</span>
+<span class="line" id="L831"><span class="ln">831</span>    &quot;&quot;&quot;The n-point Gauss-Legendre estimate of the integral of f over [a, b], summed as the symmetric pairs from the</span>
+<span class="line" id="L832"><span class="ln">832</span>    centre outwards (the centre point first for odd n), then scaled by (b - a)/2.</span>
+<span class="line" id="L833"><span class="ln">833</span></span>
+<span class="line" id="L834"><span class="ln">834</span>    f: the function, called as f.function(x, f.params); a, b: the limits; t: the table. Returns the estimate.</span>
+<span class="line" id="L835"><span class="ln">835</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L836"><span class="ln">836</span>    n = t.n</span>
+<span class="line" id="L837"><span class="ln">837</span>    m = (n + 1) // 2</span>
+<span class="line" id="L838"><span class="ln">838</span>    A = 0.5 * (b - a)</span>
+<span class="line" id="L839"><span class="ln">839</span>    B = 0.5 * (b + a)</span>
+<span class="line" id="L840"><span class="ln">840</span>    x = t.x</span>
+<span class="line" id="L841"><span class="ln">841</span>    w = t.w</span>
+<span class="line" id="L842"><span class="ln">842</span>    func = f.function</span>
+<span class="line" id="L843"><span class="ln">843</span>    params = f.params</span>
+<span class="line" id="L844"><span class="ln">844</span>    if n % 2 == 1:</span>
+<span class="line" id="L845"><span class="ln">845</span>        total = float(w[0]) * func(B, params)</span>
+<span class="line" id="L846"><span class="ln">846</span>        start = 1</span>
+<span class="line" id="L847"><span class="ln">847</span>    else:</span>
+<span class="line" id="L848"><span class="ln">848</span>        total = 0.0</span>
+<span class="line" id="L849"><span class="ln">849</span>        start = 0</span>
+<span class="line" id="L850"><span class="ln">850</span>    for i in range(start, m):</span>
+<span class="line" id="L851"><span class="ln">851</span>        Ax = A * float(x[i])</span>
+<span class="line" id="L852"><span class="ln">852</span>        total += float(w[i]) * (func(B + Ax, params) + func(B - Ax, params))</span>
+<span class="line" id="L853"><span class="ln">853</span>    return A * total</span></pre></details>
+</section>
+<section class='def' id='def-gsl_integration_glfixed_point'><h3><span id="L854"></span><span id="L855"></span><span class='kind'>function</span>gsl_integration_glfixed_point</h3>
+<p class='muted'>lines 856–877</p>
+<pre>def gsl_integration_glfixed_point(a: float, b: float, i: int, xi: float, wi: float,
+                                  t: gsl_integration_glfixed_table) -&gt; tuple[int, float, float]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The i-th point of the n-point Gauss-Legendre rule on [a, b], the points in increasing order, and its weight.
+
+a, b: the interval; i: 0 to n-1; xi, wi: the C&#x27;s output pointers (their values unused); t: the table. Returns
+(status, xi, wi): GSL_SUCCESS (GSL_ERROR &quot;i must be less than t-&gt;n&quot; if i &gt;= n).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/components_interface_cov.py.html#def-covariance_integration_rule'>covariance_integration_rule</a> <span class='muted'>(new/covariance/components_interface_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/halo_cov.py.html#def-halo_moments_cov'>halo_moments_cov</a> <span class='muted'>(new/covariance/halo_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/operators_cov.py.html#def-realspace_operator_cov'>realspace_operator_cov</a> <span class='muted'>(new/covariance/operators_cov.py)</span></li>
+<li><a href='../../../files/new/covariance/spectra_cov.py.html#def-radial_inputs_cov'>radial_inputs_cov</a> <span class='muted'>(new/covariance/spectra_cov.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-create_cosmo_nodes'>create_cosmo_nodes</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+<li><a href='../../../files/new/twopoint/angular.py.html#def-create_cosmo_nodes_lens'>create_cosmo_nodes_lens</a> <span class='muted'>(new/twopoint/angular.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code> ×3</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L856"><span class="ln">856</span>def gsl_integration_glfixed_point(a: float, b: float, i: int, xi: float, wi: float,</span>
+<span class="line" id="L857"><span class="ln">857</span>                                  t: gsl_integration_glfixed_table) -&gt; tuple[int, float, float]:</span>
+<span class="line" id="L858"><span class="ln">858</span>    &quot;&quot;&quot;The i-th point of the n-point Gauss-Legendre rule on [a, b], the points in increasing order, and its weight.</span>
+<span class="line" id="L859"><span class="ln">859</span></span>
+<span class="line" id="L860"><span class="ln">860</span>    a, b: the interval; i: 0 to n-1; xi, wi: the C&#x27;s output pointers (their values unused); t: the table. Returns</span>
+<span class="line" id="L861"><span class="ln">861</span>    (status, xi, wi): GSL_SUCCESS (GSL_ERROR &quot;i must be less than t-&gt;n&quot; if i &gt;= n).</span>
+<span class="line" id="L862"><span class="ln">862</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L863"><span class="ln">863</span>    n = t.n</span>
+<span class="line" id="L864"><span class="ln">864</span>    if i &gt;= n:</span>
+<span class="line" id="L865"><span class="ln">865</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;i must be less than t-&gt;n&quot;, &quot;integration/glfixed.c&quot;, 0, GSL_EINVAL)</span>
+<span class="line" id="L866"><span class="ln">866</span>        return GSL_EINVAL, xi, wi</span>
+<span class="line" id="L867"><span class="ln">867</span>    m = (n + 1) // 2</span>
+<span class="line" id="L868"><span class="ln">868</span>    half = n // 2</span>
+<span class="line" id="L869"><span class="ln">869</span>    A = 0.5 * (b - a)</span>
+<span class="line" id="L870"><span class="ln">870</span>    B = 0.5 * (b + a)</span>
+<span class="line" id="L871"><span class="ln">871</span>    if i &lt; half:</span>
+<span class="line" id="L872"><span class="ln">872</span>        k = m - 1 - i</span>
+<span class="line" id="L873"><span class="ln">873</span>        node = -float(t.x[k])</span>
+<span class="line" id="L874"><span class="ln">874</span>    else:</span>
+<span class="line" id="L875"><span class="ln">875</span>        k = i - half</span>
+<span class="line" id="L876"><span class="ln">876</span>        node = float(t.x[k])</span>
+<span class="line" id="L877"><span class="ln">877</span>    return GSL_SUCCESS, B + A * node, A * float(t.w[k])</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_Si'><h3><span id="L878"></span><span id="L879"></span><span id="L880"></span><span id="L881"></span><span id="L882"></span><span class='kind'>function</span>gsl_sf_Si</h3>
+<p class='muted'>lines 883–886</p>
+<pre>def gsl_sf_Si(x: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The sine integral Si(x), the integral of sin(t)/t from 0 to x. From scipy.special.sici: agrees with GSL to a
+few units in the last place, not bitwise.</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/halo/halomodel.py.html#def-nfw_table'>nfw_table</a> <span class='muted'>(new/halo/halomodel.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>float</code>, <code>scipy.special.sici</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L883"><span class="ln">883</span>def gsl_sf_Si(x: float) -&gt; float:</span>
+<span class="line" id="L884"><span class="ln">884</span>    &quot;&quot;&quot;The sine integral Si(x), the integral of sin(t)/t from 0 to x. From scipy.special.sici: agrees with GSL to a</span>
+<span class="line" id="L885"><span class="ln">885</span>    few units in the last place, not bitwise.&quot;&quot;&quot;</span>
+<span class="line" id="L886"><span class="ln">886</span>    return float(scipy.special.sici(x)[0])</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_Ci'><h3><span id="L887"></span><span id="L888"></span><span class='kind'>function</span>gsl_sf_Ci</h3>
+<p class='muted'>lines 889–895</p>
+<pre>def gsl_sf_Ci(x: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The cosine integral Ci(x) for x &gt; 0 (GSL_ERROR &quot;domain error&quot; for x &lt;= 0). From scipy.special.sici: agrees with
+GSL to a few units in the last place, not bitwise.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/halo/halomodel.py.html#def-nfw_table'>nfw_table</a> <span class='muted'>(new/halo/halomodel.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>float</code>, <code>scipy.special.sici</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L889"><span class="ln">889</span>def gsl_sf_Ci(x: float) -&gt; float:</span>
+<span class="line" id="L890"><span class="ln">890</span>    &quot;&quot;&quot;The cosine integral Ci(x) for x &gt; 0 (GSL_ERROR &quot;domain error&quot; for x &lt;= 0). From scipy.special.sici: agrees with</span>
+<span class="line" id="L891"><span class="ln">891</span>    GSL to a few units in the last place, not bitwise.&quot;&quot;&quot;</span>
+<span class="line" id="L892"><span class="ln">892</span>    if not x &gt; 0.0:</span>
+<span class="line" id="L893"><span class="ln">893</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;domain error&quot;, &quot;specfunc/sinint.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L894"><span class="ln">894</span>        return GSL_NAN</span>
+<span class="line" id="L895"><span class="ln">895</span>    return float(scipy.special.sici(x)[1])</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_gamma'><h3><span id="L896"></span><span id="L897"></span><span class='kind'>function</span>gsl_sf_gamma</h3>
+<p class='muted'>lines 898–911</p>
+<pre>def gsl_sf_gamma(x: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Gamma(x) (GSL_ERROR &quot;domain error&quot; at 0 and the negative integers, &quot;overflow&quot; for x &gt;= 171.0, GSL&#x27;s
+GSL_SF_GAMMA_XMAX). From math.gamma: agrees with GSL&#x27;s to a few units in the last place, not bitwise.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a> ×3</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_gamma_inc'>gsl_sf_gamma_inc</a> ×2</li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>math.floor</code>, <code>math.gamma</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L898"><span class="ln">898</span>def gsl_sf_gamma(x: float) -&gt; float:</span>
+<span class="line" id="L899"><span class="ln">899</span>    &quot;&quot;&quot;Gamma(x) (GSL_ERROR &quot;domain error&quot; at 0 and the negative integers, &quot;overflow&quot; for x &gt;= 171.0, GSL&#x27;s</span>
+<span class="line" id="L900"><span class="ln">900</span>    GSL_SF_GAMMA_XMAX). From math.gamma: agrees with GSL&#x27;s to a few units in the last place, not bitwise.&quot;&quot;&quot;</span>
+<span class="line" id="L901"><span class="ln">901</span>    if x &lt;= 0.0 and x == math.floor(x):</span>
+<span class="line" id="L902"><span class="ln">902</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;domain error&quot;, &quot;specfunc/gamma.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L903"><span class="ln">903</span>        return GSL_NAN</span>
+<span class="line" id="L904"><span class="ln">904</span>    if x &gt;= 171.0:</span>
+<span class="line" id="L905"><span class="ln">905</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;overflow&quot;, &quot;specfunc/gamma.c&quot;, 0, GSL_EOVRFLW)</span>
+<span class="line" id="L906"><span class="ln">906</span>        return math.inf</span>
+<span class="line" id="L907"><span class="ln">907</span>    try:</span>
+<span class="line" id="L908"><span class="ln">908</span>        return math.gamma(x)</span>
+<span class="line" id="L909"><span class="ln">909</span>    except OverflowError:</span>
+<span class="line" id="L910"><span class="ln">910</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;overflow&quot;, &quot;specfunc/gamma.c&quot;, 0, GSL_EOVRFLW)</span>
+<span class="line" id="L911"><span class="ln">911</span>        return math.inf</span></pre></details>
+</section>
+<section class='def' id='def-_gamma_inc_cf'><h3><span id="L912"></span><span id="L913"></span><span class='kind'>function</span>_gamma_inc_cf</h3>
+<p class='muted'>lines 914–936</p>
+<pre>def _gamma_inc_cf(a: float, x: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Gamma(a, x) for x &gt;= 1 and any real a, from its continued fraction (Abramowitz &amp; Stegun 6.5.31), evaluated
+by the modified Lentz method: e^-x x^a / (x + 1 - a - 1 (1 - a)/(x + 3 - a - 2 (2 - a)/(x + 5 - a - ...))).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_gamma_inc'>gsl_sf_gamma_inc</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>math.exp</code>, <code>math.fabs</code> ×3, <code>math.log</code>, <code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L914"><span class="ln">914</span>def _gamma_inc_cf(a: float, x: float) -&gt; float:</span>
+<span class="line" id="L915"><span class="ln">915</span>    &quot;&quot;&quot;Gamma(a, x) for x &gt;= 1 and any real a, from its continued fraction (Abramowitz &amp; Stegun 6.5.31), evaluated</span>
+<span class="line" id="L916"><span class="ln">916</span>    by the modified Lentz method: e^-x x^a / (x + 1 - a - 1 (1 - a)/(x + 3 - a - 2 (2 - a)/(x + 5 - a - ...))).&quot;&quot;&quot;</span>
+<span class="line" id="L917"><span class="ln">917</span>    tiny = 1e-300</span>
+<span class="line" id="L918"><span class="ln">918</span>    bq = x + 1.0 - a</span>
+<span class="line" id="L919"><span class="ln">919</span>    c = 1.0 / tiny</span>
+<span class="line" id="L920"><span class="ln">920</span>    d = 1.0 / bq</span>
+<span class="line" id="L921"><span class="ln">921</span>    h = d</span>
+<span class="line" id="L922"><span class="ln">922</span>    for k in range(1, 10000):</span>
+<span class="line" id="L923"><span class="ln">923</span>        an = -k * (k - a)</span>
+<span class="line" id="L924"><span class="ln">924</span>        bq += 2.0</span>
+<span class="line" id="L925"><span class="ln">925</span>        d = an * d + bq</span>
+<span class="line" id="L926"><span class="ln">926</span>        if math.fabs(d) &lt; tiny:</span>
+<span class="line" id="L927"><span class="ln">927</span>            d = tiny</span>
+<span class="line" id="L928"><span class="ln">928</span>        c = bq + an / c</span>
+<span class="line" id="L929"><span class="ln">929</span>        if math.fabs(c) &lt; tiny:</span>
+<span class="line" id="L930"><span class="ln">930</span>            c = tiny</span>
+<span class="line" id="L931"><span class="ln">931</span>        d = 1.0 / d</span>
+<span class="line" id="L932"><span class="ln">932</span>        delta = d * c</span>
+<span class="line" id="L933"><span class="ln">933</span>        h *= delta</span>
+<span class="line" id="L934"><span class="ln">934</span>        if math.fabs(delta - 1.0) &lt; 0.5 * GSL_DBL_EPSILON:</span>
+<span class="line" id="L935"><span class="ln">935</span>            break</span>
+<span class="line" id="L936"><span class="ln">936</span>    return math.exp(-x + a * math.log(x)) * h</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_gamma_inc'><h3><span id="L937"></span><span id="L938"></span><span class='kind'>function</span>gsl_sf_gamma_inc</h3>
+<p class='muted'>lines 939–969</p>
+<pre>def gsl_sf_gamma_inc(a: float, x: float) -&gt; float:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The unnormalized upper incomplete Gamma function Gamma(a, x), the integral of t^(a-1) e^-t from x to infinity,
+for any real a and x &gt;= 0 (GSL_ERROR &quot;domain error&quot; for x &lt; 0).
+
+x = 0 gives Gamma(a); a = 0, E1(x); a &gt; 0, scipy.special.gammaincc(a, x) Gamma(a); a &lt; 0, for x &gt;= 1 the
+continued fraction (Abramowitz &amp; Stegun 6.5.31), and for x &lt; 1 the downward recurrence Gamma(a-1, x) =
+(Gamma(a, x) - x^(a-1) e^-x)/(a-1) from the fractional part of a (from E1(x) for an integer a). Agrees with GSL to
+rounding, not bitwise.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gamma_inc_cf'>_gamma_inc_cf</a></li>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_sf_gamma'>gsl_sf_gamma</a> ×2</li>
+</ul>
+<details><summary>External calls (7)</summary><p><code>float</code> ×4, <code>math.exp</code>, <code>math.floor</code>, <code>math.gamma</code>, <code>math.log</code>, <code>scipy.special.exp1</code> ×2, <code>scipy.special.gammaincc</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L939"><span class="ln">939</span>def gsl_sf_gamma_inc(a: float, x: float) -&gt; float:</span>
+<span class="line" id="L940"><span class="ln">940</span>    &quot;&quot;&quot;The unnormalized upper incomplete Gamma function Gamma(a, x), the integral of t^(a-1) e^-t from x to infinity,</span>
+<span class="line" id="L941"><span class="ln">941</span>    for any real a and x &gt;= 0 (GSL_ERROR &quot;domain error&quot; for x &lt; 0).</span>
+<span class="line" id="L942"><span class="ln">942</span></span>
+<span class="line" id="L943"><span class="ln">943</span>    x = 0 gives Gamma(a); a = 0, E1(x); a &gt; 0, scipy.special.gammaincc(a, x) Gamma(a); a &lt; 0, for x &gt;= 1 the</span>
+<span class="line" id="L944"><span class="ln">944</span>    continued fraction (Abramowitz &amp; Stegun 6.5.31), and for x &lt; 1 the downward recurrence Gamma(a-1, x) =</span>
+<span class="line" id="L945"><span class="ln">945</span>    (Gamma(a, x) - x^(a-1) e^-x)/(a-1) from the fractional part of a (from E1(x) for an integer a). Agrees with GSL to</span>
+<span class="line" id="L946"><span class="ln">946</span>    rounding, not bitwise.</span>
+<span class="line" id="L947"><span class="ln">947</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L948"><span class="ln">948</span>    if x &lt; 0.0:</span>
+<span class="line" id="L949"><span class="ln">949</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;domain error&quot;, &quot;specfunc/gamma_inc.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L950"><span class="ln">950</span>        return GSL_NAN</span>
+<span class="line" id="L951"><span class="ln">951</span>    if x == 0.0:</span>
+<span class="line" id="L952"><span class="ln">952</span>        return <a href="#def-gsl_sf_gamma" title="gsl_sf_gamma in new/numerics/gsl.py">gsl_sf_gamma</a>(a)</span>
+<span class="line" id="L953"><span class="ln">953</span>    if a == 0.0:</span>
+<span class="line" id="L954"><span class="ln">954</span>        return float(scipy.special.exp1(x))</span>
+<span class="line" id="L955"><span class="ln">955</span>    if a &gt; 0.0:</span>
+<span class="line" id="L956"><span class="ln">956</span>        return float(scipy.special.gammaincc(a, x)) * <a href="#def-gsl_sf_gamma" title="gsl_sf_gamma in new/numerics/gsl.py">gsl_sf_gamma</a>(a)</span>
+<span class="line" id="L957"><span class="ln">957</span>    if x &gt;= 1.0:</span>
+<span class="line" id="L958"><span class="ln">958</span>        return <a href="#def-_gamma_inc_cf" title="_gamma_inc_cf in new/numerics/gsl.py">_gamma_inc_cf</a>(a, x)</span>
+<span class="line" id="L959"><span class="ln">959</span>    # a &lt; 0, x &lt; 1: up from the fractional part of a, then down by the recurrence.</span>
+<span class="line" id="L960"><span class="ln">960</span>    s = a - math.floor(a)</span>
+<span class="line" id="L961"><span class="ln">961</span>    if s == 0.0:</span>
+<span class="line" id="L962"><span class="ln">962</span>        g = float(scipy.special.exp1(x))</span>
+<span class="line" id="L963"><span class="ln">963</span>    else:</span>
+<span class="line" id="L964"><span class="ln">964</span>        g = float(scipy.special.gammaincc(s, x)) * math.gamma(s)</span>
+<span class="line" id="L965"><span class="ln">965</span>    log_x = math.log(x)</span>
+<span class="line" id="L966"><span class="ln">966</span>    while s &gt; a + 0.5:</span>
+<span class="line" id="L967"><span class="ln">967</span>        g = (g - math.exp((s - 1.0) * log_x - x)) / (s - 1.0)</span>
+<span class="line" id="L968"><span class="ln">968</span>        s -= 1.0</span>
+<span class="line" id="L969"><span class="ln">969</span>    return g</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_erf_e'><h3><span id="L970"></span><span id="L971"></span><span class='kind'>function</span>gsl_sf_erf_e</h3>
+<p class='muted'>lines 972–983</p>
+<pre>def gsl_sf_erf_e(x: float, result: gsl_sf_result) -&gt; tuple[int, gsl_sf_result]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>The error function erf(x).
+
+result: the C&#x27;s output pointer, written and returned. Returns (GSL_SUCCESS, result). result.val is math.erf(x)
+(agrees with GSL&#x27;s to a few units in the last place, not bitwise); result.err is 2 DBL_EPSILON |val|, near GSL&#x27;s
+estimate, not GSL&#x27;s own.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_result'>gsl_sf_result</a></li>
+</ul>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_result'>gsl_sf_result</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>isinstance</code>, <code>math.erf</code>, <code>math.fabs</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L972"><span class="ln">972</span>def gsl_sf_erf_e(x: float, result: gsl_sf_result) -&gt; tuple[int, gsl_sf_result]:</span>
+<span class="line" id="L973"><span class="ln">973</span>    &quot;&quot;&quot;The error function erf(x).</span>
+<span class="line" id="L974"><span class="ln">974</span></span>
+<span class="line" id="L975"><span class="ln">975</span>    result: the C&#x27;s output pointer, written and returned. Returns (GSL_SUCCESS, result). result.val is math.erf(x)</span>
+<span class="line" id="L976"><span class="ln">976</span>    (agrees with GSL&#x27;s to a few units in the last place, not bitwise); result.err is 2 DBL_EPSILON |val|, near GSL&#x27;s</span>
+<span class="line" id="L977"><span class="ln">977</span>    estimate, not GSL&#x27;s own.</span>
+<span class="line" id="L978"><span class="ln">978</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L979"><span class="ln">979</span>    if not isinstance(result, gsl_sf_result):</span>
+<span class="line" id="L980"><span class="ln">980</span>        result = <a href="#def-gsl_sf_result" title="gsl_sf_result in new/numerics/gsl.py">gsl_sf_result</a>()</span>
+<span class="line" id="L981"><span class="ln">981</span>    result.val = math.erf(x)</span>
+<span class="line" id="L982"><span class="ln">982</span>    result.err = 2.0 * GSL_DBL_EPSILON * math.fabs(result.val)</span>
+<span class="line" id="L983"><span class="ln">983</span>    return GSL_SUCCESS, result</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_lngamma_complex_e'><h3><span id="L984"></span><span id="L985"></span><span class='kind'>function</span>gsl_sf_lngamma_complex_e</h3>
+<p class='muted'>lines 986–1010</p>
+<pre>def gsl_sf_lngamma_complex_e(zr: float, zi: float, lnr: gsl_sf_result,
+                             arg: gsl_sf_result) -&gt; tuple[int, gsl_sf_result, gsl_sf_result]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>log Gamma(z) for complex z = zr + i zi: lnr.val = log|Gamma(z)|, arg.val = arg Gamma(z) restricted to
+[-pi, pi], as GSL restricts it.
+
+lnr, arg: the C&#x27;s output pointers, written and returned. Returns (GSL_SUCCESS, lnr, arg) (GSL_ERROR &quot;domain
+error&quot; at the poles, zi = 0 and zr a non-positive integer). From scipy.special.loggamma and math.remainder: agrees
+with GSL&#x27;s to a few units in the last place, not bitwise; err is 2 DBL_EPSILON times the value, not GSL&#x27;s
+estimate.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='#def-gsl_sf_result'>gsl_sf_result</a> ×2</li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/cosmology/background.py.html#def-sigma2_fields_build'>sigma2_fields_build</a> <span class='muted'>(new/cosmology/background.py)</span> ×4</li>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span> ×2</li>
+</ul>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_result'>gsl_sf_result</a></li>
+</ul>
+<details><summary>External calls (6)</summary><p><code>complex</code> ×2, <code>isinstance</code> ×2, <code>math.fabs</code> ×2, <code>math.floor</code>, <code>math.remainder</code>, <code>scipy.special.loggamma</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L986"><span class="ln">986</span>def gsl_sf_lngamma_complex_e(zr: float, zi: float, lnr: gsl_sf_result,</span>
+<span class="line" id="L987"><span class="ln">987</span>                             arg: gsl_sf_result) -&gt; tuple[int, gsl_sf_result, gsl_sf_result]:</span>
+<span class="line" id="L988"><span class="ln">988</span>    &quot;&quot;&quot;log Gamma(z) for complex z = zr + i zi: lnr.val = log|Gamma(z)|, arg.val = arg Gamma(z) restricted to</span>
+<span class="line" id="L989"><span class="ln">989</span>    [-pi, pi], as GSL restricts it.</span>
+<span class="line" id="L990"><span class="ln">990</span></span>
+<span class="line" id="L991"><span class="ln">991</span>    lnr, arg: the C&#x27;s output pointers, written and returned. Returns (GSL_SUCCESS, lnr, arg) (GSL_ERROR &quot;domain</span>
+<span class="line" id="L992"><span class="ln">992</span>    error&quot; at the poles, zi = 0 and zr a non-positive integer). From scipy.special.loggamma and math.remainder: agrees</span>
+<span class="line" id="L993"><span class="ln">993</span>    with GSL&#x27;s to a few units in the last place, not bitwise; err is 2 DBL_EPSILON times the value, not GSL&#x27;s</span>
+<span class="line" id="L994"><span class="ln">994</span>    estimate.</span>
+<span class="line" id="L995"><span class="ln">995</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L996"><span class="ln">996</span>    if not isinstance(lnr, gsl_sf_result):</span>
+<span class="line" id="L997"><span class="ln">997</span>        lnr = <a href="#def-gsl_sf_result" title="gsl_sf_result in new/numerics/gsl.py">gsl_sf_result</a>()</span>
+<span class="line" id="L998"><span class="ln">998</span>    if not isinstance(arg, gsl_sf_result):</span>
+<span class="line" id="L999"><span class="ln">999</span>        arg = <a href="#def-gsl_sf_result" title="gsl_sf_result in new/numerics/gsl.py">gsl_sf_result</a>()</span>
+<span class="line" id="L1000"><span class="ln">1000</span>    if zi == 0.0 and zr &lt;= 0.0 and zr == math.floor(zr):</span>
+<span class="line" id="L1001"><span class="ln">1001</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;domain error&quot;, &quot;specfunc/gamma.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L1002"><span class="ln">1002</span>        lnr.val = GSL_NAN</span>
+<span class="line" id="L1003"><span class="ln">1003</span>        arg.val = GSL_NAN</span>
+<span class="line" id="L1004"><span class="ln">1004</span>        return GSL_EDOM, lnr, arg</span>
+<span class="line" id="L1005"><span class="ln">1005</span>    lg = complex(scipy.special.loggamma(complex(zr, zi)))</span>
+<span class="line" id="L1006"><span class="ln">1006</span>    lnr.val = lg.real</span>
+<span class="line" id="L1007"><span class="ln">1007</span>    lnr.err = 2.0 * GSL_DBL_EPSILON * math.fabs(lnr.val)</span>
+<span class="line" id="L1008"><span class="ln">1008</span>    arg.val = math.remainder(lg.imag, 2.0 * math.pi)</span>
+<span class="line" id="L1009"><span class="ln">1009</span>    arg.err = 2.0 * GSL_DBL_EPSILON * math.fabs(arg.val)</span>
+<span class="line" id="L1010"><span class="ln">1010</span>    return GSL_SUCCESS, lnr, arg</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_lngamma_complex_array'><h3><span id="L1011"></span><span id="L1012"></span><span class='kind'>function</span>gsl_sf_lngamma_complex_array</h3>
+<p class='muted'>lines 1013–1021</p>
+<pre>def gsl_sf_lngamma_complex_array(zr: float, zi: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in GSL: gsl_sf_lngamma_complex_e for one real part zr &gt; 0 and an array of imaginary parts zi, as two
+arrays (log|Gamma(z)|, arg Gamma(z) in [-pi, pi]), each element the value the scalar routine returns
+(scipy.special.loggamma evaluates an array&#x27;s elements as it evaluates single numbers).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_remainder_array'>_remainder_array</a></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/covariance/fftlog_cov.py.html#def-fftlog_execute_cov'>fftlog_execute_cov</a> <span class='muted'>(new/covariance/fftlog_cov.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>len</code>, <code>lg.real.copy</code>, <code>numpy.empty</code>, <code>scipy.special.loggamma</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1013"><span class="ln">1013</span>def gsl_sf_lngamma_complex_array(zr: float, zi: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]:</span>
+<span class="line" id="L1014"><span class="ln">1014</span>    &quot;&quot;&quot;Not in GSL: gsl_sf_lngamma_complex_e for one real part zr &gt; 0 and an array of imaginary parts zi, as two</span>
+<span class="line" id="L1015"><span class="ln">1015</span>    arrays (log|Gamma(z)|, arg Gamma(z) in [-pi, pi]), each element the value the scalar routine returns</span>
+<span class="line" id="L1016"><span class="ln">1016</span>    (scipy.special.loggamma evaluates an array&#x27;s elements as it evaluates single numbers).&quot;&quot;&quot;</span>
+<span class="line" id="L1017"><span class="ln">1017</span>    z = np.empty(len(zi), dtype=np.complex128)</span>
+<span class="line" id="L1018"><span class="ln">1018</span>    z.real = zr</span>
+<span class="line" id="L1019"><span class="ln">1019</span>    z.imag = zi</span>
+<span class="line" id="L1020"><span class="ln">1020</span>    lg = scipy.special.loggamma(z)</span>
+<span class="line" id="L1021"><span class="ln">1021</span>    return lg.real.copy(), <a href="#def-_remainder_array" title="_remainder_array in new/numerics/gsl.py">_remainder_array</a>(lg.imag, 2.0 * math.pi)</span></pre></details>
+</section>
+<section class='def' id='def-_remainder_array'><h3><span id="L1022"></span><span id="L1023"></span><span class='kind'>function</span>_remainder_array</h3>
+<p class='muted'>lines 1024–1036</p>
+<pre>def _remainder_array(x: np.ndarray, y: float) -&gt; np.ndarray:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>Not in GSL: math.remainder(v, y) for every element v of x and a finite y &gt; 0, by NumPy&#x27;s elementwise
+operations in the steps math.remainder takes (the exact fmod of the absolute values; the nearer of the two
+multiples; in a tie the even one), so that each element is the value math.remainder returns; a NaN or an
+infinity in x gives NaN where math.remainder gives NaN or raises. The steps follow CPython&#x27;s m_remainder
+(Modules/mathmodule.c; PSF License Agreement, in LICENSES/CPython-PSF-2.0.txt).</pre></details>
+
+
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='#def-gsl_sf_lngamma_complex_array'>gsl_sf_lngamma_complex_array</a></li>
+</ul>
+<details><summary>External calls (5)</summary><p><code>numpy.abs</code>, <code>numpy.copysign</code>, <code>numpy.errstate</code>, <code>numpy.fmod</code> ×2, <code>numpy.where</code> ×2</p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1024"><span class="ln">1024</span>def _remainder_array(x: np.ndarray, y: float) -&gt; np.ndarray:</span>
+<span class="line" id="L1025"><span class="ln">1025</span>    &quot;&quot;&quot;Not in GSL: math.remainder(v, y) for every element v of x and a finite y &gt; 0, by NumPy&#x27;s elementwise</span>
+<span class="line" id="L1026"><span class="ln">1026</span>    operations in the steps math.remainder takes (the exact fmod of the absolute values; the nearer of the two</span>
+<span class="line" id="L1027"><span class="ln">1027</span>    multiples; in a tie the even one), so that each element is the value math.remainder returns; a NaN or an</span>
+<span class="line" id="L1028"><span class="ln">1028</span>    infinity in x gives NaN where math.remainder gives NaN or raises. The steps follow CPython&#x27;s m_remainder</span>
+<span class="line" id="L1029"><span class="ln">1029</span>    (Modules/mathmodule.c; PSF License Agreement, in LICENSES/CPython-PSF-2.0.txt).&quot;&quot;&quot;</span>
+<span class="line" id="L1030"><span class="ln">1030</span>    absx = np.abs(x)</span>
+<span class="line" id="L1031"><span class="ln">1031</span>    with np.errstate(invalid=&quot;ignore&quot;):</span>
+<span class="line" id="L1032"><span class="ln">1032</span>        mod = np.fmod(absx, y)</span>
+<span class="line" id="L1033"><span class="ln">1033</span>        c = y - mod</span>
+<span class="line" id="L1034"><span class="ln">1034</span>        tie = mod - 2.0 * np.fmod(0.5 * (absx - mod), y)</span>
+<span class="line" id="L1035"><span class="ln">1035</span>    r = np.where(mod &lt; c, mod, np.where(mod &gt; c, -c, tie))</span>
+<span class="line" id="L1036"><span class="ln">1036</span>    return np.copysign(1.0, x) * r</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_legendre_Pl_array'><h3><span id="L1037"></span><span id="L1038"></span><span class='kind'>function</span>gsl_sf_legendre_Pl_array</h3>
+<p class='muted'>lines 1039–1058</p>
+<pre>def gsl_sf_legendre_Pl_array(lmax: int, x: float, result_array: np.ndarray) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>P_l(x) for l = 0 to lmax into result_array, in place, by the upward recurrence (l+1) P_{l+1} = (2l+1) x P_l -
+l P_{l-1}, from P_0 = 1 and P_1 = x.
+
+Returns GSL_SUCCESS (GSL_ERROR &quot;domain error&quot; for lmax &lt; 0 or |x| &gt; 1).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1039"><span class="ln">1039</span>def gsl_sf_legendre_Pl_array(lmax: int, x: float, result_array: np.ndarray) -&gt; int:</span>
+<span class="line" id="L1040"><span class="ln">1040</span>    &quot;&quot;&quot;P_l(x) for l = 0 to lmax into result_array, in place, by the upward recurrence (l+1) P_{l+1} = (2l+1) x P_l -</span>
+<span class="line" id="L1041"><span class="ln">1041</span>    l P_{l-1}, from P_0 = 1 and P_1 = x.</span>
+<span class="line" id="L1042"><span class="ln">1042</span></span>
+<span class="line" id="L1043"><span class="ln">1043</span>    Returns GSL_SUCCESS (GSL_ERROR &quot;domain error&quot; for lmax &lt; 0 or |x| &gt; 1).</span>
+<span class="line" id="L1044"><span class="ln">1044</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1045"><span class="ln">1045</span>    if lmax &lt; 0 or x &lt; -1.0 or x &gt; 1.0:</span>
+<span class="line" id="L1046"><span class="ln">1046</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;domain error&quot;, &quot;specfunc/legendre_poly.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L1047"><span class="ln">1047</span>        return GSL_EDOM</span>
+<span class="line" id="L1048"><span class="ln">1048</span>    vals = [0.0] * (lmax + 1)</span>
+<span class="line" id="L1049"><span class="ln">1049</span>    vals[0] = 1.0</span>
+<span class="line" id="L1050"><span class="ln">1050</span>    if lmax &gt;= 1:</span>
+<span class="line" id="L1051"><span class="ln">1051</span>        vals[1] = x</span>
+<span class="line" id="L1052"><span class="ln">1052</span>        p_prev = 1.0</span>
+<span class="line" id="L1053"><span class="ln">1053</span>        p = x</span>
+<span class="line" id="L1054"><span class="ln">1054</span>        for ell in range(1, lmax):</span>
+<span class="line" id="L1055"><span class="ln">1055</span>            p_prev, p = p, ((2 * ell + 1) * x * p - ell * p_prev) / (ell + 1)</span>
+<span class="line" id="L1056"><span class="ln">1056</span>            vals[ell+1] = p</span>
+<span class="line" id="L1057"><span class="ln">1057</span>    result_array[:lmax+1] = vals</span>
+<span class="line" id="L1058"><span class="ln">1058</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+<section class='def' id='def-gsl_sf_legendre_Pl_deriv_array'><h3><span id="L1059"></span><span id="L1060"></span><span id="L1074"></span><span id="L1075"></span><span class='kind'>function</span>gsl_sf_legendre_Pl_deriv_array</h3>
+<p class='muted'>lines 1061–1073</p>
+<pre>def gsl_sf_legendre_Pl_deriv_array(lmax: int, x: float, result_array: np.ndarray,
+                                   result_deriv_array: np.ndarray) -&gt; int:</pre>
+
+<details open><summary>Comments before it</summary><pre class='doc'>P_l(x) and dP_l/dx for l = 0 to lmax into result_array and result_deriv_array, in place: P_l by the upward
+recurrence (gsl_sf_legendre_Pl_array), dP_l/dx by P&#x27;_{l+1} = x P&#x27;_l + (l+1) P_l from P&#x27;_0 = 0, which needs no
+division by 1 - x^2 and so stays accurate up to x = +1 and x = -1 (where it gives P&#x27;_l(1) = l(l+1)/2 exactly).
+
+Returns GSL_SUCCESS (GSL_ERROR &quot;domain error&quot; for lmax &lt; 0 or |x| &gt; 1).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-gsl_error'>gsl_error</a></li>
+<li><a href='../../../files/new/kernels/legendre.py.html#def-_legendre_Pl_deriv_array_nb'>_legendre_Pl_deriv_array_nb</a> <span class='muted'>(new/kernels/legendre.py)</span></li>
+</ul>
+<p><strong>Called by</strong></p><ul class='calls'>
+<li><a href='../../../files/new/numerics/basics.py.html#def-set_bin_average'>set_bin_average</a> <span class='muted'>(new/numerics/basics.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code></p></details>
+<details><summary>Source</summary><pre class='src'><span class="line" id="L1061"><span class="ln">1061</span>def gsl_sf_legendre_Pl_deriv_array(lmax: int, x: float, result_array: np.ndarray,</span>
+<span class="line" id="L1062"><span class="ln">1062</span>                                   result_deriv_array: np.ndarray) -&gt; int:</span>
+<span class="line" id="L1063"><span class="ln">1063</span>    &quot;&quot;&quot;P_l(x) and dP_l/dx for l = 0 to lmax into result_array and result_deriv_array, in place: P_l by the upward</span>
+<span class="line" id="L1064"><span class="ln">1064</span>    recurrence (gsl_sf_legendre_Pl_array), dP_l/dx by P&#x27;_{l+1} = x P&#x27;_l + (l+1) P_l from P&#x27;_0 = 0, which needs no</span>
+<span class="line" id="L1065"><span class="ln">1065</span>    division by 1 - x^2 and so stays accurate up to x = +1 and x = -1 (where it gives P&#x27;_l(1) = l(l+1)/2 exactly).</span>
+<span class="line" id="L1066"><span class="ln">1066</span></span>
+<span class="line" id="L1067"><span class="ln">1067</span>    Returns GSL_SUCCESS (GSL_ERROR &quot;domain error&quot; for lmax &lt; 0 or |x| &gt; 1).</span>
+<span class="line" id="L1068"><span class="ln">1068</span>    &quot;&quot;&quot;</span>
+<span class="line" id="L1069"><span class="ln">1069</span>    if lmax &lt; 0 or x &lt; -1.0 or x &gt; 1.0:</span>
+<span class="line" id="L1070"><span class="ln">1070</span>        <a href="#def-gsl_error" title="gsl_error in new/numerics/gsl.py">gsl_error</a>(&quot;domain error&quot;, &quot;specfunc/legendre_poly.c&quot;, 0, GSL_EDOM)</span>
+<span class="line" id="L1071"><span class="ln">1071</span>        return GSL_EDOM</span>
+<span class="line" id="L1072"><span class="ln">1072</span>    <a href="../../../files/new/kernels/legendre.py.html#def-_legendre_Pl_deriv_array_nb" title="_legendre_Pl_deriv_array_nb in new/kernels/legendre.py">_legendre_Pl_deriv_array_nb</a>(lmax, float(x), result_array, result_deriv_array)</span>
+<span class="line" id="L1073"><span class="ln">1073</span>    return GSL_SUCCESS</span></pre></details>
+</section>
+</main></body></html>

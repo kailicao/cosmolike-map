@@ -2,7 +2,9 @@
 <header class='top'><a href='../../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/covariances/gaussian_cov.c</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/covariances/gaussian_cov.c</h1>
 <p class='muted'>622 lines · 4 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/covariances/gaussian_cov.py</code>, 405 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 4 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/covariances/gaussian_cov.py</code>, 437 lines, shown under each definition it translates.</p>
 <h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file holds the four numerical building blocks of the Gaussian covariance: the covariance of two angular power spectra at each integer multipole (the two Wick pairings of a Gaussian field), its projection into angular bins or multipole bands by two linear operators, the angular pair area of a survey without edges, and the pure shot- and shape-noise covariance of real-space estimators from pair counts. They are stateless: No global structure is read, nothing is cached or allocated, and the caller supplies every spectrum, kernel, and scratch array (the code's comments, lines <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L89-L91">89–91</a> and <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L226">226</a>).</p>
 <p><strong>How it fits.</strong></p>
@@ -57,7 +59,7 @@
 </ol></div>
 <h2 id='tests'>Tests to run</h2>
 <div class='notes'><ol>
-<li><strong>Overlapping angular bins.</strong> Check the bin edges of every Roman data vector; if no two bins overlap, the equal-bin convention suffices.</li>
+<li><strong>Overlapping angular bins.</strong> Check the bin edges of every Roman data vector; if no two bins overlap, the equal-bin convention suffices. <strong>Run (Dec 3, 2026):</strong> In <code>data/example1.dataset</code>, <code>data/ones.dataset</code>, and DC1's dataset, each bin's upper edge is the next bin's lower edge, the same double, so no two bins overlap.</li>
 <li><strong>The mask in the shape-noise term</strong> (the pair area of <code>mask_pair_area_cov</code>). For the Roman footprint, compute the shape-noise term from the mask's pair counts and from the $f_\mathrm{sky}$ form, bin by bin, and compare the parameter errors; a change below 5% of the errors means the $f_\mathrm{sky}$ form suffices. Mode coupling of the cosmic-variance term needs a separate test, with a pseudo-$C_\ell$ coupling matrix.</li>
 </ol></div>
 <h2 id='not-called'>Not called on the paths documented here</h2>
@@ -71,9 +73,10 @@
 <li><a href='#def-gaussian_noise_pair_cov'>gaussian_noise_pair_cov</a> <span class='muted'>function · Pure-noise covariance of two correlation estimators in the same theta bin.</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-gaussian_wick_cov'><h3><span class='kind'>function</span>gaussian_wick_cov</h3>
+<section class='def' id='def-gaussian_wick_cov'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span id="L97"></span><span id="L98"></span><span class='kind'>function</span>gaussian_wick_cov</h3>
 <p class='muted'>lines 99–168 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L99-L168'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Covariance of two angular power spectra C_AB and C_CD at the same ell.
 PHYSICAL DERIVATION &amp; LOGIC FLOW
 A Gaussian four-point expectation separates into products of two-point
@@ -202,7 +205,7 @@ if clause was false, still lets this call start its own team.</pre></details>
 <span class="line" id="L166"><span class="ln">166</span>                    /mode_count;</span>
 <span class="line" id="L167"><span class="ln">167</span>  }</span>
 <span class="line" id="L168"><span class="ln">168</span>}</span></pre></details>
-<details class='py' id='py-gaussian_wick_cov'><summary>Python version (pycosmolike): gaussian_wick_cov</summary><pre class='doc'>The Gaussian covariance of two angular power spectra at each integer multipole: the Wick pairings AC*BD +
+<details class='py' id='py-gaussian_wick_cov'><summary>Python version (pycosmolike, legacy): gaussian_wick_cov</summary><pre class='doc'>The Gaussian covariance of two angular power spectra at each integer multipole: the Wick pairings AC*BD +
 AD*BC of signal plus noise, divided by the (2 ell + 1) fsky mode count.
 
 Translates: cosmolike/covariances/gaussian_cov.c#gaussian_wick_cov (3ab49b0)
@@ -280,9 +283,10 @@ Returns: nothing; the result is written into gaussian.</pre><pre class='src'><sp
 <span class="ln">95</span>
 <span class="ln">96</span>        gaussian[node] = (signal + mixed_ac_bd + mixed_ad_bc + pure_noise)/mode_count</pre></details>
 </section>
-<section class='def' id='def-gaussian_project_cov'><h3><span class='kind'>function</span>gaussian_project_cov</h3>
+<section class='def' id='def-gaussian_project_cov'><h3><span id="L169"></span><span id="L170"></span><span id="L171"></span><span id="L172"></span><span id="L173"></span><span id="L174"></span><span id="L175"></span><span id="L176"></span><span id="L177"></span><span id="L178"></span><span id="L179"></span><span id="L180"></span><span id="L181"></span><span id="L182"></span><span id="L183"></span><span id="L184"></span><span id="L185"></span><span id="L186"></span><span id="L187"></span><span id="L188"></span><span id="L189"></span><span id="L190"></span><span id="L191"></span><span id="L192"></span><span id="L193"></span><span id="L194"></span><span id="L195"></span><span id="L196"></span><span id="L197"></span><span id="L198"></span><span id="L199"></span><span id="L200"></span><span id="L201"></span><span id="L202"></span><span id="L203"></span><span id="L204"></span><span id="L205"></span><span id="L206"></span><span id="L207"></span><span id="L208"></span><span id="L209"></span><span id="L210"></span><span id="L211"></span><span id="L212"></span><span id="L213"></span><span id="L214"></span><span id="L215"></span><span id="L216"></span><span id="L217"></span><span id="L218"></span><span id="L219"></span><span id="L220"></span><span id="L221"></span><span id="L222"></span><span id="L223"></span><span id="L224"></span><span id="L225"></span><span id="L226"></span><span id="L227"></span><span id="L228"></span><span id="L229"></span><span id="L230"></span><span id="L231"></span><span id="L232"></span><span id="L233"></span><span id="L234"></span><span class='kind'>function</span>gaussian_project_cov</h3>
 <p class='muted'>lines 235–431 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L235-L431'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Apply a left and a right linear binning operator to diagonal G(ell).
 PHYSICAL DERIVATION &amp; LOGIC FLOW
 If measured rows are x_i = sum_ell K_left[i][ell] C(ell) and
@@ -535,7 +539,7 @@ The increasing-ell sum never crosses workers in either arrangement.</pre></detai
 <span class="line" id="L429"><span class="ln">429</span>    }</span>
 <span class="line" id="L430"><span class="ln">430</span>  }</span>
 <span class="line" id="L431"><span class="ln">431</span>}</span></pre></details>
-<details class='py' id='py-gaussian_project_cov'><summary>Python version (pycosmolike): gaussian_project_cov</summary><pre class='doc'>Apply a left and a right binning operator to the diagonal G(ell): covariance[i][j] =
+<details class='py' id='py-gaussian_project_cov'><summary>Python version (pycosmolike, legacy): gaussian_project_cov</summary><pre class='doc'>Apply a left and a right binning operator to the diagonal G(ell): covariance[i][j] =
 sum_ell kernel_left[i][ell] gaussian[ell] kernel_right[j][ell], each sum in increasing ell.
 
 Translates: cosmolike/covariances/gaussian_cov.c#gaussian_project_cov (3ab49b0)
@@ -575,93 +579,97 @@ Returns: nothing; the result is written into covariance.</pre><pre class='src'><
 <span class="ln">124</span>        _gaussian_project_cov_nb(accel.rows_2d(kernel_left, nleft, nell), accel.rows_2d(kernel_right, nright, nell),
 <span class="ln">125</span>                                 np.asarray(gaussian[:nell]), nell, out)
 <span class="ln">126</span>        for row in range(nleft):
-<span class="ln">127</span>            for column in range(nright):
-<span class="ln">128</span>                covariance[row][column] = out[row, column]
-<span class="ln">129</span>        return
-<span class="ln">130</span>
-<span class="ln">131</span>    # 1. Each left operator weighted once by G (C lines 253-268).
-<span class="ln">132</span>    # OpenMP: parallel for over left, if(!omp_in_parallel()), schedule(static) (C line 260)
-<span class="ln">133</span>    for left in range(nleft):
-<span class="ln">134</span>        kernel = kernel_left[left]
-<span class="ln">135</span>        weighted = weighted_left[left]
-<span class="ln">136</span>
-<span class="ln">137</span>        for node in range(nell):
-<span class="ln">138</span>            weighted[node] = kernel[node]*gaussian[node]
+<span class="ln">127</span>            if isinstance(covariance[row], np.ndarray):  # the same copy by NumPy
+<span class="ln">128</span>                covariance[row][:nright] = out[row]
+<span class="ln">129</span>                continue
+<span class="ln">130</span>            for column in range(nright):
+<span class="ln">131</span>                covariance[row][column] = out[row, column]
+<span class="ln">132</span>        return
+<span class="ln">133</span>
+<span class="ln">134</span>    # 1. Each left operator weighted once by G (C lines 253-268).
+<span class="ln">135</span>    # OpenMP: parallel for over left, if(!omp_in_parallel()), schedule(static) (C line 260)
+<span class="ln">136</span>    for left in range(nleft):
+<span class="ln">137</span>        kernel = kernel_left[left]
+<span class="ln">138</span>        weighted = weighted_left[left]
 <span class="ln">139</span>
-<span class="ln">140</span>    # 2. Groups of four left and four right bins (C lines 270-278).
-<span class="ln">141</span>    tile_rows = 4  # rows per group; columns are two pairs of lanes
+<span class="ln">140</span>        for node in range(nell):
+<span class="ln">141</span>            weighted[node] = kernel[node]*gaussian[node]
 <span class="ln">142</span>
-<span class="ln">143</span>    # OpenMP: parallel for collapse(2) over (left, right) tiles, if(!omp_in_parallel()), schedule(static)
-<span class="ln">144</span>    # (C line 289)
-<span class="ln">145</span>    for left in range(0, nleft, tile_rows):
-<span class="ln">146</span>        for right in range(0, nright, 4):
-<span class="ln">147</span>            # The four right kernels, the last valid one repeated in a partial group (C lines 294-303).
-<span class="ln">148</span>            right1 = right+1 if right+1 &lt; nright else nright-1
-<span class="ln">149</span>            right2 = right+2 if right+2 &lt; nright else nright-1
-<span class="ln">150</span>            right3 = right+3 if right+3 &lt; nright else nright-1
-<span class="ln">151</span>            kernel0 = kernel_right[right]
-<span class="ln">152</span>            kernel1 = kernel_right[right1]
-<span class="ln">153</span>            kernel2 = kernel_right[right2]
-<span class="ln">154</span>            kernel3 = kernel_right[right3]
-<span class="ln">155</span>
-<span class="ln">156</span>            # The weighted left rows of the group and the two accumulators of each row (C lines 305-309).
-<span class="ln">157</span>            weighted_rows = [None]*tile_rows  # weighted left rows of group
-<span class="ln">158</span>            vtotals_low = [None]*tile_rows    # per row: sums of columns 0 and 1
-<span class="ln">159</span>            vtotals_high = [None]*tile_rows   # per row: sums of columns 2 and 3
-<span class="ln">160</span>
-<span class="ln">161</span>            # The rows of the group, the last valid one repeated, and the sums set to zero (C lines 311-342).
-<span class="ln">162</span>            for row in range(tile_rows):
-<span class="ln">163</span>                index = left+row if left+row &lt; nleft else nleft-1
-<span class="ln">164</span>                weighted_rows[row] = weighted_left[index]
-<span class="ln">165</span>
-<span class="ln">166</span>                vtotals_low[row] = simde.simde_mm_setzero_pd()
-<span class="ln">167</span>
-<span class="ln">168</span>                vtotals_high[row] = simde.simde_mm_setzero_pd()
-<span class="ln">169</span>
-<span class="ln">170</span>            # One pass over the multipoles: each lane accumulates weighted_left*kernel_right for its own column
-<span class="ln">171</span>            # (C lines 344-351).
-<span class="ln">172</span>            for node in range(nell):
-<span class="ln">173</span>                # The right kernels of columns 0 and 1, then 2 and 3; set_pd puts its last argument in lane 0
-<span class="ln">174</span>                # (C lines 352-367).
-<span class="ln">175</span>                vkernels_low = simde.simde_mm_set_pd(
-<span class="ln">176</span>                    kernel1[node], kernel0[node])
-<span class="ln">177</span>
-<span class="ln">178</span>                vkernels_high = simde.simde_mm_set_pd(
-<span class="ln">179</span>                    kernel3[node], kernel2[node])
+<span class="ln">143</span>    # 2. Groups of four left and four right bins (C lines 270-278).
+<span class="ln">144</span>    tile_rows = 4  # rows per group; columns are two pairs of lanes
+<span class="ln">145</span>
+<span class="ln">146</span>    # OpenMP: parallel for collapse(2) over (left, right) tiles, if(!omp_in_parallel()), schedule(static)
+<span class="ln">147</span>    # (C line 289)
+<span class="ln">148</span>    for left in range(0, nleft, tile_rows):
+<span class="ln">149</span>        for right in range(0, nright, 4):
+<span class="ln">150</span>            # The four right kernels, the last valid one repeated in a partial group (C lines 294-303).
+<span class="ln">151</span>            right1 = right+1 if right+1 &lt; nright else nright-1
+<span class="ln">152</span>            right2 = right+2 if right+2 &lt; nright else nright-1
+<span class="ln">153</span>            right3 = right+3 if right+3 &lt; nright else nright-1
+<span class="ln">154</span>            kernel0 = kernel_right[right]
+<span class="ln">155</span>            kernel1 = kernel_right[right1]
+<span class="ln">156</span>            kernel2 = kernel_right[right2]
+<span class="ln">157</span>            kernel3 = kernel_right[right3]
+<span class="ln">158</span>
+<span class="ln">159</span>            # The weighted left rows of the group and the two accumulators of each row (C lines 305-309).
+<span class="ln">160</span>            weighted_rows = [None]*tile_rows  # weighted left rows of group
+<span class="ln">161</span>            vtotals_low = [None]*tile_rows    # per row: sums of columns 0 and 1
+<span class="ln">162</span>            vtotals_high = [None]*tile_rows   # per row: sums of columns 2 and 3
+<span class="ln">163</span>
+<span class="ln">164</span>            # The rows of the group, the last valid one repeated, and the sums set to zero (C lines 311-342).
+<span class="ln">165</span>            for row in range(tile_rows):
+<span class="ln">166</span>                index = left+row if left+row &lt; nleft else nleft-1
+<span class="ln">167</span>                weighted_rows[row] = weighted_left[index]
+<span class="ln">168</span>
+<span class="ln">169</span>                vtotals_low[row] = simde.simde_mm_setzero_pd()
+<span class="ln">170</span>
+<span class="ln">171</span>                vtotals_high[row] = simde.simde_mm_setzero_pd()
+<span class="ln">172</span>
+<span class="ln">173</span>            # One pass over the multipoles: each lane accumulates weighted_left*kernel_right for its own column
+<span class="ln">174</span>            # (C lines 344-351).
+<span class="ln">175</span>            for node in range(nell):
+<span class="ln">176</span>                # The right kernels of columns 0 and 1, then 2 and 3; set_pd puts its last argument in lane 0
+<span class="ln">177</span>                # (C lines 352-367).
+<span class="ln">178</span>                vkernels_low = simde.simde_mm_set_pd(
+<span class="ln">179</span>                    kernel1[node], kernel0[node])
 <span class="ln">180</span>
-<span class="ln">181</span>                # Each row&#x27;s weight times the kernels, added to its sums (C lines 369-397).
-<span class="ln">182</span>                for row in range(tile_rows):
-<span class="ln">183</span>                    weighted = weighted_rows[row]
-<span class="ln">184</span>
-<span class="ln">185</span>                    vweight = simde.simde_mm_set1_pd(weighted[node])
-<span class="ln">186</span>
-<span class="ln">187</span>                    vtotals_low[row] = simde.simde_mm_fmadd_pd(
-<span class="ln">188</span>                        vweight, vkernels_low, vtotals_low[row])
+<span class="ln">181</span>                vkernels_high = simde.simde_mm_set_pd(
+<span class="ln">182</span>                    kernel3[node], kernel2[node])
+<span class="ln">183</span>
+<span class="ln">184</span>                # Each row&#x27;s weight times the kernels, added to its sums (C lines 369-397).
+<span class="ln">185</span>                for row in range(tile_rows):
+<span class="ln">186</span>                    weighted = weighted_rows[row]
+<span class="ln">187</span>
+<span class="ln">188</span>                    vweight = simde.simde_mm_set1_pd(weighted[node])
 <span class="ln">189</span>
-<span class="ln">190</span>                    vtotals_high[row] = simde.simde_mm_fmadd_pd(
-<span class="ln">191</span>                        vweight, vkernels_high, vtotals_high[row])
+<span class="ln">190</span>                    vtotals_low[row] = simde.simde_mm_fmadd_pd(
+<span class="ln">191</span>                        vweight, vkernels_low, vtotals_low[row])
 <span class="ln">192</span>
-<span class="ln">193</span>            # The sums copied into the valid rows and columns of the output (C lines 400-428).
-<span class="ln">194</span>            row = 0
-<span class="ln">195</span>            while (row &lt; tile_rows
-<span class="ln">196</span>                   and left+row &lt; nleft):
-<span class="ln">197</span>                results = np.empty(4)  # the four column totals of this left row
-<span class="ln">198</span>
-<span class="ln">199</span>                simde.simde_mm_storeu_pd(results, vtotals_low[row])
-<span class="ln">200</span>
-<span class="ln">201</span>                # results+2: the view from index 2 (C line 419).
-<span class="ln">202</span>                simde.simde_mm_storeu_pd(results[2:], vtotals_high[row])
+<span class="ln">193</span>                    vtotals_high[row] = simde.simde_mm_fmadd_pd(
+<span class="ln">194</span>                        vweight, vkernels_high, vtotals_high[row])
+<span class="ln">195</span>
+<span class="ln">196</span>            # The sums copied into the valid rows and columns of the output (C lines 400-428).
+<span class="ln">197</span>            row = 0
+<span class="ln">198</span>            while (row &lt; tile_rows
+<span class="ln">199</span>                   and left+row &lt; nleft):
+<span class="ln">200</span>                results = np.empty(4)  # the four column totals of this left row
+<span class="ln">201</span>
+<span class="ln">202</span>                simde.simde_mm_storeu_pd(results, vtotals_low[row])
 <span class="ln">203</span>
-<span class="ln">204</span>                column = 0
-<span class="ln">205</span>                while (column &lt; 4
-<span class="ln">206</span>                       and right+column &lt; nright):
-<span class="ln">207</span>                    covariance[left+row][right+column] = results[column]
-<span class="ln">208</span>                    column += 1
-<span class="ln">209</span>                row += 1</pre></details>
+<span class="ln">204</span>                # results+2: the view from index 2 (C line 419).
+<span class="ln">205</span>                simde.simde_mm_storeu_pd(results[2:], vtotals_high[row])
+<span class="ln">206</span>
+<span class="ln">207</span>                column = 0
+<span class="ln">208</span>                while (column &lt; 4
+<span class="ln">209</span>                       and right+column &lt; nright):
+<span class="ln">210</span>                    covariance[left+row][right+column] = results[column]
+<span class="ln">211</span>                    column += 1
+<span class="ln">212</span>                row += 1</pre></details>
 </section>
-<section class='def' id='def-annulus_pair_area_cov'><h3><span class='kind'>function</span>annulus_pair_area_cov</h3>
+<section class='def' id='def-annulus_pair_area_cov'><h3><span id="L432"></span><span id="L433"></span><span id="L434"></span><span id="L435"></span><span id="L436"></span><span id="L437"></span><span id="L438"></span><span id="L439"></span><span id="L440"></span><span id="L441"></span><span id="L442"></span><span id="L443"></span><span id="L444"></span><span id="L445"></span><span id="L446"></span><span id="L447"></span><span id="L448"></span><span id="L449"></span><span id="L450"></span><span id="L451"></span><span id="L452"></span><span id="L453"></span><span id="L454"></span><span id="L455"></span><span id="L456"></span><span id="L457"></span><span id="L458"></span><span id="L459"></span><span id="L460"></span><span id="L461"></span><span id="L462"></span><span id="L463"></span><span id="L464"></span><span id="L465"></span><span id="L466"></span><span id="L467"></span><span id="L468"></span><span id="L469"></span><span id="L470"></span><span class='kind'>function</span>annulus_pair_area_cov</h3>
 <p class='muted'>lines 471–495 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L471-L495'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Angular area available for ordered pairs in a uniform survey.
 PHYSICAL DERIVATION &amp; LOGIC FLOW
 Place the first object anywhere in the footprint, of solid angle
@@ -715,7 +723,7 @@ Thread safety: pure scalar calculation, callable from any thread.</pre></details
 <span class="line" id="L493"><span class="ln">493</span>  const double half_width = 0.5*(theta_high_rad - theta_low_rad);</span>
 <span class="line" id="L494"><span class="ln">494</span>  return area_sr*4.0*M_PI*sin(midpoint)*sin(half_width);</span>
 <span class="line" id="L495"><span class="ln">495</span>}</span></pre></details>
-<details class='py' id='py-annulus_pair_area_cov'><summary>Python version (pycosmolike): annulus_pair_area_cov</summary><pre class='doc'>The ordered-pair area of a uniform survey without edges, in sr^2: area_sr * 2 pi (cos(theta_low) -
+<details class='py' id='py-annulus_pair_area_cov'><summary>Python version (pycosmolike, legacy): annulus_pair_area_cov</summary><pre class='doc'>The ordered-pair area of a uniform survey without edges, in sr^2: area_sr * 2 pi (cos(theta_low) -
 cos(theta_high)), in the sine form (no caller).
 
 Translates: cosmolike/covariances/gaussian_cov.c#annulus_pair_area_cov (3ab49b0)
@@ -724,39 +732,40 @@ Parameters:
     area_sr: the survey&#x27;s solid angle in sr, in (0, 4 pi].
     theta_low_rad: the lower separation in radians, &gt;= 0.
     theta_high_rad: the upper separation in radians, in (theta_low_rad, pi].
-Returns: the ordered-pair area in sr^2.</pre><pre class='src'><span class="ln">212</span>def annulus_pair_area_cov(area_sr: float, theta_low_rad: float, theta_high_rad: float) -&gt; float:
-<span class="ln">213</span>    &quot;&quot;&quot;The ordered-pair area of a uniform survey without edges, in sr^2: area_sr * 2 pi (cos(theta_low) -
-<span class="ln">214</span>    cos(theta_high)), in the sine form (no caller).
-<span class="ln">215</span>
-<span class="ln">216</span>    Translates: cosmolike/covariances/gaussian_cov.c#annulus_pair_area_cov (3ab49b0)
-<span class="ln">217</span>
-<span class="ln">218</span>    Parameters:
-<span class="ln">219</span>        area_sr: the survey&#x27;s solid angle in sr, in (0, 4 pi].
-<span class="ln">220</span>        theta_low_rad: the lower separation in radians, &gt;= 0.
-<span class="ln">221</span>        theta_high_rad: the upper separation in radians, in (theta_low_rad, pi].
-<span class="ln">222</span>    Returns: the ordered-pair area in sr^2.
-<span class="ln">223</span>    &quot;&quot;&quot;
-<span class="ln">224</span>    # Invalid arguments stop the program (C lines 477-488).
-<span class="ln">225</span>    if (not math.isfinite(area_sr)
-<span class="ln">226</span>            or area_sr &lt;= 0.0
-<span class="ln">227</span>            or area_sr &gt; 4.0*math.pi
-<span class="ln">228</span>            or not math.isfinite(theta_low_rad)
-<span class="ln">229</span>            or not math.isfinite(theta_high_rad)
-<span class="ln">230</span>            or theta_low_rad &lt; 0.0
-<span class="ln">231</span>            or theta_high_rad &gt; math.pi
-<span class="ln">232</span>            or theta_high_rad &lt;= theta_low_rad):
-<span class="ln">233</span>        log.log_fatal(&quot;annulus_pair_area_cov needs finite 0 &lt; area_sr &lt;= 4 pi &quot;
-<span class="ln">234</span>                      &quot;and 0 &lt;= theta_low_rad &lt; theta_high_rad &lt;= pi&quot;)
-<span class="ln">235</span>        raise SystemExit(1)
-<span class="ln">236</span>
-<span class="ln">237</span>    # Delta_x = 2 sin(midpoint) sin(half_width); 4 pi is the ring&#x27;s 2 pi times the 2 (C lines 490-494).
-<span class="ln">238</span>    midpoint = 0.5*(theta_high_rad + theta_low_rad)
-<span class="ln">239</span>    half_width = 0.5*(theta_high_rad - theta_low_rad)
-<span class="ln">240</span>    return area_sr*4.0*math.pi*math.sin(midpoint)*math.sin(half_width)</pre></details>
+Returns: the ordered-pair area in sr^2.</pre><pre class='src'><span class="ln">215</span>def annulus_pair_area_cov(area_sr: float, theta_low_rad: float, theta_high_rad: float) -&gt; float:
+<span class="ln">216</span>    &quot;&quot;&quot;The ordered-pair area of a uniform survey without edges, in sr^2: area_sr * 2 pi (cos(theta_low) -
+<span class="ln">217</span>    cos(theta_high)), in the sine form (no caller).
+<span class="ln">218</span>
+<span class="ln">219</span>    Translates: cosmolike/covariances/gaussian_cov.c#annulus_pair_area_cov (3ab49b0)
+<span class="ln">220</span>
+<span class="ln">221</span>    Parameters:
+<span class="ln">222</span>        area_sr: the survey&#x27;s solid angle in sr, in (0, 4 pi].
+<span class="ln">223</span>        theta_low_rad: the lower separation in radians, &gt;= 0.
+<span class="ln">224</span>        theta_high_rad: the upper separation in radians, in (theta_low_rad, pi].
+<span class="ln">225</span>    Returns: the ordered-pair area in sr^2.
+<span class="ln">226</span>    &quot;&quot;&quot;
+<span class="ln">227</span>    # Invalid arguments stop the program (C lines 477-488).
+<span class="ln">228</span>    if (not math.isfinite(area_sr)
+<span class="ln">229</span>            or area_sr &lt;= 0.0
+<span class="ln">230</span>            or area_sr &gt; 4.0*math.pi
+<span class="ln">231</span>            or not math.isfinite(theta_low_rad)
+<span class="ln">232</span>            or not math.isfinite(theta_high_rad)
+<span class="ln">233</span>            or theta_low_rad &lt; 0.0
+<span class="ln">234</span>            or theta_high_rad &gt; math.pi
+<span class="ln">235</span>            or theta_high_rad &lt;= theta_low_rad):
+<span class="ln">236</span>        log.log_fatal(&quot;annulus_pair_area_cov needs finite 0 &lt; area_sr &lt;= 4 pi &quot;
+<span class="ln">237</span>                      &quot;and 0 &lt;= theta_low_rad &lt; theta_high_rad &lt;= pi&quot;)
+<span class="ln">238</span>        raise SystemExit(1)
+<span class="ln">239</span>
+<span class="ln">240</span>    # Delta_x = 2 sin(midpoint) sin(half_width); 4 pi is the ring&#x27;s 2 pi times the 2 (C lines 490-494).
+<span class="ln">241</span>    midpoint = 0.5*(theta_high_rad + theta_low_rad)
+<span class="ln">242</span>    half_width = 0.5*(theta_high_rad - theta_low_rad)
+<span class="ln">243</span>    return area_sr*4.0*math.pi*math.sin(midpoint)*math.sin(half_width)</pre></details>
 </section>
-<section class='def' id='def-gaussian_noise_pair_cov'><h3><span class='kind'>function</span>gaussian_noise_pair_cov</h3>
+<section class='def' id='def-gaussian_noise_pair_cov'><h3><span id="L496"></span><span id="L497"></span><span id="L498"></span><span id="L499"></span><span id="L500"></span><span id="L501"></span><span id="L502"></span><span id="L503"></span><span id="L504"></span><span id="L505"></span><span id="L506"></span><span id="L507"></span><span id="L508"></span><span id="L509"></span><span id="L510"></span><span id="L511"></span><span id="L512"></span><span id="L513"></span><span id="L514"></span><span id="L515"></span><span id="L516"></span><span id="L517"></span><span id="L518"></span><span id="L519"></span><span id="L520"></span><span id="L521"></span><span id="L522"></span><span id="L523"></span><span id="L524"></span><span id="L525"></span><span id="L526"></span><span id="L527"></span><span id="L528"></span><span id="L529"></span><span id="L530"></span><span id="L531"></span><span id="L532"></span><span id="L533"></span><span id="L534"></span><span id="L535"></span><span id="L536"></span><span id="L537"></span><span id="L538"></span><span id="L539"></span><span id="L540"></span><span id="L541"></span><span id="L542"></span><span id="L543"></span><span id="L544"></span><span id="L545"></span><span id="L546"></span><span id="L547"></span><span id="L548"></span><span id="L549"></span><span id="L550"></span><span id="L551"></span><span id="L552"></span><span id="L553"></span><span id="L554"></span><span id="L555"></span><span id="L556"></span><span id="L557"></span><span id="L558"></span><span id="L559"></span><span id="L560"></span><span id="L561"></span><span id="L562"></span><span id="L563"></span><span class='kind'>function</span>gaussian_noise_pair_cov</h3>
 <p class='muted'>lines 564–622 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L564-L622'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Pure-noise covariance of two correlation estimators in the same theta bin.
 Catalogs are independent, though their redshift distributions can overlap.
 fields[] contains catalog IDs in order A,B,C,D. Give each catalog one
@@ -878,7 +887,7 @@ Cache invalidation: no cache. Thread safety: no shared state.</pre></details>
 <span class="line" id="L620"><span class="ln">620</span>  // xi_+ or xi_-: both pairings, times the two shear components.</span>
 <span class="line" id="L621"><span class="ln">621</span>  return 2.0*(direct + exchanged)*pair_variance;</span>
 <span class="line" id="L622"><span class="ln">622</span>}</span></pre></details>
-<details class='py' id='py-gaussian_noise_pair_cov'><summary>Python version (pycosmolike): gaussian_noise_pair_cov</summary><pre class='doc'>The pure shot- and shape-noise covariance of two estimators in the same angular bin, from the catalog
+<details class='py' id='py-gaussian_noise_pair_cov'><summary>Python version (pycosmolike, legacy): gaussian_noise_pair_cov</summary><pre class='doc'>The pure shot- and shape-noise covariance of two estimators in the same angular bin, from the catalog
 pairings and the ordered-pair area.
 
 Translates: cosmolike/covariances/gaussian_cov.c#gaussian_noise_pair_cov (3ab49b0)
@@ -888,110 +897,144 @@ Parameters:
     fields: int [4], the catalog IDs of A, B, C, D (nonnegative).
     noise_ab: [2], N_A and N_B (finite, nonnegative).
     pair_area_sr2: the ordered-pair area in sr^2 (positive).
-Returns: the dimensionless covariance for the same angular bin.</pre><pre class='src'><span class="ln">243</span>def gaussian_noise_pair_cov(probe_left: int, probe_right: int, fields: np.ndarray, noise_ab: np.ndarray,
-<span class="ln">244</span>                            pair_area_sr2: float) -&gt; float:
-<span class="ln">245</span>    &quot;&quot;&quot;The pure shot- and shape-noise covariance of two estimators in the same angular bin, from the catalog
-<span class="ln">246</span>    pairings and the ordered-pair area.
-<span class="ln">247</span>
-<span class="ln">248</span>    Translates: cosmolike/covariances/gaussian_cov.c#gaussian_noise_pair_cov (3ab49b0)
-<span class="ln">249</span>
-<span class="ln">250</span>    Parameters:
-<span class="ln">251</span>        probe_left, probe_right: the estimators (probe_cov) of the left and right blocks.
-<span class="ln">252</span>        fields: int [4], the catalog IDs of A, B, C, D (nonnegative).
-<span class="ln">253</span>        noise_ab: [2], N_A and N_B (finite, nonnegative).
-<span class="ln">254</span>        pair_area_sr2: the ordered-pair area in sr^2 (positive).
-<span class="ln">255</span>    Returns: the dimensionless covariance for the same angular bin.
-<span class="ln">256</span>    &quot;&quot;&quot;
-<span class="ln">257</span>    # Invalid arguments stop the program (C lines 572-589).
-<span class="ln">258</span>    if (probe_left &lt; XI_PLUS_COV
-<span class="ln">259</span>            or probe_left &gt; W_THETA_COV
-<span class="ln">260</span>            or probe_right &lt; XI_PLUS_COV
-<span class="ln">261</span>            or probe_right &gt; W_THETA_COV
-<span class="ln">262</span>            or not math.isfinite(pair_area_sr2)
-<span class="ln">263</span>            or pair_area_sr2 &lt;= 0.0
-<span class="ln">264</span>            or not math.isfinite(noise_ab[0])
-<span class="ln">265</span>            or not math.isfinite(noise_ab[1])
-<span class="ln">266</span>            or noise_ab[0] &lt; 0.0
-<span class="ln">267</span>            or noise_ab[1] &lt; 0.0
-<span class="ln">268</span>            or fields[0] &lt; 0
-<span class="ln">269</span>            or fields[1] &lt; 0
-<span class="ln">270</span>            or fields[2] &lt; 0
-<span class="ln">271</span>            or fields[3] &lt; 0):
-<span class="ln">272</span>        log.log_fatal(&quot;gaussian_noise_pair_cov needs supported probes, nonnegative &quot;
-<span class="ln">273</span>                      &quot;field IDs, finite nonnegative noise and positive pair area&quot;)
-<span class="ln">274</span>        raise SystemExit(1)
-<span class="ln">275</span>
-<span class="ln">276</span>    # Different estimators share no pure noise (C lines 591-595).
-<span class="ln">277</span>    if probe_left != probe_right:
-<span class="ln">278</span>        return 0.0
-<span class="ln">279</span>
-<span class="ln">280</span>    # The direct (A=C, B=D) and exchanged (A=D, B=C) pairings, as C&#x27;s int (C lines 597-603).
-<span class="ln">281</span>    direct = int(fields[0] == fields[2]
-<span class="ln">282</span>                 and fields[1] == fields[3])
-<span class="ln">283</span>    exchanged = int(fields[0] == fields[3]
-<span class="ln">284</span>                    and fields[1] == fields[2])
-<span class="ln">285</span>
-<span class="ln">286</span>    # The variance of one pair term over the expected number of ordered pairs (C lines 605-608).
-<span class="ln">287</span>    pair_variance = noise_ab[0]*noise_ab[1]/pair_area_sr2
+Returns: the dimensionless covariance for the same angular bin.</pre><pre class='src'><span class="ln">246</span>def gaussian_noise_pair_cov(probe_left: int, probe_right: int, fields: np.ndarray, noise_ab: np.ndarray,
+<span class="ln">247</span>                            pair_area_sr2: float) -&gt; float:
+<span class="ln">248</span>    &quot;&quot;&quot;The pure shot- and shape-noise covariance of two estimators in the same angular bin, from the catalog
+<span class="ln">249</span>    pairings and the ordered-pair area.
+<span class="ln">250</span>
+<span class="ln">251</span>    Translates: cosmolike/covariances/gaussian_cov.c#gaussian_noise_pair_cov (3ab49b0)
+<span class="ln">252</span>
+<span class="ln">253</span>    Parameters:
+<span class="ln">254</span>        probe_left, probe_right: the estimators (probe_cov) of the left and right blocks.
+<span class="ln">255</span>        fields: int [4], the catalog IDs of A, B, C, D (nonnegative).
+<span class="ln">256</span>        noise_ab: [2], N_A and N_B (finite, nonnegative).
+<span class="ln">257</span>        pair_area_sr2: the ordered-pair area in sr^2 (positive).
+<span class="ln">258</span>    Returns: the dimensionless covariance for the same angular bin.
+<span class="ln">259</span>    &quot;&quot;&quot;
+<span class="ln">260</span>    # Invalid arguments stop the program (C lines 572-589).
+<span class="ln">261</span>    if (probe_left &lt; XI_PLUS_COV
+<span class="ln">262</span>            or probe_left &gt; W_THETA_COV
+<span class="ln">263</span>            or probe_right &lt; XI_PLUS_COV
+<span class="ln">264</span>            or probe_right &gt; W_THETA_COV
+<span class="ln">265</span>            or not math.isfinite(pair_area_sr2)
+<span class="ln">266</span>            or pair_area_sr2 &lt;= 0.0
+<span class="ln">267</span>            or not math.isfinite(noise_ab[0])
+<span class="ln">268</span>            or not math.isfinite(noise_ab[1])
+<span class="ln">269</span>            or noise_ab[0] &lt; 0.0
+<span class="ln">270</span>            or noise_ab[1] &lt; 0.0
+<span class="ln">271</span>            or fields[0] &lt; 0
+<span class="ln">272</span>            or fields[1] &lt; 0
+<span class="ln">273</span>            or fields[2] &lt; 0
+<span class="ln">274</span>            or fields[3] &lt; 0):
+<span class="ln">275</span>        log.log_fatal(&quot;gaussian_noise_pair_cov needs supported probes, nonnegative &quot;
+<span class="ln">276</span>                      &quot;field IDs, finite nonnegative noise and positive pair area&quot;)
+<span class="ln">277</span>        raise SystemExit(1)
+<span class="ln">278</span>
+<span class="ln">279</span>    # Different estimators share no pure noise (C lines 591-595).
+<span class="ln">280</span>    if probe_left != probe_right:
+<span class="ln">281</span>        return 0.0
+<span class="ln">282</span>
+<span class="ln">283</span>    # The direct (A=C, B=D) and exchanged (A=D, B=C) pairings, as C&#x27;s int (C lines 597-603).
+<span class="ln">284</span>    direct = int(fields[0] == fields[2]
+<span class="ln">285</span>                 and fields[1] == fields[3])
+<span class="ln">286</span>    exchanged = int(fields[0] == fields[3]
+<span class="ln">287</span>                    and fields[1] == fields[2])
 <span class="ln">288</span>
-<span class="ln">289</span>    # gamma_t: the direct pairing only (C lines 610-613).
-<span class="ln">290</span>    if probe_left == GAMMA_T_COV:
-<span class="ln">291</span>        return direct*pair_variance
-<span class="ln">292</span>
-<span class="ln">293</span>    # w: both pairings (C lines 615-618).
-<span class="ln">294</span>    if probe_left == W_THETA_COV:
-<span class="ln">295</span>        return (direct + exchanged)*pair_variance
-<span class="ln">296</span>
-<span class="ln">297</span>    # xi_+ or xi_-: both pairings, times the two shear components (C lines 620-621).
-<span class="ln">298</span>    return 2.0*(direct + exchanged)*pair_variance</pre></details>
+<span class="ln">289</span>    # The variance of one pair term over the expected number of ordered pairs (C lines 605-608).
+<span class="ln">290</span>    pair_variance = noise_ab[0]*noise_ab[1]/pair_area_sr2
+<span class="ln">291</span>
+<span class="ln">292</span>    # gamma_t: the direct pairing only (C lines 610-613).
+<span class="ln">293</span>    if probe_left == GAMMA_T_COV:
+<span class="ln">294</span>        return direct*pair_variance
+<span class="ln">295</span>
+<span class="ln">296</span>    # w: both pairings (C lines 615-618).
+<span class="ln">297</span>    if probe_left == W_THETA_COV:
+<span class="ln">298</span>        return (direct + exchanged)*pair_variance
+<span class="ln">299</span>
+<span class="ln">300</span>    # xi_+ or xi_-: both pairings, times the two shear components (C lines 620-621).
+<span class="ln">301</span>    return 2.0*(direct + exchanged)*pair_variance</pre></details>
 </section>
-<h2>Python version (pycosmolike): other definitions</h2>
-<details class='py' id='py-probe_cov'><summary>Python version (pycosmolike): probe_cov</summary><pre class='doc'>The real-space estimators (header lines 8-16); the values also select the operator row block probe*nbin+bin.</pre><pre class='src'><span class="ln">18</span>class probe_cov(enum.IntEnum):
+<h2>Python version (pycosmolike, legacy): other definitions</h2>
+<details class='py' id='py-probe_cov'><summary>Python version (pycosmolike, legacy): probe_cov</summary><pre class='doc'>The real-space estimators (header lines 8-16); the values also select the operator row block probe*nbin+bin.</pre><pre class='src'><span class="ln">18</span>class probe_cov(enum.IntEnum):
 <span class="ln">19</span>    &quot;&quot;&quot;The real-space estimators (header lines 8-16); the values also select the operator row block probe*nbin+bin.&quot;&quot;&quot;
 <span class="ln">20</span>    XI_PLUS_COV = 0   # &lt;gamma_t gamma_t + gamma_x gamma_x&gt;
 <span class="ln">21</span>    XI_MINUS_COV = 1  # &lt;gamma_t gamma_t - gamma_x gamma_x&gt;
 <span class="ln">22</span>    GAMMA_T_COV = 2   # &lt;delta_g gamma_t&gt;, lens field first
 <span class="ln">23</span>    W_THETA_COV = 3   # &lt;delta_g delta_g&gt;</pre></details>
-<details class='py' id='py-_gaussian_wick_cov_nb'><summary>Python version (pycosmolike): _gaussian_wick_cov_nb</summary><pre class='doc'>Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.
+<details class='py' id='py-_gaussian_wick_cov_nb'><summary>Python version (pycosmolike, legacy): _gaussian_wick_cov_nb</summary><pre class='doc'>Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.
 
 Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;
     gaussian [nell], written.
-Returns: nothing.</pre><pre class='src'><span class="ln">302</span>def _gaussian_wick_cov_nb(ell_min, nell, fsky, cl_ac, cl_bd, cl_ad, cl_bc, noise_ac, noise_bd, noise_ad, noise_bc,
-<span class="ln">303</span>                          pure_noise, gaussian):
-<span class="ln">304</span>    &quot;&quot;&quot;Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.
-<span class="ln">305</span>
-<span class="ln">306</span>    Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;
-<span class="ln">307</span>        gaussian [nell], written.
-<span class="ln">308</span>    Returns: nothing.
-<span class="ln">309</span>    &quot;&quot;&quot;
-<span class="ln">310</span>    for node in range(nell):
-<span class="ln">311</span>        signal = cl_ac[node]*cl_bd[node] + cl_ad[node]*cl_bc[node]
-<span class="ln">312</span>        mixed_ac_bd = cl_ac[node]*noise_bd + noise_ac*cl_bd[node]
-<span class="ln">313</span>        mixed_ad_bc = cl_ad[node]*noise_bc + noise_ad*cl_bc[node]
-<span class="ln">314</span>        mode_count = (2.0*(ell_min + float(node)) + 1.0)*fsky
-<span class="ln">315</span>        gaussian[node] = (signal + mixed_ac_bd + mixed_ad_bc + pure_noise)/mode_count</pre></details>
-<details class='py' id='py-_gaussian_project_cov_nb'><summary>Python version (pycosmolike): _gaussian_project_cov_nb</summary><pre class='doc'>Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
+Returns: nothing.</pre><pre class='src'><span class="ln">305</span>def _gaussian_wick_cov_nb(ell_min, nell, fsky, cl_ac, cl_bd, cl_ad, cl_bc, noise_ac, noise_bd, noise_ad, noise_bc,
+<span class="ln">306</span>                          pure_noise, gaussian):
+<span class="ln">307</span>    &quot;&quot;&quot;Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.
+<span class="ln">308</span>
+<span class="ln">309</span>    Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;
+<span class="ln">310</span>        gaussian [nell], written.
+<span class="ln">311</span>    Returns: nothing.
+<span class="ln">312</span>    &quot;&quot;&quot;
+<span class="ln">313</span>    for node in range(nell):
+<span class="ln">314</span>        signal = cl_ac[node]*cl_bd[node] + cl_ad[node]*cl_bc[node]
+<span class="ln">315</span>        mixed_ac_bd = cl_ac[node]*noise_bd + noise_ac*cl_bd[node]
+<span class="ln">316</span>        mixed_ad_bc = cl_ad[node]*noise_bc + noise_ad*cl_bc[node]
+<span class="ln">317</span>        mode_count = (2.0*(ell_min + float(node)) + 1.0)*fsky
+<span class="ln">318</span>        gaussian[node] = (signal + mixed_ac_bd + mixed_ad_bc + pure_noise)/mode_count</pre></details>
+<details class='py' id='py-_gaussian_project_cov_transposed_nb'><summary>Python version (pycosmolike, legacy): _gaussian_project_cov_transposed_nb</summary><pre class='doc'>The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright4], the columns
+padded with zeros to a multiple of 4), for a caller that projects many blocks from the same operators: every
+(i, j) sum is its own chain, in increasing ell, of fma(K_left[i][ell]*G[ell], K_right[j][ell], total), the
+weight rounded first, as in the plain loop; the chains advance together, one multipole at a time, and the
+innermost loop, over the right columns, is one fused multiply-add per column.
+
+Parameters: left_t, right_t [&gt;=nell][nright4]: the operators, transposed; gaussian [nell]; nell; total
+    [&gt;=nleft][&gt;=nright4]: work; out [nleft][nright], written (its shape gives nleft and nright).
+Returns: nothing.</pre><pre class='src'><span class="ln">322</span>def _gaussian_project_cov_transposed_nb(left_t, right_t, gaussian, nell, total, out):
+<span class="ln">323</span>    &quot;&quot;&quot;The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright4], the columns
+<span class="ln">324</span>    padded with zeros to a multiple of 4), for a caller that projects many blocks from the same operators: every
+<span class="ln">325</span>    (i, j) sum is its own chain, in increasing ell, of fma(K_left[i][ell]*G[ell], K_right[j][ell], total), the
+<span class="ln">326</span>    weight rounded first, as in the plain loop; the chains advance together, one multipole at a time, and the
+<span class="ln">327</span>    innermost loop, over the right columns, is one fused multiply-add per column.
+<span class="ln">328</span>
+<span class="ln">329</span>    Parameters: left_t, right_t [&gt;=nell][nright4]: the operators, transposed; gaussian [nell]; nell; total
+<span class="ln">330</span>        [&gt;=nleft][&gt;=nright4]: work; out [nleft][nright], written (its shape gives nleft and nright).
+<span class="ln">331</span>    Returns: nothing.
+<span class="ln">332</span>    &quot;&quot;&quot;
+<span class="ln">333</span>    nleft = out.shape[0]
+<span class="ln">334</span>    nright = out.shape[1]
+<span class="ln">335</span>    nright4 = right_t.shape[1]
+<span class="ln">336</span>    for left in range(nleft):
+<span class="ln">337</span>        for right in range(nright4):
+<span class="ln">338</span>            total[left, right] = 0.0
+<span class="ln">339</span>    for node in range(nell):
+<span class="ln">340</span>        g = gaussian[node]
+<span class="ln">341</span>        for left in range(nleft):
+<span class="ln">342</span>            w = left_t[node, left]*g
+<span class="ln">343</span>            for right in range(nright4):
+<span class="ln">344</span>                total[left, right] = accel.fma(w, right_t[node, right], total[left, right])
+<span class="ln">345</span>    for left in range(nleft):
+<span class="ln">346</span>        for right in range(nright):
+<span class="ln">347</span>            out[left, right] = total[left, right]</pre></details>
+<details class='py' id='py-_gaussian_project_cov_nb'><summary>Python version (pycosmolike, legacy): _gaussian_project_cov_nb</summary><pre class='doc'>Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
 fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
 the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
 The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
 
 Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
     written.
-Returns: nothing.</pre><pre class='src'><span class="ln">327</span>def _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):
-<span class="ln">328</span>    &quot;&quot;&quot;Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
-<span class="ln">329</span>    fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
-<span class="ln">330</span>    the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
-<span class="ln">331</span>    The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
-<span class="ln">332</span>
-<span class="ln">333</span>    Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
-<span class="ln">334</span>        written.
-<span class="ln">335</span>    Returns: nothing.
-<span class="ln">336</span>    &quot;&quot;&quot;
-<span class="ln">337</span>    nleft = kernel_left.shape[0]
-<span class="ln">338</span>    nright4 = (kernel_right.shape[0] + 3)//4*4
-<span class="ln">339</span>    _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, np.empty((_PROJECT_CHUNK, nleft)),
-<span class="ln">340</span>                                  np.empty((_PROJECT_CHUNK, nright4)), np.empty((nleft, nright4)), out)</pre></details>
-<details class='py' id='py-_gaussian_project_cov_work_nb'><summary>Python version (pycosmolike): _gaussian_project_cov_work_nb</summary><pre class='doc'>The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
+Returns: nothing.</pre><pre class='src'><span class="ln">359</span>def _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):
+<span class="ln">360</span>    &quot;&quot;&quot;Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
+<span class="ln">361</span>    fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
+<span class="ln">362</span>    the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
+<span class="ln">363</span>    The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
+<span class="ln">364</span>
+<span class="ln">365</span>    Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
+<span class="ln">366</span>        written.
+<span class="ln">367</span>    Returns: nothing.
+<span class="ln">368</span>    &quot;&quot;&quot;
+<span class="ln">369</span>    nleft = kernel_left.shape[0]
+<span class="ln">370</span>    nright4 = (kernel_right.shape[0] + 3)//4*4
+<span class="ln">371</span>    _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, np.empty((_PROJECT_CHUNK, nleft)),
+<span class="ln">372</span>                                  np.empty((_PROJECT_CHUNK, nright4)), np.empty((nleft, nright4)), out)</pre></details>
+<details class='py' id='py-_gaussian_project_cov_work_nb'><summary>Python version (pycosmolike, legacy): _gaussian_project_cov_work_nb</summary><pre class='doc'>The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
 
 Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
 nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
@@ -1004,68 +1047,68 @@ columns&#x27; sums are discarded.
 Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
     [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
     nright4 = nright rounded up to a multiple of 4.
-Returns: nothing.</pre><pre class='src'><span class="ln">344</span>def _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, weighted, right_t, total, out):
-<span class="ln">345</span>    &quot;&quot;&quot;The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
-<span class="ln">346</span>
-<span class="ln">347</span>    Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
-<span class="ln">348</span>    nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
-<span class="ln">349</span>    chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other
-<span class="ln">350</span>    side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs
-<span class="ln">351</span>    into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The
-<span class="ln">352</span>    columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding
-<span class="ln">353</span>    columns&#x27; sums are discarded.
-<span class="ln">354</span>
-<span class="ln">355</span>    Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
-<span class="ln">356</span>        [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
-<span class="ln">357</span>        nright4 = nright rounded up to a multiple of 4.
-<span class="ln">358</span>    Returns: nothing.
-<span class="ln">359</span>    &quot;&quot;&quot;
-<span class="ln">360</span>    nleft = kernel_left.shape[0]
-<span class="ln">361</span>    nright = kernel_right.shape[0]
-<span class="ln">362</span>    nright4 = (nright + 3)//4*4
-<span class="ln">363</span>    for left in range(nleft):
-<span class="ln">364</span>        for right in range(nright4):
-<span class="ln">365</span>            total[left, right] = 0.0
-<span class="ln">366</span>    for node in range(_PROJECT_CHUNK):
-<span class="ln">367</span>        for right in range(nright, nright4):
-<span class="ln">368</span>            right_t[node, right] = 0.0
-<span class="ln">369</span>    for start in range(0, nell, _PROJECT_CHUNK):
-<span class="ln">370</span>        stop = min(start + _PROJECT_CHUNK, nell)
-<span class="ln">371</span>        for left in range(nleft):
-<span class="ln">372</span>            for node in range(start, stop):
-<span class="ln">373</span>                weighted[node-start, left] = kernel_left[left, node]*gaussian[node]
-<span class="ln">374</span>        for right in range(nright):
-<span class="ln">375</span>            for node in range(start, stop):
-<span class="ln">376</span>                right_t[node-start, right] = kernel_right[right, node]
-<span class="ln">377</span>        for node in range(stop-start):
-<span class="ln">378</span>            for left in range(nleft):
-<span class="ln">379</span>                w = weighted[node, left]
-<span class="ln">380</span>                for right in range(nright4):
-<span class="ln">381</span>                    total[left, right] = accel.fma(w, right_t[node, right], total[left, right])
-<span class="ln">382</span>    for left in range(nleft):
-<span class="ln">383</span>        for right in range(nright):
-<span class="ln">384</span>            out[left, right] = total[left, right]</pre></details>
-<details class='py' id='py-_gaussian_noise_pair_cov_nb'><summary>Python version (pycosmolike): _gaussian_noise_pair_cov_nb</summary><pre class='doc'>Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
+Returns: nothing.</pre><pre class='src'><span class="ln">376</span>def _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, weighted, right_t, total, out):
+<span class="ln">377</span>    &quot;&quot;&quot;The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
+<span class="ln">378</span>
+<span class="ln">379</span>    Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
+<span class="ln">380</span>    nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
+<span class="ln">381</span>    chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other
+<span class="ln">382</span>    side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs
+<span class="ln">383</span>    into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The
+<span class="ln">384</span>    columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding
+<span class="ln">385</span>    columns&#x27; sums are discarded.
+<span class="ln">386</span>
+<span class="ln">387</span>    Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
+<span class="ln">388</span>        [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
+<span class="ln">389</span>        nright4 = nright rounded up to a multiple of 4.
+<span class="ln">390</span>    Returns: nothing.
+<span class="ln">391</span>    &quot;&quot;&quot;
+<span class="ln">392</span>    nleft = kernel_left.shape[0]
+<span class="ln">393</span>    nright = kernel_right.shape[0]
+<span class="ln">394</span>    nright4 = (nright + 3)//4*4
+<span class="ln">395</span>    for left in range(nleft):
+<span class="ln">396</span>        for right in range(nright4):
+<span class="ln">397</span>            total[left, right] = 0.0
+<span class="ln">398</span>    for node in range(_PROJECT_CHUNK):
+<span class="ln">399</span>        for right in range(nright, nright4):
+<span class="ln">400</span>            right_t[node, right] = 0.0
+<span class="ln">401</span>    for start in range(0, nell, _PROJECT_CHUNK):
+<span class="ln">402</span>        stop = min(start + _PROJECT_CHUNK, nell)
+<span class="ln">403</span>        for left in range(nleft):
+<span class="ln">404</span>            for node in range(start, stop):
+<span class="ln">405</span>                weighted[node-start, left] = kernel_left[left, node]*gaussian[node]
+<span class="ln">406</span>        for right in range(nright):
+<span class="ln">407</span>            for node in range(start, stop):
+<span class="ln">408</span>                right_t[node-start, right] = kernel_right[right, node]
+<span class="ln">409</span>        for node in range(stop-start):
+<span class="ln">410</span>            for left in range(nleft):
+<span class="ln">411</span>                w = weighted[node, left]
+<span class="ln">412</span>                for right in range(nright4):
+<span class="ln">413</span>                    total[left, right] = accel.fma(w, right_t[node, right], total[left, right])
+<span class="ln">414</span>    for left in range(nleft):
+<span class="ln">415</span>        for right in range(nright):
+<span class="ln">416</span>            out[left, right] = total[left, right]</pre></details>
+<details class='py' id='py-_gaussian_noise_pair_cov_nb'><summary>Python version (pycosmolike, legacy): _gaussian_noise_pair_cov_nb</summary><pre class='doc'>Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
 
 Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
-    pair_area_sr2. Returns: the covariance for the same angular bin.</pre><pre class='src'><span class="ln">388</span>def _gaussian_noise_pair_cov_nb(probe_left, probe_right, a, b, c, d, noise_a, noise_b, pair_area_sr2):
-<span class="ln">389</span>    &quot;&quot;&quot;Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
-<span class="ln">390</span>
-<span class="ln">391</span>    Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
-<span class="ln">392</span>        pair_area_sr2. Returns: the covariance for the same angular bin.
-<span class="ln">393</span>    &quot;&quot;&quot;
-<span class="ln">394</span>    if probe_left != probe_right:
-<span class="ln">395</span>        return 0.0
-<span class="ln">396</span>    direct = int(a == c
-<span class="ln">397</span>                 and b == d)
-<span class="ln">398</span>    exchanged = int(a == d
-<span class="ln">399</span>                    and b == c)
-<span class="ln">400</span>    pair_variance = noise_a*noise_b/pair_area_sr2
-<span class="ln">401</span>    if probe_left == _GAMMA_T:
-<span class="ln">402</span>        return direct*pair_variance
-<span class="ln">403</span>    if probe_left == _W_THETA:
-<span class="ln">404</span>        return (direct + exchanged)*pair_variance
-<span class="ln">405</span>    return 2.0*(direct + exchanged)*pair_variance</pre></details>
+    pair_area_sr2. Returns: the covariance for the same angular bin.</pre><pre class='src'><span class="ln">420</span>def _gaussian_noise_pair_cov_nb(probe_left, probe_right, a, b, c, d, noise_a, noise_b, pair_area_sr2):
+<span class="ln">421</span>    &quot;&quot;&quot;Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
+<span class="ln">422</span>
+<span class="ln">423</span>    Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
+<span class="ln">424</span>        pair_area_sr2. Returns: the covariance for the same angular bin.
+<span class="ln">425</span>    &quot;&quot;&quot;
+<span class="ln">426</span>    if probe_left != probe_right:
+<span class="ln">427</span>        return 0.0
+<span class="ln">428</span>    direct = int(a == c
+<span class="ln">429</span>                 and b == d)
+<span class="ln">430</span>    exchanged = int(a == d
+<span class="ln">431</span>                    and b == c)
+<span class="ln">432</span>    pair_variance = noise_a*noise_b/pair_area_sr2
+<span class="ln">433</span>    if probe_left == _GAMMA_T:
+<span class="ln">434</span>        return direct*pair_variance
+<span class="ln">435</span>    if probe_left == _W_THETA:
+<span class="ln">436</span>        return (direct + exchanged)*pair_variance
+<span class="ln">437</span>    return 2.0*(direct + exchanged)*pair_variance</pre></details>
 <details class='review'><summary>Review (round 1)</summary><div class='notes'><p>No findings. Checked: the Wick covariance, the pair area (<a href="#L446-L494">lines 446–494</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L446-L494' title='these lines on GitHub'>↗</a>), and the noise table (<a href="#L564-L621">lines 564–621</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L564-L621' title='these lines on GitHub'>↗</a>) against the code; the auto-shear $4\sigma_\mathrm{comp}^4/N_\mathrm{ordered}$ (a short derivation agrees); callers (callgraph); the developers' working notes cited.</p>
 <p>No change.</p></div></details>
 </main></body></html>

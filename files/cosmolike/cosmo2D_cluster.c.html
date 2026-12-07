@@ -2,7 +2,9 @@
 <header class='top'><a href='../../index.html'>CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ cosmolike/cosmo2D_cluster.c</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><main>
 <h1>cosmolike/cosmo2D_cluster.c</h1>
 <p class='muted'>3569 lines · 66 definitions · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c'>on GitHub (3ab49b0)</a></p>
-<p><strong>Python version (pycosmolike)</strong>: <code>cosmolike/cosmo2D_cluster.py</code>, 4017 lines, shown under each definition it translates.</p>
+
+<p class='muted'>Definitions named by a stub's <code>Replaces</code>: 0 of 66 (each listed under its definition).</p>
+<p><strong>Python version (pycosmolike, legacy)</strong>: <code>cosmolike/cosmo2D_cluster.py</code>, 4017 lines, shown under each definition it translates.</p>
 <details class='vars' id='terms'><summary>Terms on this page (11)</summary><p><a href='../../glossary.html#term-cluster-area-nz' data-def='survey area as a function of $z$ in $\mathrm{deg}^2$ (&lt;code&gt;[2][area_nz]&lt;/code&gt;, row 0 = $z$), integrated by the counts instead of the constant &lt;code&gt;survey.area&lt;/code&gt; when &lt;code&gt;area_nz&lt;/code&gt; &amp;gt; 0 (&lt;code&gt;structs_cluster.h&lt;/code&gt; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L153-L160&quot;&gt;lines 153–160&lt;/a&gt;; &lt;code&gt;cosmo2D_cluster.c&lt;/code&gt;, &lt;code&gt;cluster_area_deg2&lt;/code&gt;).'>cluster.area_nz</a>, <a href='../../glossary.html#term-cluster-cs-npowerspectra' data-def='number of (cluster, source) pairs, (cluster, lens) pairs, and cluster bins in $w_{cc}$ (auto only); written by the pair-map builders of &lt;code&gt;redshift_spline_cluster.c&lt;/code&gt; (&lt;code&gt;structs_cluster.h&lt;/code&gt; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L166-L172&quot;&gt;lines 166–172&lt;/a&gt;).'>cg_npowerspectra</a>, <a href='../../glossary.html#term-cluster-magnification' data-def='the cluster magnification coefficient $C_c$ multiplying $W_{\mathrm{mag},c}$ in every cluster leg (eq. 28 of arXiv:2503.13631 in the comment, $C_c = -2$); 0 drops the foreground panel (&lt;code&gt;structs_cluster.h&lt;/code&gt; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs_cluster.h#L105&quot;&gt;line 105&lt;/a&gt;; &lt;code&gt;cosmo2D_cluster.c&lt;/code&gt; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1021&quot;&gt;line 1021&lt;/a&gt;).'>cluster.magnification</a>, <a href='../../glossary.html#term-limits-lmax-nolimber' data-def='150, the multipole below which clustering and galaxy–galaxy lensing are non-Limber when &lt;code&gt;like.adopt_limber&lt;/code&gt; is 0 (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L38&quot;&gt;structs.h:38&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L42&quot;&gt;structs.c:42&lt;/a&gt;)'>limits.LMAX_NOLIMBER</a>, <a href='../../glossary.html#term-limits-lmin-tab' data-def='20; below it the real-space functions take exact Limber $C_\ell$ at each integer $\ell$, above it the interpolated tables (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L37&quot;&gt;structs.h:37&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L41&quot;&gt;structs.c:41&lt;/a&gt;)'>limits.LMIN_tab</a>, <a href='../../glossary.html#term-ntable-high-def-integration' data-def='accuracy level (only its absolute value is read) choosing the Gauss–Legendre order of the Limber integrals, 64 to 8192 nodes depending on probe; set from the yaml &lt;code&gt;integration_accuracy&lt;/code&gt; by &lt;code&gt;init_accuracy_boost&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L111&quot;&gt;structs.h:111&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L289&quot;&gt;structs.c:289&lt;/a&gt;)'>Ntable.high_def_integration</a>, <a href='../../glossary.html#term-ntable-lmax' data-def='highest $\ell$ of the Legendre sums for $\xi_\pm$, $\gamma_t$, $w$ (100000 by default); set by &lt;code&gt;init_ntable_lmax&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L80&quot;&gt;structs.h:80&lt;/a&gt;)'>Ntable.LMAX</a>, <a href='../../glossary.html#term-ntable-n-ell' data-def='&lt;code&gt;[NODES_DENSE]&lt;/code&gt; multipoles of the $C_\ell$ tables (512), &lt;code&gt;[NODES_COARSE]&lt;/code&gt; exact points of the ss/gs/gk/ks tables before cubic upsampling (192; 0 = off) (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L84&quot;&gt;structs.h:84&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L259-L260&quot;&gt;structs.c:259–260&lt;/a&gt;)'>Ntable.N_ell</a>, <a href='../../glossary.html#term-ntable-random' data-def='cache key of every table whose size or range &lt;code&gt;Ntable&lt;/code&gt; sets (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L74&quot;&gt;structs.h:74&lt;/a&gt;)'>Ntable.random</a>, <a href='../../glossary.html#term-nuisance-ia' data-def='IA redshift model (&lt;code&gt;NO_IA&lt;/code&gt;, &lt;code&gt;IA_NLA_LF&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_BINNING&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_EVOLUTION&lt;/code&gt;), NLA or TATT, C or Python FAST-PT; set by &lt;code&gt;init_IA_fastpt&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L338-L340&quot;&gt;structs.h:338–340&lt;/a&gt;)'>nuisance.IA_MODEL</a>, <a href='../../glossary.html#term-survey-area' data-def='survey area in square degrees ($\Omega_\mathrm{s}$) and shape noise $\sigma_\epsilon$; set by &lt;code&gt;init_survey&lt;/code&gt; (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L466&quot;&gt;466&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L468&quot;&gt;468&lt;/a&gt;)'>survey.area</a></p></details><h2 id='explanation'>Explanation</h2>
 <div class='notes'><p><strong>Purpose.</strong> This file computes the cluster part of the DES "4x2pt + N" data vector, on the design of <a href="../../files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a>: the Limber angular spectra of cluster lensing (cs: cluster $\times$ shear), cluster clustering (cc), and cluster–galaxy clustering (cg); from them the full-sky, angular-bin-averaged real-space functions $\gamma_t(\theta)$ of clusters, $w_{cc}(\theta)$, and $w_{cg}(\theta)$, the last two optionally beyond Limber with redshift-space distortions at low $\ell$; and the expected cluster number counts. The header comment (<a href="#L1-L60">lines 1–60</a><a class='gh' href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1-L60' title='these lines on GitHub'>↗</a>) maps it. The model is that of the DES Y6 methods paper, arXiv:2503.13631, whose equation numbers the comments quote; the comment adds that the Y1 switches of <a href="../../files/cosmolike/structs_cluster.h.html">cosmolike/structs_cluster.h</a> recover arXiv:2008.10757 (To et al. <a href="https://ui.adsabs.harvard.edu/abs/2021MNRAS.502.4093T">2021</a>, as the covariance README names it: <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md"><code>cosmolike/covariances/README.md</code></a>, <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/README.md#L916">line 916</a>). The declarations, with the three spectra written out, are in <a href="../../files/cosmolike/cosmo2D_cluster.h.html">cosmolike/cosmo2D_cluster.h</a>.</p>
 <p><strong>How it fits, across files.</strong></p>
@@ -119,9 +121,10 @@
 <li><a href='#def-N_cluster_tomo'>N_cluster_tomo</a> <span class='muted'>function · Expected number of clusters in redshift bin ni and richness bin nl</span></li>
 </ul>
 <h2 id='definitions'>Definitions</h2>
-<section class='def' id='def-double_bits_key'><h3><span class='kind'>function</span>double_bits_key</h3>
+<section class='def' id='def-double_bits_key'><h3><span id="L1"></span><span id="L2"></span><span id="L3"></span><span id="L4"></span><span id="L5"></span><span id="L6"></span><span id="L7"></span><span id="L8"></span><span id="L9"></span><span id="L10"></span><span id="L11"></span><span id="L12"></span><span id="L13"></span><span id="L14"></span><span id="L15"></span><span id="L16"></span><span id="L17"></span><span id="L18"></span><span id="L19"></span><span id="L20"></span><span id="L21"></span><span id="L22"></span><span id="L23"></span><span id="L24"></span><span id="L25"></span><span id="L26"></span><span id="L27"></span><span id="L28"></span><span id="L29"></span><span id="L30"></span><span id="L31"></span><span id="L32"></span><span id="L33"></span><span id="L34"></span><span id="L35"></span><span id="L36"></span><span id="L37"></span><span id="L38"></span><span id="L39"></span><span id="L40"></span><span id="L41"></span><span id="L42"></span><span id="L43"></span><span id="L44"></span><span id="L45"></span><span id="L46"></span><span id="L47"></span><span id="L48"></span><span id="L49"></span><span id="L50"></span><span id="L51"></span><span id="L52"></span><span id="L53"></span><span id="L54"></span><span id="L55"></span><span id="L56"></span><span id="L57"></span><span id="L58"></span><span id="L59"></span><span id="L60"></span><span id="L61"></span><span id="L62"></span><span id="L63"></span><span id="L64"></span><span id="L65"></span><span id="L66"></span><span id="L67"></span><span id="L68"></span><span id="L69"></span><span id="L70"></span><span id="L71"></span><span id="L72"></span><span id="L73"></span><span id="L74"></span><span id="L75"></span><span id="L76"></span><span id="L77"></span><span id="L78"></span><span id="L79"></span><span id="L80"></span><span id="L81"></span><span id="L82"></span><span id="L83"></span><span id="L84"></span><span id="L85"></span><span id="L86"></span><span id="L87"></span><span id="L88"></span><span id="L89"></span><span id="L90"></span><span id="L91"></span><span id="L92"></span><span id="L93"></span><span id="L94"></span><span id="L95"></span><span id="L96"></span><span id="L97"></span><span id="L98"></span><span id="L99"></span><span id="L100"></span><span id="L101"></span><span id="L102"></span><span id="L103"></span><span id="L104"></span><span id="L105"></span><span id="L106"></span><span id="L107"></span><span id="L108"></span><span id="L109"></span><span id="L110"></span><span id="L111"></span><span id="L112"></span><span id="L113"></span><span class='kind'>function</span>double_bits_key</h3>
 <p class='muted'>lines 114–119 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L114-L119'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>The bits of a double as a uint64 cache key. Two keys are equal exactly
 when the two doubles are identical, so a switch stored as a double (the
 magnification coefficient C_c, the survey area) refills a table the
@@ -137,7 +140,7 @@ moment it changes, even if no setter drew a new random key.</pre></details>
 <span class="line" id="L117"><span class="ln">117</span>  memcpy(&amp;bits, &amp;x, sizeof(bits));</span>
 <span class="line" id="L118"><span class="ln">118</span>  return bits;</span>
 <span class="line" id="L119"><span class="ln">119</span>}</span></pre></details>
-<details class='py' id='py-double_bits_key'><summary>Python version (pycosmolike): double_bits_key</summary><pre class='doc'>The bits of a double as a uint64 cache key.
+<details class='py' id='py-double_bits_key'><summary>Python version (pycosmolike, legacy): double_bits_key</summary><pre class='doc'>The bits of a double as a uint64 cache key.
 
 Translates: cosmolike/cosmo2D_cluster.c#double_bits_key (3ab49b0)
 
@@ -160,9 +163,10 @@ Returns:
 <span class="ln">176</span>    bits = int(np.float64(x).view(np.uint64))
 <span class="ln">177</span>    return bits</pre></details>
 </section>
-<section class='def' id='def-keys_changed'><h3><span class='kind'>function</span>keys_changed</h3>
+<section class='def' id='def-keys_changed'><h3><span id="L120"></span><span id="L121"></span><span id="L122"></span><span id="L123"></span><span id="L124"></span><span id="L125"></span><span class='kind'>function</span>keys_changed</h3>
 <p class='muted'>lines 126–139 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L126-L139'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>1 when any key differs from the key the table was built with (fdiff2,
 the core&#x27;s comparison of uint64 cache keys), 0 otherwise.</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -187,7 +191,7 @@ the core&#x27;s comparison of uint64 cache keys), 0 otherwise.</pre></details>
 <span class="line" id="L137"><span class="ln">137</span>  }</span>
 <span class="line" id="L138"><span class="ln">138</span>  return changed;</span>
 <span class="line" id="L139"><span class="ln">139</span>}</span></pre></details>
-<details class='py' id='py-keys_changed'><summary>Python version (pycosmolike): keys_changed</summary><pre class='doc'>1 when any of the first nkeys keys differs from the cached key, 0 otherwise.
+<details class='py' id='py-keys_changed'><summary>Python version (pycosmolike, legacy): keys_changed</summary><pre class='doc'>1 when any of the first nkeys keys differs from the cached key, 0 otherwise.
 
 Translates: cosmolike/cosmo2D_cluster.c#keys_changed (3ab49b0)
 
@@ -217,9 +221,10 @@ Returns:
 <span class="ln">201</span>            changed = 1
 <span class="ln">202</span>    return changed</pre></details>
 </section>
-<section class='def' id='def-keys_stamp'><h3><span class='kind'>function</span>keys_stamp</h3>
+<section class='def' id='def-keys_stamp'><h3><span id="L140"></span><span id="L141"></span><span id="L142"></span><span id="L143"></span><span id="L144"></span><span class='kind'>function</span>keys_stamp</h3>
 <p class='muted'>lines 145–154 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L145-L154'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Record the keys a table was just built with.</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-N_cluster_tomo'>N_cluster_tomo</a></li>
@@ -236,7 +241,7 @@ Returns:
 <span class="line" id="L152"><span class="ln">152</span>    cache[k] = keys[k];</span>
 <span class="line" id="L153"><span class="ln">153</span>  }</span>
 <span class="line" id="L154"><span class="ln">154</span>}</span></pre></details>
-<details class='py' id='py-keys_stamp'><summary>Python version (pycosmolike): keys_stamp</summary><pre class='doc'>Record the keys a table was just built with.
+<details class='py' id='py-keys_stamp'><summary>Python version (pycosmolike, legacy): keys_stamp</summary><pre class='doc'>Record the keys a table was just built with.
 
 Translates: cosmolike/cosmo2D_cluster.c#keys_stamp (3ab49b0)
 
@@ -263,9 +268,10 @@ Returns:
 <span class="ln">222</span>    for k in range(nkeys):
 <span class="ln">223</span>        cache[k] = keys[k]</pre></details>
 </section>
-<section class='def' id='def-ell_prefactor_magnification'><h3><span class='kind'>function</span>ell_prefactor_magnification</h3>
+<section class='def' id='def-ell_prefactor_magnification'><h3><span id="L155"></span><span id="L156"></span><span id="L157"></span><span id="L158"></span><span id="L159"></span><span id="L160"></span><span id="L161"></span><span id="L162"></span><span id="L163"></span><span id="L164"></span><span id="L165"></span><span id="L166"></span><span id="L167"></span><span id="L168"></span><span id="L169"></span><span id="L170"></span><span class='kind'>function</span>ell_prefactor_magnification</h3>
 <p class='muted'>lines 171–175 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L171-L175'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Curved-sky (extended Limber) multipole prefactors (1812.05995 eqs
 74-79), the formulas of cosmo2D.c. The Limber kernel is evaluated at
 k = (l + 1/2)/f_K, and each projected field carries the exact factor of
@@ -287,7 +293,7 @@ Both tend to 1 for l &gt;&gt; 1 (the flat-sky limit).</pre></details>
 <span class="line" id="L173"><span class="ln">173</span>  const double ell = l + 0.5;</span>
 <span class="line" id="L174"><span class="ln">174</span>  return l*(l + 1.0)/(ell*ell);</span>
 <span class="line" id="L175"><span class="ln">175</span>}</span></pre></details>
-<details class='py' id='py-ell_prefactor_magnification'><summary>Python version (pycosmolike): ell_prefactor_magnification</summary><pre class='doc'>The magnification prefactor l (l+1)/(l+1/2)^2.
+<details class='py' id='py-ell_prefactor_magnification'><summary>Python version (pycosmolike, legacy): ell_prefactor_magnification</summary><pre class='doc'>The magnification prefactor l (l+1)/(l+1/2)^2.
 
 Translates: cosmolike/cosmo2D_cluster.c#ell_prefactor_magnification (3ab49b0)
 
@@ -310,9 +316,10 @@ Returns:
 <span class="ln">252</span>    ell = l + 0.5
 <span class="ln">253</span>    return l*(l + 1.0)/(ell*ell)</pre></details>
 </section>
-<section class='def' id='def-ell_prefactor_shear'><h3><span class='kind'>function</span>ell_prefactor_shear</h3>
+<section class='def' id='def-ell_prefactor_shear'><h3><span id="L176"></span><span id="L177"></span><span class='kind'>function</span>ell_prefactor_shear</h3>
 <p class='muted'>lines 178–187 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L178-L187'>GitHub</a></p>
 <pre>static double ell_prefactor_shear(const double l)</pre>
+
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-C_cs_tomo_limber_batch_rows'>C_cs_tomo_limber_batch_rows</a></li>
 </ul>
@@ -327,7 +334,7 @@ Returns:
 <span class="line" id="L185"><span class="ln">185</span>  }</span>
 <span class="line" id="L186"><span class="ln">186</span>  return 0.0;</span>
 <span class="line" id="L187"><span class="ln">187</span>}</span></pre></details>
-<details class='py' id='py-ell_prefactor_shear'><summary>Python version (pycosmolike): ell_prefactor_shear</summary><pre class='doc'>The shear (spin-2) prefactor sqrt((l-1) l (l+1) (l+2))/(l+1/2)^2, 0 where the product is not positive.
+<details class='py' id='py-ell_prefactor_shear'><summary>Python version (pycosmolike, legacy): ell_prefactor_shear</summary><pre class='doc'>The shear (spin-2) prefactor sqrt((l-1) l (l+1) (l+2))/(l+1/2)^2, 0 where the product is not positive.
 
 Translates: cosmolike/cosmo2D_cluster.c#ell_prefactor_shear (3ab49b0)
 
@@ -354,9 +361,10 @@ Returns:
 <span class="ln">272</span>        return math.sqrt(spin2_product)/(ell*ell)
 <span class="ln">273</span>    return 0.0</pre></details>
 </section>
-<section class='def' id='def-limber_gl_table_cluster'><h3><span class='kind'>function</span>limber_gl_table_cluster</h3>
+<section class='def' id='def-limber_gl_table_cluster'><h3><span id="L188"></span><span id="L189"></span><span id="L190"></span><span id="L191"></span><span id="L192"></span><span id="L193"></span><span id="L194"></span><span id="L195"></span><span id="L196"></span><span id="L197"></span><span class='kind'>function</span>limber_gl_table_cluster</h3>
 <p class='muted'>lines 198–227 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L198-L227'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Gauss-Legendre table shared by every quadrature of this file (both
 Limber panels and the counts). Ntable.high_def_integration selects the
 rule size. Even the smallest rule must resolve the erf edges of the
@@ -401,7 +409,7 @@ Cache invalidation: rebuilt when Ntable.random changes.</pre></details>
 <span class="line" id="L225"><span class="ln">225</span>  }</span>
 <span class="line" id="L226"><span class="ln">226</span>  return w;</span>
 <span class="line" id="L227"><span class="ln">227</span>}</span></pre></details>
-<details class='py' id='py-limber_gl_table_cluster'><summary>Python version (pycosmolike): limber_gl_table_cluster</summary><pre class='doc'>The Gauss-Legendre table of every quadrature of this file, sized by Ntable.high_def_integration.
+<details class='py' id='py-limber_gl_table_cluster'><summary>Python version (pycosmolike, legacy): limber_gl_table_cluster</summary><pre class='doc'>The Gauss-Legendre table of every quadrature of this file, sized by Ntable.high_def_integration.
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_gl_table_cluster (3ab49b0)
 
@@ -438,9 +446,10 @@ Returns:
 <span class="ln">317</span>        _limber_gl_table_cluster_cache_ntable = structs.Ntable.random
 <span class="ln">318</span>    return _limber_gl_table_cluster_w</pre></details>
 </section>
-<section class='def' id='def-limber_fmadd4'><h3><span class='kind'>function</span>limber_fmadd4</h3>
+<section class='def' id='def-limber_fmadd4'><h3><span id="L228"></span><span id="L229"></span><span id="L230"></span><span id="L231"></span><span id="L232"></span><span id="L233"></span><span id="L234"></span><span id="L235"></span><span id="L236"></span><span id="L237"></span><span id="L238"></span><span id="L239"></span><span id="L240"></span><span id="L241"></span><span id="L242"></span><span id="L243"></span><span id="L244"></span><span id="L245"></span><span id="L246"></span><span id="L247"></span><span id="L248"></span><span id="L249"></span><span id="L250"></span><span id="L251"></span><span id="L252"></span><span id="L253"></span><span id="L254"></span><span id="L255"></span><span id="L256"></span><span id="L257"></span><span id="L258"></span><span id="L259"></span><span id="L260"></span><span id="L261"></span><span id="L262"></span><span id="L263"></span><span id="L264"></span><span id="L265"></span><span id="L266"></span><span id="L267"></span><span class='kind'>function</span>limber_fmadd4</h3>
 <p class='muted'>lines 268–300 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L268-L300'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>limber_fmadd4: a*b + c on four lanes with one rounding.
 A fused multiply-add keeps the product a*b exact and rounds only the
 final sum; a separate multiply and add rounds twice, and the two results
@@ -491,7 +500,7 @@ again. Lane l of the result is a[l]*b[l] + c[l] either way.</pre></details>
 <span class="line" id="L298"><span class="ln">298</span>  return simde_mm256_set_m128d(vhigh, vlow);</span>
 <span class="line" id="L299"><span class="ln">299</span>#endif</span>
 <span class="line" id="L300"><span class="ln">300</span>}</span></pre></details>
-<details class='py' id='py-limber_fmadd4'><summary>Python version (pycosmolike): limber_fmadd4</summary><pre class='doc'>a*b + c on four lanes with one rounding.
+<details class='py' id='py-limber_fmadd4'><summary>Python version (pycosmolike, legacy): limber_fmadd4</summary><pre class='doc'>a*b + c on four lanes with one rounding.
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_fmadd4 (3ab49b0)
 
@@ -541,9 +550,10 @@ Returns:
 <span class="ln">397</span>        # vhigh in lanes 2,3
 <span class="ln">398</span>        return simde.simde_mm256_set_m128d(vhigh, vlow)</pre></details>
 </section>
-<section class='def' id='def-limber_fmsub4'><h3><span class='kind'>function</span>limber_fmsub4</h3>
+<section class='def' id='def-limber_fmsub4'><h3><span id="L301"></span><span id="L302"></span><span id="L303"></span><span id="L304"></span><span id="L305"></span><span id="L306"></span><span id="L307"></span><span id="L308"></span><span id="L309"></span><span id="L310"></span><span id="L311"></span><span id="L312"></span><span id="L313"></span><span class='kind'>function</span>limber_fmsub4</h3>
 <p class='muted'>lines 314–328 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L314-L328'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>limber_fmsub4: a*b - c on four lanes with one rounding, the vector form
 of the scalar a*b - c that the compiler fuses.
 Written as a*b + (-c) through limber_fmadd4: IEEE 754 defines x - y as
@@ -574,7 +584,7 @@ subtraction (two roundings), in its two-lane form as well.</pre></details>
 <span class="line" id="L326"><span class="ln">326</span>  // a*b + (-c), one rounding</span>
 <span class="line" id="L327"><span class="ln">327</span>  return <a href="#def-limber_fmadd4" title="limber_fmadd4 in cosmolike/cosmo2D_cluster.c">limber_fmadd4</a>(va, vb, vminus_c);</span>
 <span class="line" id="L328"><span class="ln">328</span>}</span></pre></details>
-<details class='py' id='py-limber_fmsub4'><summary>Python version (pycosmolike): limber_fmsub4</summary><pre class='doc'>a*b - c on four lanes with one rounding, as a*b + (-c).
+<details class='py' id='py-limber_fmsub4'><summary>Python version (pycosmolike, legacy): limber_fmsub4</summary><pre class='doc'>a*b - c on four lanes with one rounding, as a*b + (-c).
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_fmsub4 (3ab49b0)
 
@@ -606,9 +616,10 @@ Returns:
 <span class="ln">431</span>    # a*b + (-c), one rounding (C line 327)
 <span class="ln">432</span>    return <a href="#def-limber_fmadd4" title="limber_fmadd4 in cosmolike/cosmo2D_cluster.c">limber_fmadd4</a>(va, vb, vminus_c)</pre></details>
 </section>
-<section class='def' id='def-limber_load_pairs4'><h3><span class='kind'>function</span>limber_load_pairs4</h3>
+<section class='def' id='def-limber_load_pairs4'><h3><span id="L329"></span><span id="L330"></span><span id="L331"></span><span id="L332"></span><span id="L333"></span><span id="L334"></span><span id="L335"></span><span id="L336"></span><span id="L337"></span><span id="L338"></span><span id="L339"></span><span id="L340"></span><span class='kind'>function</span>limber_load_pairs4</h3>
 <p class='muted'>lines 341–372 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L341-L372'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>limber_load_pairs4: the two neighbours row[j], row[j+1] of four lanes,
 each lane with its own index j, regrouped into a v4d of left values
 and a v4d of right values.
@@ -652,7 +663,7 @@ unpackhi the second). The memory access of halo.c&#x27;s nfw_read4.</pre></detai
 <span class="line" id="L370"><span class="ln">370</span>  // row[j+1] on all four lanes</span>
 <span class="line" id="L371"><span class="ln">371</span>  *vright = simde_mm256_set_m128d(vright_high, vright_low);</span>
 <span class="line" id="L372"><span class="ln">372</span>}</span></pre></details>
-<details class='py' id='py-limber_load_pairs4'><summary>Python version (pycosmolike): limber_load_pairs4</summary><pre class='doc'>The pairs row[j], row[j+1] of four lanes (each its own j), regrouped into left and right values.
+<details class='py' id='py-limber_load_pairs4'><summary>Python version (pycosmolike, legacy): limber_load_pairs4</summary><pre class='doc'>The pairs row[j], row[j+1] of four lanes (each its own j), regrouped into left and right values.
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_load_pairs4 (3ab49b0)
 
@@ -703,9 +714,10 @@ Returns:
 <span class="ln">482</span>    # row[j+1] on all four lanes (C line 371)
 <span class="ln">483</span>    vright[:] = simde.simde_mm256_set_m128d(vright_high, vright_low)</pre></details>
 </section>
-<section class='def' id='def-cosmo_nodes'><h3><span class='kind'>struct</span>cosmo_nodes</h3>
+<section class='def' id='def-cosmo_nodes'><h3><span id="L373"></span><span id="L374"></span><span id="L375"></span><span id="L376"></span><span id="L377"></span><span id="L378"></span><span id="L379"></span><span id="L380"></span><span id="L381"></span><span id="L382"></span><span id="L383"></span><span id="L384"></span><span id="L385"></span><span id="L386"></span><span id="L387"></span><span id="L388"></span><span id="L389"></span><span id="L390"></span><span id="L391"></span><span id="L392"></span><span id="L393"></span><span id="L394"></span><span id="L395"></span><span id="L396"></span><span id="L397"></span><span id="L398"></span><span id="L399"></span><span id="L400"></span><span id="L401"></span><span id="L402"></span><span id="L403"></span><span class='kind'>struct</span>cosmo_nodes</h3>
 <p class='muted'>lines 404–408 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L404-L408'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>[SECTION] QUADRATURE NODES (PRIVATE COPY OF cosmo2D.c&#x27;s cosmo_nodes)
 The Limber integrals run over Gauss-Legendre nodes in the scale factor.
 Everything that depends on the node alone (a, weight, f_K, D, H/H0,
@@ -732,7 +744,7 @@ integrand has a cluster leg.</pre></details>
 <span class="line" id="L406"><span class="ln">406</span>  int nsupport;   // nodes 0 .. nsupport-1 lie on the cluster-bin support</span>
 <span class="line" id="L407"><span class="ln">407</span>  double** data;  // data[CN_*][p]: node quantities (malloc2d)</span>
 <span class="line" id="L408"><span class="ln">408</span>} cosmo_nodes;</span></pre></details>
-<details class='py' id='py-cosmo_nodes'><summary>Python version (pycosmolike): cosmo_nodes</summary><pre class='doc'>The struct cosmo_nodes (C lines 404-408), this file&#x27;s private copy of cosmo2D.c&#x27;s, with nsupport added.</pre><pre class='src'><span class="ln">515</span>class cosmo_nodes:
+<details class='py' id='py-cosmo_nodes'><summary>Python version (pycosmolike, legacy): cosmo_nodes</summary><pre class='doc'>The struct cosmo_nodes (C lines 404-408), this file&#x27;s private copy of cosmo2D.c&#x27;s, with nsupport added.</pre><pre class='src'><span class="ln">515</span>class cosmo_nodes:
 <span class="ln">516</span>    &quot;&quot;&quot;The struct cosmo_nodes (C lines 404-408), this file&#x27;s private copy of cosmo2D.c&#x27;s, with nsupport added.&quot;&quot;&quot;
 <span class="ln">517</span>
 <span class="ln">518</span>    def __init__(self) -&gt; None:
@@ -740,9 +752,10 @@ integrand has a cluster leg.</pre></details>
 <span class="ln">520</span>        self.nsupport: int = 0               # nodes 0 .. nsupport-1 lie on the cluster-bin support
 <span class="ln">521</span>        self.data: np.ndarray | None = None  # data[CN_*][p]: node quantities (malloc2d)</pre></details>
 </section>
-<section class='def' id='def-fill_cosmo_nodes_panel'><h3><span class='kind'>function</span>fill_cosmo_nodes_panel</h3>
+<section class='def' id='def-fill_cosmo_nodes_panel'><h3><span id="L409"></span><span id="L410"></span><span id="L411"></span><span id="L412"></span><span id="L413"></span><span id="L414"></span><span id="L415"></span><span id="L416"></span><span id="L417"></span><span id="L418"></span><span id="L419"></span><span id="L420"></span><span id="L421"></span><span id="L422"></span><span id="L423"></span><span id="L424"></span><span id="L425"></span><span class='kind'>function</span>fill_cosmo_nodes_panel</h3>
 <p class='muted'>lines 426–454 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L426-L454'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Fill the nodes of one Gauss-Legendre panel [amin, amax] into cn, starting
 at node index offset. Single-threaded: it performs the first (lazy)
 initialization of the chi_all, growfac and hoverh0v2 tables.</pre></details>
@@ -784,7 +797,7 @@ initialization of the chi_all, growfac and hoverh0v2 tables.</pre></details>
 <span class="line" id="L452"><span class="ln">452</span>    cn-&gt;data[CN_DCHIDA][p]  = cdca.dchida;</span>
 <span class="line" id="L453"><span class="ln">453</span>  }</span>
 <span class="line" id="L454"><span class="ln">454</span>}</span></pre></details>
-<details class='py' id='py-fill_cosmo_nodes_panel'><summary>Python version (pycosmolike): fill_cosmo_nodes_panel</summary><pre class='doc'>Fill the nodes of one Gauss-Legendre panel [amin, amax] into cn, from node index offset.
+<details class='py' id='py-fill_cosmo_nodes_panel'><summary>Python version (pycosmolike, legacy): fill_cosmo_nodes_panel</summary><pre class='doc'>Fill the nodes of one Gauss-Legendre panel [amin, amax] into cn, from node index offset.
 
 Translates: cosmolike/cosmo2D_cluster.c#fill_cosmo_nodes_panel (3ab49b0)
 
@@ -833,9 +846,10 @@ Returns:
 <span class="ln">573</span>        cn.data[CN_HOVERH0, p] = cosmo3D.hoverh0v2(a, cdca.dchida)
 <span class="ln">574</span>        cn.data[CN_DCHIDA, p] = cdca.dchida</pre></details>
 </section>
-<section class='def' id='def-create_cosmo_nodes_cluster'><h3><span class='kind'>function</span>create_cosmo_nodes_cluster</h3>
+<section class='def' id='def-create_cosmo_nodes_cluster'><h3><span id="L455"></span><span id="L456"></span><span id="L457"></span><span id="L458"></span><span id="L459"></span><span id="L460"></span><span id="L461"></span><span id="L462"></span><span id="L463"></span><span class='kind'>function</span>create_cosmo_nodes_cluster</h3>
 <p class='muted'>lines 464–504 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L464-L504'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Nodes of cluster bin ni: the support panel, then (with_foreground = 1)
 the foreground panel. If the support already reaches the foreground floor
 the support is clipped there and the foreground panel is dropped.
@@ -891,7 +905,7 @@ Returns: the nodes; the caller releases them (free_cosmo_nodes_cluster_all)</pre
 <span class="line" id="L502"><span class="ln">502</span>  }</span>
 <span class="line" id="L503"><span class="ln">503</span>  return cn;</span>
 <span class="line" id="L504"><span class="ln">504</span>}</span></pre></details>
-<details class='py' id='py-create_cosmo_nodes_cluster'><summary>Python version (pycosmolike): create_cosmo_nodes_cluster</summary><pre class='doc'>The nodes of cluster bin ni: its support panel, then (with_foreground = 1) the foreground panel.
+<details class='py' id='py-create_cosmo_nodes_cluster'><summary>Python version (pycosmolike, legacy): create_cosmo_nodes_cluster</summary><pre class='doc'>The nodes of cluster bin ni: its support panel, then (with_foreground = 1) the foreground panel.
 
 Translates: cosmolike/cosmo2D_cluster.c#create_cosmo_nodes_cluster (3ab49b0)
 
@@ -951,9 +965,10 @@ Returns:
 <span class="ln">631</span>        <a href="#def-fill_cosmo_nodes_panel" title="fill_cosmo_nodes_panel in cosmolike/cosmo2D_cluster.c">fill_cosmo_nodes_panel</a>(cn, cn.nsupport, a_near, a_foreground_max, w)
 <span class="ln">632</span>    return cn</pre></details>
 </section>
-<section class='def' id='def-create_cosmo_nodes_cluster_all'><h3><span class='kind'>function</span>create_cosmo_nodes_cluster_all</h3>
+<section class='def' id='def-create_cosmo_nodes_cluster_all'><h3><span id="L505"></span><span id="L506"></span><span id="L507"></span><span id="L508"></span><span id="L509"></span><span id="L510"></span><span id="L511"></span><span id="L512"></span><span class='kind'>function</span>create_cosmo_nodes_cluster_all</h3>
 <p class='muted'>lines 513–528 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L513-L528'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Nodes of every cluster bin, cn_all[0 .. zdist_nbin-1].
 Returns: the largest node count over the bins (the padded size of every
 per-node array of the work functions)</pre></details>
@@ -983,7 +998,7 @@ per-node array of the work functions)</pre></details>
 <span class="line" id="L526"><span class="ln">526</span>  }</span>
 <span class="line" id="L527"><span class="ln">527</span>  return npts_max;</span>
 <span class="line" id="L528"><span class="ln">528</span>}</span></pre></details>
-<details class='py' id='py-create_cosmo_nodes_cluster_all'><summary>Python version (pycosmolike): create_cosmo_nodes_cluster_all</summary><pre class='doc'>The nodes of every cluster bin, written into cn_all.
+<details class='py' id='py-create_cosmo_nodes_cluster_all'><summary>Python version (pycosmolike, legacy): create_cosmo_nodes_cluster_all</summary><pre class='doc'>The nodes of every cluster bin, written into cn_all.
 
 Translates: cosmolike/cosmo2D_cluster.c#create_cosmo_nodes_cluster_all (3ab49b0)
 
@@ -1015,9 +1030,10 @@ Returns:
 <span class="ln">661</span>            npts_max = cn_all[ni].npts
 <span class="ln">662</span>    return npts_max</pre></details>
 </section>
-<section class='def' id='def-free_cosmo_nodes_cluster_all'><h3><span class='kind'>function</span>free_cosmo_nodes_cluster_all</h3>
+<section class='def' id='def-free_cosmo_nodes_cluster_all'><h3><span id="L529"></span><span id="L530"></span><span class='kind'>function</span>free_cosmo_nodes_cluster_all</h3>
 <p class='muted'>lines 531–536 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L531-L536'>GitHub</a></p>
 <pre>static void free_cosmo_nodes_cluster_all(cosmo_nodes* cn_all)</pre>
+
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-C_cc_tomo_limber_batch_rows'>C_cc_tomo_limber_batch_rows</a></li>
 <li><a href='#def-C_cg_tomo_limber_batch_rows'>C_cg_tomo_limber_batch_rows</a></li>
@@ -1031,7 +1047,7 @@ Returns:
 <span class="line" id="L534"><span class="ln">534</span>    free(cn_all[ni].data);</span>
 <span class="line" id="L535"><span class="ln">535</span>  }</span>
 <span class="line" id="L536"><span class="ln">536</span>}</span></pre></details>
-<details class='py' id='py-free_cosmo_nodes_cluster_all'><summary>Python version (pycosmolike): free_cosmo_nodes_cluster_all</summary><pre class='doc'>Release the data block of every cluster bin&#x27;s nodes.
+<details class='py' id='py-free_cosmo_nodes_cluster_all'><summary>Python version (pycosmolike, legacy): free_cosmo_nodes_cluster_all</summary><pre class='doc'>Release the data block of every cluster bin&#x27;s nodes.
 
 Translates: cosmolike/cosmo2D_cluster.c#free_cosmo_nodes_cluster_all (3ab49b0)
 
@@ -1055,9 +1071,10 @@ Returns:
 <span class="ln">678</span>        # free(cn_all[ni].data): nothing in Python
 <span class="ln">679</span>        cn_all[ni].data = None</pre></details>
 </section>
-<section class='def' id='def-append_cluster_keys'><h3><span class='kind'>function</span>append_cluster_keys</h3>
+<section class='def' id='def-append_cluster_keys'><h3><span id="L537"></span><span id="L538"></span><span id="L539"></span><span id="L540"></span><span id="L541"></span><span id="L542"></span><span id="L543"></span><span id="L544"></span><span id="L545"></span><span id="L546"></span><span id="L547"></span><span id="L548"></span><span id="L549"></span><span id="L550"></span><span id="L551"></span><span id="L552"></span><span id="L553"></span><span id="L554"></span><span id="L555"></span><span id="L556"></span><span id="L557"></span><span id="L558"></span><span id="L559"></span><span class='kind'>function</span>append_cluster_keys</h3>
 <p class='muted'>lines 560–580 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L560-L580'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Keys every cluster statistic shares: cluster model, selection kernels,
 MOR, pair lists, and the switches themselves (the include_HOD_GX pattern
 of cosmo2D.c: a switch flipped without a key bump still refills).
@@ -1095,7 +1112,7 @@ Returns: the new number of keys (the position count stays fixed)</pre></details>
 <span class="line" id="L578"><span class="ln">578</span>  keys[nkeys++] = <a href="#def-double_bits_key" title="double_bits_key in cosmolike/cosmo2D_cluster.c">double_bits_key</a>(cluster.magnification);</span>
 <span class="line" id="L579"><span class="ln">579</span>  return nkeys;</span>
 <span class="line" id="L580"><span class="ln">580</span>}</span></pre></details>
-<details class='py' id='py-append_cluster_keys'><summary>Python version (pycosmolike): append_cluster_keys</summary><pre class='doc'>Append the keys every cluster statistic shares.
+<details class='py' id='py-append_cluster_keys'><summary>Python version (pycosmolike, legacy): append_cluster_keys</summary><pre class='doc'>Append the keys every cluster statistic shares.
 
 Translates: cosmolike/cosmo2D_cluster.c#append_cluster_keys (3ab49b0)
 
@@ -1141,9 +1158,10 @@ Returns:
 <span class="ln">737</span>    nkeys += 1
 <span class="ln">738</span>    return nkeys</pre></details>
 </section>
-<section class='def' id='def-cluster_keys_cs'><h3><span class='kind'>function</span>cluster_keys_cs</h3>
+<section class='def' id='def-cluster_keys_cs'><h3><span id="L581"></span><span id="L582"></span><span id="L583"></span><span id="L584"></span><span class='kind'>function</span>cluster_keys_cs</h3>
 <p class='muted'>lines 585–594 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L585-L594'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>cluster lensing: cosmology, source n(z) and its photo-z shifts, NLA
 amplitudes, plus the cluster keys</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -1163,7 +1181,7 @@ amplitudes, plus the cluster keys</pre></details>
 <span class="line" id="L592"><span class="ln">592</span>  keys[nkeys++] = redshift.random_shear;</span>
 <span class="line" id="L593"><span class="ln">593</span>  return <a href="#def-append_cluster_keys" title="append_cluster_keys in cosmolike/cosmo2D_cluster.c">append_cluster_keys</a>(keys, nkeys);</span>
 <span class="line" id="L594"><span class="ln">594</span>}</span></pre></details>
-<details class='py' id='py-cluster_keys_cs'><summary>Python version (pycosmolike): cluster_keys_cs</summary><pre class='doc'>The cache keys of cluster lensing.
+<details class='py' id='py-cluster_keys_cs'><summary>Python version (pycosmolike, legacy): cluster_keys_cs</summary><pre class='doc'>The cache keys of cluster lensing.
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_keys_cs (3ab49b0)
 
@@ -1196,9 +1214,10 @@ Returns:
 <span class="ln">765</span>    nkeys += 1
 <span class="ln">766</span>    return <a href="#def-append_cluster_keys" title="append_cluster_keys in cosmolike/cosmo2D_cluster.c">append_cluster_keys</a>(keys, nkeys)</pre></details>
 </section>
-<section class='def' id='def-cluster_keys_cc'><h3><span class='kind'>function</span>cluster_keys_cc</h3>
+<section class='def' id='def-cluster_keys_cc'><h3><span id="L595"></span><span id="L596"></span><span id="L597"></span><span class='kind'>function</span>cluster_keys_cc</h3>
 <p class='muted'>lines 598–604 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L598-L604'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>cluster clustering: cosmology plus the cluster keys</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-append_cluster_keys'>append_cluster_keys</a></li>
@@ -1214,7 +1233,7 @@ Returns:
 <span class="line" id="L602"><span class="ln">602</span>  keys[nkeys++] = cosmology.random;</span>
 <span class="line" id="L603"><span class="ln">603</span>  return <a href="#def-append_cluster_keys" title="append_cluster_keys in cosmolike/cosmo2D_cluster.c">append_cluster_keys</a>(keys, nkeys);</span>
 <span class="line" id="L604"><span class="ln">604</span>}</span></pre></details>
-<details class='py' id='py-cluster_keys_cc'><summary>Python version (pycosmolike): cluster_keys_cc</summary><pre class='doc'>The cache keys of cluster clustering.
+<details class='py' id='py-cluster_keys_cc'><summary>Python version (pycosmolike, legacy): cluster_keys_cc</summary><pre class='doc'>The cache keys of cluster clustering.
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_keys_cc (3ab49b0)
 
@@ -1241,9 +1260,10 @@ Returns:
 <span class="ln">786</span>    nkeys += 1
 <span class="ln">787</span>    return <a href="#def-append_cluster_keys" title="append_cluster_keys in cosmolike/cosmo2D_cluster.c">append_cluster_keys</a>(keys, nkeys)</pre></details>
 </section>
-<section class='def' id='def-cluster_keys_cg'><h3><span class='kind'>function</span>cluster_keys_cg</h3>
+<section class='def' id='def-cluster_keys_cg'><h3><span id="L605"></span><span id="L606"></span><span id="L607"></span><span id="L608"></span><span class='kind'>function</span>cluster_keys_cg</h3>
 <p class='muted'>lines 609–618 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L609-L618'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>cluster-galaxy clustering: cosmology, lens n(z) and its photo-z
 parameters, galaxy bias and magnification, plus the cluster keys</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -1263,7 +1283,7 @@ parameters, galaxy bias and magnification, plus the cluster keys</pre></details>
 <span class="line" id="L616"><span class="ln">616</span>  keys[nkeys++] = redshift.random_clustering;</span>
 <span class="line" id="L617"><span class="ln">617</span>  return <a href="#def-append_cluster_keys" title="append_cluster_keys in cosmolike/cosmo2D_cluster.c">append_cluster_keys</a>(keys, nkeys);</span>
 <span class="line" id="L618"><span class="ln">618</span>}</span></pre></details>
-<details class='py' id='py-cluster_keys_cg'><summary>Python version (pycosmolike): cluster_keys_cg</summary><pre class='doc'>The cache keys of cluster-galaxy clustering.
+<details class='py' id='py-cluster_keys_cg'><summary>Python version (pycosmolike, legacy): cluster_keys_cg</summary><pre class='doc'>The cache keys of cluster-galaxy clustering.
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_keys_cg (3ab49b0)
 
@@ -1296,9 +1316,10 @@ Returns:
 <span class="ln">814</span>    nkeys += 1
 <span class="ln">815</span>    return <a href="#def-append_cluster_keys" title="append_cluster_keys in cosmolike/cosmo2D_cluster.c">append_cluster_keys</a>(keys, nkeys)</pre></details>
 </section>
-<section class='def' id='def-limber_table_cluster'><h3><span class='kind'>struct</span>limber_table_cluster</h3>
+<section class='def' id='def-limber_table_cluster'><h3><span id="L619"></span><span id="L620"></span><span id="L621"></span><span id="L622"></span><span id="L623"></span><span id="L624"></span><span id="L625"></span><span id="L626"></span><span id="L627"></span><span id="L628"></span><span id="L629"></span><span id="L630"></span><span id="L631"></span><span id="L632"></span><span id="L633"></span><span id="L634"></span><span id="L635"></span><span id="L636"></span><span id="L637"></span><span id="L638"></span><span id="L639"></span><span id="L640"></span><span id="L641"></span><span id="L642"></span><span id="L643"></span><span id="L644"></span><span id="L645"></span><span id="L646"></span><span id="L647"></span><span id="L648"></span><span id="L649"></span><span id="L650"></span><span id="L651"></span><span id="L652"></span><span id="L653"></span><span id="L654"></span><span id="L655"></span><span id="L656"></span><span id="L657"></span><span id="L658"></span><span id="L659"></span><span id="L660"></span><span id="L661"></span><span class='kind'>struct</span>limber_table_cluster</h3>
 <p class='muted'>lines 662–683 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L662-L683'>GitHub</a></p>
 <pre>typedef struct</pre>
+
 <details><summary>Source</summary><pre class='src'><span class="line" id="L662"><span class="ln">662</span>typedef struct</span>
 <span class="line" id="L663"><span class="ln">663</span>{</span>
 <span class="line" id="L664"><span class="ln">664</span>  // --- dense grid: what the readers see ---</span>
@@ -1321,7 +1342,7 @@ Returns:
 <span class="line" id="L681"><span class="ln">681</span>  uint64_t cache_ntable;               // Ntable.random of the allocation</span>
 <span class="line" id="L682"><span class="ln">682</span>  uint64_t cache[CLUSTER_NKEYS_MAX];   // keys of the values</span>
 <span class="line" id="L683"><span class="ln">683</span>} limber_table_cluster;</span></pre></details>
-<details class='py' id='py-limber_table_cluster'><summary>Python version (pycosmolike): limber_table_cluster</summary><pre class='doc'>The struct limber_table_cluster (C lines 662-683): a statistic&#x27;s cached log-ell table.</pre><pre class='src'><span class="ln">860</span>class limber_table_cluster:
+<details class='py' id='py-limber_table_cluster'><summary>Python version (pycosmolike, legacy): limber_table_cluster</summary><pre class='doc'>The struct limber_table_cluster (C lines 662-683): a statistic&#x27;s cached log-ell table.</pre><pre class='src'><span class="ln">860</span>class limber_table_cluster:
 <span class="ln">861</span>    &quot;&quot;&quot;The struct limber_table_cluster (C lines 662-683): a statistic&#x27;s cached log-ell table.&quot;&quot;&quot;
 <span class="ln">862</span>
 <span class="ln">863</span>    def __init__(self) -&gt; None:
@@ -1345,9 +1366,10 @@ Returns:
 <span class="ln">881</span>        self.cache_ntable: int = 0                                          # Ntable.random of the allocation
 <span class="ln">882</span>        self.cache: np.ndarray = np.zeros(CLUSTER_NKEYS_MAX, dtype=np.uint64)  # keys of the values</pre></details>
 </section>
-<section class='def' id='def-limber_table_cluster_free'><h3><span class='kind'>function</span>limber_table_cluster_free</h3>
+<section class='def' id='def-limber_table_cluster_free'><h3><span id="L684"></span><span id="L685"></span><span id="L686"></span><span id="L687"></span><span id="L688"></span><span id="L689"></span><span id="L690"></span><span id="L691"></span><span class='kind'>function</span>limber_table_cluster_free</h3>
 <p class='muted'>lines 692–718 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L692-L718'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Release every array of a table (the struct itself is static storage).</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-limber_table_cluster_update'>limber_table_cluster_update</a></li>
@@ -1380,7 +1402,7 @@ Returns:
 <span class="line" id="L716"><span class="ln">716</span>    T-&gt;qdel = NULL;</span>
 <span class="line" id="L717"><span class="ln">717</span>  }</span>
 <span class="line" id="L718"><span class="ln">718</span>}</span></pre></details>
-<details class='py' id='py-limber_table_cluster_free'><summary>Python version (pycosmolike): limber_table_cluster_free</summary><pre class='doc'>Release every array of a table.
+<details class='py' id='py-limber_table_cluster_free'><summary>Python version (pycosmolike, legacy): limber_table_cluster_free</summary><pre class='doc'>Release every array of a table.
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_table_cluster_free (3ab49b0)
 
@@ -1419,9 +1441,10 @@ Returns:
 <span class="ln">921</span>        # free(T-&gt;qdel): nothing in Python
 <span class="ln">922</span>        T.qdel = None</pre></details>
 </section>
-<section class='def' id='def-limber_table_cluster_upsample'><h3><span class='kind'>function</span>limber_table_cluster_upsample</h3>
+<section class='def' id='def-limber_table_cluster_upsample'><h3><span id="L719"></span><span id="L720"></span><span id="L721"></span><span id="L722"></span><span id="L723"></span><span id="L724"></span><span id="L725"></span><span id="L726"></span><span id="L727"></span><span id="L728"></span><span id="L729"></span><span id="L730"></span><span id="L731"></span><span id="L732"></span><span id="L733"></span><span id="L734"></span><span id="L735"></span><span class='kind'>function</span>limber_table_cluster_upsample</h3>
 <p class='muted'>lines 736–864 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L736-L864'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Fill the dense grid from the exact rows with the house natural cubic
 spline in ln l.
 On interval [x_j, x_j + h] the spline is
@@ -1569,7 +1592,7 @@ evaluated in Horner form at each dense node&#x27;s precomputed (j, dx).</pre></d
 <span class="line" id="L862"><span class="ln">862</span>    }</span>
 <span class="line" id="L863"><span class="ln">863</span>  }</span>
 <span class="line" id="L864"><span class="ln">864</span>}</span></pre></details>
-<details class='py' id='py-limber_table_cluster_upsample'><summary>Python version (pycosmolike): limber_table_cluster_upsample</summary><pre class='doc'>Fill the dense grid T.tab from the exact rows T.tabe with the natural cubic spline in ln l.
+<details class='py' id='py-limber_table_cluster_upsample'><summary>Python version (pycosmolike, legacy): limber_table_cluster_upsample</summary><pre class='doc'>Fill the dense grid T.tab from the exact rows T.tabe with the natural cubic spline in ln l.
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_table_cluster_upsample (3ab49b0)
 
@@ -1718,9 +1741,10 @@ Returns:
 <span class="ln">1078</span>            dense[i] = y[j] + dx*(b + dx*(c[j] + dx*d))
 <span class="ln">1079</span>            i += 1</pre></details>
 </section>
-<section class='def' id='def-limber_table_cluster_update'><h3><span class='kind'>function</span>limber_table_cluster_update</h3>
+<section class='def' id='def-limber_table_cluster_update'><h3><span id="L865"></span><span id="L866"></span><span id="L867"></span><span id="L868"></span><span id="L869"></span><span id="L870"></span><span id="L871"></span><span id="L872"></span><span id="L873"></span><span id="L874"></span><span id="L875"></span><span id="L876"></span><span id="L877"></span><span class='kind'>function</span>limber_table_cluster_update</h3>
 <p class='muted'>lines 878–966 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L878-L966'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Bring a statistic&#x27;s table up to date.
 1. GEOMETRY (Ntable.random, block size): both grids, the dense-node map
 onto the exact grid, every array. Every allocation lives here; a
@@ -1835,7 +1859,7 @@ Thread safety: call outside parallel regions (the batch runs its own).</pre></de
 <span class="line" id="L964"><span class="ln">964</span>    <a href="#def-keys_stamp" title="keys_stamp in cosmolike/cosmo2D_cluster.c">keys_stamp</a>(T-&gt;cache, keys, nkeys);</span>
 <span class="line" id="L965"><span class="ln">965</span>  }</span>
 <span class="line" id="L966"><span class="ln">966</span>}</span></pre></details>
-<details class='py' id='py-limber_table_cluster_update'><summary>Python version (pycosmolike): limber_table_cluster_update</summary><pre class='doc'>Bring a statistic&#x27;s table up to date: its geometry (on Ntable.random and the block size), then its values.
+<details class='py' id='py-limber_table_cluster_update'><summary>Python version (pycosmolike, legacy): limber_table_cluster_update</summary><pre class='doc'>Bring a statistic&#x27;s table up to date: its geometry (on Ntable.random and the block size), then its values.
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_table_cluster_update (3ab49b0)
 
@@ -1937,9 +1961,10 @@ Returns:
 <span class="ln">1179</span>        <a href="#def-limber_table_cluster_upsample" title="limber_table_cluster_upsample in cosmolike/cosmo2D_cluster.c">limber_table_cluster_upsample</a>(T)
 <span class="ln">1180</span>        <a href="#def-keys_stamp" title="keys_stamp in cosmolike/cosmo2D_cluster.c">keys_stamp</a>(T.cache, keys, nkeys)</pre></details>
 </section>
-<section class='def' id='def-limber_table_cluster_read'><h3><span class='kind'>function</span>limber_table_cluster_read</h3>
+<section class='def' id='def-limber_table_cluster_read'><h3><span id="L967"></span><span id="L968"></span><span id="L969"></span><span id="L970"></span><span id="L971"></span><span id="L972"></span><span class='kind'>function</span>limber_table_cluster_read</h3>
 <p class='muted'>lines 973–989 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L973-L989'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Read row `row` of a table at multipole l (linear in ln l, the core&#x27;s
 interpol1d; outside the grid it warns and extrapolates, as cosmo2D.c).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -1968,7 +1993,7 @@ interpol1d; outside the grid it warns and extrapolates, as cosmo2D.c).</pre></de
 <span class="line" id="L987"><span class="ln">987</span>  return <a href="../../files/cosmolike/basics.c.html#def-interpol1d" title="interpol1d in cosmolike/basics.c">interpol1d</a>(T-&gt;tab[row], T-&gt;nell, T-&gt;lim[0], T-&gt;lim[1], T-&gt;lim[2],</span>
 <span class="line" id="L988"><span class="ln">988</span>    lnl);</span>
 <span class="line" id="L989"><span class="ln">989</span>}</span></pre></details>
-<details class='py' id='py-limber_table_cluster_read'><summary>Python version (pycosmolike): limber_table_cluster_read</summary><pre class='doc'>Row `row` of a table at multipole l, linear in ln l (warns and extrapolates outside the grid).
+<details class='py' id='py-limber_table_cluster_read'><summary>Python version (pycosmolike, legacy): limber_table_cluster_read</summary><pre class='doc'>Row `row` of a table at multipole l, linear in ln l (warns and extrapolates outside the grid).
 
 Translates: cosmolike/cosmo2D_cluster.c#limber_table_cluster_read (3ab49b0)
 
@@ -2001,9 +2026,10 @@ Returns:
 <span class="ln">1207</span>    return basics.interpol1d(T.tab[row], T.nell, T.lim[0], T.lim[1], T.lim[2],
 <span class="ln">1208</span>                             lnl)</pre></details>
 </section>
-<section class='def' id='def-cluster_leg_at_nodes'><h3><span class='kind'>function</span>cluster_leg_at_nodes</h3>
+<section class='def' id='def-cluster_leg_at_nodes'><h3><span id="L990"></span><span id="L991"></span><span id="L992"></span><span id="L993"></span><span id="L994"></span><span id="L995"></span><span id="L996"></span><span id="L997"></span><span id="L998"></span><span id="L999"></span><span id="L1000"></span><span id="L1001"></span><span id="L1002"></span><span id="L1003"></span><span id="L1004"></span><span id="L1005"></span><span id="L1006"></span><span id="L1007"></span><span id="L1008"></span><span id="L1009"></span><span class='kind'>function</span>cluster_leg_at_nodes</h3>
 <p class='muted'>lines 1010–1083 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1010-L1083'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Node quantities of the cluster field, per (cluster bin, richness bin,
 node):
 limber_weight          w_p (dchi/da) / f_K^2    (the Limber measure)
@@ -2097,7 +2123,7 @@ the arrays, so padding nodes (p &gt;= cn-&gt;npts) and switched-off terms stay 0
 <span class="line" id="L1081"><span class="ln">1081</span>    }</span>
 <span class="line" id="L1082"><span class="ln">1082</span>  }</span>
 <span class="line" id="L1083"><span class="ln">1083</span>}</span></pre></details>
-<details class='py' id='py-cluster_leg_at_nodes'><summary>Python version (pycosmolike): cluster_leg_at_nodes</summary><pre class='doc'>The node quantities of the cluster field: Limber weight, W_c, b W_c, and C_c W_mag,c.
+<details class='py' id='py-cluster_leg_at_nodes'><summary>Python version (pycosmolike, legacy): cluster_leg_at_nodes</summary><pre class='doc'>The node quantities of the cluster field: Limber weight, W_c, b W_c, and C_c W_mag,c.
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_leg_at_nodes (3ab49b0)
 
@@ -2184,9 +2210,10 @@ Returns:
 <span class="ln">1299</span>                        W_mag = radial_weights_cluster.W_mag_cluster(a, fK, ni, nl)
 <span class="ln">1300</span>                    cluster_magnification[ni, nl, p] = C_c*W_mag</pre></details>
 </section>
-<section class='def' id='def-nonlinear_power_at_nodes'><h3><span class='kind'>function</span>nonlinear_power_at_nodes</h3>
+<section class='def' id='def-nonlinear_power_at_nodes'><h3><span id="L1084"></span><span id="L1085"></span><span id="L1086"></span><span id="L1087"></span><span id="L1088"></span><span id="L1089"></span><span id="L1090"></span><span class='kind'>function</span>nonlinear_power_at_nodes</h3>
 <p class='muted'>lines 1091–1129 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1091-L1129'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Nonlinear matter power at every (cluster bin, multipole, node), at the
 Limber wavenumber k = (l + 1/2)/f_K: the P_delta accessor the galaxy
 spectra of cosmo2D.c read.</pre></details>
@@ -2239,7 +2266,7 @@ spectra of cosmo2D.c read.</pre></details>
 <span class="line" id="L1127"><span class="ln">1127</span>    free(pn);</span>
 <span class="line" id="L1128"><span class="ln">1128</span>  }</span>
 <span class="line" id="L1129"><span class="ln">1129</span>}</span></pre></details>
-<details class='py' id='py-nonlinear_power_at_nodes'><summary>Python version (pycosmolike): nonlinear_power_at_nodes</summary><pre class='doc'>P_NL at the Limber wavenumber of every (cluster bin, multipole, node).
+<details class='py' id='py-nonlinear_power_at_nodes'><summary>Python version (pycosmolike, legacy): nonlinear_power_at_nodes</summary><pre class='doc'>P_NL at the Limber wavenumber of every (cluster bin, multipole, node).
 
 Translates: cosmolike/cosmo2D_cluster.c#nonlinear_power_at_nodes (3ab49b0)
 
@@ -2294,9 +2321,10 @@ Returns:
 <span class="ln">1347</span>    # free(pn): nothing in Python
 <span class="ln">1348</span>    pn = None</pre></details>
 </section>
-<section class='def' id='def-linear_power_at_nodes'><h3><span class='kind'>function</span>linear_power_at_nodes</h3>
+<section class='def' id='def-linear_power_at_nodes'><h3><span id="L1130"></span><span id="L1131"></span><span id="L1132"></span><span id="L1133"></span><span id="L1134"></span><span id="L1135"></span><span id="L1136"></span><span id="L1137"></span><span id="L1138"></span><span id="L1139"></span><span id="L1140"></span><span id="L1141"></span><span class='kind'>function</span>linear_power_at_nodes</h3>
 <p class='muted'>lines 1142–1175 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1142-L1175'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Separable linear matter power at every (cluster bin, multipole, node), at
 the Limber wavenumber k = (l + 1/2)/f_K:
 P_lin(k, a_piv) [D(a)/D(a_piv)]^2,   a_piv = apiv[cluster bin],
@@ -2346,7 +2374,7 @@ section NON-LIMBER below). D from growfac_all, as in the radial rows.</pre></det
 <span class="line" id="L1173"><span class="ln">1173</span>    }</span>
 <span class="line" id="L1174"><span class="ln">1174</span>  }</span>
 <span class="line" id="L1175"><span class="ln">1175</span>}</span></pre></details>
-<details class='py' id='py-linear_power_at_nodes'><summary>Python version (pycosmolike): linear_power_at_nodes</summary><pre class='doc'>The separable linear spectrum P_lin(k, a_piv) [D(a)/D(a_piv)]^2 at every (cluster bin, multipole, node).
+<details class='py' id='py-linear_power_at_nodes'><summary>Python version (pycosmolike, legacy): linear_power_at_nodes</summary><pre class='doc'>The separable linear spectrum P_lin(k, a_piv) [D(a)/D(a_piv)]^2 at every (cluster bin, multipole, node).
 
 Translates: cosmolike/cosmo2D_cluster.c#linear_power_at_nodes (3ab49b0)
 
@@ -2399,9 +2427,10 @@ Returns:
 <span class="ln">1397</span>            for i in range(nell):
 <span class="ln">1398</span>                p_linear[ni, i, p] = cosmo3D.p_lin((lx[i] + 0.5)/fK, apiv[ni])*growth2</pre></details>
 </section>
-<section class='def' id='def-warmup_cluster_leg'><h3><span class='kind'>function</span>warmup_cluster_leg</h3>
+<section class='def' id='def-warmup_cluster_leg'><h3><span id="L1176"></span><span id="L1177"></span><span id="L1178"></span><span id="L1179"></span><span id="L1180"></span><span id="L1181"></span><span id="L1182"></span><span id="L1183"></span><span class='kind'>function</span>warmup_cluster_leg</h3>
 <p class='muted'>lines 1184–1200 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1184-L1200'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Warm the lazily built tables every cluster Limber integrand reads, single
 threaded, before any parallel region: every cluster table
 (cluster_warmup, the contract of halo_cluster.h), then one call of each
@@ -2434,7 +2463,7 @@ reader at a support node.</pre></details>
 <span class="line" id="L1198"><span class="ln">1198</span>  (void) <a href="../../files/cosmolike/halo_cluster.c.html#def-bcl_richness" title="bcl_richness in cosmolike/halo_cluster.c">bcl_richness</a>(a, 0);</span>
 <span class="line" id="L1199"><span class="ln">1199</span>  (void) <a href="../../files/cosmolike/cosmo3D.c.html#def-Pdelta" title="Pdelta in cosmolike/cosmo3D.c">Pdelta</a>(k, a);</span>
 <span class="line" id="L1200"><span class="ln">1200</span>}</span></pre></details>
-<details class='py' id='py-warmup_cluster_leg'><summary>Python version (pycosmolike): warmup_cluster_leg</summary><pre class='doc'>One call of each cluster-leg reader at the first node of cluster bin 0, results discarded.
+<details class='py' id='py-warmup_cluster_leg'><summary>Python version (pycosmolike, legacy): warmup_cluster_leg</summary><pre class='doc'>One call of each cluster-leg reader at the first node of cluster bin 0, results discarded.
 
 Translates: cosmolike/cosmo2D_cluster.c#warmup_cluster_leg (3ab49b0)
 
@@ -2469,9 +2498,10 @@ Returns:
 <span class="ln">1430</span>    halo_cluster.bcl_richness(a, 0)
 <span class="ln">1431</span>    cosmo3D.Pdelta(k, a)</pre></details>
 </section>
-<section class='def' id='def-check_cluster_setup'><h3><span class='kind'>function</span>check_cluster_setup</h3>
+<section class='def' id='def-check_cluster_setup'><h3><span id="L1201"></span><span id="L1202"></span><span id="L1203"></span><span class='kind'>function</span>check_cluster_setup</h3>
 <p class='muted'>lines 1204–1216 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1204-L1216'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>basic checks shared by every cluster statistic</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-N_cluster_tomo'>N_cluster_tomo</a></li>
@@ -2493,7 +2523,7 @@ Returns:
 <span class="line" id="L1214"><span class="ln">1214</span>    exit(1);</span>
 <span class="line" id="L1215"><span class="ln">1215</span>  }</span>
 <span class="line" id="L1216"><span class="ln">1216</span>}</span></pre></details>
-<details class='py' id='py-check_cluster_setup'><summary>Python version (pycosmolike): check_cluster_setup</summary><pre class='doc'>Stop the program if the cluster redshift or richness bins are not set.
+<details class='py' id='py-check_cluster_setup'><summary>Python version (pycosmolike, legacy): check_cluster_setup</summary><pre class='doc'>Stop the program if the cluster redshift or richness bins are not set.
 
 Translates: cosmolike/cosmo2D_cluster.c#check_cluster_setup (3ab49b0)
 
@@ -2516,9 +2546,10 @@ Returns:
 <span class="ln">1450</span>                      structs_cluster.cluster.richness_nbin)
 <span class="ln">1451</span>        raise SystemExit(1)</pre></details>
 </section>
-<section class='def' id='def-check_cluster_setup_cs'><h3><span class='kind'>function</span>check_cluster_setup_cs</h3>
+<section class='def' id='def-check_cluster_setup_cs'><h3><span id="L1217"></span><span id="L1218"></span><span id="L1219"></span><span id="L1220"></span><span id="L1221"></span><span id="L1222"></span><span id="L1223"></span><span id="L1224"></span><span id="L1225"></span><span id="L1226"></span><span id="L1227"></span><span id="L1228"></span><span id="L1229"></span><span id="L1230"></span><span id="L1231"></span><span id="L1232"></span><span id="L1233"></span><span id="L1234"></span><span id="L1235"></span><span id="L1236"></span><span id="L1237"></span><span id="L1238"></span><span class='kind'>function</span>check_cluster_setup_cs</h3>
 <p class='muted'>lines 1239–1252 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1239-L1252'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>[SECTION] CLUSTER LENSING: C_cs
 PHYSICAL DERIVATION &amp; LOGIC FLOW (2503.13631 eqs 4, 10, 20-22, 27-28)
 1. Limber (eq 10) at k = (l + 1/2)/f_K(chi):
@@ -2559,7 +2590,7 @@ b W_c - 2 W_mag,c, the geometric dilution of a flux-free sample.</pre></details>
 <span class="line" id="L1250"><span class="ln">1250</span>    exit(1);</span>
 <span class="line" id="L1251"><span class="ln">1251</span>  }</span>
 <span class="line" id="L1252"><span class="ln">1252</span>}</span></pre></details>
-<details class='py' id='py-check_cluster_setup_cs'><summary>Python version (pycosmolike): check_cluster_setup_cs</summary><pre class='doc'>Stop the program if cluster lensing is requested without cs pairs or source bins.
+<details class='py' id='py-check_cluster_setup_cs'><summary>Python version (pycosmolike, legacy): check_cluster_setup_cs</summary><pre class='doc'>Stop the program if cluster lensing is requested without cs pairs or source bins.
 
 Translates: cosmolike/cosmo2D_cluster.c#check_cluster_setup_cs (3ab49b0)
 
@@ -2583,9 +2614,10 @@ Returns:
 <span class="ln">1490</span>                      structs.redshift.shear_nbin)
 <span class="ln">1491</span>        raise SystemExit(1)</pre></details>
 </section>
-<section class='def' id='def-C_cs_tomo_limber_work'><h3><span class='kind'>function</span>C_cs_tomo_limber_work</h3>
+<section class='def' id='def-C_cs_tomo_limber_work'><h3><span id="L1253"></span><span id="L1254"></span><span id="L1255"></span><span id="L1256"></span><span id="L1257"></span><span id="L1258"></span><span id="L1259"></span><span id="L1260"></span><span id="L1261"></span><span id="L1262"></span><span id="L1263"></span><span id="L1264"></span><span id="L1265"></span><span id="L1266"></span><span id="L1267"></span><span id="L1268"></span><span id="L1269"></span><span id="L1270"></span><span id="L1271"></span><span id="L1272"></span><span class='kind'>function</span>C_cs_tomo_limber_work</h3>
 <p class='muted'>lines 1273–1477 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1273-L1477'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Core of every cluster-lensing C_l (the C_gs_tomo_limber_work design):
 node quantities once per (bin, node), spectra once per (bin, l, node),
 then one vectorized sum over the nodes per (row, l).
@@ -2827,7 +2859,7 @@ ZS_cs(n)), richness bin nl, multipole lx[i].</pre></details>
 <span class="line" id="L1475"><span class="ln">1475</span>  free(p_nonlinear);</span>
 <span class="line" id="L1476"><span class="ln">1476</span>  free(p_one_halo);</span>
 <span class="line" id="L1477"><span class="ln">1477</span>}</span></pre></details>
-<details class='py' id='py-C_cs_tomo_limber_work'><summary>Python version (pycosmolike): C_cs_tomo_limber_work</summary><pre class='doc'>The engine of every cluster-lensing C_l: all (cs pair, richness bin) rows at all multipoles.
+<details class='py' id='py-C_cs_tomo_limber_work'><summary>Python version (pycosmolike, legacy): C_cs_tomo_limber_work</summary><pre class='doc'>The engine of every cluster-lensing C_l: all (cs pair, richness bin) rows at all multipoles.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cs_tomo_limber_work (3ab49b0)
 
@@ -3055,9 +3087,10 @@ Returns:
 <span class="ln">1723</span>    # free(p_one_halo): nothing in Python
 <span class="ln">1724</span>    p_one_halo = None</pre></details>
 </section>
-<section class='def' id='def-C_cs_tomo_limber_batch_rows'><h3><span class='kind'>function</span>C_cs_tomo_limber_batch_rows</h3>
+<section class='def' id='def-C_cs_tomo_limber_batch_rows'><h3><span id="L1478"></span><span id="L1479"></span><span id="L1480"></span><span id="L1481"></span><span id="L1482"></span><span id="L1483"></span><span id="L1484"></span><span class='kind'>function</span>C_cs_tomo_limber_batch_rows</h3>
 <p class='muted'>lines 1485–1517 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1485-L1517'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Exact cluster-lensing C_l of every row (pair n, richness nl) at nell
 multipoles: nodes, prefactors, work function. rows[n*richness_nbin +
 nl][i].</pre></details>
@@ -3108,7 +3141,7 @@ nl][i].</pre></details>
 <span class="line" id="L1515"><span class="ln">1515</span>  free(ep_shear);</span>
 <span class="line" id="L1516"><span class="ln">1516</span>  <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all);</span>
 <span class="line" id="L1517"><span class="ln">1517</span>}</span></pre></details>
-<details class='py' id='py-C_cs_tomo_limber_batch_rows'><summary>Python version (pycosmolike): C_cs_tomo_limber_batch_rows</summary><pre class='doc'>The exact cluster-lensing C_l of every (cs pair, richness bin) row at nell multipoles.
+<details class='py' id='py-C_cs_tomo_limber_batch_rows'><summary>Python version (pycosmolike, legacy): C_cs_tomo_limber_batch_rows</summary><pre class='doc'>The exact cluster-lensing C_l of every (cs pair, richness bin) row at nell multipoles.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cs_tomo_limber_batch_rows (3ab49b0)
 
@@ -3165,9 +3198,10 @@ Returns:
 <span class="ln">1776</span>    ep_shear = None
 <span class="ln">1777</span>    <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all)</pre></details>
 </section>
-<section class='def' id='def-C_cs_tomo_limber_nointerp_ells'><h3><span class='kind'>function</span>C_cs_tomo_limber_nointerp_ells</h3>
+<section class='def' id='def-C_cs_tomo_limber_nointerp_ells'><h3><span id="L1518"></span><span id="L1519"></span><span id="L1520"></span><span id="L1521"></span><span id="L1522"></span><span id="L1523"></span><span class='kind'>function</span>C_cs_tomo_limber_nointerp_ells</h3>
 <p class='muted'>lines 1524–1548 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1524-L1548'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Public batch: out[n][nl][i] = C_cs(ells[i]) of cs pair n = (ZC_cs(n),
 ZS_cs(n)) and richness bin nl (out: malloc3d by the caller).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -3204,7 +3238,7 @@ ZS_cs(n)) and richness bin nl (out: malloc3d by the caller).</pre></details>
 <span class="line" id="L1546"><span class="ln">1546</span>  }</span>
 <span class="line" id="L1547"><span class="ln">1547</span>  free(rows);</span>
 <span class="line" id="L1548"><span class="ln">1548</span>}</span></pre></details>
-<details class='py' id='py-C_cs_tomo_limber_nointerp_ells'><summary>Python version (pycosmolike): C_cs_tomo_limber_nointerp_ells</summary><pre class='doc'>C_cs at nell multipoles for every cs pair and richness bin, out[n][nl][i].
+<details class='py' id='py-C_cs_tomo_limber_nointerp_ells'><summary>Python version (pycosmolike, legacy): C_cs_tomo_limber_nointerp_ells</summary><pre class='doc'>C_cs at nell multipoles for every cs pair and richness bin, out[n][nl][i].
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cs_tomo_limber_nointerp_ells (3ab49b0)
 
@@ -3247,9 +3281,10 @@ Returns:
 <span class="ln">1821</span>    # free(rows): nothing in Python
 <span class="ln">1822</span>    rows = None</pre></details>
 </section>
-<section class='def' id='def-C_cs_tomo_limber_table'><h3><span class='kind'>function</span>C_cs_tomo_limber_table</h3>
+<section class='def' id='def-C_cs_tomo_limber_table'><h3><span id="L1549"></span><span id="L1550"></span><span id="L1551"></span><span id="L1552"></span><span id="L1553"></span><span id="L1554"></span><span class='kind'>function</span>C_cs_tomo_limber_table</h3>
 <p class='muted'>lines 1555–1571 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1555-L1571'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>The cached cluster-lensing table (exact at Ntable.N_ell[NODES_COARSE]
 nodes, spline onto the dense grid).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -3277,7 +3312,7 @@ nodes, spline onto the dense grid).</pre></details>
 <span class="line" id="L1569"><span class="ln">1569</span></span>
 <span class="line" id="L1570"><span class="ln">1570</span>  return &amp;table;</span>
 <span class="line" id="L1571"><span class="ln">1571</span>}</span></pre></details>
-<details class='py' id='py-C_cs_tomo_limber_table'><summary>Python version (pycosmolike): C_cs_tomo_limber_table</summary><pre class='doc'>The cached cluster-lensing table, brought up to date.
+<details class='py' id='py-C_cs_tomo_limber_table'><summary>Python version (pycosmolike, legacy): C_cs_tomo_limber_table</summary><pre class='doc'>The cached cluster-lensing table, brought up to date.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cs_tomo_limber_table (3ab49b0)
 
@@ -3304,9 +3339,10 @@ Returns:
 <span class="ln">1851</span>
 <span class="ln">1852</span>    return _C_cs_tomo_limber_table_table</pre></details>
 </section>
-<section class='def' id='def-C_cs_tomo_limber'><h3><span class='kind'>function</span>C_cs_tomo_limber</h3>
+<section class='def' id='def-C_cs_tomo_limber'><h3><span id="L1572"></span><span id="L1573"></span><span id="L1574"></span><span id="L1575"></span><span id="L1576"></span><span id="L1577"></span><span class='kind'>function</span>C_cs_tomo_limber</h3>
 <p class='muted'>lines 1578–1604 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1578-L1604'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>C_cs at multipole l for richness bin nl, cluster bin ni, source bin ns,
 read from the cached table. 0 for a (ni, ns) outside the pair list.</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -3343,7 +3379,7 @@ read from the cached table. 0 for a (ni, ns) outside the pair list.</pre></detai
 <span class="line" id="L1602"><span class="ln">1602</span>  const int row = n*cluster.richness_nbin + nl;</span>
 <span class="line" id="L1603"><span class="ln">1603</span>  return <a href="#def-limber_table_cluster_read" title="limber_table_cluster_read in cosmolike/cosmo2D_cluster.c">limber_table_cluster_read</a>(T, row, l);</span>
 <span class="line" id="L1604"><span class="ln">1604</span>}</span></pre></details>
-<details class='py' id='py-C_cs_tomo_limber'><summary>Python version (pycosmolike): C_cs_tomo_limber</summary><pre class='doc'>C_cs at multipole l, read from the cached table; 0 for a (ni, ns) outside the pair list.
+<details class='py' id='py-C_cs_tomo_limber'><summary>Python version (pycosmolike, legacy): C_cs_tomo_limber</summary><pre class='doc'>C_cs at multipole l, read from the cached table; 0 for a (ni, ns) outside the pair list.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cs_tomo_limber (3ab49b0)
 
@@ -3387,9 +3423,10 @@ Returns:
 <span class="ln">1892</span>    row = n*structs_cluster.cluster.richness_nbin + nl
 <span class="ln">1893</span>    return <a href="#def-limber_table_cluster_read" title="limber_table_cluster_read in cosmolike/cosmo2D_cluster.c">limber_table_cluster_read</a>(T, row, l)</pre></details>
 </section>
-<section class='def' id='def-cc_richness_npairs'><h3><span class='kind'>function</span>cc_richness_npairs</h3>
+<section class='def' id='def-cc_richness_npairs'><h3><span id="L1605"></span><span id="L1606"></span><span id="L1607"></span><span id="L1608"></span><span id="L1609"></span><span id="L1610"></span><span id="L1611"></span><span id="L1612"></span><span id="L1613"></span><span id="L1614"></span><span id="L1615"></span><span id="L1616"></span><span id="L1617"></span><span id="L1618"></span><span id="L1619"></span><span id="L1620"></span><span id="L1621"></span><span class='kind'>function</span>cc_richness_npairs</h3>
 <p class='muted'>lines 1622–1625 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1622-L1625'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>number of richness pairs nl1 &lt;= nl2 of a cluster bin</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-C_cc_tomo_limber_nointerp_ells'>C_cc_tomo_limber_nointerp_ells</a></li>
@@ -3403,7 +3440,7 @@ Returns:
 <span class="line" id="L1623"><span class="ln">1623</span>{</span>
 <span class="line" id="L1624"><span class="ln">1624</span>  return cluster.richness_nbin*(cluster.richness_nbin + 1)/2;</span>
 <span class="line" id="L1625"><span class="ln">1625</span>}</span></pre></details>
-<details class='py' id='py-cc_richness_npairs'><summary>Python version (pycosmolike): cc_richness_npairs</summary><pre class='doc'>The number of richness pairs nl1 &lt;= nl2 of a cluster bin.
+<details class='py' id='py-cc_richness_npairs'><summary>Python version (pycosmolike, legacy): cc_richness_npairs</summary><pre class='doc'>The number of richness pairs nl1 &lt;= nl2 of a cluster bin.
 
 Translates: cosmolike/cosmo2D_cluster.c#cc_richness_npairs (3ab49b0)
 
@@ -3419,9 +3456,10 @@ Returns:
 <span class="ln">1919</span>    # (C line 1624; integer division of non-negative ints)
 <span class="ln">1920</span>    return structs_cluster.cluster.richness_nbin*(structs_cluster.cluster.richness_nbin + 1)//2</pre></details>
 </section>
-<section class='def' id='def-check_cluster_setup_cc'><h3><span class='kind'>function</span>check_cluster_setup_cc</h3>
+<section class='def' id='def-check_cluster_setup_cc'><h3><span id="L1626"></span><span id="L1627"></span><span class='kind'>function</span>check_cluster_setup_cc</h3>
 <p class='muted'>lines 1628–1638 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1628-L1638'>GitHub</a></p>
 <pre>static void check_cluster_setup_cc(void)</pre>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-check_cluster_setup'>check_cluster_setup</a></li>
 </ul>
@@ -3444,7 +3482,7 @@ Returns:
 <span class="line" id="L1636"><span class="ln">1636</span>    exit(1);</span>
 <span class="line" id="L1637"><span class="ln">1637</span>  }</span>
 <span class="line" id="L1638"><span class="ln">1638</span>}</span></pre></details>
-<details class='py' id='py-check_cluster_setup_cc'><summary>Python version (pycosmolike): check_cluster_setup_cc</summary><pre class='doc'>Stop the program if cluster clustering is requested with cc_npowerspectra out of range.
+<details class='py' id='py-check_cluster_setup_cc'><summary>Python version (pycosmolike, legacy): check_cluster_setup_cc</summary><pre class='doc'>Stop the program if cluster clustering is requested with cc_npowerspectra out of range.
 
 Translates: cosmolike/cosmo2D_cluster.c#check_cluster_setup_cc (3ab49b0)
 
@@ -3466,9 +3504,10 @@ Returns:
 <span class="ln">1937</span>                      structs_cluster.cluster.zdist_nbin)
 <span class="ln">1938</span>        raise SystemExit(1)</pre></details>
 </section>
-<section class='def' id='def-C_cc_tomo_limber_work'><h3><span class='kind'>function</span>C_cc_tomo_limber_work</h3>
+<section class='def' id='def-C_cc_tomo_limber_work'><h3><span id="L1639"></span><span id="L1640"></span><span id="L1641"></span><span id="L1642"></span><span id="L1643"></span><span id="L1644"></span><span id="L1645"></span><span id="L1646"></span><span id="L1647"></span><span id="L1648"></span><span id="L1649"></span><span id="L1650"></span><span id="L1651"></span><span id="L1652"></span><span id="L1653"></span><span id="L1654"></span><span class='kind'>function</span>C_cc_tomo_limber_work</h3>
 <p class='muted'>lines 1655–1760 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1655-L1760'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Core of every cluster-clustering C_l (the C_gg_tomo_limber_work design).
 Memory layout (padded to npts_max; unused entries are 0):
 limber_weight          [cluster bin][node]
@@ -3605,7 +3644,7 @@ pair n = (NL1_cc(n), NL2_cc(n)), multipole lx[i].</pre></details>
 <span class="line" id="L1758"><span class="ln">1758</span>  free(cluster_leg);</span>
 <span class="line" id="L1759"><span class="ln">1759</span>  free(p_matter);</span>
 <span class="line" id="L1760"><span class="ln">1760</span>}</span></pre></details>
-<details class='py' id='py-C_cc_tomo_limber_work'><summary>Python version (pycosmolike): C_cc_tomo_limber_work</summary><pre class='doc'>The engine of every cluster-clustering C_l: all (cluster bin, richness pair) rows at all multipoles.
+<details class='py' id='py-C_cc_tomo_limber_work'><summary>Python version (pycosmolike, legacy): C_cc_tomo_limber_work</summary><pre class='doc'>The engine of every cluster-clustering C_l: all (cluster bin, richness pair) rows at all multipoles.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cc_tomo_limber_work (3ab49b0)
 
@@ -3733,9 +3772,10 @@ Returns:
 <span class="ln">2066</span>    # free(p_matter): nothing in Python
 <span class="ln">2067</span>    p_matter = None</pre></details>
 </section>
-<section class='def' id='def-C_cc_tomo_limber_batch_rows'><h3><span class='kind'>function</span>C_cc_tomo_limber_batch_rows</h3>
+<section class='def' id='def-C_cc_tomo_limber_batch_rows'><h3><span id="L1761"></span><span id="L1762"></span><span id="L1763"></span><span id="L1764"></span><span id="L1765"></span><span id="L1766"></span><span class='kind'>function</span>C_cc_tomo_limber_batch_rows</h3>
 <p class='muted'>lines 1767–1795 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1767-L1795'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Exact cluster-clustering C_l of every row (cluster bin ni, richness pair
 n) at nell multipoles: rows[ni*npairs_richness + n][i].</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -3780,7 +3820,7 @@ n) at nell multipoles: rows[ni*npairs_richness + n][i].</pre></details>
 <span class="line" id="L1793"><span class="ln">1793</span>  free(ep_mag);</span>
 <span class="line" id="L1794"><span class="ln">1794</span>  <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all);</span>
 <span class="line" id="L1795"><span class="ln">1795</span>}</span></pre></details>
-<details class='py' id='py-C_cc_tomo_limber_batch_rows'><summary>Python version (pycosmolike): C_cc_tomo_limber_batch_rows</summary><pre class='doc'>The exact cluster-clustering C_l of every (cluster bin, richness pair) row at nell multipoles.
+<details class='py' id='py-C_cc_tomo_limber_batch_rows'><summary>Python version (pycosmolike, legacy): C_cc_tomo_limber_batch_rows</summary><pre class='doc'>The exact cluster-clustering C_l of every (cluster bin, richness pair) row at nell multipoles.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cc_tomo_limber_batch_rows (3ab49b0)
 
@@ -3832,9 +3872,10 @@ Returns:
 <span class="ln">2113</span>    ep_mag = None
 <span class="ln">2114</span>    <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all)</pre></details>
 </section>
-<section class='def' id='def-C_cc_tomo_limber_nointerp_ells'><h3><span class='kind'>function</span>C_cc_tomo_limber_nointerp_ells</h3>
+<section class='def' id='def-C_cc_tomo_limber_nointerp_ells'><h3><span id="L1796"></span><span id="L1797"></span><span id="L1798"></span><span id="L1799"></span><span id="L1800"></span><span id="L1801"></span><span class='kind'>function</span>C_cc_tomo_limber_nointerp_ells</h3>
 <p class='muted'>lines 1802–1826 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1802-L1826'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Public batch: out[ni][n][i] = C_cc(ells[i]) of cluster bin ni and
 richness pair n = (NL1_cc(n), NL2_cc(n)) (out: malloc3d by the caller).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -3872,7 +3913,7 @@ richness pair n = (NL1_cc(n), NL2_cc(n)) (out: malloc3d by the caller).</pre></d
 <span class="line" id="L1824"><span class="ln">1824</span>  }</span>
 <span class="line" id="L1825"><span class="ln">1825</span>  free(rows);</span>
 <span class="line" id="L1826"><span class="ln">1826</span>}</span></pre></details>
-<details class='py' id='py-C_cc_tomo_limber_nointerp_ells'><summary>Python version (pycosmolike): C_cc_tomo_limber_nointerp_ells</summary><pre class='doc'>The exact cluster-clustering C_l of every cluster bin and richness pair at the nell multipoles ells.
+<details class='py' id='py-C_cc_tomo_limber_nointerp_ells'><summary>Python version (pycosmolike, legacy): C_cc_tomo_limber_nointerp_ells</summary><pre class='doc'>The exact cluster-clustering C_l of every cluster bin and richness pair at the nell multipoles ells.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cc_tomo_limber_nointerp_ells (3ab49b0)
 
@@ -3912,9 +3953,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2121</span>def C_cc_tomo
 <span class="ln">2149</span>    # free(rows): nothing in Python
 <span class="ln">2150</span>    rows = None</pre></details>
 </section>
-<section class='def' id='def-C_cc_tomo_limber_table'><h3><span class='kind'>function</span>C_cc_tomo_limber_table</h3>
+<section class='def' id='def-C_cc_tomo_limber_table'><h3><span id="L1827"></span><span id="L1828"></span><span id="L1829"></span><span id="L1830"></span><span id="L1831"></span><span id="L1832"></span><span class='kind'>function</span>C_cc_tomo_limber_table</h3>
 <p class='muted'>lines 1833–1849 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1833-L1849'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>The cached cluster-clustering table (exact at N_ell nodes for the BAO
 wiggles, spline onto the dense grid).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -3943,7 +3985,7 @@ wiggles, spline onto the dense grid).</pre></details>
 <span class="line" id="L1847"><span class="ln">1847</span></span>
 <span class="line" id="L1848"><span class="ln">1848</span>  return &amp;table;</span>
 <span class="line" id="L1849"><span class="ln">1849</span>}</span></pre></details>
-<details class='py' id='py-C_cc_tomo_limber_table'><summary>Python version (pycosmolike): C_cc_tomo_limber_table</summary><pre class='doc'>The cached cluster-clustering table, brought up to date on its keys.
+<details class='py' id='py-C_cc_tomo_limber_table'><summary>Python version (pycosmolike, legacy): C_cc_tomo_limber_table</summary><pre class='doc'>The cached cluster-clustering table, brought up to date on its keys.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cc_tomo_limber_table (3ab49b0)
 
@@ -3973,9 +4015,10 @@ Returns:
 <span class="ln">2184</span>
 <span class="ln">2185</span>    return table</pre></details>
 </section>
-<section class='def' id='def-cc_row'><h3><span class='kind'>function</span>cc_row</h3>
+<section class='def' id='def-cc_row'><h3><span id="L1850"></span><span id="L1851"></span><span id="L1852"></span><span id="L1853"></span><span id="L1854"></span><span id="L1855"></span><span class='kind'>function</span>cc_row</h3>
 <p class='muted'>lines 1856–1871 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1856-L1871'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Row of (cluster bin ni, richness pair nl1, nl2) in the cc block; the
 spectrum is symmetric in the richness pair, so the order is free.</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -4003,7 +4046,7 @@ spectrum is symmetric in the richness pair, so the order is free.</pre></details
 <span class="line" id="L1869"><span class="ln">1869</span>  }</span>
 <span class="line" id="L1870"><span class="ln">1870</span>  return ni*<a href="#def-cc_richness_npairs" title="cc_richness_npairs in cosmolike/cosmo2D_cluster.c">cc_richness_npairs</a>() + n;</span>
 <span class="line" id="L1871"><span class="ln">1871</span>}</span></pre></details>
-<details class='py' id='py-cc_row'><summary>Python version (pycosmolike): cc_row</summary><pre class='doc'>The row of cluster bin ni and richness pair (nl1, nl2) in the cc block, in either order of the pair.
+<details class='py' id='py-cc_row'><summary>Python version (pycosmolike, legacy): cc_row</summary><pre class='doc'>The row of cluster bin ni and richness pair (nl1, nl2) in the cc block, in either order of the pair.
 
 Translates: cosmolike/cosmo2D_cluster.c#cc_row (3ab49b0)
 
@@ -4038,9 +4081,10 @@ Returns:
 <span class="ln">2215</span>        raise SystemExit(1)
 <span class="ln">2216</span>    return ni*<a href="#def-cc_richness_npairs" title="cc_richness_npairs in cosmolike/cosmo2D_cluster.c">cc_richness_npairs</a>() + n</pre></details>
 </section>
-<section class='def' id='def-C_cc_tomo_limber'><h3><span class='kind'>function</span>C_cc_tomo_limber</h3>
+<section class='def' id='def-C_cc_tomo_limber'><h3><span id="L1872"></span><span id="L1873"></span><span id="L1874"></span><span id="L1875"></span><span id="L1876"></span><span id="L1877"></span><span class='kind'>function</span>C_cc_tomo_limber</h3>
 <p class='muted'>lines 1878–1899 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1878-L1899'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>C_cc at multipole l for richness bins (nl1, nl2) in cluster bin ni, read
 from the cached table.</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -4072,7 +4116,7 @@ from the cached table.</pre></details>
 <span class="line" id="L1897"><span class="ln">1897</span></span>
 <span class="line" id="L1898"><span class="ln">1898</span>  return <a href="#def-limber_table_cluster_read" title="limber_table_cluster_read in cosmolike/cosmo2D_cluster.c">limber_table_cluster_read</a>(T, <a href="#def-cc_row" title="cc_row in cosmolike/cosmo2D_cluster.c">cc_row</a>(nl1, nl2, ni), l);</span>
 <span class="line" id="L1899"><span class="ln">1899</span>}</span></pre></details>
-<details class='py' id='py-C_cc_tomo_limber'><summary>Python version (pycosmolike): C_cc_tomo_limber</summary><pre class='doc'>C_cc at multipole l for richness bins (nl1, nl2) in cluster bin ni, read from the cached table.
+<details class='py' id='py-C_cc_tomo_limber'><summary>Python version (pycosmolike, legacy): C_cc_tomo_limber</summary><pre class='doc'>C_cc at multipole l for richness bins (nl1, nl2) in cluster bin ni, read from the cached table.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cc_tomo_limber (3ab49b0)
 
@@ -4112,9 +4156,10 @@ Returns:
 <span class="ln">2249</span>
 <span class="ln">2250</span>    return <a href="#def-limber_table_cluster_read" title="limber_table_cluster_read in cosmolike/cosmo2D_cluster.c">limber_table_cluster_read</a>(T, <a href="#def-cc_row" title="cc_row in cosmolike/cosmo2D_cluster.c">cc_row</a>(nl1, nl2, ni), l)</pre></details>
 </section>
-<section class='def' id='def-check_cluster_setup_cg'><h3><span class='kind'>function</span>check_cluster_setup_cg</h3>
+<section class='def' id='def-check_cluster_setup_cg'><h3><span id="L1900"></span><span id="L1901"></span><span id="L1902"></span><span id="L1903"></span><span id="L1904"></span><span id="L1905"></span><span id="L1906"></span><span id="L1907"></span><span id="L1908"></span><span id="L1909"></span><span id="L1910"></span><span id="L1911"></span><span id="L1912"></span><span id="L1913"></span><span id="L1914"></span><span id="L1915"></span><span id="L1916"></span><span id="L1917"></span><span class='kind'>function</span>check_cluster_setup_cg</h3>
 <p class='muted'>lines 1918–1931 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1918-L1931'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>[SECTION] CLUSTER-GALAXY CLUSTERING: C_cg
 PHYSICAL DERIVATION &amp; LOGIC FLOW (2503.13631 eqs 7, 9, 10, 20-21, 27-28)
 1. cluster leg (bin ni, richness nl): b_nl W_c + C_c ep_mag W_mag,c
@@ -4151,7 +4196,7 @@ galaxy magnification included.</pre></details>
 <span class="line" id="L1929"><span class="ln">1929</span>    exit(1);</span>
 <span class="line" id="L1930"><span class="ln">1930</span>  }</span>
 <span class="line" id="L1931"><span class="ln">1931</span>}</span></pre></details>
-<details class='py' id='py-check_cluster_setup_cg'><summary>Python version (pycosmolike): check_cluster_setup_cg</summary><pre class='doc'>Stop unless the cluster bins, the cg pairs, and the lens bins are set.
+<details class='py' id='py-check_cluster_setup_cg'><summary>Python version (pycosmolike, legacy): check_cluster_setup_cg</summary><pre class='doc'>Stop unless the cluster bins, the cg pairs, and the lens bins are set.
 
 Translates: cosmolike/cosmo2D_cluster.c#check_cluster_setup_cg (3ab49b0)
 
@@ -4173,9 +4218,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2268</span>def check_clu
 <span class="ln">2283</span>                      structs.redshift.clustering_nbin)
 <span class="ln">2284</span>        raise SystemExit(1)</pre></details>
 </section>
-<section class='def' id='def-C_cg_tomo_limber_work'><h3><span class='kind'>function</span>C_cg_tomo_limber_work</h3>
+<section class='def' id='def-C_cg_tomo_limber_work'><h3><span id="L1932"></span><span id="L1933"></span><span id="L1934"></span><span id="L1935"></span><span id="L1936"></span><span id="L1937"></span><span id="L1938"></span><span id="L1939"></span><span id="L1940"></span><span id="L1941"></span><span id="L1942"></span><span id="L1943"></span><span id="L1944"></span><span id="L1945"></span><span id="L1946"></span><span id="L1947"></span><span id="L1948"></span><span class='kind'>function</span>C_cg_tomo_limber_work</h3>
 <p class='muted'>lines 1949–2096 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L1949-L2096'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Core of every cluster-galaxy C_l.
 Memory layout (padded to npts_max; unused entries are 0):
 limber_weight          [cluster bin][node]
@@ -4358,7 +4404,7 @@ ZG_cg(n)), richness bin nl, multipole lx[i].</pre></details>
 <span class="line" id="L2094"><span class="ln">2094</span>  free(galaxy_leg);</span>
 <span class="line" id="L2095"><span class="ln">2095</span>  free(p_matter);</span>
 <span class="line" id="L2096"><span class="ln">2096</span>}</span></pre></details>
-<details class='py' id='py-C_cg_tomo_limber_work'><summary>Python version (pycosmolike): C_cg_tomo_limber_work</summary><pre class='doc'>Core of every cluster-galaxy C_l: node quantities once per (bin, node), spectra once per (bin, l, node), then
+<details class='py' id='py-C_cg_tomo_limber_work'><summary>Python version (pycosmolike, legacy): C_cg_tomo_limber_work</summary><pre class='doc'>Core of every cluster-galaxy C_l: node quantities once per (bin, node), spectra once per (bin, l, node), then
 one sum over the nodes per (row, l).
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cg_tomo_limber_work (3ab49b0)
@@ -4515,9 +4561,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2302</span>def C_cg_tomo
 <span class="ln">2442</span>    galaxy_leg = None
 <span class="ln">2443</span>    p_matter = None</pre></details>
 </section>
-<section class='def' id='def-C_cg_tomo_limber_batch_rows'><h3><span class='kind'>function</span>C_cg_tomo_limber_batch_rows</h3>
+<section class='def' id='def-C_cg_tomo_limber_batch_rows'><h3><span id="L2097"></span><span id="L2098"></span><span id="L2099"></span><span id="L2100"></span><span id="L2101"></span><span id="L2102"></span><span class='kind'>function</span>C_cg_tomo_limber_batch_rows</h3>
 <p class='muted'>lines 2103–2131 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2103-L2131'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Exact cluster-galaxy C_l of every row (cg pair n, richness nl) at nell
 multipoles: rows[n*richness_nbin + nl][i].</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -4562,7 +4609,7 @@ multipoles: rows[n*richness_nbin + nl][i].</pre></details>
 <span class="line" id="L2129"><span class="ln">2129</span>  free(ep_mag);</span>
 <span class="line" id="L2130"><span class="ln">2130</span>  <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all);</span>
 <span class="line" id="L2131"><span class="ln">2131</span>}</span></pre></details>
-<details class='py' id='py-C_cg_tomo_limber_batch_rows'><summary>Python version (pycosmolike): C_cg_tomo_limber_batch_rows</summary><pre class='doc'>Exact cluster-galaxy C_l of every row (cg pair n, richness nl) at nell multipoles: nodes, prefactors, work
+<details class='py' id='py-C_cg_tomo_limber_batch_rows'><summary>Python version (pycosmolike, legacy): C_cg_tomo_limber_batch_rows</summary><pre class='doc'>Exact cluster-galaxy C_l of every row (cg pair n, richness nl) at nell multipoles: nodes, prefactors, work
 function.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cg_tomo_limber_batch_rows (3ab49b0)
@@ -4610,9 +4657,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2450</span>def C_cg_tomo
 <span class="ln">2485</span>    ep_mag = None
 <span class="ln">2486</span>    <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all)</pre></details>
 </section>
-<section class='def' id='def-C_cg_tomo_limber_nointerp_ells'><h3><span class='kind'>function</span>C_cg_tomo_limber_nointerp_ells</h3>
+<section class='def' id='def-C_cg_tomo_limber_nointerp_ells'><h3><span id="L2132"></span><span id="L2133"></span><span id="L2134"></span><span id="L2135"></span><span id="L2136"></span><span id="L2137"></span><span class='kind'>function</span>C_cg_tomo_limber_nointerp_ells</h3>
 <p class='muted'>lines 2138–2162 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2138-L2162'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Public batch: out[n][nl][i] = C_cg(ells[i]) of cg pair n = (ZC_cg(n),
 ZG_cg(n)) and richness bin nl (out: malloc3d by the caller).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -4649,7 +4697,7 @@ ZG_cg(n)) and richness bin nl (out: malloc3d by the caller).</pre></details>
 <span class="line" id="L2160"><span class="ln">2160</span>  }</span>
 <span class="line" id="L2161"><span class="ln">2161</span>  free(rows);</span>
 <span class="line" id="L2162"><span class="ln">2162</span>}</span></pre></details>
-<details class='py' id='py-C_cg_tomo_limber_nointerp_ells'><summary>Python version (pycosmolike): C_cg_tomo_limber_nointerp_ells</summary><pre class='doc'>The exact cluster-galaxy C_l of every cg pair and richness bin at the nell multipoles ells.
+<details class='py' id='py-C_cg_tomo_limber_nointerp_ells'><summary>Python version (pycosmolike, legacy): C_cg_tomo_limber_nointerp_ells</summary><pre class='doc'>The exact cluster-galaxy C_l of every cg pair and richness bin at the nell multipoles ells.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cg_tomo_limber_nointerp_ells (3ab49b0)
 
@@ -4689,9 +4737,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2493</span>def C_cg_tomo
 <span class="ln">2521</span>    # free(rows): nothing in Python
 <span class="ln">2522</span>    rows = None</pre></details>
 </section>
-<section class='def' id='def-C_cg_tomo_limber_table'><h3><span class='kind'>function</span>C_cg_tomo_limber_table</h3>
+<section class='def' id='def-C_cg_tomo_limber_table'><h3><span id="L2163"></span><span id="L2164"></span><span id="L2165"></span><span id="L2166"></span><span id="L2167"></span><span id="L2168"></span><span class='kind'>function</span>C_cg_tomo_limber_table</h3>
 <p class='muted'>lines 2169–2185 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2169-L2185'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>The cached cluster-galaxy table (exact at N_ell nodes for the BAO
 wiggles, spline onto the dense grid).</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -4719,7 +4768,7 @@ wiggles, spline onto the dense grid).</pre></details>
 <span class="line" id="L2183"><span class="ln">2183</span></span>
 <span class="line" id="L2184"><span class="ln">2184</span>  return &amp;table;</span>
 <span class="line" id="L2185"><span class="ln">2185</span>}</span></pre></details>
-<details class='py' id='py-C_cg_tomo_limber_table'><summary>Python version (pycosmolike): C_cg_tomo_limber_table</summary><pre class='doc'>The cached cluster-galaxy table, brought up to date on its keys.
+<details class='py' id='py-C_cg_tomo_limber_table'><summary>Python version (pycosmolike, legacy): C_cg_tomo_limber_table</summary><pre class='doc'>The cached cluster-galaxy table, brought up to date on its keys.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cg_tomo_limber_table (3ab49b0)
 
@@ -4749,9 +4798,10 @@ Returns:
 <span class="ln">2556</span>
 <span class="ln">2557</span>    return table</pre></details>
 </section>
-<section class='def' id='def-C_cg_tomo_limber'><h3><span class='kind'>function</span>C_cg_tomo_limber</h3>
+<section class='def' id='def-C_cg_tomo_limber'><h3><span id="L2186"></span><span id="L2187"></span><span id="L2188"></span><span id="L2189"></span><span id="L2190"></span><span id="L2191"></span><span class='kind'>function</span>C_cg_tomo_limber</h3>
 <p class='muted'>lines 2192–2218 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2192-L2218'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>C_cg at multipole l for richness bin nl, cluster bin ni, lens bin ng,
 read from the cached table. 0 for a (ni, ng) outside the pair list.</pre></details>
 <p><strong>Calls</strong></p><ul class='calls'>
@@ -4788,7 +4838,7 @@ read from the cached table. 0 for a (ni, ng) outside the pair list.</pre></detai
 <span class="line" id="L2216"><span class="ln">2216</span>  const int row = n*cluster.richness_nbin + nl;</span>
 <span class="line" id="L2217"><span class="ln">2217</span>  return <a href="#def-limber_table_cluster_read" title="limber_table_cluster_read in cosmolike/cosmo2D_cluster.c">limber_table_cluster_read</a>(T, row, l);</span>
 <span class="line" id="L2218"><span class="ln">2218</span>}</span></pre></details>
-<details class='py' id='py-C_cg_tomo_limber'><summary>Python version (pycosmolike): C_cg_tomo_limber</summary><pre class='doc'>C_cg at multipole l for richness bin nl, cluster bin ni, lens bin ng, read from the cached table.
+<details class='py' id='py-C_cg_tomo_limber'><summary>Python version (pycosmolike, legacy): C_cg_tomo_limber</summary><pre class='doc'>C_cg at multipole l for richness bin nl, cluster bin ni, lens bin ng, read from the cached table.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cg_tomo_limber (3ab49b0)
 
@@ -4832,9 +4882,10 @@ Returns:
 <span class="ln">2594</span>    row = n*structs_cluster.cluster.richness_nbin + nl
 <span class="ln">2595</span>    return <a href="#def-limber_table_cluster_read" title="limber_table_cluster_read in cosmolike/cosmo2D_cluster.c">limber_table_cluster_read</a>(T, row, l)</pre></details>
 </section>
-<section class='def' id='def-legendre_kernel_cluster'><h3><span class='kind'>function</span>legendre_kernel_cluster</h3>
+<section class='def' id='def-legendre_kernel_cluster'><h3><span id="L2219"></span><span id="L2220"></span><span id="L2221"></span><span id="L2222"></span><span id="L2223"></span><span id="L2224"></span><span id="L2225"></span><span id="L2226"></span><span id="L2227"></span><span id="L2228"></span><span id="L2229"></span><span id="L2230"></span><span id="L2231"></span><span id="L2232"></span><span id="L2233"></span><span id="L2234"></span><span id="L2235"></span><span id="L2236"></span><span id="L2237"></span><span id="L2238"></span><span id="L2239"></span><span id="L2240"></span><span id="L2241"></span><span id="L2242"></span><span id="L2243"></span><span id="L2244"></span><span id="L2245"></span><span id="L2246"></span><span id="L2247"></span><span id="L2248"></span><span id="L2249"></span><span id="L2250"></span><span id="L2251"></span><span id="L2252"></span><span id="L2253"></span><span id="L2254"></span><span id="L2255"></span><span class='kind'>function</span>legendre_kernel_cluster</h3>
 <p class='muted'>lines 2256–2354 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2256-L2354'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Pl[Ntheta][LMAX] of the given spin (0 or 2), l = 0 set to 0.
 Cache invalidation: rebuilt when Ntable.random, Ntable.Ntheta or
 Ntable.LMAX change. Call outside parallel regions.</pre></details>
@@ -4947,7 +4998,7 @@ Ntable.LMAX change. Call outside parallel regions.</pre></details>
 <span class="line" id="L2352"><span class="ln">2352</span>  }</span>
 <span class="line" id="L2353"><span class="ln">2353</span>  return Pl[kind];</span>
 <span class="line" id="L2354"><span class="ln">2354</span>}</span></pre></details>
-<details class='py' id='py-legendre_kernel_cluster'><summary>Python version (pycosmolike): legendre_kernel_cluster</summary><pre class='doc'>The bin-averaged Legendre kernel Pl[Ntheta][LMAX] of the given spin (0 or 2), l = 0 set to 0, cached.
+<details class='py' id='py-legendre_kernel_cluster'><summary>Python version (pycosmolike, legacy): legendre_kernel_cluster</summary><pre class='doc'>The bin-averaged Legendre kernel Pl[Ntheta][LMAX] of the given spin (0 or 2), l = 0 set to 0, cached.
 
 Translates: cosmolike/cosmo2D_cluster.c#legendre_kernel_cluster (3ab49b0)
 
@@ -5055,9 +5106,10 @@ Returns:
 <span class="ln">2736</span>        lmax_built[kind] = lmax
 <span class="ln">2737</span>    return Pl[kind]</pre></details>
 </section>
-<section class='def' id='def-next_fft_size_cluster'><h3><span class='kind'>function</span>next_fft_size_cluster</h3>
+<section class='def' id='def-next_fft_size_cluster'><h3><span id="L2355"></span><span id="L2356"></span><span id="L2357"></span><span id="L2358"></span><span id="L2359"></span><span id="L2360"></span><span id="L2361"></span><span id="L2362"></span><span id="L2363"></span><span id="L2364"></span><span id="L2365"></span><span id="L2366"></span><span id="L2367"></span><span id="L2368"></span><span id="L2369"></span><span id="L2370"></span><span id="L2371"></span><span id="L2372"></span><span id="L2373"></span><span id="L2374"></span><span id="L2375"></span><span id="L2376"></span><span id="L2377"></span><span id="L2378"></span><span id="L2379"></span><span id="L2380"></span><span id="L2381"></span><span id="L2382"></span><span id="L2383"></span><span id="L2384"></span><span id="L2385"></span><span id="L2386"></span><span id="L2387"></span><span id="L2388"></span><span id="L2389"></span><span id="L2390"></span><span id="L2391"></span><span id="L2392"></span><span id="L2393"></span><span id="L2394"></span><span id="L2395"></span><span id="L2396"></span><span id="L2397"></span><span id="L2398"></span><span id="L2399"></span><span id="L2400"></span><span id="L2401"></span><span id="L2402"></span><span id="L2403"></span><span id="L2404"></span><span id="L2405"></span><span id="L2406"></span><span id="L2407"></span><span id="L2408"></span><span id="L2409"></span><span id="L2410"></span><span id="L2411"></span><span id="L2412"></span><span id="L2413"></span><span class='kind'>function</span>next_fft_size_cluster</h3>
 <p class='muted'>lines 2414–2427 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2414-L2427'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>next_fft_size of cosmo2D.c (static there): the smallest m &gt;= n whose only
 prime factors are 2, 3, 5 and 7, the sizes FFTW transforms fastest.</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
@@ -5077,7 +5129,7 @@ prime factors are 2, 3, 5 and 7, the sizes FFTW transforms fastest.</pre></detai
 <span class="line" id="L2425"><span class="ln">2425</span>    n++;</span>
 <span class="line" id="L2426"><span class="ln">2426</span>  }</span>
 <span class="line" id="L2427"><span class="ln">2427</span>}</span></pre></details>
-<details class='py' id='py-next_fft_size_cluster'><summary>Python version (pycosmolike): next_fft_size_cluster</summary><pre class='doc'>The smallest m &gt;= n whose only prime factors are 2, 3, 5, and 7.
+<details class='py' id='py-next_fft_size_cluster'><summary>Python version (pycosmolike, legacy): next_fft_size_cluster</summary><pre class='doc'>The smallest m &gt;= n whose only prime factors are 2, 3, 5, and 7.
 
 Translates: cosmolike/cosmo2D_cluster.c#next_fft_size_cluster (3ab49b0)
 
@@ -5108,9 +5160,10 @@ Returns:
 <span class="ln">2817</span>            return n
 <span class="ln">2818</span>        n += 1</pre></details>
 </section>
-<section class='def' id='def-cluster_pivot_a'><h3><span class='kind'>function</span>cluster_pivot_a</h3>
+<section class='def' id='def-cluster_pivot_a'><h3><span id="L2428"></span><span id="L2429"></span><span id="L2430"></span><span id="L2431"></span><span id="L2432"></span><span id="L2433"></span><span id="L2434"></span><span id="L2435"></span><span id="L2436"></span><span class='kind'>function</span>cluster_pivot_a</h3>
 <p class='muted'>lines 2437–2461 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2437-L2461'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Growth pivot of each cluster bin: a_piv = 1/(1 + zbar), zbar the mean
 redshift of the bin&#x27;s radial kernel nz_cluster (richness bin 0: the
 volume kernel is the same for every richness bin), by the trapezoid rule
@@ -5150,7 +5203,7 @@ C_cl_tomo: the separable growth D(z)/D(z_piv) is exact at the pivot.</pre></deta
 <span class="line" id="L2459"><span class="ln">2459</span>    apiv[ni] = 1.0/(1.0 + num/den);</span>
 <span class="line" id="L2460"><span class="ln">2460</span>  }</span>
 <span class="line" id="L2461"><span class="ln">2461</span>}</span></pre></details>
-<details class='py' id='py-cluster_pivot_a'><summary>Python version (pycosmolike): cluster_pivot_a</summary><pre class='doc'>The growth pivot a_piv = 1/(1 + zbar) of each cluster bin, zbar the trapezoid mean of nz_cluster(z, ni, 0).
+<details class='py' id='py-cluster_pivot_a'><summary>Python version (pycosmolike, legacy): cluster_pivot_a</summary><pre class='doc'>The growth pivot a_piv = 1/(1 + zbar) of each cluster bin, zbar the trapezoid mean of nz_cluster(z, ni, 0).
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_pivot_a (3ab49b0)
 
@@ -5186,9 +5239,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2828</span>def cluster_p
 <span class="ln">2854</span>            raise SystemExit(1)
 <span class="ln">2855</span>        apiv[ni] = 1.0/(1.0 + num/den)</pre></details>
 </section>
-<section class='def' id='def-cluster_limber_split_rows'><h3><span class='kind'>function</span>cluster_limber_split_rows</h3>
+<section class='def' id='def-cluster_limber_split_rows'><h3><span id="L2462"></span><span id="L2463"></span><span id="L2464"></span><span id="L2465"></span><span id="L2466"></span><span id="L2467"></span><span id="L2468"></span><span id="L2469"></span><span id="L2470"></span><span class='kind'>function</span>cluster_limber_split_rows</h3>
 <p class='muted'>lines 2471–2503 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2471-L2503'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Limber terms of the FKEM split (step 4) at the multipoles ells: the full
 model with P_NL (rows_nl) and with the separable linear spectrum of the
 FFTLog term (rows_lin), rows in the order of the statistic&#x27;s Limber
@@ -5240,7 +5294,7 @@ foreground when C_c != 0), so rows_nl equals the exact Limber values.</pre></det
 <span class="line" id="L2501"><span class="ln">2501</span>  free(ep_mag);</span>
 <span class="line" id="L2502"><span class="ln">2502</span>  <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all);</span>
 <span class="line" id="L2503"><span class="ln">2503</span>}</span></pre></details>
-<details class='py' id='py-cluster_limber_split_rows'><summary>Python version (pycosmolike): cluster_limber_split_rows</summary><pre class='doc'>The two Limber terms of the FKEM split at the multipoles ells: with P_NL (rows_nl) and with the separable
+<details class='py' id='py-cluster_limber_split_rows'><summary>Python version (pycosmolike, legacy): cluster_limber_split_rows</summary><pre class='doc'>The two Limber terms of the FKEM split at the multipoles ells: with P_NL (rows_nl) and with the separable
 linear spectrum of pivots apiv (rows_lin).
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_limber_split_rows (3ab49b0)
@@ -5296,9 +5350,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2865</span>def cluster_l
 <span class="ln">2905</span>    ep_mag = None
 <span class="ln">2906</span>    <a href="#def-free_cosmo_nodes_cluster_all" title="free_cosmo_nodes_cluster_all in cosmolike/cosmo2D_cluster.c">free_cosmo_nodes_cluster_all</a>(cn_all)</pre></details>
 </section>
-<section class='def' id='def-C_cluster_nonlimber_core'><h3><span class='kind'>function</span>C_cluster_nonlimber_core</h3>
+<section class='def' id='def-C_cluster_nonlimber_core'><h3><span id="L2504"></span><span id="L2505"></span><span id="L2506"></span><span id="L2507"></span><span id="L2508"></span><span id="L2509"></span><span id="L2510"></span><span id="L2511"></span><span id="L2512"></span><span id="L2513"></span><span id="L2514"></span><span id="L2515"></span><span id="L2516"></span><span id="L2517"></span><span id="L2518"></span><span id="L2519"></span><span id="L2520"></span><span id="L2521"></span><span id="L2522"></span><span id="L2523"></span><span id="L2524"></span><span id="L2525"></span><span id="L2526"></span><span id="L2527"></span><span id="L2528"></span><span id="L2529"></span><span class='kind'>function</span>C_cluster_nonlimber_core</h3>
 <p class='muted'>lines 2530–2887 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2530-L2887'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>The FFTLog machinery of the non-Limber cluster spectra (steps 2-5 of the
 section header) for one statistic, on blocks of 16 multipoles from 0 to
 LMAX_NOLIMBER - 1.
@@ -5715,7 +5770,7 @@ tol  - early-exit tolerance (step 5); tol &lt;= 0 runs every block</pre></detail
 <span class="line" id="L2885"><span class="ln">2885</span>  free(CLnl);</span>
 <span class="line" id="L2886"><span class="ln">2886</span>  free(CLlin);</span>
 <span class="line" id="L2887"><span class="ln">2887</span>}</span></pre></details>
-<details class='py' id='py-C_cluster_nonlimber_core'><summary>Python version (pycosmolike): C_cluster_nonlimber_core</summary><pre class='doc'>The non-Limber cluster spectra of one statistic (FFTLog with RSD, plus the FKEM split&#x27;s two Limber terms), on
+<details class='py' id='py-C_cluster_nonlimber_core'><summary>Python version (pycosmolike, legacy): C_cluster_nonlimber_core</summary><pre class='doc'>The non-Limber cluster spectra of one statistic (FFTLog with RSD, plus the FKEM split&#x27;s two Limber terms), on
 blocks of 16 multipoles from 0 to LMAX_NOLIMBER - 1, with an early exit per row.
 
 Translates: cosmolike/cosmo2D_cluster.c#C_cluster_nonlimber_core (3ab49b0)
@@ -6061,9 +6116,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">2935</span>def C_cluster
 <span class="ln">3265</span>    CLnl = None
 <span class="ln">3266</span>    CLlin = None</pre></details>
 </section>
-<section class='def' id='def-cluster_nonlimber_overwrite'><h3><span class='kind'>function</span>cluster_nonlimber_overwrite</h3>
+<section class='def' id='def-cluster_nonlimber_overwrite'><h3><span id="L2888"></span><span id="L2889"></span><span id="L2890"></span><span id="L2891"></span><span id="L2892"></span><span id="L2893"></span><span id="L2894"></span><span id="L2895"></span><span id="L2896"></span><span class='kind'>function</span>cluster_nonlimber_overwrite</h3>
 <p class='muted'>lines 2897–2917 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2897-L2917'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Non-Limber hook of real_space_cluster_update: on entry Cl holds the Limber
 C_l of every row at every multipole; each row&#x27;s multipoles 1 .. LMAX - 1
 below its freeze point are replaced by the non-Limber values. The
@@ -6099,7 +6155,7 @@ the Limber value from there, and the step it leaves is at most tol.</pre></detai
 <span class="line" id="L2915"><span class="ln">2915</span>  }</span>
 <span class="line" id="L2916"><span class="ln">2916</span>  free(Cnl);</span>
 <span class="line" id="L2917"><span class="ln">2917</span>}</span></pre></details>
-<details class='py' id='py-cluster_nonlimber_overwrite'><summary>Python version (pycosmolike): cluster_nonlimber_overwrite</summary><pre class='doc'>Replace each row&#x27;s Limber C_l below its freeze point by the non-Limber values (tolerance 0.002).
+<details class='py' id='py-cluster_nonlimber_overwrite'><summary>Python version (pycosmolike, legacy): cluster_nonlimber_overwrite</summary><pre class='doc'>Replace each row&#x27;s Limber C_l below its freeze point by the non-Limber values (tolerance 0.002).
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_nonlimber_overwrite (3ab49b0)
 
@@ -6136,9 +6192,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3276</span>def cluster_n
 <span class="ln">3301</span>    # free(Cnl): nothing in Python
 <span class="ln">3302</span>    Cnl = None</pre></details>
 </section>
-<section class='def' id='def-cc_nonlimber_rows'><h3><span class='kind'>function</span>cc_nonlimber_rows</h3>
+<section class='def' id='def-cc_nonlimber_rows'><h3><span id="L2918"></span><span class='kind'>function</span>cc_nonlimber_rows</h3>
 <p class='muted'>lines 2919–2922 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2919-L2922'>GitHub</a></p>
 <pre>static void cc_nonlimber_rows(double** Cl, const int nrows)</pre>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-cluster_nonlimber_overwrite'>cluster_nonlimber_overwrite</a></li>
 </ul>
@@ -6146,7 +6203,7 @@ Returns nothing.</pre><pre class='src'><span class="ln">3276</span>def cluster_n
 <span class="line" id="L2920"><span class="ln">2920</span>{</span>
 <span class="line" id="L2921"><span class="ln">2921</span>  <a href="#def-cluster_nonlimber_overwrite" title="cluster_nonlimber_overwrite in cosmolike/cosmo2D_cluster.c">cluster_nonlimber_overwrite</a>(CLUSTER_NL_CC, Cl, nrows);</span>
 <span class="line" id="L2922"><span class="ln">2922</span>}</span></pre></details>
-<details class='py' id='py-cc_nonlimber_rows'><summary>Python version (pycosmolike): cc_nonlimber_rows</summary><pre class='doc'>The non-Limber hook of w_cc.
+<details class='py' id='py-cc_nonlimber_rows'><summary>Python version (pycosmolike, legacy): cc_nonlimber_rows</summary><pre class='doc'>The non-Limber hook of w_cc.
 
 Translates: cosmolike/cosmo2D_cluster.c#cc_nonlimber_rows (3ab49b0)
 
@@ -6168,9 +6225,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3305</span>def cc_nonlim
 <span class="ln">3316</span>    # (C line 2921)
 <span class="ln">3317</span>    <a href="#def-cluster_nonlimber_overwrite" title="cluster_nonlimber_overwrite in cosmolike/cosmo2D_cluster.c">cluster_nonlimber_overwrite</a>(CLUSTER_NL_CC, Cl, nrows)</pre></details>
 </section>
-<section class='def' id='def-cg_nonlimber_rows'><h3><span class='kind'>function</span>cg_nonlimber_rows</h3>
+<section class='def' id='def-cg_nonlimber_rows'><h3><span id="L2923"></span><span class='kind'>function</span>cg_nonlimber_rows</h3>
 <p class='muted'>lines 2924–2927 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2924-L2927'>GitHub</a></p>
 <pre>static void cg_nonlimber_rows(double** Cl, const int nrows)</pre>
+
 <p><strong>Calls</strong></p><ul class='calls'>
 <li><a href='#def-cluster_nonlimber_overwrite'>cluster_nonlimber_overwrite</a></li>
 </ul>
@@ -6178,7 +6236,7 @@ Returns nothing.</pre><pre class='src'><span class="ln">3305</span>def cc_nonlim
 <span class="line" id="L2925"><span class="ln">2925</span>{</span>
 <span class="line" id="L2926"><span class="ln">2926</span>  <a href="#def-cluster_nonlimber_overwrite" title="cluster_nonlimber_overwrite in cosmolike/cosmo2D_cluster.c">cluster_nonlimber_overwrite</a>(CLUSTER_NL_CG, Cl, nrows);</span>
 <span class="line" id="L2927"><span class="ln">2927</span>}</span></pre></details>
-<details class='py' id='py-cg_nonlimber_rows'><summary>Python version (pycosmolike): cg_nonlimber_rows</summary><pre class='doc'>The non-Limber hook of w_cg.
+<details class='py' id='py-cg_nonlimber_rows'><summary>Python version (pycosmolike, legacy): cg_nonlimber_rows</summary><pre class='doc'>The non-Limber hook of w_cg.
 
 Translates: cosmolike/cosmo2D_cluster.c#cg_nonlimber_rows (3ab49b0)
 
@@ -6200,9 +6258,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3320</span>def cg_nonlim
 <span class="ln">3331</span>    # (C line 2926)
 <span class="ln">3332</span>    <a href="#def-cluster_nonlimber_overwrite" title="cluster_nonlimber_overwrite in cosmolike/cosmo2D_cluster.c">cluster_nonlimber_overwrite</a>(CLUSTER_NL_CG, Cl, nrows)</pre></details>
 </section>
-<section class='def' id='def-real_space_cluster'><h3><span class='kind'>struct</span>real_space_cluster</h3>
+<section class='def' id='def-real_space_cluster'><h3><span id="L2928"></span><span id="L2929"></span><span id="L2930"></span><span id="L2931"></span><span id="L2932"></span><span id="L2933"></span><span id="L2934"></span><span id="L2935"></span><span id="L2936"></span><span id="L2937"></span><span id="L2938"></span><span id="L2939"></span><span id="L2940"></span><span id="L2941"></span><span id="L2942"></span><span id="L2943"></span><span id="L2944"></span><span id="L2945"></span><span class='kind'>struct</span>real_space_cluster</h3>
 <p class='muted'>lines 2946–2956 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2946-L2956'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>[SECTION] REAL SPACE: gamma_t OF CLUSTERS, w_cc, w_cg
 One cached block per statistic: w_vec[row][theta] for every row of the
 statistic&#x27;s Limber block. The C_l of a row at every integer l &lt; LMAX:
@@ -6223,7 +6282,7 @@ exactly at LMIN_tab, so the two C_l pieces join without a step.</pre></details>
 <span class="line" id="L2954"><span class="ln">2954</span>  uint64_t cache_ntable;              // Ntable.random of the allocation</span>
 <span class="line" id="L2955"><span class="ln">2955</span>  uint64_t cache[CLUSTER_NKEYS_MAX];  // keys of the values</span>
 <span class="line" id="L2956"><span class="ln">2956</span>} real_space_cluster;</span></pre></details>
-<details class='py' id='py-real_space_cluster'><summary>Python version (pycosmolike): real_space_cluster</summary><pre class='doc'>The struct real_space_cluster (C lines 2946-2956): one statistic&#x27;s cached real-space block.</pre><pre class='src'><span class="ln">3350</span>class real_space_cluster:
+<details class='py' id='py-real_space_cluster'><summary>Python version (pycosmolike, legacy): real_space_cluster</summary><pre class='doc'>The struct real_space_cluster (C lines 2946-2956): one statistic&#x27;s cached real-space block.</pre><pre class='src'><span class="ln">3350</span>class real_space_cluster:
 <span class="ln">3351</span>    &quot;&quot;&quot;The struct real_space_cluster (C lines 2946-2956): one statistic&#x27;s cached real-space block.&quot;&quot;&quot;
 <span class="ln">3352</span>
 <span class="ln">3353</span>    def __init__(self) -&gt; None:
@@ -6236,9 +6295,10 @@ exactly at LMIN_tab, so the two C_l pieces join without a step.</pre></details>
 <span class="ln">3360</span>        self.cache_ntable: int = 0                                     # Ntable.random of the allocation
 <span class="ln">3361</span>        self.cache: np.ndarray = np.zeros(CLUSTER_NKEYS_MAX, dtype=np.uint64)  # keys of the values</pre></details>
 </section>
-<section class='def' id='def-legendre_sums_cluster'><h3><span class='kind'>function</span>legendre_sums_cluster</h3>
+<section class='def' id='def-legendre_sums_cluster'><h3><span id="L2957"></span><span id="L2958"></span><span id="L2959"></span><span id="L2960"></span><span id="L2961"></span><span id="L2962"></span><span id="L2963"></span><span id="L2964"></span><span id="L2965"></span><span id="L2966"></span><span id="L2967"></span><span id="L2968"></span><span id="L2969"></span><span id="L2970"></span><span id="L2971"></span><span id="L2972"></span><span id="L2973"></span><span id="L2974"></span><span id="L2975"></span><span id="L2976"></span><span id="L2977"></span><span id="L2978"></span><span id="L2979"></span><span id="L2980"></span><span id="L2981"></span><span id="L2982"></span><span id="L2983"></span><span id="L2984"></span><span class='kind'>function</span>legendre_sums_cluster</h3>
 <p class='muted'>lines 2985–3070 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L2985-L3070'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Legendre sums w[row][i] = sum_{l=1}^{lmax-1} Pl[i][l] Cl[row][l].
 The only sum is over l: every (row, theta bin) has its own.
 Why a scalar one-output loop is slow: at LMAX = 75000
@@ -6347,7 +6407,7 @@ Thread safety: call outside parallel regions.</pre></details>
 <span class="line" id="L3068"><span class="ln">3068</span>    }</span>
 <span class="line" id="L3069"><span class="ln">3069</span>  }</span>
 <span class="line" id="L3070"><span class="ln">3070</span>}</span></pre></details>
-<details class='py' id='py-legendre_sums_cluster'><summary>Python version (pycosmolike): legendre_sums_cluster</summary><pre class='doc'>Legendre sums w_vec[row*ntheta + i] = sum_{l=1}^{lmax-1} Pl[i][l] Cl[row][l], four rows by four theta bins
+<details class='py' id='py-legendre_sums_cluster'><summary>Python version (pycosmolike, legacy): legendre_sums_cluster</summary><pre class='doc'>Legendre sums w_vec[row*ntheta + i] = sum_{l=1}^{lmax-1} Pl[i][l] Cl[row][l], four rows by four theta bins
 per pass over l.
 
 Translates: cosmolike/cosmo2D_cluster.c#legendre_sums_cluster (3ab49b0)
@@ -6447,9 +6507,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3390</span>def legendre_
 <span class="ln">3474</span>                    if row + a &lt; nrows and i + b &lt; ntheta:
 <span class="ln">3475</span>                        w_vec[(row + a)*ntheta + (i + b)] = sum[a][b]</pre></details>
 </section>
-<section class='def' id='def-real_space_cluster_update'><h3><span class='kind'>function</span>real_space_cluster_update</h3>
+<section class='def' id='def-real_space_cluster_update'><h3><span id="L3071"></span><span id="L3072"></span><span id="L3073"></span><span id="L3074"></span><span id="L3075"></span><span id="L3076"></span><span id="L3077"></span><span id="L3078"></span><span id="L3079"></span><span id="L3080"></span><span id="L3081"></span><span id="L3082"></span><span id="L3083"></span><span id="L3084"></span><span id="L3085"></span><span id="L3086"></span><span id="L3087"></span><span id="L3088"></span><span class='kind'>function</span>real_space_cluster_update</h3>
 <p class='muted'>lines 3089–3198 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3089-L3198'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Bring a real-space block up to date.
 1. GEOMETRY (Ntable.random, Ntheta, LMAX, block size): allocate.
 2. VALUES (the statistic&#x27;s keys): C_l at every integer l (exact batch
@@ -6586,7 +6647,7 @@ Thread safety: call outside parallel regions.</pre></details>
 <span class="line" id="L3196"><span class="ln">3196</span>    <a href="#def-keys_stamp" title="keys_stamp in cosmolike/cosmo2D_cluster.c">keys_stamp</a>(R-&gt;cache, keys, nkeys);</span>
 <span class="line" id="L3197"><span class="ln">3197</span>  }</span>
 <span class="line" id="L3198"><span class="ln">3198</span>}</span></pre></details>
-<details class='py' id='py-real_space_cluster_update'><summary>Python version (pycosmolike): real_space_cluster_update</summary><pre class='doc'>Bring a statistic&#x27;s real-space block up to date: allocate on the geometry, refill the C_l at every integer l
+<details class='py' id='py-real_space_cluster_update'><summary>Python version (pycosmolike, legacy): real_space_cluster_update</summary><pre class='doc'>Bring a statistic&#x27;s real-space block up to date: allocate on the geometry, refill the C_l at every integer l
 and the Legendre sums on the keys.
 
 Translates: cosmolike/cosmo2D_cluster.c#real_space_cluster_update (3ab49b0)
@@ -6705,9 +6766,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3496</span>def real_spac
 <span class="ln">3597</span>
 <span class="ln">3598</span>        <a href="#def-keys_stamp" title="keys_stamp in cosmolike/cosmo2D_cluster.c">keys_stamp</a>(R.cache, keys, nkeys)</pre></details>
 </section>
-<section class='def' id='def-check_real_space_setup'><h3><span class='kind'>function</span>check_real_space_setup</h3>
+<section class='def' id='def-check_real_space_setup'><h3><span id="L3199"></span><span id="L3200"></span><span id="L3201"></span><span class='kind'>function</span>check_real_space_setup</h3>
 <p class='muted'>lines 3202–3213 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3202-L3213'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>basic checks of a real-space request</pre></details>
 <p><strong>Called by</strong></p><ul class='calls'>
 <li><a href='#def-w_cc_tomo'>w_cc_tomo</a></li>
@@ -6727,7 +6789,7 @@ Returns nothing.</pre><pre class='src'><span class="ln">3496</span>def real_spac
 <span class="line" id="L3211"><span class="ln">3211</span>    exit(1);</span>
 <span class="line" id="L3212"><span class="ln">3212</span>  }</span>
 <span class="line" id="L3213"><span class="ln">3213</span>}</span></pre></details>
-<details class='py' id='py-check_real_space_setup'><summary>Python version (pycosmolike): check_real_space_setup</summary><pre class='doc'>Stop unless the theta bins are set and nt is one of them.
+<details class='py' id='py-check_real_space_setup'><summary>Python version (pycosmolike, legacy): check_real_space_setup</summary><pre class='doc'>Stop unless the theta bins are set and nt is one of them.
 
 Translates: cosmolike/cosmo2D_cluster.c#check_real_space_setup (3ab49b0)
 
@@ -6753,9 +6815,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3602</span>def check_rea
 <span class="ln">3618</span>                      nt, structs.Ntable.Ntheta)
 <span class="ln">3619</span>        raise SystemExit(1)</pre></details>
 </section>
-<section class='def' id='def-w_gammat_cluster_tomo'><h3><span class='kind'>function</span>w_gammat_cluster_tomo</h3>
+<section class='def' id='def-w_gammat_cluster_tomo'><h3><span id="L3214"></span><span id="L3215"></span><span id="L3216"></span><span id="L3217"></span><span id="L3218"></span><span id="L3219"></span><span id="L3220"></span><span id="L3221"></span><span id="L3222"></span><span id="L3223"></span><span id="L3224"></span><span id="L3225"></span><span class='kind'>function</span>w_gammat_cluster_tomo</h3>
 <p class='muted'>lines 3226–3262 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3226-L3262'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster tangential shear gamma_t(theta_nt) of richness bin nl, cluster
 bin ni and source bin ns: full-sky, bin-averaged spin-2 Legendre sum of
 C_cs (eq 12). This is gamma_t BEFORE the Y transform (eq 15), the
@@ -6813,7 +6876,7 @@ Returns: gamma_t; 0 for a (ni, ns) outside the cs pair list.</pre></details>
 <span class="line" id="L3260"><span class="ln">3260</span>  const int row = n*cluster.richness_nbin + nl;</span>
 <span class="line" id="L3261"><span class="ln">3261</span>  return block.w_vec[row*Ntable.Ntheta + nt];</span>
 <span class="line" id="L3262"><span class="ln">3262</span>}</span></pre></details>
-<details class='py' id='py-w_gammat_cluster_tomo'><summary>Python version (pycosmolike): w_gammat_cluster_tomo</summary><pre class='doc'>Cluster tangential shear gamma_t(theta_nt) of richness bin nl, cluster bin ni, source bin ns, before the Y
+<details class='py' id='py-w_gammat_cluster_tomo'><summary>Python version (pycosmolike, legacy): w_gammat_cluster_tomo</summary><pre class='doc'>Cluster tangential shear gamma_t(theta_nt) of richness bin nl, cluster bin ni, source bin ns, before the Y
 transform, the selection bias, and the shear calibration.
 
 Translates: cosmolike/cosmo2D_cluster.c#w_gammat_cluster_tomo (3ab49b0)
@@ -6870,9 +6933,10 @@ Returns:
 <span class="ln">3676</span>    row = n*structs_cluster.cluster.richness_nbin + nl
 <span class="ln">3677</span>    return block.w_vec[row*structs.Ntable.Ntheta + nt]</pre></details>
 </section>
-<section class='def' id='def-w_cc_tomo'><h3><span class='kind'>function</span>w_cc_tomo</h3>
+<section class='def' id='def-w_cc_tomo'><h3><span id="L3263"></span><span id="L3264"></span><span id="L3265"></span><span id="L3266"></span><span id="L3267"></span><span id="L3268"></span><span id="L3269"></span><span id="L3270"></span><span id="L3271"></span><span class='kind'>function</span>w_cc_tomo</h3>
 <p class='muted'>lines 3272–3312 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3272-L3312'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster-cluster angular correlation w_cc(theta_nt) of richness bins
 (nl1, nl2) in cluster bin ni: full-sky, bin-averaged spin-0 Legendre sum
 of C_cc (eq 11), before the selection bias (the interface multiplies by
@@ -6932,7 +6996,7 @@ LMAX_NOLIMBER by the non-Limber spectra with RSD (section NON-LIMBER).</pre></de
 <span class="line" id="L3310"><span class="ln">3310</span>  const int row = <a href="#def-cc_row" title="cc_row in cosmolike/cosmo2D_cluster.c">cc_row</a>(nl1, nl2, ni);</span>
 <span class="line" id="L3311"><span class="ln">3311</span>  return block.w_vec[row*Ntable.Ntheta + nt];</span>
 <span class="line" id="L3312"><span class="ln">3312</span>}</span></pre></details>
-<details class='py' id='py-w_cc_tomo'><summary>Python version (pycosmolike): w_cc_tomo</summary><pre class='doc'>Cluster-cluster angular correlation w_cc(theta_nt) of richness bins (nl1, nl2) in cluster bin ni, before the
+<details class='py' id='py-w_cc_tomo'><summary>Python version (pycosmolike, legacy): w_cc_tomo</summary><pre class='doc'>Cluster-cluster angular correlation w_cc(theta_nt) of richness bins (nl1, nl2) in cluster bin ni, before the
 selection bias; limber = 0 takes the non-Limber spectra with RSD below LMAX_NOLIMBER.
 
 Translates: cosmolike/cosmo2D_cluster.c#w_cc_tomo (3ab49b0)
@@ -6995,9 +7059,10 @@ Returns:
 <span class="ln">3738</span>    row = <a href="#def-cc_row" title="cc_row in cosmolike/cosmo2D_cluster.c">cc_row</a>(nl1, nl2, ni)
 <span class="ln">3739</span>    return block.w_vec[row*structs.Ntable.Ntheta + nt]</pre></details>
 </section>
-<section class='def' id='def-w_cg_tomo'><h3><span class='kind'>function</span>w_cg_tomo</h3>
+<section class='def' id='def-w_cg_tomo'><h3><span id="L3313"></span><span id="L3314"></span><span id="L3315"></span><span id="L3316"></span><span id="L3317"></span><span id="L3318"></span><span id="L3319"></span><span id="L3320"></span><span id="L3321"></span><span id="L3322"></span><span id="L3323"></span><span class='kind'>function</span>w_cg_tomo</h3>
 <p class='muted'>lines 3324–3368 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3324-L3368'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Cluster-galaxy angular correlation w_cg(theta_nt) of richness bin nl,
 cluster bin ni and lens bin ng: full-sky, bin-averaged spin-0 Legendre
 sum of C_cg (eq 11), before the selection bias (the interface, eq 23).
@@ -7061,7 +7126,7 @@ Returns: w_cg; 0 for a (ni, ng) outside the cg pair list.</pre></details>
 <span class="line" id="L3366"><span class="ln">3366</span>  const int row = n*cluster.richness_nbin + nl;</span>
 <span class="line" id="L3367"><span class="ln">3367</span>  return block.w_vec[row*Ntable.Ntheta + nt];</span>
 <span class="line" id="L3368"><span class="ln">3368</span>}</span></pre></details>
-<details class='py' id='py-w_cg_tomo'><summary>Python version (pycosmolike): w_cg_tomo</summary><pre class='doc'>Cluster-galaxy angular correlation w_cg(theta_nt) of richness bin nl, cluster bin ni, lens bin ng, before the
+<details class='py' id='py-w_cg_tomo'><summary>Python version (pycosmolike, legacy): w_cg_tomo</summary><pre class='doc'>Cluster-galaxy angular correlation w_cg(theta_nt) of richness bin nl, cluster bin ni, lens bin ng, before the
 selection bias; limber = 0 takes the non-Limber spectra with RSD below LMAX_NOLIMBER.
 
 Translates: cosmolike/cosmo2D_cluster.c#w_cg_tomo (3ab49b0)
@@ -7127,9 +7192,10 @@ Returns:
 <span class="ln">3803</span>    row = n*structs_cluster.cluster.richness_nbin + nl
 <span class="ln">3804</span>    return block.w_vec[row*structs.Ntable.Ntheta + nt]</pre></details>
 </section>
-<section class='def' id='def-cluster_area_deg2'><h3><span class='kind'>function</span>cluster_area_deg2</h3>
+<section class='def' id='def-cluster_area_deg2'><h3><span id="L3369"></span><span id="L3370"></span><span id="L3371"></span><span id="L3372"></span><span id="L3373"></span><span id="L3374"></span><span id="L3375"></span><span id="L3376"></span><span id="L3377"></span><span id="L3378"></span><span id="L3379"></span><span id="L3380"></span><span id="L3381"></span><span id="L3382"></span><span id="L3383"></span><span id="L3384"></span><span id="L3385"></span><span id="L3386"></span><span id="L3387"></span><span id="L3388"></span><span id="L3389"></span><span id="L3390"></span><span id="L3391"></span><span id="L3392"></span><span id="L3393"></span><span id="L3394"></span><span id="L3395"></span><span id="L3396"></span><span id="L3397"></span><span id="L3398"></span><span id="L3399"></span><span id="L3400"></span><span id="L3401"></span><span id="L3402"></span><span id="L3403"></span><span id="L3404"></span><span id="L3405"></span><span class='kind'>function</span>cluster_area_deg2</h3>
 <p class='muted'>lines 3406–3431 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3406-L3431'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Survey area at redshift z in deg^2: linear interpolation of
 cluster.area_table. Stops outside the table: the table must cover the
 counts integration range of every cluster bin. Binary search over the
@@ -7164,7 +7230,7 @@ strictly increasing z row (a few hundred calls per counts fill).</pre></details>
 <span class="line" id="L3429"><span class="ln">3429</span>  const double t = (z - zt[lo])/(zt[hi] - zt[lo]);</span>
 <span class="line" id="L3430"><span class="ln">3430</span>  return at[lo] + t*(at[hi] - at[lo]);</span>
 <span class="line" id="L3431"><span class="ln">3431</span>}</span></pre></details>
-<details class='py' id='py-cluster_area_deg2'><summary>Python version (pycosmolike): cluster_area_deg2</summary><pre class='doc'>The survey area at redshift z in deg^2, linear in cluster.area_table; stops outside the table.
+<details class='py' id='py-cluster_area_deg2'><summary>Python version (pycosmolike, legacy): cluster_area_deg2</summary><pre class='doc'>The survey area at redshift z in deg^2, linear in cluster.area_table; stops outside the table.
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_area_deg2 (3ab49b0)
 
@@ -7204,9 +7270,10 @@ Returns:
 <span class="ln">3870</span>    t = (z - zt[lo])/(zt[hi] - zt[lo])
 <span class="ln">3871</span>    return at[lo] + t*(at[hi] - at[lo])</pre></details>
 </section>
-<section class='def' id='def-cluster_counts_fill'><h3><span class='kind'>function</span>cluster_counts_fill</h3>
+<section class='def' id='def-cluster_counts_fill'><h3><span id="L3432"></span><span id="L3433"></span><span id="L3434"></span><span id="L3435"></span><span id="L3436"></span><span id="L3437"></span><span class='kind'>function</span>cluster_counts_fill</h3>
 <p class='muted'>lines 3438–3501 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3438-L3501'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Fill counts[ni][nl] for every cluster bin and richness bin (eq 16),
 serially: a few hundred node evaluations per bin, and no thread can
 change the summation order.</pre></details>
@@ -7289,7 +7356,7 @@ change the summation order.</pre></details>
 <span class="line" id="L3499"><span class="ln">3499</span>    }</span>
 <span class="line" id="L3500"><span class="ln">3500</span>  }</span>
 <span class="line" id="L3501"><span class="ln">3501</span>}</span></pre></details>
-<details class='py' id='py-cluster_counts_fill'><summary>Python version (pycosmolike): cluster_counts_fill</summary><pre class='doc'>Fill counts[ni][nl], the expected cluster numbers of every cluster bin and richness bin (eq 16), serially.
+<details class='py' id='py-cluster_counts_fill'><summary>Python version (pycosmolike, legacy): cluster_counts_fill</summary><pre class='doc'>Fill counts[ni][nl], the expected cluster numbers of every cluster bin and richness bin (eq 16), serially.
 
 Translates: cosmolike/cosmo2D_cluster.c#cluster_counts_fill (3ab49b0)
 
@@ -7359,9 +7426,10 @@ Returns nothing.</pre><pre class='src'><span class="ln">3879</span>def cluster_c
 <span class="ln">3939</span>            for nl in range(nbin_richness):
 <span class="ln">3940</span>                counts[ni, nl] *= omega_s</pre></details>
 </section>
-<section class='def' id='def-N_cluster_tomo'><h3><span class='kind'>function</span>N_cluster_tomo</h3>
+<section class='def' id='def-N_cluster_tomo'><h3><span id="L3502"></span><span id="L3503"></span><span id="L3504"></span><span id="L3505"></span><span id="L3506"></span><span id="L3507"></span><span id="L3508"></span><span id="L3509"></span><span id="L3510"></span><span id="L3511"></span><span class='kind'>function</span>N_cluster_tomo</h3>
 <p class='muted'>lines 3512–3569 · <a href='https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo2D_cluster.c#L3512-L3569'>GitHub</a></p>
 <pre></pre>
+
 <details open><summary>Comments before it</summary><pre class='doc'>Expected number of clusters in redshift bin ni and richness bin nl
 (eq 16), read from a table of every (ni, nl).
 Cache invalidation: Ntable.random, cosmology.random, cluster.random_model,
@@ -7439,7 +7507,7 @@ table (cluster.random_area).</pre></details>
 <span class="line" id="L3567"><span class="ln">3567</span></span>
 <span class="line" id="L3568"><span class="ln">3568</span>  return counts[ni][nl];</span>
 <span class="line" id="L3569"><span class="ln">3569</span>}</span></pre></details>
-<details class='py' id='py-N_cluster_tomo'><summary>Python version (pycosmolike): N_cluster_tomo</summary><pre class='doc'>Expected number of clusters in redshift bin ni and richness bin nl (eq 16), from a cached table of every
+<details class='py' id='py-N_cluster_tomo'><summary>Python version (pycosmolike, legacy): N_cluster_tomo</summary><pre class='doc'>Expected number of clusters in redshift bin ni and richness bin nl (eq 16), from a cached table of every
 (ni, nl).
 
 Translates: cosmolike/cosmo2D_cluster.c#N_cluster_tomo (3ab49b0)

@@ -43,4 +43,4 @@ and every column outside the band is zero. Projected on both sides of a Gaussian
 
 ## Tests to run
 
-1. **Called inside a parallel region.** Add an assertion `!omp_in_parallel()` at the entry of `realspace_operator_cov` and build a Roman covariance; it should never fire.
+1. **Called inside a parallel region.** Add an assertion `!omp_in_parallel()` at the entry of `realspace_operator_cov` and build a Roman covariance; it should never fire. **Settled by reading the code (Dec 3, 2026):** The two bindings that call `realspace_operator_cov` open no parallel region, and in the checkouts they are called only from `cosmolike_notebook_utils/covariance/forecast_cluster.py`, serially. The Roman 3x2pt covariance does not call the operator, so the test needs a cluster covariance.
