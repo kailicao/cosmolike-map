@@ -1,0 +1,799 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/cosmology/cosmology.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / cosmology/cosmology.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-changed'>changed</a></li><li><a href='#def-Baryons'>Baryons</a></li><li><a href='#def-Baryons.__init__'>Baryons.__init__</a></li><li><a href='#def-Cosmology'>Cosmology</a></li><li><a href='#def-Cosmology.__init__'>Cosmology.__init__</a></li><li><a href='#def-Cosmology.apply_runmode'>Cosmology.apply_runmode</a></li><li><a href='#def-Cosmology.update'>Cosmology.update</a></li><li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li><li><a href='#def-Cosmology._set_parameters'>Cosmology._set_parameters</a></li><li><a href='#def-Cosmology._segments'>Cosmology._segments</a></li><li><a href='#def-Cosmology._set_lnP'>Cosmology._set_lnP</a></li><li><a href='#def-Cosmology._set_lnPL_cb'>Cosmology._set_lnPL_cb</a></li><li><a href='#def-Cosmology._clear_lnPL_cb'>Cosmology._clear_lnPL_cb</a></li><li><a href='#def-Cosmology._set_growth'>Cosmology._set_growth</a></li><li><a href='#def-Cosmology._set_distances'>Cosmology._set_distances</a></li><li><a href='#def-Cosmology.nodes'>Cosmology.nodes</a></li><li><a href='#def-Cosmology.nodes_panels'>Cosmology.nodes_panels</a></li><li><a href='#def-Cosmology.p_args'>Cosmology.p_args</a></li><li><a href='#def-Cosmology.p_lin_args'>Cosmology.p_lin_args</a></li><li><a href='#def-Cosmology.chi_args'>Cosmology.chi_args</a></li><li><a href='#def-Cosmology.a_chi_args'>Cosmology.a_chi_args</a></li><li><a href='#def-Cosmology.f_growth_args'>Cosmology.f_growth_args</a></li><li><a href='#def-Cosmology.limber_p'>Cosmology.limber_p</a></li><li><a href='#def-Cosmology.chi'>Cosmology.chi</a></li><li><a href='#def-Cosmology.growfac'>Cosmology.growfac</a></li><li><a href='#def-Cosmology.f_growth'>Cosmology.f_growth</a></li><li><a href='#def-Cosmology.p_lin'>Cosmology.p_lin</a></li><li><a href='#def-Cosmology.Pdelta'>Cosmology.Pdelta</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>cosmology/cosmology.py</h1>
+<p class='muted'>pycosmolike: 421 lines · 28 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (3)</summary><p><a href='../../../glossary.html#term-cosmology-chi' data-def='row 0 $z$, row 1 comoving distance $\chi(z)$ (installed in $\mathrm{Mpc}/h$; &lt;code&gt;chi(a)&lt;/code&gt; returns $c/H_0$ units); set by &lt;code&gt;set_distances&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L254-L257&quot;&gt;structs.h:254–257&lt;/a&gt;)'>cosmology.chi</a>, <a href='../../../glossary.html#term-cosmology-random' data-def='cache key of every cosmology-dependent table, redrawn by each cosmology setter when its input changed (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L175&quot;&gt;structs.h:175&lt;/a&gt;)'>cosmology.random</a>, <a href='../../../glossary.html#term-pdeltaparams-runmode' data-def='the run mode string; &lt;code&gt;&quot;linear&quot;&lt;/code&gt; makes &lt;code&gt;Pdelta&lt;/code&gt; return $P_\mathrm{lin}$ for the rest of the process, anything else $P_\mathrm{NL}$ (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L478&quot;&gt;structs.h:478&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/cosmo3D.c#L976-L988&quot;&gt;cosmo3D.c:976–988&lt;/a&gt;)'>pdeltaparams.runmode</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p><a href="#def-Cosmology">Cosmology</a> holds the cosmological parameters and the tables of the current point: the linear and nonlinear matter power $P_\mathrm{lin}(k,z)$ and $P_\mathrm{NL}(k,z)$ (and, where the provider gives it, the cold-matter-and-baryon $P_\mathrm{cb}$), the growth $G(z)$ with its growth rate, and the comoving distance $\chi(z)$. It does the work of the interface's cosmology setters (<a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_cosmological_parameters">set_cosmological_parameters</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_linear_power_spectrum">set_linear_power_spectrum</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_non_linear_power_spectrum">set_non_linear_power_spectrum</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_growth">set_growth</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_distances">set_distances</a>), and gives the kernels the arguments of the C's table readers in <a href="../../../files/cosmolike/cosmo3D.c.html">cosmolike/cosmo3D.c</a> from its own tables.</p>
+<p><strong>Where it sits in a run.</strong> <a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a> builds it from the configuration (its only setting is <code>cosmology.linear</code>, the run mode of $P_\delta$), writes the run mode at the setup (<a href="#def-Cosmology.apply_runmode">apply_runmode</a>, <a class='term' href='../../../glossary.html#term-pdeltaparams-runmode'><code>pdeltaparams.runmode</code></a>, "linear" or "Halofit"), and at every point calls <a href="#def-Cosmology.update">update</a> first, before the tracers, with a <a href="../../../files/pycosmolike/cosmology/provider.py.html#def-Provider">Provider</a>. The tracers read $\Omega_m$ and the distances through it (<a href="../../../files/pycosmolike/tracers/tracer.py.html">pycosmolike/tracers/tracer.py</a>), and <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a> reads the cosmology at its Limber nodes (<a href="#def-Cosmology.nodes">nodes</a>, <a href="#def-Cosmology.nodes_panels">nodes_panels</a>) and the power at every node and multipole (<a href="#def-Cosmology.limber_p">limber_p</a>).</p>
+<p><strong>Units and layout.</strong> The tables are stored as the provider gives them, $\chi$ in $\mathrm{Mpc}/h$, $k$ in $h/\mathrm{Mpc}$, $P$ in $(\mathrm{Mpc}/h)^3$, in the layout of <code>cosmology</code> in <a href="../../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>: for each power spectrum, a $(n_k+1)\times(n_z+1)$ array of $\ln P$ with $\log_{10}k$ in the last column and $z$ in the last row; for the growth, the rows $z$, $G$, $f$; for the distances, the rows $z$, $\chi$. CosmoLike's internal units (distances in $c/H_0$, wavenumbers in $(c/H_0)^{-1}$, power in $(c/H_0)^3$) are reached where the tables are read, through $c/H_0 = 2997.92458\,\mathrm{Mpc}/h$ (<code>COVER_H0</code>). The parameters are $\Omega_m$ (massive neutrinos included), $\Omega_b$, $\Omega_\nu = \omega_\nu/h^2$, and $h = H_0/100$, in a flat universe ($\Omega_\Lambda = 1-\Omega_m$); the modified-gravity amplitudes are set to 0.</p>
+<p><strong>The growth.</strong> The provider gives $G(z)$ with $D(a) = G\,a$. The growth rate is computed at each node from a five-point Lagrange derivative of $G$ in $z$ (the window slid inward at the two ends of the table):</p>
+<p>$$f(z) = \frac{d\ln D}{d\ln a} = 1 - (1+z)\,\frac{1}{G}\frac{dG}{dz},$$</p>
+<p>by the kernel <code>_set_growth_rate_nb</code> of <a href="../../../files/pycosmolike/kernels/background.py.html">pycosmolike/kernels/background.py</a>, in the operations of <code>set_growth</code>'s loop.</p>
+<p><strong>What it keeps between points.</strong> Each part (the parameters, $\ln P_\mathrm{lin}$, $\ln P_\mathrm{cb}$, $\ln P_\mathrm{NL}$, $G$, $\chi$) is compared with the table it replaces by <a href="#def-changed">changed</a>, CosmoLike's tolerance <code>fdiff</code> (<a href="../../../files/cosmolike/basics.h.html">cosmolike/basics.h</a>: an entry changed if it differs by more than $10^{-13}$ of the sum, relatively, and by more than $2\times10^{-38}$; the test is <code>fdiff</code>'s own, negated, so that a NaN on either side counts as a change, as in the C), and is installed only if it changed, or always with <code>force</code>. An installed part raises <code>version</code> and draws a new <a class='term' href='../../../glossary.html#term-cosmology-random'><code>cosmology.random</code></a>: The other families key their products on <code>version</code> (the tracers' lensing efficiencies, the two-point functions' Limber tables), the translation's own tables on <code>cosmology.random</code>, so a point whose tables did not change beyond the tolerance recomputes nothing.</p>
+<p><strong>The axes.</strong> The $\log_{10}k$ axis of a power table must be one uniform segment; the $z$ axes are split into uniform segments (<a href="../../../files/cosmolike/basics.c.html#def-detect_uniform_segments">detect_uniform_segments</a>), so that a reader finds its cell by arithmetic, not by a search. For $\chi(z)$, a bucket index of $a(\chi)$ is built too (<a href="../../../files/cosmolike/cosmo3D.c.html#def-set_chi_bucket_index">set_chi_bucket_index</a>). Under the configuration's <code>"dc1"</code> setting, the distances get no segments and no bucket index: The readers bisect as the June 2025 code did, which accepts that code's grid with the node $z = 3$ twice (<a href="../../../files/pycosmolike/support/settings.py.html">pycosmolike/support/settings.py</a>, the module's docstring, point 9; the package's <code>docs/versions.md</code>, point 9).</p>
+<p><strong>The global structure.</strong> Every installed table is also written into the translation's <code>cosmology</code>, as a copy, for the code that still reads it there (the translation's FAST-PT and halo-model tables, the covariance). The kernels read the cosmology's own arrays through <a href="#def-Cosmology.p_args">p_args</a>, <a href="#def-Cosmology.chi_args">chi_args</a>, <a href="#def-Cosmology.a_chi_args">a_chi_args</a>, and <a href="#def-Cosmology.f_growth_args">f_growth_args</a>, each the argument tuple of a twin in <a href="../../../files/pycosmolike/kernels/background.py.html">pycosmolike/kernels/background.py</a> (the package's <code>docs/conventions.md</code>, Speed: Twins), built when its table is installed.</p>
+<p><strong>Baryons.</strong> <a href="#def-Baryons">Baryons</a> takes no scenario: A baryonic scenario of CosmoLike's library (<a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_baryons_contamination">init_baryons_contamination</a>) is refused with a <code>ValueError</code>. The baryonic effects that run are elsewhere: the principal components added to the vector (<a href="../../../files/pycosmolike/likelihood.py.html">pycosmolike/likelihood.py</a>), and a suppression of $P_\mathrm{NL}$ from a Cobaya theory block (<a href="../../../files/pycosmolike/cobaya.py.html#def-CobayaTables.add_suppression">CobayaTables.add_suppression</a>), applied before the tables reach this class.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-changed'><h3><span class='kind'>function</span>changed</h3>
+<p class='muted'><a href='#L32-L39'>lines 32–39</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L32-L39'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Whether a table changed: a new size, or any entry differing by more than CosmoLike&#x27;s tolerance (`fdiff`,
+cosmolike/basics.h: a relative 1e-13 and an absolute 2e-38), so that a change below it keeps the products. Written
+as `fdiff`&#x27;s own test, negated, so that a NaN on either side counts as a change, as in the C.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Cosmology._set_distances'>Cosmology._set_distances</a>, <a href='#def-Cosmology._set_growth'>Cosmology._set_growth</a> ×2, <a href='#def-Cosmology._set_lnP'>Cosmology._set_lnP</a> ×3, <a href='#def-Cosmology._set_lnPL_cb'>Cosmology._set_lnPL_cb</a> ×3, <a href='#def-Cosmology._set_parameters'>Cosmology._set_parameters</a></p>
+<details><summary>External calls (3)</summary><p><code>bool</code>, <code>numpy.abs</code> ×2, <code>numpy.any</code></p></details>
+</section>
+<section class='def' id='def-Baryons'><h3><span class='kind'>class</span>Baryons</h3>
+<p class='muted'><a href='#L42-L55'>lines 42–55</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L42-L55'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The baryonic ratio P_hydro / P_DMO applied to the nonlinear power, or none.
+
+Attributes
+----------
+scenario : str or None
+    The simulation of CosmoLike&#x27;s library (`init_baryons_contamination`); None for none (DC1).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Cosmology.__init__'>Cosmology.__init__</a></p>
+</section>
+<section class='def' id='def-Baryons.__init__'><h3><span class='kind'>method</span>Baryons.__init__</h3>
+<p class='muted'><a href='#L52-L55'>lines 52–55</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L52-L55'>GitHub</a></p>
+
+<details><summary>External calls (1)</summary><p><code>ValueError</code></p></details>
+</section>
+<section class='def' id='def-Cosmology'><h3><span class='kind'>class</span>Cosmology</h3>
+<p class='muted'><a href='#L58-L421'>lines 58–421</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L58-L421'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The cosmological parameters and the provider&#x27;s tables, in CosmoLike&#x27;s layout.
+
+Attributes
+----------
+cfg : Config
+linear : bool
+    P_delta is the linear spectrum (True) or the provider&#x27;s nonlinear table (False, &quot;Halofit&quot;).
+provider : Provider or None
+    The provider of the current point.
+baryons : Baryons
+one_loop : OneLoop
+Omega_m, Omega_b, Omega_nu, h0 : float
+    The parameters of the current point (Omega_m includes the massive neutrinos).
+chi_table : np.array, shape: `(2, nz)`, dtype: ``float``
+    z and chi(z) in Mpc/h.
+G_table : np.array, shape: `(3, nz)`, dtype: ``float``
+    z, G(z) with D = G a, and the growth rate f from a five-point Lagrange stencil of G.
+lnPL_table, lnP_table : np.array, shape: `(nk+1, nz+1)`, dtype: ``float``
+    ln P_lin and ln P_NL, with log10 k in the last column and z in the last row.
+lnPL_cb_table : np.array, shape: `(nk, nz)`, dtype: ``float``, or None
+    ln P_cb on the grid of P_lin.
+version : int
+    Raised whenever a parameter or a table changes.
+
+Methods
+-------
+apply_runmode : Write the run mode into `pdeltaparams`.
+update : Move to a new point: the parameters and the tables, each written where it changed.
+chi, growfac, f_growth, p_lin, Pdelta : The translation&#x27;s readers of the tables (for inspection and tests).</pre></details>
+
+
+</section>
+<section class='def' id='def-Cosmology.__init__'><h3><span class='kind'>method</span>Cosmology.__init__</h3>
+<p class='muted'><a href='#L97-L107'>lines 97–107</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L97-L107'>GitHub</a></p>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Baryons'>Baryons</a></li>
+<li><a href='../../../files/pycosmolike/cosmology/one_loop.py.html#def-OneLoop'>OneLoop</a> <span class='muted'>(pycosmolike/cosmology/one_loop.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>bool</code></p></details>
+</section>
+<section class='def' id='def-Cosmology.apply_runmode'><h3><span class='kind'>method</span>Cosmology.apply_runmode</h3>
+<p class='muted'><a href='#L109-L115'>lines 109–115</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L109-L115'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the run mode into `pdeltaparams.runmode`.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_cosmo_runmode.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_cosmo_runmode'>cosmolike_interface::init_cosmo_runmode</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+</section>
+<section class='def' id='def-Cosmology.update'><h3><span class='kind'>method</span>Cosmology.update</h3>
+<p class='muted'><a href='#L117-L145'>lines 117–145</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L117-L145'>GitHub</a></p>
+<div class='notes'><p>The parts are installed in the order of the likelihood's <code>set_cosmo_related</code> (in CoCoA's likelihood class, outside the mapped code): the parameters, $\ln P_\mathrm{lin}$, $\ln P_\mathrm{cb}$ (or its removal, when the provider gives an empty table), $\ln P_\mathrm{NL}$, $G$, $\chi$. The provider's tables are read once per point and kept as <code>last_tables</code>, from which <code>Model.update</code> takes the one-loop tables of Python's FAST-PT. A $G$ table on its own redshifts (<code>z_G</code>) is taken as given; an empty <code>z_G</code> means $G$ on the power tables' redshifts.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Move to the provider&#x27;s point: each part is installed (and written into `cosmology`, with a new cache
+key) only if it changed, or always with `force`.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_cosmological_parameters,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_linear_power_spectrum,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_linear_power_spectrum_cb,
+cosmolike/generic_interface.cpp#cosmolike_interface::clear_linear_power_spectrum_cb,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_non_linear_power_spectrum,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_growth,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_distances.
+
+The order is the likelihood&#x27;s (`set_cosmo_related` in CoCoA&#x27;s likelihood class, outside the mapped code).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_cosmological_parameters'>cosmolike_interface::set_cosmological_parameters</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_linear_power_spectrum'>cosmolike_interface::set_linear_power_spectrum</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_linear_power_spectrum_cb'>cosmolike_interface::set_linear_power_spectrum_cb</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__clear_linear_power_spectrum_cb'>cosmolike_interface::clear_linear_power_spectrum_cb</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_non_linear_power_spectrum'>cosmolike_interface::set_non_linear_power_spectrum</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_growth'>cosmolike_interface::set_growth</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_distances'>cosmolike_interface::set_distances</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._clear_lnPL_cb'>Cosmology._clear_lnPL_cb</a></li>
+<li><a href='#def-Cosmology._set_distances'>Cosmology._set_distances</a></li>
+<li><a href='#def-Cosmology._set_growth'>Cosmology._set_growth</a></li>
+<li><a href='#def-Cosmology._set_lnP'>Cosmology._set_lnP</a> ×2</li>
+<li><a href='#def-Cosmology._set_lnPL_cb'>Cosmology._set_lnPL_cb</a></li>
+<li><a href='#def-Cosmology._set_parameters'>Cosmology._set_parameters</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>float</code> ×4, <code>len</code> ×2, <code>numpy.asarray</code> ×9, <code>provider.tables</code></p></details>
+</section>
+<section class='def' id='def-Cosmology._new_key'><h3><span class='kind'>method</span>Cosmology._new_key</h3>
+<p class='muted'><a href='#L147-L152'>lines 147–152</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L147-L152'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>A part changed: a new version for the families that read the cosmology, and a new cache key for the
+translation&#x27;s tables.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Cosmology._clear_lnPL_cb'>Cosmology._clear_lnPL_cb</a>, <a href='#def-Cosmology._set_distances'>Cosmology._set_distances</a>, <a href='#def-Cosmology._set_growth'>Cosmology._set_growth</a>, <a href='#def-Cosmology._set_lnP'>Cosmology._set_lnP</a>, <a href='#def-Cosmology._set_lnPL_cb'>Cosmology._set_lnPL_cb</a>, <a href='#def-Cosmology._set_parameters'>Cosmology._set_parameters</a></p>
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code></p></details>
+</section>
+<section class='def' id='def-Cosmology._set_parameters'><h3><span class='kind'>method</span>Cosmology._set_parameters</h3>
+<p class='muted'><a href='#L154-L178'>lines 154–178</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L154-L178'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Omega_m, Omega_b, Omega_nu = omega_nu h^2/h^2, and h = H0/100 (flat: Omega_v = 1 - Omega_m).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li>
+<li><a href='#def-changed'>changed</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.update'>Cosmology.update</a></p>
+<details><summary>External calls (2)</summary><p><code>ValueError</code> ×3, <code>numpy.array</code> ×2</p></details>
+</section>
+<section class='def' id='def-Cosmology._segments'><h3><span class='kind'>method</span>Cosmology._segments</h3>
+<p class='muted'><a href='#L180-L189'>lines 180–189</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L180-L189'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The uniform segments of an axis (cosmolike/basics.c, detect_uniform_segments): (nseg, start, len, xmin,
+inv_dx), the arrays of length MAX_GRID_SEGMENTS.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Cosmology._set_distances'>Cosmology._set_distances</a>, <a href='#def-Cosmology._set_growth'>Cosmology._set_growth</a>, <a href='#def-Cosmology._set_lnP'>Cosmology._set_lnP</a> ×2</p>
+<details><summary>External calls (2)</summary><p><code>numpy.zeros</code> ×4, <code>pycosmolike._translated.cosmolike.basics.detect_uniform_segments</code></p></details>
+</section>
+<section class='def' id='def-Cosmology._set_lnP'><h3><span class='kind'>method</span>Cosmology._set_lnP</h3>
+<p class='muted'><a href='#L191-L229'>lines 191–229</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L191-L229'>GitHub</a></p>
+<div class='notes'><p>The change test covers the table's values and both axes. Installing a new $P_\mathrm{lin}$ drops the $P_\mathrm{cb}$ table, which lives on $P_\mathrm{lin}$'s grid (<a href="#def-Cosmology._set_lnPL_cb">_set_lnPL_cb</a> refuses a $P_\mathrm{cb}$ whose axes differ from it), so that a stale $P_\mathrm{cb}$ is never read with a new $P_\mathrm{lin}$.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>ln P_lin (&quot;lnPL&quot;) or ln P_NL (&quot;lnP&quot;): the table with its axes, the log10 k axis one uniform segment.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li>
+<li><a href='#def-Cosmology._segments'>Cosmology._segments</a> ×2</li>
+<li><a href='#def-changed'>changed</a> ×3</li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.update'>Cosmology.update</a> ×2</p>
+<details><summary>External calls (11)</summary><p><code>ValueError</code> ×3, <code>getattr</code> ×2, <code>int</code> ×2, <code>lnP.reshape</code>, <code>numpy.any</code> ×3, <code>numpy.array</code> ×2, <code>numpy.empty</code>, <code>numpy.isnan</code> ×3, <code>numpy.zeros</code>, <code>setattr</code> ×7, <code>zip</code></p></details>
+</section>
+<section class='def' id='def-Cosmology._set_lnPL_cb'><h3><span class='kind'>method</span>Cosmology._set_lnPL_cb</h3>
+<p class='muted'><a href='#L231-L248'>lines 231–248</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L231-L248'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>ln P_cb on exactly the grid of P_lin, installed after it.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li>
+<li><a href='#def-changed'>changed</a> ×3</li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.update'>Cosmology.update</a></p>
+<details><summary>External calls (5)</summary><p><code>ValueError</code> ×4, <code>lnP.reshape</code>, <code>numpy.any</code>, <code>numpy.array</code>, <code>numpy.isnan</code></p></details>
+</section>
+<section class='def' id='def-Cosmology._clear_lnPL_cb'><h3><span class='kind'>method</span>Cosmology._clear_lnPL_cb</h3>
+<p class='muted'><a href='#L250-L255'>lines 250–255</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L250-L255'>GitHub</a></p>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.update'>Cosmology.update</a></p>
+</section>
+<section class='def' id='def-Cosmology._set_growth'><h3><span class='kind'>method</span>Cosmology._set_growth</h3>
+<p class='muted'><a href='#L257-L281'>lines 257–281</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L257-L281'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>G(z), with D = G a, and the growth rate f = 1 - (1+z) (dG/dz)/G from the five-point Lagrange derivative
+of G at each node (the window slid inward at the ends of the table).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li>
+<li><a href='#def-Cosmology._segments'>Cosmology._segments</a></li>
+<li><a href='#def-changed'>changed</a> ×2</li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_set_growth_rate_nb'>_set_growth_rate_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.update'>Cosmology.update</a></p>
+<details><summary>External calls (5)</summary><p><code>ValueError</code> ×3, <code>numpy.any</code> ×2, <code>numpy.empty</code>, <code>numpy.isnan</code> ×2, <code>start.astype</code></p></details>
+</section>
+<section class='def' id='def-Cosmology._set_distances'><h3><span class='kind'>method</span>Cosmology._set_distances</h3>
+<p class='muted'><a href='#L283-L321'>lines 283–321</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L283-L321'>GitHub</a></p>
+<div class='notes'><p>At least five nodes are required, and the table is checked for NaN only once it has changed, both as in <code>set_distances</code>.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>chi(z) in Mpc/h, with the segments of its z axis and the bucket index of a(chi).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology._new_key'>Cosmology._new_key</a></li>
+<li><a href='#def-Cosmology._segments'>Cosmology._segments</a></li>
+<li><a href='#def-changed'>changed</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.update'>Cosmology.update</a></p>
+<details><summary>External calls (7)</summary><p><code>ValueError</code> ×3, <code>numpy.any</code>, <code>numpy.array</code> ×4, <code>numpy.isnan</code>, <code>numpy.zeros</code>, <code>pycosmolike._translated.cosmolike.cosmo3D.set_chi_bucket_index</code>, <code>self.cfg.is_dc1</code> ×3</p></details>
+</section>
+<section class='def' id='def-Cosmology.nodes'><h3><span class='kind'>method</span>Cosmology.nodes</h3>
+<p class='muted'><a href='#L323-L330'>lines 323–330</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L323-L330'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The cosmology at the nodes of a Gauss-Legendre rule in a on [amin, amax]: a, the weights, chi, D, H/H0,
+and dchi/da (a `cosmo2D.cosmo_nodes`, `data[CN_NPARAMS][npts]`), for the Limber integrals.
+
+Corresponds to: cosmolike/cosmo2D.c#create_cosmo_nodes (from the cosmology&#x27;s own tables, by the kernel
+`kernels.background._nodes_nb`; the plain loops run the translation&#x27;s function, the kernel&#x27;s reference).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes'>create_cosmo_nodes</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> (from the cosmology&#x27;s own tables, by the kernel `kernels.background._nodes_nb`; the plain loops run the translation&#x27;s function, the kernel&#x27;s reference)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology.nodes_panels'>Cosmology.nodes_panels</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.array</code> ×2</p></details>
+</section>
+<section class='def' id='def-Cosmology.nodes_panels'><h3><span class='kind'>method</span>Cosmology.nodes_panels</h3>
+<p class='muted'><a href='#L332-L348'>lines 332–348</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L332-L348'>GitHub</a></p>
+<div class='notes'><p>The cosmology at the Gauss–Legendre nodes of a rule in $a$ on each panel: $a$, the weights, $\chi$, $D$, $H/H_0$, and $d\chi/da$, as <a href="../../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes">create_cosmo_nodes</a> and <a href="../../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes_lens">create_cosmo_nodes_lens</a> fill them, computed by the kernel <code>_nodes_nb</code> from the cosmology's own tables. The panels of a lens bin (one, or two when magnification reaches in front of its $n(z)$) are the tracer's (<a href="../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.limber_panels">GalaxyDensity.limber_panels</a>); <a href="#def-Cosmology.nodes">nodes</a> is the one-panel case.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The cosmology at the nodes of the rule w on each panel [lower[q], upper[q]], the panels concatenated
+(`w.n` nodes each), as `nodes`.
+
+Corresponds to: cosmolike/cosmo2D.c#create_cosmo_nodes_lens (the nodes; its panels; the range and the split are
+the lens tracer&#x27;s, `GalaxyDensity.limber_panels`).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes_lens'>create_cosmo_nodes_lens</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> (the nodes; its panels; the range and the split are the lens tracer&#x27;s, `GalaxyDensity.limber_panels`)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology.chi_args'>Cosmology.chi_args</a></li>
+<li><a href='#def-Cosmology.f_growth_args'>Cosmology.f_growth_args</a></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_nodes_nb'>_nodes_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Cosmology.nodes'>Cosmology.nodes</a></p>
+<details><summary>External calls (4)</summary><p><code>int</code>, <code>numpy.asarray</code> ×4, <code>pycosmolike._translated.cosmolike.basics.malloc2d</code>, <code>pycosmolike._translated.cosmolike.cosmo2D.cosmo_nodes</code></p></details>
+</section>
+<section class='def' id='def-Cosmology.p_args'><h3><span class='kind'>method</span>Cosmology.p_args</h3>
+<p class='muted'><a href='#L350-L358'>lines 350–358</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L350-L358'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the P(k, a) twins (`kernels.background._p_zcell_nb`, `_p_read_nb`) for P_lin (linear)
+or P_NL: the table, its sizes, the log10 k axis&#x27;s start and inverse step, c/H0, and the z axis&#x27;s uniform
+segments.
+
+Corresponds to: cosmolike/cosmo3D.c (the translation&#x27;s p_at_a_args; from the cosmology&#x27;s own tables, not the
+global structure).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo3D.c.html'>cosmolike/cosmo3D.c</a> (the translation&#x27;s p_at_a_args; from the cosmology&#x27;s own tables, not the global structure)</li></ul>
+
+<p><strong>Called by</strong> <a href='#def-Cosmology.limber_p'>Cosmology.limber_p</a></p>
+</section>
+<section class='def' id='def-Cosmology.p_lin_args'><h3><span class='kind'>method</span>Cosmology.p_lin_args</h3>
+<p class='muted'><a href='#L360-L364'>lines 360–364</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L360-L364'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of P_lin(k, a)&#x27;s twin (`kernels.background._p_lin_nb`): the table, its sizes, the log10 k
+axis&#x27;s start and inverse step, the z axis&#x27;s uniform segments, and c/H0. Corresponds to: cosmo3D&#x27;s p_lin_args.</pre></details>
+
+
+</section>
+<section class='def' id='def-Cosmology.chi_args'><h3><span class='kind'>method</span>Cosmology.chi_args</h3>
+<p class='muted'><a href='#L366-L369'>lines 366–369</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L366-L369'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of chi(a)&#x27;s twins (`kernels.background._chi_all_nb`, `_hoverh0_nb`). Corresponds to: cosmo3D&#x27;s
+chi_args.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Cosmology.nodes_panels'>Cosmology.nodes_panels</a></p>
+</section>
+<section class='def' id='def-Cosmology.a_chi_args'><h3><span class='kind'>method</span>Cosmology.a_chi_args</h3>
+<p class='muted'><a href='#L371-L373'>lines 371–373</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L371-L373'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of a(chi)&#x27;s twin (`kernels.background._a_chi_nb`). Corresponds to: cosmo3D&#x27;s a_chi_args.</pre></details>
+
+
+</section>
+<section class='def' id='def-Cosmology.f_growth_args'><h3><span class='kind'>method</span>Cosmology.f_growth_args</h3>
+<p class='muted'><a href='#L375-L377'>lines 375–377</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L375-L377'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of f(z)&#x27;s twin (`kernels.background._f_growth_nb`). Corresponds to: cosmo3D&#x27;s f_growth_args.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Cosmology.nodes_panels'>Cosmology.nodes_panels</a></p>
+</section>
+<section class='def' id='def-Cosmology.limber_p'><h3><span class='kind'>method</span>Cosmology.limber_p</h3>
+<p class='muted'><a href='#L379-L389'>lines 379–389</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L379-L389'>GitHub</a></p>
+<div class='notes'><p>$P\big((\ell+\tfrac12)/f_K(\chi),\,a\big)$ at every node and multipole, or, with <code>pivot</code>, the separable linear term $[D(a)/D(a_\mathrm{piv})]^2\,P_\mathrm{lin}(k,a_\mathrm{piv})$ that the non-Limber clustering subtracts; $P_\mathrm{lin}$ when asked or when the run mode is linear, else $P_\mathrm{NL}$.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>P((l + 1/2)/f_K, a) at every Limber node and multipole (or, with pivot, the separable linear term
+D^2/D(a_piv)^2 P_lin(k, a_piv)), into out[bin][l][node]: P_lin if `linear` or the run mode is linear,
+else P_NL.
+
+Corresponds to: cosmolike/cosmo2D.c (the translation&#x27;s limber_p_nodes_numba; the kernel `_limber_p_nodes_nb`,
+unchanged).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo2D.c.html'>cosmolike/cosmo2D.c</a> (the translation&#x27;s limber_p_nodes_numba; the kernel `_limber_p_nodes_nb`, unchanged)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Cosmology.p_args'>Cosmology.p_args</a></li>
+<li><a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_p_nodes_nb'>_limber_p_nodes_nb</a> <span class='muted'>(pycosmolike/kernels/limber.py)</span></li>
+</ul>
+</section>
+<section class='def' id='def-Cosmology.chi'><h3><span class='kind'>method</span>Cosmology.chi</h3>
+<p class='muted'><a href='#L394-L397'>lines 394–397</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L394-L397'>GitHub</a></p>
+<div class='notes'><p>This and the other static readers (<a href="#def-Cosmology.growfac">growfac</a>, <a href="#def-Cosmology.f_growth">f_growth</a>, <a href="#def-Cosmology.p_lin">p_lin</a>, <a href="#def-Cosmology.Pdelta">Pdelta</a>) call the translation's readers of <a href="../../../files/cosmolike/cosmo3D.c.html">cosmolike/cosmo3D.c</a>, in CosmoLike's internal units, for inspection and tests; the two-point functions do not go through them.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The comoving distance at scale factor a, in c/H0.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.cosmo3D.chi</code></p></details>
+</section>
+<section class='def' id='def-Cosmology.growfac'><h3><span class='kind'>method</span>Cosmology.growfac</h3>
+<p class='muted'><a href='#L400-L403'>lines 400–403</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L400-L403'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The growth factor D(a), normalized to 1 today.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.cosmo3D.growfac</code></p></details>
+</section>
+<section class='def' id='def-Cosmology.f_growth'><h3><span class='kind'>method</span>Cosmology.f_growth</h3>
+<p class='muted'><a href='#L406-L409'>lines 406–409</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L406-L409'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The growth rate f = dln D/dln a at redshift z.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.cosmo3D.f_growth</code></p></details>
+</section>
+<section class='def' id='def-Cosmology.p_lin'><h3><span class='kind'>method</span>Cosmology.p_lin</h3>
+<p class='muted'><a href='#L412-L415'>lines 412–415</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L412-L415'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The linear power at k in (c/H0)^-1, in (c/H0)^3.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.cosmo3D.p_lin</code></p></details>
+</section>
+<section class='def' id='def-Cosmology.Pdelta'><h3><span class='kind'>method</span>Cosmology.Pdelta</h3>
+<p class='muted'><a href='#L418-L421'>lines 418–421</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py#L418-L421'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The matter power of the run mode at k in (c/H0)^-1, in (c/H0)^3.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.cosmo3D.Pdelta</code></p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/cosmology.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The cosmology: the background, the growth, and the matter power spectra, from a pluggable provider.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>Baryons : The baryonic ratio P_hydro / P_DMO (none for DC1).</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>Cosmology : The parameters, the provider&#x27;s tables in CosmoLike&#x27;s layout, and their evaluation.</span></span>
+<span class="line" id="L7"><span class="ln">7</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>Functions</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>---------</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>changed : Whether a table changed beyond CosmoLike&#x27;s tolerance.</span></span>
+<span class="line" id="L11"><span class="ln">11</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>Notes</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>-----</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>CosmoLike&#x27;s internal units are kept: distances in c/H0, wavenumbers in (c/H0)^-1, power in (c/H0)^3, converted</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hs'>only where the tables are read (cosmolike/cosmo3D.c). The tables are stored as the provider gives them (chi in</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hs'>Mpc/h, k in h/Mpc, P in (Mpc/h)^3), in the layout of `cosmology` of cosmolike/structs.h, which the translation&#x27;s readers</span></span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hs'>(`cosmo3D.chi`, `growfac`, `p_lin`, `Pdelta`) interpolate; while the two-point functions run on the</span></span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hs'>translation, `Cosmology` writes them into that global structure. The providers are in `provider.py`, and the</span></span>
+<span class="line" id="L19"><span class="ln">19</span><span class='hs'>one-loop tables in `one_loop.py`.</span></span>
+<span class="line" id="L20"><span class="ln">20</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L22"><span class="ln">22</span></span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span><span class='hk'>from</span> pycosmolike <span class='hk'>import</span> kernels</span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hk'>from</span> pycosmolike.config <span class='hk'>import</span> Config</span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hk'>from</span> pycosmolike.cosmology.one_loop <span class='hk'>import</span> OneLoop</span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hk'>from</span> pycosmolike.cosmology.provider <span class='hk'>import</span> Provider</span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.generic_interface_helpers <span class='hk'>import</span> RandomNumber</span>
+<span class="line" id="L30"><span class="ln">30</span></span>
+<span class="line" id="L31"><span class="ln">31</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hk'>def</span> changed(old: np.array, new: np.array) -&gt; <span class='hb'>bool</span>:</span>
+<span class="line" id="L33"><span class="ln">33</span>    <span class='hs'>&quot;&quot;&quot;Whether a table changed: a new size, or any entry differing by more than CosmoLike&#x27;s tolerance (`fdiff`,</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>    cosmolike/basics.h: a relative 1e-13 and an absolute 2e-38), so that a change below it keeps the products. Written</span></span>
+<span class="line" id="L35"><span class="ln">35</span><span class='hs'>    as `fdiff`&#x27;s own test, negated, so that a NaN on either side counts as a change, as in the C.&quot;&quot;&quot;</span></span>
+<span class="line" id="L36"><span class="ln">36</span>    <span class='hk'>if</span> old <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>or</span> old.shape != new.shape:</span>
+<span class="line" id="L37"><span class="ln">37</span>        <span class='hk'>return</span> <span class='hk'>True</span></span>
+<span class="line" id="L38"><span class="ln">38</span>    d = np.abs(old - new)</span>
+<span class="line" id="L39"><span class="ln">39</span>    <span class='hk'>return</span> <span class='hb'>bool</span>(np.any(~((d &lt; Cosmology.RTOL_CHANGE*np.abs(old + new)) | (d &lt; Cosmology.ATOL_CHANGE))))</span>
+<span class="line" id="L40"><span class="ln">40</span></span>
+<span class="line" id="L41"><span class="ln">41</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hk'>class</span> Baryons:</span>
+<span class="line" id="L43"><span class="ln">43</span>    <span class='hs'>&quot;&quot;&quot;The baryonic ratio P_hydro / P_DMO applied to the nonlinear power, or none.</span></span>
+<span class="line" id="L44"><span class="ln">44</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    scenario : str or None</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>        The simulation of CosmoLike&#x27;s library (`init_baryons_contamination`); None for none (DC1).</span></span>
+<span class="line" id="L49"><span class="ln">49</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L51"><span class="ln">51</span></span>
+<span class="line" id="L52"><span class="ln">52</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, scenario: <span class='hb'>str</span> | <span class='hk'>None</span> = <span class='hk'>None</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L53"><span class="ln">53</span>        <span class='hk'>if</span> scenario <span class='hk'>is</span> <span class='hk'>not</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L54"><span class="ln">54</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>cosmology.baryons: only None is supported in this version (DC1)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L55"><span class="ln">55</span>        <span class='hb'>self</span>.scenario = scenario</span>
+<span class="line" id="L56"><span class="ln">56</span></span>
+<span class="line" id="L57"><span class="ln">57</span></span>
+<span class="line" id="L58"><span class="ln">58</span><span class='hk'>class</span> Cosmology:</span>
+<span class="line" id="L59"><span class="ln">59</span>    <span class='hs'>&quot;&quot;&quot;The cosmological parameters and the provider&#x27;s tables, in CosmoLike&#x27;s layout.</span></span>
+<span class="line" id="L60"><span class="ln">60</span></span>
+<span class="line" id="L61"><span class="ln">61</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L62"><span class="ln">62</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L63"><span class="ln">63</span><span class='hs'>    cfg : Config</span></span>
+<span class="line" id="L64"><span class="ln">64</span><span class='hs'>    linear : bool</span></span>
+<span class="line" id="L65"><span class="ln">65</span><span class='hs'>        P_delta is the linear spectrum (True) or the provider&#x27;s nonlinear table (False, &quot;Halofit&quot;).</span></span>
+<span class="line" id="L66"><span class="ln">66</span><span class='hs'>    provider : Provider or None</span></span>
+<span class="line" id="L67"><span class="ln">67</span><span class='hs'>        The provider of the current point.</span></span>
+<span class="line" id="L68"><span class="ln">68</span><span class='hs'>    baryons : Baryons</span></span>
+<span class="line" id="L69"><span class="ln">69</span><span class='hs'>    one_loop : OneLoop</span></span>
+<span class="line" id="L70"><span class="ln">70</span><span class='hs'>    Omega_m, Omega_b, Omega_nu, h0 : float</span></span>
+<span class="line" id="L71"><span class="ln">71</span><span class='hs'>        The parameters of the current point (Omega_m includes the massive neutrinos).</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hs'>    chi_table : np.array, shape: `(2, nz)`, dtype: ``float``</span></span>
+<span class="line" id="L73"><span class="ln">73</span><span class='hs'>        z and chi(z) in Mpc/h.</span></span>
+<span class="line" id="L74"><span class="ln">74</span><span class='hs'>    G_table : np.array, shape: `(3, nz)`, dtype: ``float``</span></span>
+<span class="line" id="L75"><span class="ln">75</span><span class='hs'>        z, G(z) with D = G a, and the growth rate f from a five-point Lagrange stencil of G.</span></span>
+<span class="line" id="L76"><span class="ln">76</span><span class='hs'>    lnPL_table, lnP_table : np.array, shape: `(nk+1, nz+1)`, dtype: ``float``</span></span>
+<span class="line" id="L77"><span class="ln">77</span><span class='hs'>        ln P_lin and ln P_NL, with log10 k in the last column and z in the last row.</span></span>
+<span class="line" id="L78"><span class="ln">78</span><span class='hs'>    lnPL_cb_table : np.array, shape: `(nk, nz)`, dtype: ``float``, or None</span></span>
+<span class="line" id="L79"><span class="ln">79</span><span class='hs'>        ln P_cb on the grid of P_lin.</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hs'>    version : int</span></span>
+<span class="line" id="L81"><span class="ln">81</span><span class='hs'>        Raised whenever a parameter or a table changes.</span></span>
+<span class="line" id="L82"><span class="ln">82</span></span>
+<span class="line" id="L83"><span class="ln">83</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L84"><span class="ln">84</span><span class='hs'>    -------</span></span>
+<span class="line" id="L85"><span class="ln">85</span><span class='hs'>    apply_runmode : Write the run mode into `pdeltaparams`.</span></span>
+<span class="line" id="L86"><span class="ln">86</span><span class='hs'>    update : Move to a new point: the parameters and the tables, each written where it changed.</span></span>
+<span class="line" id="L87"><span class="ln">87</span><span class='hs'>    chi, growfac, f_growth, p_lin, Pdelta : The translation&#x27;s readers of the tables (for inspection and tests).</span></span>
+<span class="line" id="L88"><span class="ln">88</span></span>
+<span class="line" id="L89"><span class="ln">89</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L90"><span class="ln">90</span></span>
+<span class="line" id="L91"><span class="ln">91</span>    COVER_H0 = <span class='hn'>2997.92458</span>  <span class='hc'># c/H0 in Mpc/h: the unit of distances (cosmolike/structs.c, cosmology.coverH0).</span></span>
+<span class="line" id="L92"><span class="ln">92</span>    RTOL_CHANGE = <span class='hn'>1.0e-13</span>  <span class='hc'># A table changed if an entry differs by more than this, relatively (fdiff).</span></span>
+<span class="line" id="L93"><span class="ln">93</span>    ATOL_CHANGE = <span class='hn'>2.0e-38</span>  <span class='hc'># ... and by more than this, absolutely.</span></span>
+<span class="line" id="L94"><span class="ln">94</span>    STENCIL_WIDTH = <span class='hn'>5</span>  <span class='hc'># Nodes of the growth rate&#x27;s stencil.</span></span>
+<span class="line" id="L95"><span class="ln">95</span>    SEGMENT_RTOL = <span class='hn'>1e-9</span>  <span class='hc'># Tolerance of the uniform segments of the tables&#x27; axes.</span></span>
+<span class="line" id="L96"><span class="ln">96</span></span>
+<span class="line" id="L97"><span class="ln">97</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, cfg: Config) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L98"><span class="ln">98</span>        <span class='hb'>self</span>.cfg = cfg</span>
+<span class="line" id="L99"><span class="ln">99</span>        <span class='hb'>self</span>.linear = <span class='hb'>bool</span>(cfg.cosmology.linear)</span>
+<span class="line" id="L100"><span class="ln">100</span>        <span class='hb'>self</span>.provider = <span class='hk'>None</span></span>
+<span class="line" id="L101"><span class="ln">101</span>        <span class='hb'>self</span>.last_tables = <span class='hk'>None</span>  <span class='hc'># The tables of the current point, as the provider gave them.</span></span>
+<span class="line" id="L102"><span class="ln">102</span>        <span class='hb'>self</span>.baryons = <a href="#def-Baryons" title="Baryons in pycosmolike/cosmology/cosmology.py">Baryons</a>()</span>
+<span class="line" id="L103"><span class="ln">103</span>        <span class='hb'>self</span>.one_loop = <a href="../../../files/pycosmolike/cosmology/one_loop.py.html#def-OneLoop" title="OneLoop in pycosmolike/cosmology/one_loop.py">OneLoop</a>(cfg)</span>
+<span class="line" id="L104"><span class="ln">104</span>        <span class='hb'>self</span>.Omega_m = <span class='hb'>self</span>.Omega_b = <span class='hb'>self</span>.Omega_nu = <span class='hb'>self</span>.h0 = <span class='hk'>None</span></span>
+<span class="line" id="L105"><span class="ln">105</span>        <span class='hb'>self</span>.chi_table = <span class='hb'>self</span>.G_table = <span class='hb'>self</span>.lnPL_table = <span class='hb'>self</span>.lnP_table = <span class='hb'>self</span>.lnPL_cb_table = <span class='hk'>None</span></span>
+<span class="line" id="L106"><span class="ln">106</span>        <span class='hb'>self</span>.version = <span class='hn'>0</span>  <span class='hc'># Raised whenever a part changes: the two-point functions recompute what reads it.</span></span>
+<span class="line" id="L107"><span class="ln">107</span>        <span class='hb'>self</span>._p_args = {}  <span class='hc'># The interpolators&#x27; arguments of each P table (p_args).</span></span>
+<span class="line" id="L108"><span class="ln">108</span></span>
+<span class="line" id="L109"><span class="ln">109</span>    <span class='hk'>def</span> apply_runmode(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L110"><span class="ln">110</span>        <span class='hs'>&quot;&quot;&quot;Write the run mode into `pdeltaparams.runmode`.</span></span>
+<span class="line" id="L111"><span class="ln">111</span></span>
+<span class="line" id="L112"><span class="ln">112</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_cosmo_runmode.</span></span>
+<span class="line" id="L113"><span class="ln">113</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L114"><span class="ln">114</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L115"><span class="ln">115</span>        structs.pdeltaparams.runmode = <span class='hs'>&quot;</span><span class='hs'>linear</span><span class='hs'>&quot;</span> <span class='hk'>if</span> <span class='hb'>self</span>.linear <span class='hk'>else</span> <span class='hs'>&quot;</span><span class='hs'>Halofit</span><span class='hs'>&quot;</span></span>
+<span class="line" id="L116"><span class="ln">116</span></span>
+<span class="line" id="L117"><span class="ln">117</span>    <span class='hk'>def</span> update(<span class='hb'>self</span>, provider: Provider, force: <span class='hb'>bool</span> = <span class='hk'>False</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L118"><span class="ln">118</span>        <span class='hs'>&quot;&quot;&quot;Move to the provider&#x27;s point: each part is installed (and written into `cosmology`, with a new cache</span></span>
+<span class="line" id="L119"><span class="ln">119</span><span class='hs'>        key) only if it changed, or always with `force`.</span></span>
+<span class="line" id="L120"><span class="ln">120</span></span>
+<span class="line" id="L121"><span class="ln">121</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_cosmological_parameters,</span></span>
+<span class="line" id="L122"><span class="ln">122</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_linear_power_spectrum,</span></span>
+<span class="line" id="L123"><span class="ln">123</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_linear_power_spectrum_cb,</span></span>
+<span class="line" id="L124"><span class="ln">124</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::clear_linear_power_spectrum_cb,</span></span>
+<span class="line" id="L125"><span class="ln">125</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_non_linear_power_spectrum,</span></span>
+<span class="line" id="L126"><span class="ln">126</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_growth,</span></span>
+<span class="line" id="L127"><span class="ln">127</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_distances.</span></span>
+<span class="line" id="L128"><span class="ln">128</span></span>
+<span class="line" id="L129"><span class="ln">129</span><span class='hs'>        The order is the likelihood&#x27;s (`set_cosmo_related` in CoCoA&#x27;s likelihood class, outside the mapped code).</span></span>
+<span class="line" id="L130"><span class="ln">130</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L131"><span class="ln">131</span>        <span class='hb'>self</span>.provider = provider</span>
+<span class="line" id="L132"><span class="ln">132</span>        c = provider.tables()</span>
+<span class="line" id="L133"><span class="ln">133</span>        <span class='hb'>self</span>.last_tables = c  <span class='hc'># Read once per point; Model.update takes the one-loop tables from it.</span></span>
+<span class="line" id="L134"><span class="ln">134</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._set_parameters" title="Cosmology._set_parameters in pycosmolike/cosmology/cosmology.py">_set_parameters</a>(<span class='hb'>float</span>(c[<span class='hs'>&quot;</span><span class='hs'>omegam</span><span class='hs'>&quot;</span>]), <span class='hb'>float</span>(c[<span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>]), <span class='hb'>float</span>(c[<span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>]), <span class='hb'>float</span>(c[<span class='hs'>&quot;</span><span class='hs'>omegan2</span><span class='hs'>&quot;</span>]), force)</span>
+<span class="line" id="L135"><span class="ln">135</span>        log10k = np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>log10k_2D</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>)</span>
+<span class="line" id="L136"><span class="ln">136</span>        z2d = np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>z_2D</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>)</span>
+<span class="line" id="L137"><span class="ln">137</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._set_lnP" title="Cosmology._set_lnP in pycosmolike/cosmology/cosmology.py">_set_lnP</a>(<span class='hs'>&quot;</span><span class='hs'>lnPL</span><span class='hs'>&quot;</span>, log10k, z2d, np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>lnP_linear</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>), force)</span>
+<span class="line" id="L138"><span class="ln">138</span>        <span class='hk'>if</span> <span class='hb'>len</span>(c[<span class='hs'>&quot;</span><span class='hs'>lnP_linear_cb</span><span class='hs'>&quot;</span>]) == <span class='hn'>0</span>:</span>
+<span class="line" id="L139"><span class="ln">139</span>            <span class='hb'>self</span>.<a href="#def-Cosmology._clear_lnPL_cb" title="Cosmology._clear_lnPL_cb in pycosmolike/cosmology/cosmology.py">_clear_lnPL_cb</a>()</span>
+<span class="line" id="L140"><span class="ln">140</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L141"><span class="ln">141</span>            <span class='hb'>self</span>.<a href="#def-Cosmology._set_lnPL_cb" title="Cosmology._set_lnPL_cb in pycosmolike/cosmology/cosmology.py">_set_lnPL_cb</a>(log10k, z2d, np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>lnP_linear_cb</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>), force)</span>
+<span class="line" id="L142"><span class="ln">142</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._set_lnP" title="Cosmology._set_lnP in pycosmolike/cosmology/cosmology.py">_set_lnP</a>(<span class='hs'>&quot;</span><span class='hs'>lnP</span><span class='hs'>&quot;</span>, log10k, z2d, np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>lnP_nonlinear</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>), force)</span>
+<span class="line" id="L143"><span class="ln">143</span>        zG = z2d <span class='hk'>if</span> <span class='hb'>len</span>(c[<span class='hs'>&quot;</span><span class='hs'>z_G</span><span class='hs'>&quot;</span>]) == <span class='hn'>0</span> <span class='hk'>else</span> np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>z_G</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>)</span>
+<span class="line" id="L144"><span class="ln">144</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._set_growth" title="Cosmology._set_growth in pycosmolike/cosmology/cosmology.py">_set_growth</a>(zG, np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>G</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>), force)</span>
+<span class="line" id="L145"><span class="ln">145</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._set_distances" title="Cosmology._set_distances in pycosmolike/cosmology/cosmology.py">_set_distances</a>(np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>z_1D</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>), np.asarray(c[<span class='hs'>&quot;</span><span class='hs'>chi</span><span class='hs'>&quot;</span>], dtype=<span class='hb'>float</span>), force)</span>
+<span class="line" id="L146"><span class="ln">146</span></span>
+<span class="line" id="L147"><span class="ln">147</span>    <span class='hk'>def</span> _new_key(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L148"><span class="ln">148</span>        <span class='hs'>&quot;&quot;&quot;A part changed: a new version for the families that read the cosmology, and a new cache key for the</span></span>
+<span class="line" id="L149"><span class="ln">149</span><span class='hs'>        translation&#x27;s tables.&quot;&quot;&quot;</span></span>
+<span class="line" id="L150"><span class="ln">150</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L151"><span class="ln">151</span>        <span class='hb'>self</span>.version += <span class='hn'>1</span></span>
+<span class="line" id="L152"><span class="ln">152</span>        structs.cosmology.random = RandomNumber.get_instance().get()</span>
+<span class="line" id="L153"><span class="ln">153</span></span>
+<span class="line" id="L154"><span class="ln">154</span>    <span class='hk'>def</span> _set_parameters(<span class='hb'>self</span>, omega_m: <span class='hb'>float</span>, omega_b: <span class='hb'>float</span>, H0: <span class='hb'>float</span>, omega_nu_h2: <span class='hb'>float</span>, force: <span class='hb'>bool</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L155"><span class="ln">155</span>        <span class='hs'>&quot;&quot;&quot;Omega_m, Omega_b, Omega_nu = omega_nu h^2/h^2, and h = H0/100 (flat: Omega_v = 1 - Omega_m).&quot;&quot;&quot;</span></span>
+<span class="line" id="L156"><span class="ln">156</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L157"><span class="ln">157</span>        <span class='hk'>if</span> <span class='hk'>not</span> H0 &gt; <span class='hn'>0.0</span>:</span>
+<span class="line" id="L158"><span class="ln">158</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology H0 = </span><span class='hs'>{</span>H0<span class='hs'>}</span><span class='hs'> km/s/Mpc must be &gt; 0</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L159"><span class="ln">159</span>        <span class='hk'>if</span> <span class='hk'>not</span> omega_nu_h2 &gt;= <span class='hn'>0.0</span>:</span>
+<span class="line" id="L160"><span class="ln">160</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology omega_nu h^2 = </span><span class='hs'>{</span>omega_nu_h2<span class='hs'>}</span><span class='hs'> must be &gt;= 0</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L161"><span class="ln">161</span>        h = H0/<span class='hn'>100.0</span></span>
+<span class="line" id="L162"><span class="ln">162</span>        omega_nu = omega_nu_h2/(h*h)</span>
+<span class="line" id="L163"><span class="ln">163</span>        <span class='hk'>if</span> <span class='hk'>not</span> omega_nu &lt; omega_m:</span>
+<span class="line" id="L164"><span class="ln">164</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology Omega_nu = </span><span class='hs'>{</span>omega_nu<span class='hs'>}</span><span class='hs'> must be &lt; Omega_m = </span><span class='hs'>{</span>omega_m<span class='hs'>}</span><span class='hs'> (Omega_m includes the </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L165"><span class="ln">165</span>                             <span class='hs'>&quot;</span><span class='hs'>massive neutrinos)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L166"><span class="ln">166</span>        new = np.array([omega_m, omega_b, omega_nu, H0/<span class='hn'>100.0</span>])</span>
+<span class="line" id="L167"><span class="ln">167</span>        old = <span class='hk'>None</span> <span class='hk'>if</span> <span class='hb'>self</span>.Omega_m <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>else</span> np.array([<span class='hb'>self</span>.Omega_m, <span class='hb'>self</span>.Omega_b, <span class='hb'>self</span>.Omega_nu, <span class='hb'>self</span>.h0])</span>
+<span class="line" id="L168"><span class="ln">168</span>        <span class='hk'>if</span> force <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old, new):</span>
+<span class="line" id="L169"><span class="ln">169</span>            <span class='hb'>self</span>.Omega_m, <span class='hb'>self</span>.Omega_b, <span class='hb'>self</span>.Omega_nu, <span class='hb'>self</span>.h0 = omega_m, omega_b, omega_nu, H0/<span class='hn'>100.0</span></span>
+<span class="line" id="L170"><span class="ln">170</span>            c = structs.cosmology</span>
+<span class="line" id="L171"><span class="ln">171</span>            c.Omega_m = omega_m</span>
+<span class="line" id="L172"><span class="ln">172</span>            c.Omega_v = <span class='hn'>1.0</span> - omega_m</span>
+<span class="line" id="L173"><span class="ln">173</span>            c.Omega_b = omega_b</span>
+<span class="line" id="L174"><span class="ln">174</span>            c.Omega_nu = omega_nu</span>
+<span class="line" id="L175"><span class="ln">175</span>            c.h0 = H0/<span class='hn'>100.0</span></span>
+<span class="line" id="L176"><span class="ln">176</span>            c.MGSigma = <span class='hn'>0.0</span></span>
+<span class="line" id="L177"><span class="ln">177</span>            c.MGmu = <span class='hn'>0.0</span></span>
+<span class="line" id="L178"><span class="ln">178</span>            <span class='hb'>self</span>.<a href="#def-Cosmology._new_key" title="Cosmology._new_key in pycosmolike/cosmology/cosmology.py">_new_key</a>()</span>
+<span class="line" id="L179"><span class="ln">179</span></span>
+<span class="line" id="L180"><span class="ln">180</span>    <span class='hk'>def</span> _segments(<span class='hb'>self</span>, x: np.array, name: <span class='hb'>str</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L181"><span class="ln">181</span>        <span class='hs'>&quot;&quot;&quot;The uniform segments of an axis (cosmolike/basics.c, detect_uniform_segments): (nseg, start, len, xmin,</span></span>
+<span class="line" id="L182"><span class="ln">182</span><span class='hs'>        inv_dx), the arrays of length MAX_GRID_SEGMENTS.&quot;&quot;&quot;</span></span>
+<span class="line" id="L183"><span class="ln">183</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L184"><span class="ln">184</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> basics</span>
+<span class="line" id="L185"><span class="ln">185</span>        n = structs.MAX_GRID_SEGMENTS</span>
+<span class="line" id="L186"><span class="ln">186</span>        start, length = np.zeros(n, dtype=np.int32), np.zeros(n, dtype=np.int32)</span>
+<span class="line" id="L187"><span class="ln">187</span>        xmin, inv_dx = np.zeros(n), np.zeros(n)</span>
+<span class="line" id="L188"><span class="ln">188</span>        nseg = basics.detect_uniform_segments(x, x.size, <span class='hb'>self</span>.SEGMENT_RTOL, n, start, length, xmin, inv_dx, name)</span>
+<span class="line" id="L189"><span class="ln">189</span>        <span class='hk'>return</span> nseg, start, length, xmin, inv_dx</span>
+<span class="line" id="L190"><span class="ln">190</span></span>
+<span class="line" id="L191"><span class="ln">191</span>    <span class='hk'>def</span> _set_lnP(<span class='hb'>self</span>, which: <span class='hb'>str</span>, log10k: np.array, z: np.array, lnP: np.array, force: <span class='hb'>bool</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L192"><span class="ln">192</span>        <span class='hs'>&quot;&quot;&quot;ln P_lin (&quot;lnPL&quot;) or ln P_NL (&quot;lnP&quot;): the table with its axes, the log10 k axis one uniform segment.&quot;&quot;&quot;</span></span>
+<span class="line" id="L193"><span class="ln">193</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L194"><span class="ln">194</span>        nk, nz = log10k.size, z.size</span>
+<span class="line" id="L195"><span class="ln">195</span>        <span class='hk'>if</span> nk*nz != lnP.size:</span>
+<span class="line" id="L196"><span class="ln">196</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology </span><span class='hs'>{</span>which<span class='hs'>}</span><span class='hs'>: </span><span class='hs'>{</span>lnP.size<span class='hs'>}</span><span class='hs'> values for a </span><span class='hs'>{</span>nk<span class='hs'>}</span><span class='hs'> x </span><span class='hs'>{</span>nz<span class='hs'>}</span><span class='hs'> grid</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L197"><span class="ln">197</span>        <span class='hk'>if</span> np.any(np.isnan(log10k)) <span class='hk'>or</span> np.any(np.isnan(z)) <span class='hk'>or</span> np.any(np.isnan(lnP)):</span>
+<span class="line" id="L198"><span class="ln">198</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology </span><span class='hs'>{</span>which<span class='hs'>}</span><span class='hs'>: NaN in the table</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L199"><span class="ln">199</span>        table = np.empty((nk + <span class='hn'>1</span>, nz + <span class='hn'>1</span>))</span>
+<span class="line" id="L200"><span class="ln">200</span>        table[:nk, nz] = log10k</span>
+<span class="line" id="L201"><span class="ln">201</span>        table[nk, :nz] = z</span>
+<span class="line" id="L202"><span class="ln">202</span>        table[:nk, :nz] = lnP.reshape(nk, nz)</span>
+<span class="line" id="L203"><span class="ln">203</span>        table[nk, nz] = <span class='hn'>0.0</span>  <span class='hc'># Unread corner.</span></span>
+<span class="line" id="L204"><span class="ln">204</span>        old = <span class='hb'>getattr</span>(<span class='hb'>self</span>, which + <span class='hs'>&quot;</span><span class='hs'>_table</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L205"><span class="ln">205</span>        <span class='hk'>if</span> <span class='hk'>not</span> (force <span class='hk'>or</span> old <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old[:nk, :nz] <span class='hk'>if</span> old.shape == table.shape <span class='hk'>else</span> old, table[:nk, :nz])</span>
+<span class="line" id="L206"><span class="ln">206</span>                <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old[:, nz], table[:, nz]) <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old[nk, :], table[nk, :])):</span>
+<span class="line" id="L207"><span class="ln">207</span>            <span class='hk'>return</span></span>
+<span class="line" id="L208"><span class="ln">208</span>        nseg, _, _, xmin, inv_dx = <span class='hb'>self</span>.<a href="#def-Cosmology._segments" title="Cosmology._segments in pycosmolike/cosmology/cosmology.py">_segments</a>(log10k, which + <span class='hs'>&quot;</span><span class='hs'> log10k</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L209"><span class="ln">209</span>        <span class='hk'>if</span> nseg != <span class='hn'>1</span>:</span>
+<span class="line" id="L210"><span class="ln">210</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology </span><span class='hs'>{</span>which<span class='hs'>}</span><span class='hs'>: the log10 k axis must be one uniform segment, not </span><span class='hs'>{</span>nseg<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L211"><span class="ln">211</span>        c = structs.cosmology</span>
+<span class="line" id="L212"><span class="ln">212</span>        <span class='hb'>setattr</span>(c, which + <span class='hs'>&quot;</span><span class='hs'>_nk</span><span class='hs'>&quot;</span>, nk)</span>
+<span class="line" id="L213"><span class="ln">213</span>        <span class='hb'>setattr</span>(c, which + <span class='hs'>&quot;</span><span class='hs'>_nz</span><span class='hs'>&quot;</span>, nz)</span>
+<span class="line" id="L214"><span class="ln">214</span>        <span class='hb'>setattr</span>(c, which + <span class='hs'>&quot;</span><span class='hs'>_log10k_min</span><span class='hs'>&quot;</span>, xmin[<span class='hn'>0</span>])</span>
+<span class="line" id="L215"><span class="ln">215</span>        <span class='hb'>setattr</span>(c, which + <span class='hs'>&quot;</span><span class='hs'>_log10k_inv_dx</span><span class='hs'>&quot;</span>, inv_dx[<span class='hn'>0</span>])</span>
+<span class="line" id="L216"><span class="ln">216</span>        zseg = <span class='hb'>self</span>.<a href="#def-Cosmology._segments" title="Cosmology._segments in pycosmolike/cosmology/cosmology.py">_segments</a>(z, which + <span class='hs'>&quot;</span><span class='hs'> z</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L217"><span class="ln">217</span>        <span class='hb'>setattr</span>(c, which + <span class='hs'>&quot;</span><span class='hs'>_z_nseg</span><span class='hs'>&quot;</span>, zseg[<span class='hn'>0</span>])</span>
+<span class="line" id="L218"><span class="ln">218</span>        <span class='hk'>for</span> k, v <span class='hk'>in</span> <span class='hb'>zip</span>((<span class='hs'>&quot;</span><span class='hs'>start</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>len</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>xmin</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>inv_dx</span><span class='hs'>&quot;</span>), zseg[<span class='hn'>1</span>:]):</span>
+<span class="line" id="L219"><span class="ln">219</span>            <span class='hb'>getattr</span>(c, <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>which<span class='hs'>}</span><span class='hs'>_z_seg_</span><span class='hs'>{</span>k<span class='hs'>}</span><span class='hs'>&quot;</span>)[:] = v</span>
+<span class="line" id="L220"><span class="ln">220</span>        <span class='hb'>setattr</span>(<span class='hb'>self</span>, which + <span class='hs'>&quot;</span><span class='hs'>_table</span><span class='hs'>&quot;</span>, table)</span>
+<span class="line" id="L221"><span class="ln">221</span>        <span class='hb'>setattr</span>(c, which, table)</span>
+<span class="line" id="L222"><span class="ln">222</span>        start = np.zeros(structs.MAX_GRID_SEGMENTS, dtype=np.int32)</span>
+<span class="line" id="L223"><span class="ln">223</span>        start[:] = zseg[<span class='hn'>1</span>]</span>
+<span class="line" id="L224"><span class="ln">224</span>        <span class='hb'>self</span>._p_args[which] = (table, <span class='hb'>int</span>(nk), <span class='hb'>int</span>(nz), xmin[<span class='hn'>0</span>], inv_dx[<span class='hn'>0</span>], <span class='hb'>self</span>.COVER_H0, zseg[<span class='hn'>0</span>], start,</span>
+<span class="line" id="L225"><span class="ln">225</span>                               np.array(zseg[<span class='hn'>3</span>]), np.array(zseg[<span class='hn'>4</span>]))</span>
+<span class="line" id="L226"><span class="ln">226</span>        <span class='hk'>if</span> which == <span class='hs'>&quot;</span><span class='hs'>lnPL</span><span class='hs'>&quot;</span>:  <span class='hc'># The P_cb table belongs to the replaced spectrum.</span></span>
+<span class="line" id="L227"><span class="ln">227</span>            <span class='hb'>self</span>.lnPL_cb_table = <span class='hk'>None</span></span>
+<span class="line" id="L228"><span class="ln">228</span>            c.lnPL_cb = <span class='hk'>None</span></span>
+<span class="line" id="L229"><span class="ln">229</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._new_key" title="Cosmology._new_key in pycosmolike/cosmology/cosmology.py">_new_key</a>()</span>
+<span class="line" id="L230"><span class="ln">230</span></span>
+<span class="line" id="L231"><span class="ln">231</span>    <span class='hk'>def</span> _set_lnPL_cb(<span class='hb'>self</span>, log10k: np.array, z: np.array, lnP: np.array, force: <span class='hb'>bool</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L232"><span class="ln">232</span>        <span class='hs'>&quot;&quot;&quot;ln P_cb on exactly the grid of P_lin, installed after it.&quot;&quot;&quot;</span></span>
+<span class="line" id="L233"><span class="ln">233</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L234"><span class="ln">234</span>        L = <span class='hb'>self</span>.lnPL_table</span>
+<span class="line" id="L235"><span class="ln">235</span>        <span class='hk'>if</span> L <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L236"><span class="ln">236</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>cosmology lnPL_cb: no linear P(k) installed (the P_cb table lives on its grid)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L237"><span class="ln">237</span>        nk, nz = L.shape[<span class='hn'>0</span>] - <span class='hn'>1</span>, L.shape[<span class='hn'>1</span>] - <span class='hn'>1</span></span>
+<span class="line" id="L238"><span class="ln">238</span>        <span class='hk'>if</span> (nk, nz) != (log10k.size, z.size) <span class='hk'>or</span> nk*nz != lnP.size:</span>
+<span class="line" id="L239"><span class="ln">239</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology lnPL_cb: grid </span><span class='hs'>{</span>log10k.size<span class='hs'>}</span><span class='hs'> x </span><span class='hs'>{</span>z.size<span class='hs'>}</span><span class='hs'> differs from P_lin</span><span class='hs'>&#x27;</span><span class='hs'>s </span><span class='hs'>{</span>nk<span class='hs'>}</span><span class='hs'> x </span><span class='hs'>{</span>nz<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L240"><span class="ln">240</span>        <span class='hk'>if</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(L[:nk, nz], log10k) <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(L[nk, :nz], z):</span>
+<span class="line" id="L241"><span class="ln">241</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>cosmology lnPL_cb: an axis node differs from P_lin</span><span class='hs'>&#x27;</span><span class='hs'>s</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L242"><span class="ln">242</span>        <span class='hk'>if</span> np.any(np.isnan(lnP)):</span>
+<span class="line" id="L243"><span class="ln">243</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>cosmology lnPL_cb: NaN in the table</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L244"><span class="ln">244</span>        table = np.array(lnP.reshape(nk, nz))</span>
+<span class="line" id="L245"><span class="ln">245</span>        <span class='hk'>if</span> force <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(<span class='hb'>self</span>.lnPL_cb_table, table):</span>
+<span class="line" id="L246"><span class="ln">246</span>            <span class='hb'>self</span>.lnPL_cb_table = table</span>
+<span class="line" id="L247"><span class="ln">247</span>            structs.cosmology.lnPL_cb = table</span>
+<span class="line" id="L248"><span class="ln">248</span>            <span class='hb'>self</span>.<a href="#def-Cosmology._new_key" title="Cosmology._new_key in pycosmolike/cosmology/cosmology.py">_new_key</a>()</span>
+<span class="line" id="L249"><span class="ln">249</span></span>
+<span class="line" id="L250"><span class="ln">250</span>    <span class='hk'>def</span> _clear_lnPL_cb(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L251"><span class="ln">251</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L252"><span class="ln">252</span>        <span class='hk'>if</span> <span class='hb'>self</span>.lnPL_cb_table <span class='hk'>is</span> <span class='hk'>not</span> <span class='hk'>None</span> <span class='hk'>or</span> structs.cosmology.lnPL_cb <span class='hk'>is</span> <span class='hk'>not</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L253"><span class="ln">253</span>            <span class='hb'>self</span>.lnPL_cb_table = <span class='hk'>None</span></span>
+<span class="line" id="L254"><span class="ln">254</span>            structs.cosmology.lnPL_cb = <span class='hk'>None</span></span>
+<span class="line" id="L255"><span class="ln">255</span>            <span class='hb'>self</span>.<a href="#def-Cosmology._new_key" title="Cosmology._new_key in pycosmolike/cosmology/cosmology.py">_new_key</a>()</span>
+<span class="line" id="L256"><span class="ln">256</span></span>
+<span class="line" id="L257"><span class="ln">257</span>    <span class='hk'>def</span> _set_growth(<span class='hb'>self</span>, z: np.array, G: np.array, force: <span class='hb'>bool</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L258"><span class="ln">258</span>        <span class='hs'>&quot;&quot;&quot;G(z), with D = G a, and the growth rate f = 1 - (1+z) (dG/dz)/G from the five-point Lagrange derivative</span></span>
+<span class="line" id="L259"><span class="ln">259</span><span class='hs'>        of G at each node (the window slid inward at the ends of the table).&quot;&quot;&quot;</span></span>
+<span class="line" id="L260"><span class="ln">260</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L261"><span class="ln">261</span>        <span class='hk'>if</span> z.size != G.size:</span>
+<span class="line" id="L262"><span class="ln">262</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology G: </span><span class='hs'>{</span>z.size<span class='hs'>}</span><span class='hs'> redshifts for </span><span class='hs'>{</span>G.size<span class='hs'>}</span><span class='hs'> values</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L263"><span class="ln">263</span>        <span class='hk'>if</span> z.size &lt; <span class='hb'>self</span>.STENCIL_WIDTH:</span>
+<span class="line" id="L264"><span class="ln">264</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology G: </span><span class='hs'>{</span>z.size<span class='hs'>}</span><span class='hs'> nodes; the growth rate</span><span class='hs'>&#x27;</span><span class='hs'>s stencil needs </span><span class='hs'>{</span><span class='hb'>self</span>.STENCIL_WIDTH<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L265"><span class="ln">265</span>        <span class='hk'>if</span> np.any(np.isnan(z)) <span class='hk'>or</span> np.any(np.isnan(G)):</span>
+<span class="line" id="L266"><span class="ln">266</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>cosmology G: NaN in the table</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L267"><span class="ln">267</span>        old = <span class='hb'>self</span>.G_table</span>
+<span class="line" id="L268"><span class="ln">268</span>        <span class='hk'>if</span> <span class='hk'>not</span> (force <span class='hk'>or</span> old <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old[<span class='hn'>0</span>], z) <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old[<span class='hn'>1</span>], G)):</span>
+<span class="line" id="L269"><span class="ln">269</span>            <span class='hk'>return</span></span>
+<span class="line" id="L270"><span class="ln">270</span>        c = structs.cosmology</span>
+<span class="line" id="L271"><span class="ln">271</span>        nseg, start, length, xmin, inv_dx = <span class='hb'>self</span>.<a href="#def-Cosmology._segments" title="Cosmology._segments in pycosmolike/cosmology/cosmology.py">_segments</a>(z, <span class='hs'>&quot;</span><span class='hs'>G z</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L272"><span class="ln">272</span>        c.G_nz = z.size</span>
+<span class="line" id="L273"><span class="ln">273</span>        c.G_z_nseg = nseg</span>
+<span class="line" id="L274"><span class="ln">274</span>        c.G_z_seg_start[:], c.G_z_seg_len[:], c.G_z_seg_xmin[:], c.G_z_seg_inv_dx[:] = start, length, xmin, inv_dx</span>
+<span class="line" id="L275"><span class="ln">275</span>        table = np.empty((<span class='hn'>3</span>, z.size))</span>
+<span class="line" id="L276"><span class="ln">276</span>        table[<span class='hn'>0</span>], table[<span class='hn'>1</span>] = z, G</span>
+<span class="line" id="L277"><span class="ln">277</span>        kernels.background.<a href="../../../files/pycosmolike/kernels/background.py.html#def-_set_growth_rate_nb" title="_set_growth_rate_nb in pycosmolike/kernels/background.py">_set_growth_rate_nb</a>(z.size, <span class='hb'>self</span>.STENCIL_WIDTH, table[<span class='hn'>0</span>], table[<span class='hn'>1</span>], table[<span class='hn'>2</span>])</span>
+<span class="line" id="L278"><span class="ln">278</span>        <span class='hb'>self</span>.G_table = table</span>
+<span class="line" id="L279"><span class="ln">279</span>        c.G = table</span>
+<span class="line" id="L280"><span class="ln">280</span>        <span class='hb'>self</span>._f_growth_args = (table, nseg, start.astype(np.int32), xmin, inv_dx, z.size)</span>
+<span class="line" id="L281"><span class="ln">281</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._new_key" title="Cosmology._new_key in pycosmolike/cosmology/cosmology.py">_new_key</a>()</span>
+<span class="line" id="L282"><span class="ln">282</span></span>
+<span class="line" id="L283"><span class="ln">283</span>    <span class='hk'>def</span> _set_distances(<span class='hb'>self</span>, z: np.array, chi: np.array, force: <span class='hb'>bool</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L284"><span class="ln">284</span>        <span class='hs'>&quot;&quot;&quot;chi(z) in Mpc/h, with the segments of its z axis and the bucket index of a(chi).&quot;&quot;&quot;</span></span>
+<span class="line" id="L285"><span class="ln">285</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L286"><span class="ln">286</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L287"><span class="ln">287</span>        <span class='hk'>if</span> z.size != chi.size <span class='hk'>or</span> z.size == <span class='hn'>0</span>:</span>
+<span class="line" id="L288"><span class="ln">288</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology chi: </span><span class='hs'>{</span>z.size<span class='hs'>}</span><span class='hs'> redshifts for </span><span class='hs'>{</span>chi.size<span class='hs'>}</span><span class='hs'> distances</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L289"><span class="ln">289</span>        <span class='hk'>if</span> z.size &lt; <span class='hn'>5</span>:</span>
+<span class="line" id="L290"><span class="ln">290</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmology chi: </span><span class='hs'>{</span>z.size<span class='hs'>}</span><span class='hs'> nodes (at least 5 needed)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L291"><span class="ln">291</span>        old = <span class='hb'>self</span>.chi_table</span>
+<span class="line" id="L292"><span class="ln">292</span>        table = np.array([z, chi])</span>
+<span class="line" id="L293"><span class="ln">293</span>        <span class='hk'>if</span> <span class='hk'>not</span> (force <span class='hk'>or</span> <a href="#def-changed" title="changed in pycosmolike/cosmology/cosmology.py">changed</a>(old, table)):</span>
+<span class="line" id="L294"><span class="ln">294</span>            <span class='hk'>return</span></span>
+<span class="line" id="L295"><span class="ln">295</span>        <span class='hk'>if</span> np.any(np.isnan(table)):</span>
+<span class="line" id="L296"><span class="ln">296</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>cosmology chi: NaN in the table</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L297"><span class="ln">297</span>        c = structs.cosmology</span>
+<span class="line" id="L298"><span class="ln">298</span>        c.chi_nz = z.size</span>
+<span class="line" id="L299"><span class="ln">299</span>        <span class='hc'># Under cosmolike_version &quot;dc1&quot;, no segments and no bucket index: chi_all and a_chi bisect as the June 2025</span></span>
+<span class="line" id="L300"><span class="ln">300</span>        <span class='hc'># code did, which accepts its grid with z = 3.0 repeated (`docs/versions.md`, point 9).</span></span>
+<span class="line" id="L301"><span class="ln">301</span>        <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>self</span>.cfg.is_dc1():</span>
+<span class="line" id="L302"><span class="ln">302</span>            nseg, start, length, xmin, inv_dx = <span class='hb'>self</span>.<a href="#def-Cosmology._segments" title="Cosmology._segments in pycosmolike/cosmology/cosmology.py">_segments</a>(z, <span class='hs'>&quot;</span><span class='hs'>chi z</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L303"><span class="ln">303</span>            c.chi_z_nseg = nseg</span>
+<span class="line" id="L304"><span class="ln">304</span>            c.chi_z_seg_start[:], c.chi_z_seg_len[:] = start, length</span>
+<span class="line" id="L305"><span class="ln">305</span>            c.chi_z_seg_xmin[:], c.chi_z_seg_inv_dx[:] = xmin, inv_dx</span>
+<span class="line" id="L306"><span class="ln">306</span>        <span class='hb'>self</span>.chi_table = table</span>
+<span class="line" id="L307"><span class="ln">307</span>        c.chi = table</span>
+<span class="line" id="L308"><span class="ln">308</span>        <span class='hk'>if</span> <span class='hb'>self</span>.cfg.is_dc1():</span>
+<span class="line" id="L309"><span class="ln">309</span>            c.chi_bucket = <span class='hk'>None</span></span>
+<span class="line" id="L310"><span class="ln">310</span>            c.chi_nbucket = <span class='hn'>0</span></span>
+<span class="line" id="L311"><span class="ln">311</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L312"><span class="ln">312</span>            cosmo3D.set_chi_bucket_index()</span>
+<span class="line" id="L313"><span class="ln">313</span>        <span class='hc'># The interpolators&#x27; arguments (as cosmo3D&#x27;s chi_args and a_chi_args give them): the table, the segments of</span></span>
+<span class="line" id="L314"><span class="ln">314</span>        <span class='hc'># its z axis (none under &quot;dc1&quot;), and a(chi)&#x27;s bucket index.</span></span>
+<span class="line" id="L315"><span class="ln">315</span>        segs = (c.chi_z_nseg, np.array(c.chi_z_seg_start), np.array(c.chi_z_seg_xmin), np.array(c.chi_z_seg_inv_dx))</span>
+<span class="line" id="L316"><span class="ln">316</span>        dc1 = <span class='hb'>self</span>.cfg.is_dc1()</span>
+<span class="line" id="L317"><span class="ln">317</span>        <span class='hb'>self</span>._chi_args = (table, segs[<span class='hn'>0</span>], segs[<span class='hn'>1</span>], segs[<span class='hn'>2</span>], segs[<span class='hn'>3</span>], z.size, <span class='hb'>self</span>.COVER_H0, dc1)</span>
+<span class="line" id="L318"><span class="ln">318</span>        bucket = c.chi_bucket <span class='hk'>if</span> c.chi_bucket <span class='hk'>is</span> <span class='hk'>not</span> <span class='hk'>None</span> <span class='hk'>else</span> np.zeros(<span class='hn'>1</span>, dtype=np.int32)</span>
+<span class="line" id="L319"><span class="ln">319</span>        <span class='hb'>self</span>._a_chi_args = (table, z.size, <span class='hb'>self</span>.COVER_H0, bucket, c.chi_bucket_min, c.chi_bucket_inv_dx,</span>
+<span class="line" id="L320"><span class="ln">320</span>                            c.chi_nbucket, dc1)</span>
+<span class="line" id="L321"><span class="ln">321</span>        <span class='hb'>self</span>.<a href="#def-Cosmology._new_key" title="Cosmology._new_key in pycosmolike/cosmology/cosmology.py">_new_key</a>()</span>
+<span class="line" id="L322"><span class="ln">322</span></span>
+<span class="line" id="L323"><span class="ln">323</span>    <span class='hk'>def</span> nodes(<span class='hb'>self</span>, amin: <span class='hb'>float</span>, amax: <span class='hb'>float</span>, w: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>) -&gt; <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L324"><span class="ln">324</span>        <span class='hs'>&quot;&quot;&quot;The cosmology at the nodes of a Gauss-Legendre rule in a on [amin, amax]: a, the weights, chi, D, H/H0,</span></span>
+<span class="line" id="L325"><span class="ln">325</span><span class='hs'>        and dchi/da (a `cosmo2D.cosmo_nodes`, `data[CN_NPARAMS][npts]`), for the Limber integrals.</span></span>
+<span class="line" id="L326"><span class="ln">326</span></span>
+<span class="line" id="L327"><span class="ln">327</span><span class='hs'>        Corresponds to: cosmolike/cosmo2D.c#create_cosmo_nodes (from the cosmology&#x27;s own tables, by the kernel</span></span>
+<span class="line" id="L328"><span class="ln">328</span><span class='hs'>        `kernels.background._nodes_nb`; the plain loops run the translation&#x27;s function, the kernel&#x27;s reference).</span></span>
+<span class="line" id="L329"><span class="ln">329</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L330"><span class="ln">330</span>        <span class='hk'>return</span> <span class='hb'>self</span>.<a href="#def-Cosmology.nodes_panels" title="Cosmology.nodes_panels in pycosmolike/cosmology/cosmology.py">nodes_panels</a>(np.array([amin]), np.array([amax]), w)</span>
+<span class="line" id="L331"><span class="ln">331</span></span>
+<span class="line" id="L332"><span class="ln">332</span>    <span class='hk'>def</span> nodes_panels(<span class='hb'>self</span>, lower: np.array, upper: np.array, w: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>) -&gt; <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L333"><span class="ln">333</span>        <span class='hs'>&quot;&quot;&quot;The cosmology at the nodes of the rule w on each panel [lower[q], upper[q]], the panels concatenated</span></span>
+<span class="line" id="L334"><span class="ln">334</span><span class='hs'>        (`w.n` nodes each), as `nodes`.</span></span>
+<span class="line" id="L335"><span class="ln">335</span></span>
+<span class="line" id="L336"><span class="ln">336</span><span class='hs'>        Corresponds to: cosmolike/cosmo2D.c#create_cosmo_nodes_lens (the nodes; its panels; the range and the split are</span></span>
+<span class="line" id="L337"><span class="ln">337</span><span class='hs'>        the lens tracer&#x27;s, `GalaxyDensity.limber_panels`).</span></span>
+<span class="line" id="L338"><span class="ln">338</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L339"><span class="ln">339</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> basics</span>
+<span class="line" id="L340"><span class="ln">340</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo2D</span>
+<span class="line" id="L341"><span class="ln">341</span>        lower, upper = np.asarray(lower, dtype=<span class='hb'>float</span>), np.asarray(upper, dtype=<span class='hb'>float</span>)</span>
+<span class="line" id="L342"><span class="ln">342</span>        n = <span class='hb'>int</span>(w.n)</span>
+<span class="line" id="L343"><span class="ln">343</span>        cn = cosmo2D.cosmo_nodes()</span>
+<span class="line" id="L344"><span class="ln">344</span>        cn.npts = n*lower.size</span>
+<span class="line" id="L345"><span class="ln">345</span>        cn.data = basics.malloc2d(cosmo2D.CN_NPARAMS, cn.npts)</span>
+<span class="line" id="L346"><span class="ln">346</span>        kernels.background.<a href="../../../files/pycosmolike/kernels/background.py.html#def-_nodes_nb" title="_nodes_nb in pycosmolike/kernels/background.py">_nodes_nb</a>(lower, upper, n, np.asarray(w.x), np.asarray(w.w), <span class='hb'>self</span>.<a href="#def-Cosmology.chi_args" title="Cosmology.chi_args in pycosmolike/cosmology/cosmology.py">chi_args</a>(),</span>
+<span class="line" id="L347"><span class="ln">347</span>                                     <span class='hb'>self</span>.<a href="#def-Cosmology.f_growth_args" title="Cosmology.f_growth_args in pycosmolike/cosmology/cosmology.py">f_growth_args</a>(), cn.data)</span>
+<span class="line" id="L348"><span class="ln">348</span>        <span class='hk'>return</span> cn</span>
+<span class="line" id="L349"><span class="ln">349</span></span>
+<span class="line" id="L350"><span class="ln">350</span>    <span class='hk'>def</span> p_args(<span class='hb'>self</span>, linear: <span class='hb'>bool</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L351"><span class="ln">351</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the P(k, a) twins (`kernels.background._p_zcell_nb`, `_p_read_nb`) for P_lin (linear)</span></span>
+<span class="line" id="L352"><span class="ln">352</span><span class='hs'>        or P_NL: the table, its sizes, the log10 k axis&#x27;s start and inverse step, c/H0, and the z axis&#x27;s uniform</span></span>
+<span class="line" id="L353"><span class="ln">353</span><span class='hs'>        segments.</span></span>
+<span class="line" id="L354"><span class="ln">354</span></span>
+<span class="line" id="L355"><span class="ln">355</span><span class='hs'>        Corresponds to: cosmolike/cosmo3D.c (the translation&#x27;s p_at_a_args; from the cosmology&#x27;s own tables, not the</span></span>
+<span class="line" id="L356"><span class="ln">356</span><span class='hs'>        global structure).</span></span>
+<span class="line" id="L357"><span class="ln">357</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L358"><span class="ln">358</span>        <span class='hk'>return</span> <span class='hb'>self</span>._p_args[<span class='hs'>&quot;</span><span class='hs'>lnPL</span><span class='hs'>&quot;</span> <span class='hk'>if</span> linear <span class='hk'>else</span> <span class='hs'>&quot;</span><span class='hs'>lnP</span><span class='hs'>&quot;</span>]</span>
+<span class="line" id="L359"><span class="ln">359</span></span>
+<span class="line" id="L360"><span class="ln">360</span>    <span class='hk'>def</span> p_lin_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L361"><span class="ln">361</span>        <span class='hs'>&quot;&quot;&quot;The arguments of P_lin(k, a)&#x27;s twin (`kernels.background._p_lin_nb`): the table, its sizes, the log10 k</span></span>
+<span class="line" id="L362"><span class="ln">362</span><span class='hs'>        axis&#x27;s start and inverse step, the z axis&#x27;s uniform segments, and c/H0. Corresponds to: cosmo3D&#x27;s p_lin_args.&quot;&quot;&quot;</span></span>
+<span class="line" id="L363"><span class="ln">363</span>        t, nk, nz, xmin, inv_dx, coverH0, nseg, start, seg_xmin, seg_inv_dx = <span class='hb'>self</span>._p_args[<span class='hs'>&quot;</span><span class='hs'>lnPL</span><span class='hs'>&quot;</span>]</span>
+<span class="line" id="L364"><span class="ln">364</span>        <span class='hk'>return</span> (t, nk, nz, xmin, inv_dx, nseg, start, seg_xmin, seg_inv_dx, coverH0)</span>
+<span class="line" id="L365"><span class="ln">365</span></span>
+<span class="line" id="L366"><span class="ln">366</span>    <span class='hk'>def</span> chi_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L367"><span class="ln">367</span>        <span class='hs'>&quot;&quot;&quot;The arguments of chi(a)&#x27;s twins (`kernels.background._chi_all_nb`, `_hoverh0_nb`). Corresponds to: cosmo3D&#x27;s</span></span>
+<span class="line" id="L368"><span class="ln">368</span><span class='hs'>        chi_args.&quot;&quot;&quot;</span></span>
+<span class="line" id="L369"><span class="ln">369</span>        <span class='hk'>return</span> <span class='hb'>self</span>._chi_args</span>
+<span class="line" id="L370"><span class="ln">370</span></span>
+<span class="line" id="L371"><span class="ln">371</span>    <span class='hk'>def</span> a_chi_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L372"><span class="ln">372</span>        <span class='hs'>&quot;&quot;&quot;The arguments of a(chi)&#x27;s twin (`kernels.background._a_chi_nb`). Corresponds to: cosmo3D&#x27;s a_chi_args.&quot;&quot;&quot;</span></span>
+<span class="line" id="L373"><span class="ln">373</span>        <span class='hk'>return</span> <span class='hb'>self</span>._a_chi_args</span>
+<span class="line" id="L374"><span class="ln">374</span></span>
+<span class="line" id="L375"><span class="ln">375</span>    <span class='hk'>def</span> f_growth_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L376"><span class="ln">376</span>        <span class='hs'>&quot;&quot;&quot;The arguments of f(z)&#x27;s twin (`kernels.background._f_growth_nb`). Corresponds to: cosmo3D&#x27;s f_growth_args.&quot;&quot;&quot;</span></span>
+<span class="line" id="L377"><span class="ln">377</span>        <span class='hk'>return</span> <span class='hb'>self</span>._f_growth_args</span>
+<span class="line" id="L378"><span class="ln">378</span></span>
+<span class="line" id="L379"><span class="ln">379</span>    <span class='hk'>def</span> limber_p(<span class='hb'>self</span>, cn_stack: np.array, npts: np.array, nbin: <span class='hb'>int</span>, lx: np.array, nell: <span class='hb'>int</span>, linear: <span class='hb'>bool</span>,</span>
+<span class="line" id="L380"><span class="ln">380</span>                 pivot: <span class='hb'>bool</span>, apiv: np.array, invgf2: np.array, out: np.array) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L381"><span class="ln">381</span>        <span class='hs'>&quot;&quot;&quot;P((l + 1/2)/f_K, a) at every Limber node and multipole (or, with pivot, the separable linear term</span></span>
+<span class="line" id="L382"><span class="ln">382</span><span class='hs'>        D^2/D(a_piv)^2 P_lin(k, a_piv)), into out[bin][l][node]: P_lin if `linear` or the run mode is linear,</span></span>
+<span class="line" id="L383"><span class="ln">383</span><span class='hs'>        else P_NL.</span></span>
+<span class="line" id="L384"><span class="ln">384</span></span>
+<span class="line" id="L385"><span class="ln">385</span><span class='hs'>        Corresponds to: cosmolike/cosmo2D.c (the translation&#x27;s limber_p_nodes_numba; the kernel `_limber_p_nodes_nb`,</span></span>
+<span class="line" id="L386"><span class="ln">386</span><span class='hs'>        unchanged).</span></span>
+<span class="line" id="L387"><span class="ln">387</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L388"><span class="ln">388</span>        kernels.limber.<a href="../../../files/pycosmolike/kernels/limber.py.html#def-_limber_p_nodes_nb" title="_limber_p_nodes_nb in pycosmolike/kernels/limber.py">_limber_p_nodes_nb</a>(nbin, npts, cn_stack, lx, nell, pivot, apiv, invgf2,</span>
+<span class="line" id="L389"><span class="ln">389</span>                                          <span class='hb'>self</span>.<a href="#def-Cosmology.p_args" title="Cosmology.p_args in pycosmolike/cosmology/cosmology.py">p_args</a>(linear <span class='hk'>or</span> <span class='hb'>self</span>.linear), out)</span>
+<span class="line" id="L390"><span class="ln">390</span></span>
+<span class="line" id="L391"><span class="ln">391</span>    <span class='hc'># The translation&#x27;s readers, for inspection and tests (the two-point functions call them directly).</span></span>
+<span class="line" id="L392"><span class="ln">392</span></span>
+<span class="line" id="L393"><span class="ln">393</span>    @staticmethod</span>
+<span class="line" id="L394"><span class="ln">394</span>    <span class='hk'>def</span> chi(a: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L395"><span class="ln">395</span>        <span class='hs'>&quot;&quot;&quot;The comoving distance at scale factor a, in c/H0.&quot;&quot;&quot;</span></span>
+<span class="line" id="L396"><span class="ln">396</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L397"><span class="ln">397</span>        <span class='hk'>return</span> cosmo3D.chi(a)</span>
+<span class="line" id="L398"><span class="ln">398</span></span>
+<span class="line" id="L399"><span class="ln">399</span>    @staticmethod</span>
+<span class="line" id="L400"><span class="ln">400</span>    <span class='hk'>def</span> growfac(a: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L401"><span class="ln">401</span>        <span class='hs'>&quot;&quot;&quot;The growth factor D(a), normalized to 1 today.&quot;&quot;&quot;</span></span>
+<span class="line" id="L402"><span class="ln">402</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L403"><span class="ln">403</span>        <span class='hk'>return</span> cosmo3D.growfac(a)</span>
+<span class="line" id="L404"><span class="ln">404</span></span>
+<span class="line" id="L405"><span class="ln">405</span>    @staticmethod</span>
+<span class="line" id="L406"><span class="ln">406</span>    <span class='hk'>def</span> f_growth(z: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L407"><span class="ln">407</span>        <span class='hs'>&quot;&quot;&quot;The growth rate f = dln D/dln a at redshift z.&quot;&quot;&quot;</span></span>
+<span class="line" id="L408"><span class="ln">408</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L409"><span class="ln">409</span>        <span class='hk'>return</span> cosmo3D.f_growth(z)</span>
+<span class="line" id="L410"><span class="ln">410</span></span>
+<span class="line" id="L411"><span class="ln">411</span>    @staticmethod</span>
+<span class="line" id="L412"><span class="ln">412</span>    <span class='hk'>def</span> p_lin(k: <span class='hb'>float</span>, a: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L413"><span class="ln">413</span>        <span class='hs'>&quot;&quot;&quot;The linear power at k in (c/H0)^-1, in (c/H0)^3.&quot;&quot;&quot;</span></span>
+<span class="line" id="L414"><span class="ln">414</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L415"><span class="ln">415</span>        <span class='hk'>return</span> cosmo3D.p_lin(k, a)</span>
+<span class="line" id="L416"><span class="ln">416</span></span>
+<span class="line" id="L417"><span class="ln">417</span>    @staticmethod</span>
+<span class="line" id="L418"><span class="ln">418</span>    <span class='hk'>def</span> Pdelta(k: <span class='hb'>float</span>, a: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L419"><span class="ln">419</span>        <span class='hs'>&quot;&quot;&quot;The matter power of the run mode at k in (c/H0)^-1, in (c/H0)^3.&quot;&quot;&quot;</span></span>
+<span class="line" id="L420"><span class="ln">420</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L421"><span class="ln">421</span>        <span class='hk'>return</span> cosmo3D.Pdelta(k, a)</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../../terms.js' defer></script></body></html>

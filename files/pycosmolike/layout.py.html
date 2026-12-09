@@ -1,0 +1,367 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/layout.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / layout.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-Layout'>Layout</a></li><li><a href='#def-Layout.__init__'>Layout.__init__</a></li><li><a href='#def-Layout.theta_centers'>Layout.theta_centers</a></li><li><a href='#def-Layout.band_centers'>Layout.band_centers</a></li><li><a href='#def-Layout.apply'>Layout.apply</a></li><li><a href='#def-Layout.set_pairs'>Layout.set_pairs</a></li><li><a href='#def-Layout.apply_pairs'>Layout.apply_pairs</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>layout.py</h1>
+<p class='muted'>pycosmolike: 215 lines · 7 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (5)</summary><p><a href='../../glossary.html#term-like-ncl' data-def='number, centers, and range of the Fourier-space $\ell$ bands, log-spaced; set by &lt;code&gt;init_binning_fourier&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L432-L437&quot;&gt;structs.h:432–437&lt;/a&gt;)'>like.Ncl</a>, <a href='../../glossary.html#term-like-probe' data-def='flags, slot &lt;code&gt;PROBE_SS&lt;/code&gt; = cosmic shear $\xi_\pm$, &lt;code&gt;PROBE_GS&lt;/code&gt; = galaxy–galaxy lensing $\gamma_t$, &lt;code&gt;PROBE_GG&lt;/code&gt; = clustering $w$ (1 = in the data vector); set by &lt;code&gt;init_probes&lt;/code&gt; from &quot;xi&quot;, &quot;3x2pt&quot;, … (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L443&quot;&gt;structs.h:443&lt;/a&gt;)'>like.probe</a>, <a href='../../glossary.html#term-ntable-ntheta' data-def='number of angular bins and their range $[\theta_\mathrm{min},\theta_\mathrm{max}]$ in radians; set by &lt;code&gt;init_binning_real_space&lt;/code&gt; ($\mathrm{arcmin}$ in) (structs.h:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L89&quot;&gt;89&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L105&quot;&gt;105&lt;/a&gt;)'>Ntable.Ntheta</a>, <a href='../../glossary.html#term-ntable-random' data-def='cache key of every table whose size or range &lt;code&gt;Ntable&lt;/code&gt; sets (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L74&quot;&gt;structs.h:74&lt;/a&gt;)'>Ntable.random</a>, <a href='../../glossary.html#term-tomo-random-ggl' data-def='cache key of the list of lens–source pairs and of the pair maps built from it; redrawn by &lt;code&gt;init_ntomo_powerspectra&lt;/code&gt; and &lt;code&gt;init_ggl_exclude&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L520&quot;&gt;structs.h:520&lt;/a&gt;; generic_interface.cpp:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/generic_interface.cpp#L1993&quot;&gt;1993&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/generic_interface.cpp#L2169&quot;&gt;2169&lt;/a&gt;)'>tomo.random_ggl</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>What is measured, and in which order the data vector holds it: the probes, the angular bins (real space) or bands (Fourier space), the bin pairs of each probe, and the block of each probe in the vector. <a href="#def-Layout">Layout</a> is fixed before anything is computed, and the two-point functions (<a href="../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a>), the data vector's assembly (<a href="../../files/pycosmolike/datavector.py.html#def-DataVector">DataVector</a>), the likelihood, and the covariance all read it, so that every product of a run agrees on one order. In the C, the same information is spread over <a class='term' href='../../glossary.html#term-like-probe'><code>like.probe</code></a>, <a class='term' href='../../glossary.html#term-ntable-ntheta'><code>Ntable.Ntheta</code></a> and <code>Ntable.vt</code> (or <a class='term' href='../../glossary.html#term-like-ncl'><code>like.Ncl</code></a>, <code>like.lrange</code>, and <code>like.ell</code>), <code>tomo</code>, the pair maps of <a href="../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>, and the size and start templates of <a href="../../files/cosmolike/generic_interface.hpp.html">cosmolike/generic_interface.hpp</a>.</p>
+<p><strong>Where it sits in a run.</strong> <a href="../../files/pycosmolike/model.py.html#def-Model">Model</a> builds it from the configuration's <code>layout</code> section; the constructor checks the probes, the space, and the binning at once. Its setup calls <a href="#def-Layout.apply">apply</a> early (the probes, the binning, and the excluded pairs), then, once the samples are loaded, <a href="#def-Layout.set_pairs">set_pairs</a> and <a href="#def-Layout.apply_pairs">apply_pairs</a>, in the order of the likelihood's <code>initialize</code>.</p>
+<p><strong>The probes.</strong> A probe set (<code>layout.probes</code>) is a set of flags for the six two-point functions of CosmoLike, cosmic shear <code>ss</code>, galaxy-galaxy lensing <code>gs</code>, clustering <code>gg</code>, and the three CMB-lensing ones <code>gk</code>, <code>ks</code>, <code>kk</code>, as <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_probes">init_probes</a> maps the names (<code>PROBE_SETS</code>). A set with a CMB-lensing flag (<code>5x2pt</code>, <code>6x2pt</code>, and the others) is refused with a <code>ValueError</code>: The translation's 3x2pt interface leaves those blocks out without a word (the package's <code>docs/status.md</code>, Known limitations).</p>
+<p><strong>The binning.</strong> In real space (CosmoLike's templates' $N = 0$), $n_\theta$ logarithmic bins between $\theta_\mathrm{min}$ and $\theta_\mathrm{max}$, each represented by its area-weighted center (<a href="#def-Layout.theta_centers">theta_centers</a>, as <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__compute_binning_real_space">compute_binning_real_space</a>):</p>
+<p>$$\theta_i = \frac{2}{3}\,\frac{\theta_{i,\mathrm{max}}^3-\theta_{i,\mathrm{min}}^3}{\theta_{i,\mathrm{max}}^2-\theta_{i,\mathrm{min}}^2}.$$</p>
+<p>The two-point functions themselves are bin-averaged in the real-space projection (<a href="../../files/pycosmolike/twopoint/two_point.py.html">pycosmolike/twopoint/two_point.py</a>); these centers serve the point-mass term of $\gamma_t$ (<a href="../../files/pycosmolike/datavector.py.html#def-DataVector.point_mass">DataVector.point_mass</a>). In Fourier space ($N = 1$), $n_\mathrm{cl}$ logarithmic bands between $\ell_\mathrm{min}$ and $\ell_\mathrm{max}$, each at its logarithmic center (<a href="#def-Layout.band_centers">band_centers</a>, as <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_binning_fourier">init_binning_fourier</a>), $\ell_i = \exp[\ln\ell_\mathrm{min} + (i+\tfrac12)\ln(\ell_\mathrm{max}/\ell_\mathrm{min})/n_\mathrm{cl}]$, with a separate highest multipole for shear (<code>l_max_shear</code>). The constructor requires $n_\theta &gt; 0$ and $\theta_\mathrm{min} &lt; \theta_\mathrm{max}$, or $n_\mathrm{cl} &gt; 0$ and $0 &lt; \ell_\mathrm{min} &lt; \ell_\mathrm{max}$, the last of which the C does not check (the <a href="../../files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a> page, suspected bug 2).</p>
+<p><strong>The pairs and the blocks.</strong> <a href="#def-Layout.set_pairs">set_pairs</a> lists each probe's pairs in CosmoLike's row-major order: the source pairs $(i, j)$ with $i \le j$ for shear; every lens-source pair $(i, j)$ not in <code>ggl_exclude</code> for galaxy-galaxy lensing (the map of <a href="../../files/cosmolike/redshift_spline.c.html#def-test_zoverlap">test_zoverlap</a>, which tests only that list); the lens auto pairs $(i, i)$ for clustering. The blocks follow in CosmoLike's order $\{0, 1, 2\}$: in real space, $\xi_+$ for every source pair then $\xi_-$ for every source pair, then $\gamma_t$, then $w$; in Fourier space, $C_{EE}$, $C_{gs}$, $C_{gg}$. Each block holds $n_\theta$ (or $n_\mathrm{cl}$) entries per pair, and <code>sizes</code>, <code>starts</code>, and <code>ndata</code> give the blocks' lengths, their offsets, and the vector's length, as <a href="../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_data_vector_Mx2pt_N_sizes">compute_data_vector_Mx2pt_N_sizes</a> and <code>compute_data_vector_Mx2pt_N_starts</code> give them for 3x2pt. An excluded pair outside the bins is refused with a <code>ValueError</code>, where the translation skips it without a word.</p>
+<p><strong>The global structures.</strong> While the two-point functions run on the translation, <code>Layout</code> writes its probes, binning, and pair counts into <code>like</code>, <code>Ntable</code>, and <code>tomo</code>, as a copy. For DC1's real-space choices (the package's <code>configs/roman_real.yaml</code>: 3x2pt, 15 angular bins from 2.5 to 250 arcminutes, 8 lens and 8 source bins, three lens-source pairs excluded), the code above gives 36 source pairs, 61 lens-source pairs, and 8 lens pairs, so 1,080 entries of $\xi_\pm$, 915 of $\gamma_t$, and 120 of $w$.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-Layout'><h3><span class='kind'>class</span>Layout</h3>
+<p class='muted'><a href='#L27-L215'>lines 27–215</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L27-L215'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>What is measured and its order.
+
+Attributes
+----------
+cfg : Config
+probes : str
+    The probe set (&quot;3x2pt&quot;, ...).
+flags : dict
+    probe name (&quot;ss&quot;, &quot;gs&quot;, &quot;gg&quot;, &quot;gk&quot;, &quot;ks&quot;, &quot;kk&quot;) -&gt; 0 or 1.
+space : str
+    &quot;real&quot; or &quot;fourier&quot;.
+ntheta, ncl : int
+    The number of angular bins (real space), or of bands (Fourier space).
+nbins : int
+    The entries of each pair: angular bins or band powers.
+vt : np.array, shape: `(2,)`, dtype: ``float``
+    The angular range in radians.
+theta : np.array, shape: `(ntheta,)`, dtype: ``float``
+    The area-weighted center of each angular bin, in radians (real space).
+ell : np.array, shape: `(ncl,)`, dtype: ``float``
+    The log-centered multipole of each band (Fourier space).
+lrange : tuple of int
+    The bands&#x27; lowest and highest multipoles; `lmax_shear` the shear&#x27;s highest (Fourier space).
+ggl_exclude : np.array, shape: `(nexclude, 2)`, dtype: ``int``
+    The lens-source pairs left out of galaxy-galaxy lensing.
+shear_pairs : np.array, shape: `(nss, 2)`, dtype: ``int``
+    The source pairs (z1 &lt;= z2), row-major: the order of xi_pm&#x27;s rows.
+ggl_pairs : np.array, shape: `(ngs, 2)`, dtype: ``int``
+    The lens-source pairs kept, row-major: the order of gamma_t&#x27;s rows.
+clustering_pairs : np.array, shape: `(ngg, 2)`, dtype: ``int``
+    The lens auto pairs: the order of w&#x27;s rows.
+sizes, starts : np.array, shape: `(3,)`, dtype: ``int``
+    Each probe block&#x27;s length and offset in the vector (xi_pm: xi_+ then xi_-, pair by pair, or C_EE; gamma_t
+    or C_gs; w or C_gg).
+ndata : int
+    The vector&#x27;s length.
+
+Methods
+-------
+apply : Write the probes, the binning, and the excluded pairs into the translation&#x27;s globals.
+set_pairs : The pairs of each probe and the blocks, once the survey&#x27;s samples are known.
+apply_pairs : Write the pair counts into `tomo`.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../files/pycosmolike/model.py.html#def-Model.__init__'>Model.__init__</a></p>
+</section>
+<section class='def' id='def-Layout.__init__'><h3><span class='kind'>method</span>Layout.__init__</h3>
+<p class='muted'><a href='#L85-L121'>lines 85–121</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L85-L121'>GitHub</a></p>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Layout.band_centers'>Layout.band_centers</a></li>
+<li><a href='#def-Layout.theta_centers'>Layout.theta_centers</a></li>
+</ul>
+<details><summary>External calls (8)</summary><p><code>ValueError</code> ×7, <code>any</code>, <code>dict</code>, <code>float</code> ×2, <code>int</code> ×9, <code>lay.probes.strip</code>, <code>numpy.array</code> ×2, <code>zip</code></p></details>
+</section>
+<section class='def' id='def-Layout.theta_centers'><h3><span class='kind'>method</span>Layout.theta_centers</h3>
+<p class='muted'><a href='#L123-L135'>lines 123–135</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L123-L135'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The area-weighted center of each log-spaced angular bin, in radians.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::compute_binning_real_space.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__compute_binning_real_space'>cosmolike_interface::compute_binning_real_space</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Called by</strong> <a href='#def-Layout.__init__'>Layout.__init__</a></p>
+<details><summary>External calls (5)</summary><p><code>math.exp</code> ×2, <code>math.log</code> ×2, <code>math.pow</code> ×2, <code>numpy.zeros</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-Layout.band_centers'><h3><span class='kind'>method</span>Layout.band_centers</h3>
+<p class='muted'><a href='#L137-L143'>lines 137–143</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L137-L143'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The log-centered multipole of each band: exp(ln l_min + (i + 1/2) ln(l_max/l_min)/n_cl).
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_binning_fourier (the band centers).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_binning_fourier'>cosmolike_interface::init_binning_fourier</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (the band centers)</li></ul>
+
+<p><strong>Called by</strong> <a href='#def-Layout.__init__'>Layout.__init__</a></p>
+<details><summary>External calls (5)</summary><p><code>float</code>, <code>math.exp</code>, <code>math.log</code> ×3, <code>numpy.array</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-Layout.apply'><h3><span class='kind'>method</span>Layout.apply</h3>
+<p class='muted'><a href='#L145-L171'>lines 145–171</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L145-L171'>GitHub</a></p>
+<div class='notes'><p>In real space, <code>Ntable.Ntheta</code> and <code>Ntable.vt</code> are rewritten, with a new <a class='term' href='../../glossary.html#term-ntable-random'><code>Ntable.random</code></a>, only when the number of bins or the range changed beyond <code>fdiff</code>'s tolerance, as <code>init_binning_real_space</code> does, since the translation's real-space tables are keyed on <code>Ntable.random</code>, not on the range. The excluded pairs always draw a new <a class='term' href='../../glossary.html#term-tomo-random-ggl'><code>tomo.random_ggl</code></a>.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the probes (`like.probe`), the binning (`Ntable.Ntheta`, `Ntable.vt`), and the excluded pairs
+(`tomo.ggl_exclude`) into the translation&#x27;s globals, each with a new cache key where CosmoLike draws one.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_probes,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_binning_real_space (or `init_binning_fourier`),
+cosmolike/generic_interface.cpp#cosmolike_interface::init_ggl_exclude.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_probes'>cosmolike_interface::init_probes</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_binning_real_space'>cosmolike_interface::init_binning_real_space</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (or `init_binning_fourier`)</li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ggl_exclude'>cosmolike_interface::init_ggl_exclude</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Called by</strong> <a href='../../files/pycosmolike/model.py.html#def-Model._setup'>Model._setup</a></p>
+<details><summary>External calls (6)</summary><p><code>int</code>, <code>pycosmolike._translated.cosmolike.basics.fdiff</code> ×2, <code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code> ×2, <code>self.ell.copy</code>, <code>self.ggl_exclude.flatten</code>, <code>zip</code></p></details>
+</section>
+<section class='def' id='def-Layout.set_pairs'><h3><span class='kind'>method</span>Layout.set_pairs</h3>
+<p class='muted'><a href='#L173-L197'>lines 173–197</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L173-L197'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The pairs of each probe, in CosmoLike&#x27;s row-major order, and each block&#x27;s size and offset.
+
+Corresponds to: cosmolike/redshift_spline.c#test_zoverlap (the pair maps), cosmolike/redshift_spline.c#ZL,
+cosmolike/redshift_spline.c#ZS, cosmolike/redshift_spline.c#Z1, cosmolike/redshift_spline.c#Z2,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_ntomo_powerspectra (the counts),
+cosmolike/generic_interface.hpp#cosmolike_interface::compute_data_vector_Mx2pt_N_sizes (3x2pt, the order {0, 1,
+2}), cosmolike/generic_interface.hpp#cosmolike_interface::compute_data_vector_Mx2pt_N_starts (3x2pt, the order
+{0, 1, 2}).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/redshift_spline.c.html#def-test_zoverlap'>test_zoverlap</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> (the pair maps)</li><li><a href='../../files/cosmolike/redshift_spline.c.html#def-ZL'>ZL</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li><li><a href='../../files/cosmolike/redshift_spline.c.html#def-ZS'>ZS</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li><li><a href='../../files/cosmolike/redshift_spline.c.html#def-Z1'>Z1</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li><li><a href='../../files/cosmolike/redshift_spline.c.html#def-Z2'>Z2</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ntomo_powerspectra'>cosmolike_interface::init_ntomo_powerspectra</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (the counts)</li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_data_vector_Mx2pt_N_sizes'>cosmolike_interface::compute_data_vector_Mx2pt_N_sizes</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (3x2pt, the order {0, 1, 2})</li><li><a href='../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__compute_data_vector_Mx2pt_N_starts'>cosmolike_interface::compute_data_vector_Mx2pt_N_starts</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span> (3x2pt, the order {0, 1, 2})</li></ul>
+
+<p><strong>Called by</strong> <a href='../../files/pycosmolike/model.py.html#def-Model._setup'>Model._setup</a></p>
+<details><summary>External calls (6)</summary><p><code>ValueError</code>, <code>int</code> ×3, <code>len</code> ×3, <code>numpy.array</code> ×5, <code>range</code> ×5, <code>self.sizes.sum</code></p></details>
+</section>
+<section class='def' id='def-Layout.apply_pairs'><h3><span class='kind'>method</span>Layout.apply_pairs</h3>
+<p class='muted'><a href='#L199-L215'>lines 199–215</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py#L199-L215'>GitHub</a></p>
+<div class='notes'><p>Writes the three pair counts into <code>tomo</code>, logs each excluded pair as the C does, and builds the translation's pair maps here, single-threaded (<a href="../../files/cosmolike/redshift_spline.c.html#def-N_ggl">N_ggl</a> evaluated once), so that no parallel reader builds them, as <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ntomo_powerspectra">init_ntomo_powerspectra</a> does.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the pair counts into `tomo`, with a new `tomo.random_ggl`, and build the translation&#x27;s pair maps here.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_ntomo_powerspectra.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ntomo_powerspectra'>cosmolike_interface::init_ntomo_powerspectra</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Called by</strong> <a href='../../files/pycosmolike/model.py.html#def-Model._setup'>Model._setup</a></p>
+<details><summary>External calls (7)</summary><p><code>int</code> ×2, <code>len</code> ×4, <code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.N_ggl</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.ZL</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.ZS</code>, <code>pycosmolike._translated.lib.log.spdlog_info</code></p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/layout.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The layout: what is measured, and in which order the data vector holds it.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>Layout : The probes, the angular bins, the bin pairs of each probe, and the block of each probe in the vector.</span></span>
+<span class="line" id="L6"><span class="ln">6</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>Notes</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>-----</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>The layout is fixed before anything is computed, and is read by the two-point functions, the data vector, the</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>covariance, and the likelihood. Real space (N = 0 of CosmoLike&#x27;s templates: angular bins, the blocks {xi_pm,</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>gamma_t, w}) or Fourier space (N = 1: band powers, the blocks {C_EE, C_gs, C_gg}), in CosmoLike&#x27;s order {0, 1, 2};</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>the CMB-lensing probes are placed by the design page but not written. While the two-point functions run on the</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>translation, `Layout` writes its probes, binning, and pair counts into CosmoLike&#x27;s global structures (`like`,</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>`Ntable`, `tomo`).</span></span>
+<span class="line" id="L15"><span class="ln">15</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L17"><span class="ln">17</span></span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hk'>import</span> math</span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L21"><span class="ln">21</span></span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hk'>from</span> pycosmolike.config <span class='hk'>import</span> Config</span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hk'>from</span> pycosmolike.survey <span class='hk'>import</span> Survey</span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.generic_interface_helpers <span class='hk'>import</span> RandomNumber</span>
+<span class="line" id="L25"><span class="ln">25</span></span>
+<span class="line" id="L26"><span class="ln">26</span></span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hk'>class</span> Layout:</span>
+<span class="line" id="L28"><span class="ln">28</span>    <span class='hs'>&quot;&quot;&quot;What is measured and its order.</span></span>
+<span class="line" id="L29"><span class="ln">29</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>    cfg : Config</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>    probes : str</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>        The probe set (&quot;3x2pt&quot;, ...).</span></span>
+<span class="line" id="L35"><span class="ln">35</span><span class='hs'>    flags : dict</span></span>
+<span class="line" id="L36"><span class="ln">36</span><span class='hs'>        probe name (&quot;ss&quot;, &quot;gs&quot;, &quot;gg&quot;, &quot;gk&quot;, &quot;ks&quot;, &quot;kk&quot;) -&gt; 0 or 1.</span></span>
+<span class="line" id="L37"><span class="ln">37</span><span class='hs'>    space : str</span></span>
+<span class="line" id="L38"><span class="ln">38</span><span class='hs'>        &quot;real&quot; or &quot;fourier&quot;.</span></span>
+<span class="line" id="L39"><span class="ln">39</span><span class='hs'>    ntheta, ncl : int</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hs'>        The number of angular bins (real space), or of bands (Fourier space).</span></span>
+<span class="line" id="L41"><span class="ln">41</span><span class='hs'>    nbins : int</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hs'>        The entries of each pair: angular bins or band powers.</span></span>
+<span class="line" id="L43"><span class="ln">43</span><span class='hs'>    vt : np.array, shape: `(2,)`, dtype: ``float``</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>        The angular range in radians.</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    theta : np.array, shape: `(ntheta,)`, dtype: ``float``</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>        The area-weighted center of each angular bin, in radians (real space).</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    ell : np.array, shape: `(ncl,)`, dtype: ``float``</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>        The log-centered multipole of each band (Fourier space).</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>    lrange : tuple of int</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>        The bands&#x27; lowest and highest multipoles; `lmax_shear` the shear&#x27;s highest (Fourier space).</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>    ggl_exclude : np.array, shape: `(nexclude, 2)`, dtype: ``int``</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>        The lens-source pairs left out of galaxy-galaxy lensing.</span></span>
+<span class="line" id="L53"><span class="ln">53</span><span class='hs'>    shear_pairs : np.array, shape: `(nss, 2)`, dtype: ``int``</span></span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hs'>        The source pairs (z1 &lt;= z2), row-major: the order of xi_pm&#x27;s rows.</span></span>
+<span class="line" id="L55"><span class="ln">55</span><span class='hs'>    ggl_pairs : np.array, shape: `(ngs, 2)`, dtype: ``int``</span></span>
+<span class="line" id="L56"><span class="ln">56</span><span class='hs'>        The lens-source pairs kept, row-major: the order of gamma_t&#x27;s rows.</span></span>
+<span class="line" id="L57"><span class="ln">57</span><span class='hs'>    clustering_pairs : np.array, shape: `(ngg, 2)`, dtype: ``int``</span></span>
+<span class="line" id="L58"><span class="ln">58</span><span class='hs'>        The lens auto pairs: the order of w&#x27;s rows.</span></span>
+<span class="line" id="L59"><span class="ln">59</span><span class='hs'>    sizes, starts : np.array, shape: `(3,)`, dtype: ``int``</span></span>
+<span class="line" id="L60"><span class="ln">60</span><span class='hs'>        Each probe block&#x27;s length and offset in the vector (xi_pm: xi_+ then xi_-, pair by pair, or C_EE; gamma_t</span></span>
+<span class="line" id="L61"><span class="ln">61</span><span class='hs'>        or C_gs; w or C_gg).</span></span>
+<span class="line" id="L62"><span class="ln">62</span><span class='hs'>    ndata : int</span></span>
+<span class="line" id="L63"><span class="ln">63</span><span class='hs'>        The vector&#x27;s length.</span></span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L66"><span class="ln">66</span><span class='hs'>    -------</span></span>
+<span class="line" id="L67"><span class="ln">67</span><span class='hs'>    apply : Write the probes, the binning, and the excluded pairs into the translation&#x27;s globals.</span></span>
+<span class="line" id="L68"><span class="ln">68</span><span class='hs'>    set_pairs : The pairs of each probe and the blocks, once the survey&#x27;s samples are known.</span></span>
+<span class="line" id="L69"><span class="ln">69</span><span class='hs'>    apply_pairs : Write the pair counts into `tomo`.</span></span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L72"><span class="ln">72</span></span>
+<span class="line" id="L73"><span class="ln">73</span>    PROBE_SETS = {</span>
+<span class="line" id="L74"><span class="ln">74</span>        <span class='hs'>&quot;</span><span class='hs'>xi</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>gammat</span><span class='hs'>&quot;</span>: (<span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>wtheta</span><span class='hs'>&quot;</span>: (<span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>),</span>
+<span class="line" id="L75"><span class="ln">75</span>        <span class='hs'>&quot;</span><span class='hs'>2x2pt</span><span class='hs'>&quot;</span>: (<span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>3x2pt</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>5x2pt</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>0</span>),</span>
+<span class="line" id="L76"><span class="ln">76</span>        <span class='hs'>&quot;</span><span class='hs'>6x2pt</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>), <span class='hs'>&quot;</span><span class='hs'>3x2pt_ks_gk_kk</span><span class='hs'>&quot;</span>: (<span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>1</span>), <span class='hs'>&quot;</span><span class='hs'>3x2pt_ss_sk_sk</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>1</span>),</span>
+<span class="line" id="L77"><span class="ln">77</span>        <span class='hs'>&quot;</span><span class='hs'>xi_ggl</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>xi_gg</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>2x2pt_ss_sg</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>),</span>
+<span class="line" id="L78"><span class="ln">78</span>        <span class='hs'>&quot;</span><span class='hs'>2x2pt_ss_gg</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>2x2pt_ss_sk</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>), <span class='hs'>&quot;</span><span class='hs'>2x2pt_ss_gk</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>),</span>
+<span class="line" id="L79"><span class="ln">79</span>        <span class='hs'>&quot;</span><span class='hs'>2x2pt_ss_kk</span><span class='hs'>&quot;</span>: (<span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>),</span>
+<span class="line" id="L80"><span class="ln">80</span>    }  <span class='hc'># The flags of (ss, gs, gg, gk, ks, kk) of each probe set (init_probes, cosmolike/generic_interface.cpp).</span></span>
+<span class="line" id="L81"><span class="ln">81</span>    PROBE_NAMES = (<span class='hs'>&quot;</span><span class='hs'>ss</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>gs</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>gg</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>gk</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>ks</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>kk</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L82"><span class="ln">82</span>    ARCMIN = <span class='hn'>2.90888208665721580e-4</span>  <span class='hc'># One arcminute in radians.</span></span>
+<span class="line" id="L83"><span class="ln">83</span>    THETA_CENTER_FACTOR = <span class='hn'>2.</span>/<span class='hn'>3.</span>  <span class='hc'># The area-weighted center: (2/3)(t_max^3 - t_min^3)/(t_max^2 - t_min^2).</span></span>
+<span class="line" id="L84"><span class="ln">84</span></span>
+<span class="line" id="L85"><span class="ln">85</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, cfg: Config) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L86"><span class="ln">86</span>        <span class='hb'>self</span>.cfg = cfg</span>
+<span class="line" id="L87"><span class="ln">87</span>        lay = cfg.layout</span>
+<span class="line" id="L88"><span class="ln">88</span>        key = lay.probes.strip(<span class='hs'>&quot;</span><span class='hs'>\t</span> <span class='hs'>&quot;</span>).lower()</span>
+<span class="line" id="L89"><span class="ln">89</span>        <span class='hk'>if</span> key <span class='hk'>not</span> <span class='hk'>in</span> <span class='hb'>self</span>.PROBE_SETS:</span>
+<span class="line" id="L90"><span class="ln">90</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.probes: </span><span class='hs'>{</span>lay.probes<span class='hs'>!r}</span><span class='hs'> (known: </span><span class='hs'>{</span><span class='hs'>&#x27;</span><span class='hs'>, </span><span class='hs'>&#x27;</span>.join(<span class='hb'>self</span>.PROBE_SETS)<span class='hs'>}</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L91"><span class="ln">91</span>        <span class='hk'>if</span> lay.space <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>fourier</span><span class='hs'>&quot;</span>):</span>
+<span class="line" id="L92"><span class="ln">92</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.space: </span><span class='hs'>{</span>lay.space<span class='hs'>!r}</span><span class='hs'> (expected </span><span class='hs'>&#x27;</span><span class='hs'>real</span><span class='hs'>&#x27;</span><span class='hs'> or </span><span class='hs'>&#x27;</span><span class='hs'>fourier</span><span class='hs'>&#x27;</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L93"><span class="ln">93</span>        <span class='hk'>if</span> <span class='hb'>any</span>(<span class='hb'>self</span>.PROBE_SETS[key][<span class='hn'>3</span>:]):</span>
+<span class="line" id="L94"><span class="ln">94</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.probes: </span><span class='hs'>{</span>lay.probes<span class='hs'>!r}</span><span class='hs'> (the CMB-lensing probes are not in this version)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L95"><span class="ln">95</span>        <span class='hb'>self</span>.probes = key</span>
+<span class="line" id="L96"><span class="ln">96</span>        <span class='hb'>self</span>.flags = <span class='hb'>dict</span>(<span class='hb'>zip</span>(<span class='hb'>self</span>.PROBE_NAMES, <span class='hb'>self</span>.PROBE_SETS[key]))</span>
+<span class="line" id="L97"><span class="ln">97</span>        <span class='hb'>self</span>.space = lay.space</span>
+<span class="line" id="L98"><span class="ln">98</span>        <span class='hb'>self</span>.theta = <span class='hb'>self</span>.ell = <span class='hb'>self</span>.vt = <span class='hb'>self</span>.ntheta = <span class='hk'>None</span></span>
+<span class="line" id="L99"><span class="ln">99</span>        <span class='hk'>if</span> <span class='hb'>self</span>.space == <span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L100"><span class="ln">100</span>            <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>int</span>(lay.n_theta) &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L101"><span class="ln">101</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.n_theta: </span><span class='hs'>{</span>lay.n_theta<span class='hs'>}</span><span class='hs'> (expected &gt; 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L102"><span class="ln">102</span>            <span class='hb'>self</span>.ntheta = <span class='hb'>int</span>(lay.n_theta)</span>
+<span class="line" id="L103"><span class="ln">103</span>            <span class='hb'>self</span>.vt = np.array([<span class='hb'>float</span>(lay.theta_min_arcmin)*<span class='hb'>self</span>.ARCMIN, <span class='hb'>float</span>(lay.theta_max_arcmin)*<span class='hb'>self</span>.ARCMIN])</span>
+<span class="line" id="L104"><span class="ln">104</span>            <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>self</span>.vt[<span class='hn'>1</span>] &gt; <span class='hb'>self</span>.vt[<span class='hn'>0</span>]:</span>
+<span class="line" id="L105"><span class="ln">105</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.theta_min_arcmin, theta_max_arcmin: </span><span class='hs'>{</span>lay.theta_min_arcmin<span class='hs'>}</span><span class='hs'>, </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L106"><span class="ln">106</span>                                 <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>lay.theta_max_arcmin<span class='hs'>}</span><span class='hs'> (expected min &lt; max)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L107"><span class="ln">107</span>            <span class='hb'>self</span>.theta = <span class='hb'>self</span>.<a href="#def-Layout.theta_centers" title="Layout.theta_centers in pycosmolike/layout.py">theta_centers</a>()</span>
+<span class="line" id="L108"><span class="ln">108</span>            <span class='hb'>self</span>.nbins = <span class='hb'>self</span>.ntheta</span>
+<span class="line" id="L109"><span class="ln">109</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L110"><span class="ln">110</span>            <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>int</span>(lay.n_cl) &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L111"><span class="ln">111</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.n_cl: </span><span class='hs'>{</span>lay.n_cl<span class='hs'>}</span><span class='hs'> (expected &gt; 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L112"><span class="ln">112</span>            <span class='hk'>if</span> <span class='hk'>not</span> <span class='hn'>0</span> &lt; <span class='hb'>int</span>(lay.l_min) &lt; <span class='hb'>int</span>(lay.l_max):</span>
+<span class="line" id="L113"><span class="ln">113</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.l_min, l_max: </span><span class='hs'>{</span>lay.l_min<span class='hs'>}</span><span class='hs'>, </span><span class='hs'>{</span>lay.l_max<span class='hs'>}</span><span class='hs'> (expected 0 &lt; l_min &lt; l_max)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L114"><span class="ln">114</span>            <span class='hb'>self</span>.ncl = <span class='hb'>self</span>.nbins = <span class='hb'>int</span>(lay.n_cl)</span>
+<span class="line" id="L115"><span class="ln">115</span>            <span class='hb'>self</span>.lrange = (<span class='hb'>int</span>(lay.l_min), <span class='hb'>int</span>(lay.l_max))</span>
+<span class="line" id="L116"><span class="ln">116</span>            <span class='hb'>self</span>.lmax_shear = <span class='hb'>int</span>(lay.l_max_shear)</span>
+<span class="line" id="L117"><span class="ln">117</span>            <span class='hb'>self</span>.ell = <span class='hb'>self</span>.<a href="#def-Layout.band_centers" title="Layout.band_centers in pycosmolike/layout.py">band_centers</a>()</span>
+<span class="line" id="L118"><span class="ln">118</span>        <span class='hb'>self</span>.ggl_exclude = np.array(lay.ggl_exclude, dtype=np.int32).reshape(-<span class='hn'>1</span>, <span class='hn'>2</span>)</span>
+<span class="line" id="L119"><span class="ln">119</span>        <span class='hb'>self</span>.shear_pairs = <span class='hb'>self</span>.ggl_pairs = <span class='hb'>self</span>.clustering_pairs = <span class='hk'>None</span></span>
+<span class="line" id="L120"><span class="ln">120</span>        <span class='hb'>self</span>.sizes = <span class='hb'>self</span>.starts = <span class='hk'>None</span></span>
+<span class="line" id="L121"><span class="ln">121</span>        <span class='hb'>self</span>.ndata = <span class='hn'>0</span></span>
+<span class="line" id="L122"><span class="ln">122</span></span>
+<span class="line" id="L123"><span class="ln">123</span>    <span class='hk'>def</span> theta_centers(<span class='hb'>self</span>) -&gt; np.array:</span>
+<span class="line" id="L124"><span class="ln">124</span>        <span class='hs'>&quot;&quot;&quot;The area-weighted center of each log-spaced angular bin, in radians.</span></span>
+<span class="line" id="L125"><span class="ln">125</span></span>
+<span class="line" id="L126"><span class="ln">126</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::compute_binning_real_space.</span></span>
+<span class="line" id="L127"><span class="ln">127</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L128"><span class="ln">128</span>        logvtmin, logvtmax = math.log(<span class='hb'>self</span>.vt[<span class='hn'>0</span>]), math.log(<span class='hb'>self</span>.vt[<span class='hn'>1</span>])</span>
+<span class="line" id="L129"><span class="ln">129</span>        logdt = (logvtmax - logvtmin)/<span class='hb'>self</span>.ntheta</span>
+<span class="line" id="L130"><span class="ln">130</span>        theta = np.zeros(<span class='hb'>self</span>.ntheta)</span>
+<span class="line" id="L131"><span class="ln">131</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.ntheta):</span>
+<span class="line" id="L132"><span class="ln">132</span>            tmin = math.exp(logvtmin + (i + <span class='hn'>0.</span>)*logdt)</span>
+<span class="line" id="L133"><span class="ln">133</span>            tmax = math.exp(logvtmin + (i + <span class='hn'>1.</span>)*logdt)</span>
+<span class="line" id="L134"><span class="ln">134</span>            theta[i] = <span class='hb'>self</span>.THETA_CENTER_FACTOR*(math.pow(tmax, <span class='hn'>3</span>) - math.pow(tmin, <span class='hn'>3</span>))/(tmax*tmax - tmin*tmin)</span>
+<span class="line" id="L135"><span class="ln">135</span>        <span class='hk'>return</span> theta</span>
+<span class="line" id="L136"><span class="ln">136</span></span>
+<span class="line" id="L137"><span class="ln">137</span>    <span class='hk'>def</span> band_centers(<span class='hb'>self</span>) -&gt; np.array:</span>
+<span class="line" id="L138"><span class="ln">138</span>        <span class='hs'>&quot;&quot;&quot;The log-centered multipole of each band: exp(ln l_min + (i + 1/2) ln(l_max/l_min)/n_cl).</span></span>
+<span class="line" id="L139"><span class="ln">139</span></span>
+<span class="line" id="L140"><span class="ln">140</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_binning_fourier (the band centers).</span></span>
+<span class="line" id="L141"><span class="ln">141</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L142"><span class="ln">142</span>        logdl = (math.log(<span class='hb'>self</span>.lrange[<span class='hn'>1</span>]) - math.log(<span class='hb'>self</span>.lrange[<span class='hn'>0</span>]))/<span class='hb'>float</span>(<span class='hb'>self</span>.ncl)</span>
+<span class="line" id="L143"><span class="ln">143</span>        <span class='hk'>return</span> np.array([math.exp(math.log(<span class='hb'>self</span>.lrange[<span class='hn'>0</span>]) + (i + <span class='hn'>0.5</span>)*logdl) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.ncl)])</span>
+<span class="line" id="L144"><span class="ln">144</span></span>
+<span class="line" id="L145"><span class="ln">145</span>    <span class='hk'>def</span> apply(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L146"><span class="ln">146</span>        <span class='hs'>&quot;&quot;&quot;Write the probes (`like.probe`), the binning (`Ntable.Ntheta`, `Ntable.vt`), and the excluded pairs</span></span>
+<span class="line" id="L147"><span class="ln">147</span><span class='hs'>        (`tomo.ggl_exclude`) into the translation&#x27;s globals, each with a new cache key where CosmoLike draws one.</span></span>
+<span class="line" id="L148"><span class="ln">148</span></span>
+<span class="line" id="L149"><span class="ln">149</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_probes,</span></span>
+<span class="line" id="L150"><span class="ln">150</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_binning_real_space (or `init_binning_fourier`),</span></span>
+<span class="line" id="L151"><span class="ln">151</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_ggl_exclude.</span></span>
+<span class="line" id="L152"><span class="ln">152</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L153"><span class="ln">153</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L154"><span class="ln">154</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> basics</span>
+<span class="line" id="L155"><span class="ln">155</span>        like, t = structs.like, structs.Ntable</span>
+<span class="line" id="L156"><span class="ln">156</span>        <span class='hk'>for</span> name, probe <span class='hk'>in</span> <span class='hb'>zip</span>(<span class='hb'>self</span>.PROBE_NAMES, (structs.PROBE_SS, structs.PROBE_GS, structs.PROBE_GG,</span>
+<span class="line" id="L157"><span class="ln">157</span>                                                  structs.PROBE_GK, structs.PROBE_KS, structs.PROBE_KK)):</span>
+<span class="line" id="L158"><span class="ln">158</span>            like.probe[probe] = <span class='hb'>self</span>.flags[name]</span>
+<span class="line" id="L159"><span class="ln">159</span>        <span class='hk'>if</span> <span class='hb'>self</span>.space == <span class='hs'>&quot;</span><span class='hs'>fourier</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L160"><span class="ln">160</span>            like.Ncl = <span class='hb'>self</span>.ncl</span>
+<span class="line" id="L161"><span class="ln">161</span>            like.lrange[structs.RANGE_MIN], like.lrange[structs.RANGE_MAX] = <span class='hb'>self</span>.lrange</span>
+<span class="line" id="L162"><span class="ln">162</span>            like.lmax_shear = <span class='hb'>self</span>.lmax_shear</span>
+<span class="line" id="L163"><span class="ln">163</span>            like.ell = <span class='hb'>self</span>.ell.copy()</span>
+<span class="line" id="L164"><span class="ln">164</span>        <span class='hk'>elif</span> (t.Ntheta != <span class='hb'>self</span>.ntheta <span class='hk'>or</span> basics.fdiff(t.vt[structs.RANGE_MIN], <span class='hb'>self</span>.vt[<span class='hn'>0</span>])</span>
+<span class="line" id="L165"><span class="ln">165</span>                <span class='hk'>or</span> basics.fdiff(t.vt[structs.RANGE_MAX], <span class='hb'>self</span>.vt[<span class='hn'>1</span>])):</span>
+<span class="line" id="L166"><span class="ln">166</span>            t.Ntheta = <span class='hb'>self</span>.ntheta</span>
+<span class="line" id="L167"><span class="ln">167</span>            t.vt[structs.RANGE_MIN], t.vt[structs.RANGE_MAX] = <span class='hb'>self</span>.vt</span>
+<span class="line" id="L168"><span class="ln">168</span>            t.random = RandomNumber.get_instance().get()</span>
+<span class="line" id="L169"><span class="ln">169</span>        structs.tomo.ggl_exclude = <span class='hb'>self</span>.ggl_exclude.flatten()</span>
+<span class="line" id="L170"><span class="ln">170</span>        structs.tomo.N_ggl_exclude = <span class='hb'>int</span>(<span class='hb'>self</span>.ggl_exclude.shape[<span class='hn'>0</span>])</span>
+<span class="line" id="L171"><span class="ln">171</span>        structs.tomo.random_ggl = RandomNumber.get_instance().get()</span>
+<span class="line" id="L172"><span class="ln">172</span></span>
+<span class="line" id="L173"><span class="ln">173</span>    <span class='hk'>def</span> set_pairs(<span class='hb'>self</span>, survey: Survey) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L174"><span class="ln">174</span>        <span class='hs'>&quot;&quot;&quot;The pairs of each probe, in CosmoLike&#x27;s row-major order, and each block&#x27;s size and offset.</span></span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c#test_zoverlap (the pair maps), cosmolike/redshift_spline.c#ZL,</span></span>
+<span class="line" id="L177"><span class="ln">177</span><span class='hs'>        cosmolike/redshift_spline.c#ZS, cosmolike/redshift_spline.c#Z1, cosmolike/redshift_spline.c#Z2,</span></span>
+<span class="line" id="L178"><span class="ln">178</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_ntomo_powerspectra (the counts),</span></span>
+<span class="line" id="L179"><span class="ln">179</span><span class='hs'>        cosmolike/generic_interface.hpp#cosmolike_interface::compute_data_vector_Mx2pt_N_sizes (3x2pt, the order {0, 1,</span></span>
+<span class="line" id="L180"><span class="ln">180</span><span class='hs'>        2}), cosmolike/generic_interface.hpp#cosmolike_interface::compute_data_vector_Mx2pt_N_starts (3x2pt, the order</span></span>
+<span class="line" id="L181"><span class="ln">181</span><span class='hs'>        {0, 1, 2}).</span></span>
+<span class="line" id="L182"><span class="ln">182</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L183"><span class="ln">183</span>        ns, nl = survey.sources.ntomo, survey.lenses.ntomo</span>
+<span class="line" id="L184"><span class="ln">184</span>        <span class='hk'>for</span> lens, source <span class='hk'>in</span> <span class='hb'>self</span>.ggl_exclude:</span>
+<span class="line" id="L185"><span class="ln">185</span>            <span class='hk'>if</span> <span class='hk'>not</span> (<span class='hn'>0</span> &lt;= lens &lt; nl <span class='hk'>and</span> <span class='hn'>0</span> &lt;= source &lt; ns):</span>
+<span class="line" id="L186"><span class="ln">186</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>layout.ggl_exclude: pair (</span><span class='hs'>{</span>lens<span class='hs'>}</span><span class='hs'>, </span><span class='hs'>{</span>source<span class='hs'>}</span><span class='hs'>) outside </span><span class='hs'>{</span>nl<span class='hs'>}</span><span class='hs'> lens and </span><span class='hs'>{</span>ns<span class='hs'>}</span><span class='hs'> source bins</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L187"><span class="ln">187</span>        excluded = {(<span class='hb'>int</span>(lens), <span class='hb'>int</span>(source)) <span class='hk'>for</span> lens, source <span class='hk'>in</span> <span class='hb'>self</span>.ggl_exclude}</span>
+<span class="line" id="L188"><span class="ln">188</span>        <span class='hb'>self</span>.shear_pairs = np.array([(i, j) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(ns) <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(i, ns)], dtype=np.int32)</span>
+<span class="line" id="L189"><span class="ln">189</span>        <span class='hb'>self</span>.ggl_pairs = np.array([(i, j) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(nl) <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(ns) <span class='hk'>if</span> (i, j) <span class='hk'>not</span> <span class='hk'>in</span> excluded],</span>
+<span class="line" id="L190"><span class="ln">190</span>                                  dtype=np.int32).reshape(-<span class='hn'>1</span>, <span class='hn'>2</span>)</span>
+<span class="line" id="L191"><span class="ln">191</span>        <span class='hb'>self</span>.clustering_pairs = np.array([(i, i) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(nl)], dtype=np.int32)</span>
+<span class="line" id="L192"><span class="ln">192</span>        nt = <span class='hb'>self</span>.nbins</span>
+<span class="line" id="L193"><span class="ln">193</span>        nss = <span class='hn'>2</span> <span class='hk'>if</span> <span class='hb'>self</span>.space == <span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span> <span class='hk'>else</span> <span class='hn'>1</span>  <span class='hc'># xi_+ and xi_-, or C_EE alone.</span></span>
+<span class="line" id="L194"><span class="ln">194</span>        <span class='hb'>self</span>.sizes = np.array([nss*nt*<span class='hb'>len</span>(<span class='hb'>self</span>.shear_pairs), nt*<span class='hb'>len</span>(<span class='hb'>self</span>.ggl_pairs), nt*<span class='hb'>len</span>(<span class='hb'>self</span>.clustering_pairs)],</span>
+<span class="line" id="L195"><span class="ln">195</span>                              dtype=np.int32)</span>
+<span class="line" id="L196"><span class="ln">196</span>        <span class='hb'>self</span>.starts = np.array([<span class='hn'>0</span>, <span class='hb'>self</span>.sizes[<span class='hn'>0</span>], <span class='hb'>self</span>.sizes[<span class='hn'>0</span>] + <span class='hb'>self</span>.sizes[<span class='hn'>1</span>]], dtype=np.int32)</span>
+<span class="line" id="L197"><span class="ln">197</span>        <span class='hb'>self</span>.ndata = <span class='hb'>int</span>(<span class='hb'>self</span>.sizes.sum())</span>
+<span class="line" id="L198"><span class="ln">198</span></span>
+<span class="line" id="L199"><span class="ln">199</span>    <span class='hk'>def</span> apply_pairs(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L200"><span class="ln">200</span>        <span class='hs'>&quot;&quot;&quot;Write the pair counts into `tomo`, with a new `tomo.random_ggl`, and build the translation&#x27;s pair maps here.</span></span>
+<span class="line" id="L201"><span class="ln">201</span></span>
+<span class="line" id="L202"><span class="ln">202</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_ntomo_powerspectra.</span></span>
+<span class="line" id="L203"><span class="ln">203</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L204"><span class="ln">204</span>        <span class='hk'>from</span> pycosmolike._translated.lib <span class='hk'>import</span> log</span>
+<span class="line" id="L205"><span class="ln">205</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L206"><span class="ln">206</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> redshift_spline</span>
+<span class="line" id="L207"><span class="ln">207</span>        tomo = structs.tomo</span>
+<span class="line" id="L208"><span class="ln">208</span>        tomo.shear_Npowerspectra = <span class='hb'>len</span>(<span class='hb'>self</span>.shear_pairs)</span>
+<span class="line" id="L209"><span class="ln">209</span>        tomo.random_ggl = RandomNumber.get_instance().get()</span>
+<span class="line" id="L210"><span class="ln">210</span>        <span class='hk'>for</span> lens, source <span class='hk'>in</span> <span class='hb'>self</span>.ggl_exclude:</span>
+<span class="line" id="L211"><span class="ln">211</span>            log.spdlog_info(<span class='hs'>&quot;</span><span class='hs'>{}</span><span class='hs'>: GGL pair L</span><span class='hs'>{:d}</span><span class='hs'>-S</span><span class='hs'>{:d}</span><span class='hs'> is excluded</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>Layout.apply_pairs</span><span class='hs'>&quot;</span>, <span class='hb'>int</span>(lens), <span class='hb'>int</span>(source))</span>
+<span class="line" id="L212"><span class="ln">212</span>        tomo.ggl_Npowerspectra = <span class='hb'>len</span>(<span class='hb'>self</span>.ggl_pairs)</span>
+<span class="line" id="L213"><span class="ln">213</span>        tomo.clustering_Npowerspectra = <span class='hb'>len</span>(<span class='hb'>self</span>.clustering_pairs)</span>
+<span class="line" id="L214"><span class="ln">214</span>        <span class='hk'>if</span> <span class='hb'>len</span>(<span class='hb'>self</span>.ggl_pairs) &gt; <span class='hn'>0</span>:  <span class='hc'># The translation&#x27;s maps, built here, single-threaded.</span></span>
+<span class="line" id="L215"><span class="ln">215</span>            redshift_spline.N_ggl(redshift_spline.ZL(<span class='hn'>0</span>), redshift_spline.ZS(<span class='hn'>0</span>))</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../terms.js' defer></script></body></html>

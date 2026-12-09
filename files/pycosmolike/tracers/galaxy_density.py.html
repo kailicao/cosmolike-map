@@ -1,0 +1,638 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/tracers/galaxy_density.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / tracers/galaxy_density.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-GalaxyDensity'>GalaxyDensity</a></li><li><a href='#def-GalaxyDensity.__init__'>GalaxyDensity.__init__</a></li><li><a href='#def-GalaxyDensity.apply_switches'>GalaxyDensity.apply_switches</a></li><li><a href='#def-GalaxyDensity.apply_models'>GalaxyDensity.apply_models</a></li><li><a href='#def-GalaxyDensity.check_params'>GalaxyDensity.check_params</a></li><li><a href='#def-GalaxyDensity.update'>GalaxyDensity.update</a></li><li><a href='#def-GalaxyDensity.bias_args'>GalaxyDensity.bias_args</a></li><li><a href='#def-GalaxyDensity.zmax_photoz'>GalaxyDensity.zmax_photoz</a></li><li><a href='#def-GalaxyDensity.nz_args'>GalaxyDensity.nz_args</a></li><li><a href='#def-GalaxyDensity.efficiency_args'>GalaxyDensity.efficiency_args</a></li><li><a href='#def-GalaxyDensity.window_args'>GalaxyDensity.window_args</a></li><li><a href='#def-GalaxyDensity.bmag_at_zero'>GalaxyDensity.bmag_at_zero</a></li><li><a href='#def-GalaxyDensity.limber_range'>GalaxyDensity.limber_range</a></li><li><a href='#def-GalaxyDensity.limber_panels'>GalaxyDensity.limber_panels</a></li><li><a href='#def-GalaxyDensity.point_mass'>GalaxyDensity.point_mass</a></li><li><a href='#def-GalaxyDensity.W_gal'>GalaxyDensity.W_gal</a></li><li><a href='#def-GalaxyDensity.W_mag'>GalaxyDensity.W_mag</a></li><li><a href='#def-GalaxyDensity.W_RSD'>GalaxyDensity.W_RSD</a></li><li><a href='#def-GalaxyDensity.nz'>GalaxyDensity.nz</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>tracers/galaxy_density.py</h1>
+<p class='muted'>pycosmolike: 327 lines · 19 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (3)</summary><p><a href='../../../glossary.html#term-like-galaxy-bias-model' data-def='per bias parameter ($b_1$, $b_2$, $b_{s^2}$, $b_3$, $b_\mathrm{mag}$), the redshift-evolution model read by &lt;code&gt;bias.c&lt;/code&gt;; set by &lt;code&gt;init_bias&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L453&quot;&gt;structs.h:453&lt;/a&gt;)'>like.galaxy_bias_model</a>, <a href='../../../glossary.html#term-nuisance-random-galaxy-bias' data-def='cache tags of the galaxy-bias parameters (redrawn also on an &lt;code&gt;include_HOD_GX&lt;/code&gt; flip) and of the halo-model IA parameters (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L317&quot;&gt;structs.h:317&lt;/a&gt;)'>nuisance.random_galaxy_bias</a>, <a href='../../../glossary.html#term-nuisance-random-photoz-shear' data-def='cache stamps of the source and lens photo-z nuisance (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L312-L313&quot;&gt;structs.h:312–313&lt;/a&gt;)'>nuisance.random_photoz_clustering</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The lens galaxies' density field: its clustering, magnification, and RSD windows, its photo-z'd $n(z)$, its galaxy bias (perturbative, or the halo model's HOD), the point-mass term of galaxy-galaxy lensing, and the Limber range of each lens bin. <a href="#def-GalaxyDensity">GalaxyDensity</a> is a <a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer">Tracer</a> on the survey's lens sample, with the source sample as its foreground for magnification. It does the work of the interface's lens setters (<a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_bias">init_bias</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_bias_fastpt">set_nuisance_bias_fastpt</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_clustering_photoz">set_nuisance_clustering_photoz</a>, <a href="../../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__PointMass__set_pm_vector">PointMass::set_pm_vector</a>, <a href="../../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_hod_cpp">set_nuisance_hod_cpp</a>) and of the lens ranges of <a href="../../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a> and <a href="../../../files/cosmolike/cosmo2D.c.html">cosmolike/cosmo2D.c</a>.</p>
+<p><strong>Where it sits in a run.</strong> <a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a> builds it from the configuration's <code>tracers</code> section and the two samples; at the setup, <a href="#def-GalaxyDensity.apply_switches">apply_switches</a> (the HOD switch) and <a href="#def-GalaxyDensity.apply_models">apply_models</a> (the bias models, <a class='term' href='../../../glossary.html#term-like-galaxy-bias-model'><code>like.galaxy_bias_model</code></a>); at each point, <a href="#def-GalaxyDensity.check_params">check_params</a> before anything is computed, then, after the cosmology and the sources, <a href="#def-GalaxyDensity.update">update</a>. <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a> reads <a href="#def-GalaxyDensity.window_args">window_args</a> for the Limber integrals of $\gamma_t$ and $w$, <a href="#def-GalaxyDensity.limber_panels">limber_panels</a> for their nodes, and <a href="#def-GalaxyDensity.bmag_at_zero">bmag_at_zero</a> for the non-Limber engines; <a href="../../../files/pycosmolike/datavector.py.html#def-DataVector.point_mass">DataVector.point_mass</a> reads the point-mass amplitudes.</p>
+<p><strong>The windows</strong> (<a href="../../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a>, where their equations and their relation to the papers are given). With $n^i(z)$ the photo-z'd distribution of lens bin $i$ and $g_\mathrm{lens}^i$ the lensing efficiency of the lens sample (the efficiency of <a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._efficiency_table">Tracer._efficiency_table</a> over the lens $n(z)$, as <a href="../../../files/cosmolike/redshift_spline.c.html#def-g_lens">g_lens</a>),</p>
+<p>$$W_\mathrm{gal}^i(a) = n^i(z)\,\frac{H(z)}{H_0},\qquad W_\mathrm{mag}^i(a) = \frac{3}{2}\,\Omega_m\,\frac{f_K}{a}\,g_\mathrm{lens}^i(a),$$</p>
+<p>and the RSD window <a href="../../../files/cosmolike/radial_weights.c.html#def-W_RSD">W_RSD</a>, called with $l = \ell+\tfrac12$ as the C calls it (the <a href="../../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a> page, suspected bug 1, reproduced). The galaxy bias and the magnification bias multiply them in the kernels.</p>
+<p><strong>The galaxy bias.</strong> Six parameters per bin, $b_1$, $b_2$, $b_{s^2}$, $b_3$, $b_\mathrm{mag}$, and $b_K$, each with its redshift model (<code>tracers.bias_model</code>, <a href="../../../files/cosmolike/bias.c.html">cosmolike/bias.c</a>), from the sampled <code>&lt;prefix&gt;B1_&lt;i&gt;</code> (1 when absent), <code>B2_&lt;i&gt;</code>, <code>B3NL_&lt;i&gt;</code>, <code>BMAG_&lt;i&gt;</code>, and <code>BK_&lt;i&gt;</code>. The tidal bias is not sampled but set from $b_1$, as <code>set_nuisance_bias_fastpt</code> sets it:</p>
+<p>$$b_{s^2}^i = \begin{cases}-\tfrac{4}{7}\,(b_1^i-1), &amp; b_2^i \ne 0,\\ 0, &amp; b_2^i = 0.\end{cases}$$</p>
+<p>The kernels cover $b_1$ per bin or as a power law, $b_1(z) = b_{1,0}\,(1+z)^{\alpha}$ with $b_{1,0}$ and $\alpha$ the first two entries of the $b_1$ row, and $b_\mathrm{mag}$ per bin (<a href="#def-GalaxyDensity.bias_args">bias_args</a>); other models run on the translation.</p>
+<p><strong>The HOD</strong> (<code>tracers.include_HOD_GX</code> 1). The galaxy spectra of $\gamma_t$ and $w$ come from the halo model instead of the perturbative bias, with each lens bin's HOD $\{\lg M_\mathrm{min}, \sigma_{\lg M}, \lg M_1, \lg M_0, \alpha, f_c\}$ from <code>&lt;prefix&gt;HOD_LGMMIN_&lt;i&gt;</code>, <code>HOD_SIGMA_LGM_&lt;i&gt;</code>, <code>HOD_LGM1_&lt;i&gt;</code>, <code>HOD_LGM0_&lt;i&gt;</code>, <code>HOD_ALPHA_&lt;i&gt;</code>, and <code>HOD_FC_&lt;i&gt;</code>, and the galaxy concentration factor $c_g = g_c\,c(M)$ from <code>HOD_GC_&lt;i&gt;</code> (the spectra of <a href="../../../files/cosmolike/halo.c.html#def-p_gm">p_gm</a> and <a href="../../../files/cosmolike/halo.c.html#def-p_gg">p_gg</a>, on the translation). A point that lacks one of them, or whose $g_c$ is not positive, is refused before anything is computed; <a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a> refuses the HOD outside Limber and with TATT in galaxy-galaxy lensing, where CosmoLike's engines stop.</p>
+<p><strong>The photo-z.</strong> The lens shifts $\Delta z^i$ are the parameters named by <code>tracers.lens_photoz_param</code>: by default <code>DZ_S</code>, the sources' shifts, as the challenge's example yaml files tie <code>roman_DZ_L&lt;i&gt;</code> to <code>roman_DZ_S&lt;i&gt;</code>; <code>"DZ_L"</code> gives the lenses their own. The stretch $s^i$ stays 1: No parameter sets it, and the Roman project's interface binds no stretch setter (the core has one, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_clustering_photoz_stretch">set_nuisance_clustering_photoz_stretch</a>). The far edge of the photo-z'd support (<a href="#def-GalaxyDensity.zmax_photoz">zmax_photoz</a>, as <a href="../../../files/cosmolike/redshift_spline.c.html#def-zmax_lens_photoz">zmax_lens_photoz</a>) is $\max\big(z_\mathrm{all,max},\ \max_i[\bar z^i + s^i(z_\mathrm{all,max}-\bar z^i) + \Delta z^i]\big)$ over the bins moved outward, with $\bar z^i$ the fiducial means.</p>
+<p><strong>The Limber range of a lens bin</strong> (<a href="#def-GalaxyDensity.limber_range">limber_range</a>, as <a href="../../../files/cosmolike/redshift_spline.c.html#def-amin_lens">amin_lens</a>, <a href="../../../files/cosmolike/redshift_spline.c.html#def-amax_lens">amax_lens</a>, and <a href="../../../files/cosmolike/cosmo2D.c.html#def-amax_lens_nz">amax_lens_nz</a>). With the bin's support $[z_\mathrm{min}, z_\mathrm{max}]$ stretched about $\bar z^i$,</p>
+<p>$$a_\mathrm{min} = \frac{1}{1+z_\mathrm{max}+2|\Delta z^i|},\qquad a_{n(z)} = \frac{1}{1+\max(z_\mathrm{min}-2|\Delta z^i|,\ 0.001)},$$</p>
+<p>and $a_\mathrm{max} = a_{n(z)}$, or, with magnification ($b_\mathrm{mag}^i(0) \ne 0$), the near edge of the source table, $1/[1+\max(z_\mathrm{all,min}^\mathrm{src}, 0.001)]$, since the magnification window reaches every lens in front of the sources. <a href="#def-GalaxyDensity.limber_panels">limber_panels</a> splits such a widened range at $a_{n(z)}$, the $n(z)$ panel first, so that each panel takes a full Gauss–Legendre rule (<a href="../../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes_lens">create_cosmo_nodes_lens</a>); the nodes themselves are <a href="../../../files/pycosmolike/cosmology/cosmology.py.html#def-Cosmology.nodes_panels">Cosmology.nodes_panels</a>.</p>
+<p><strong>The point mass</strong> of $\gamma_t$, from the amplitudes <code>&lt;prefix&gt;PM&lt;i&gt;</code> (<a href="#def-GalaxyDensity.point_mass">point_mass</a>, as <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__PointMass__get_pm">PointMass::get_pm</a>):</p>
+<p>$$\gamma_t^{\mathrm{PM},ij}(\theta) = \frac{4\pi\,(G/c^2)\,B^i\,10^{13}\,g^j(a_l)}{\theta^2\,\chi_l\,a_l^3},\qquad a_l = \frac{1}{1+\bar z^i},\quad \chi_l = \chi(a_l),$$</p>
+<p>with $G/c^2 = 1.6\times10^{-23}$ in CosmoLike's units and $g^j$ the lensing efficiency of source bin $j$; the definition of $B^i$ is discussed on the <a href="../../../files/cosmolike/generic_interface.cpp.html">cosmolike/generic_interface.cpp</a> page (question 2). It is added at the vector's assembly, so it raises no version.</p>
+<p><strong>Where it was checked</strong> (the package's <code>docs/checks/real-space.md</code>, Dec 8, 2026). With the HOD galaxy spectra, the classes give the translation's vector within the tolerance, and $\gamma_t$ and $w$ are at the edge of the spread of the C's own builds in $\Delta\chi^2$ ($2.9\times10^{-20}$ against up to $2.8\times10^{-20}$), with both of the halo model's mass functions compared.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-GalaxyDensity'><h3><span class='kind'>class</span>GalaxyDensity</h3>
+<p class='muted'><a href='#L21-L327'>lines 21–327</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L21-L327'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The density of the lens galaxies.
+
+Attributes
+----------
+bias_model : list of int
+    The redshift-evolution model of each bias parameter, [b1, b2, bs2, b3, bmag, bK] (cosmolike/bias.c).
+include_HOD_GX : int
+    1: the halo-model (HOD) galaxy power instead of the perturbative bias.
+hod : np.array, shape: `(MAX_SIZE_ARRAYS, 6)`, dtype: ``float``
+    With `include_HOD_GX` 1, the HOD of each bin, {lg M_min, sigma_lgM, lg M_1, lg M_0, alpha, f_c} (masses in
+    M_sun/h; copied to `nuisance.hod`).
+gc : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``
+    With `include_HOD_GX` 1, the galaxy concentration factor of each bin, c_g = gc c(M) (copied to `nuisance.gc`).
+pm : np.array, shape: `(nbin,)`, dtype: ``float``
+    The point-mass amplitude of each lens bin.
+gb : np.array, shape: `(MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS)`, dtype: ``float``
+    The bias parameters in the layout of `nuisance.gb` (rows b1, b2, bs2, b3, bmag, bK), copied there.
+dz, stretch : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``
+    The photo-z shift (0) and stretch (1) of each bin (copied to `nuisance.photoz[1][0]` and `[1][1]`).
+foreground : Sample or None
+    The source sample, whose near edge bounds the magnification&#x27;s Limber range.
+
+Methods
+-------
+apply_models : The bias models (`like.galaxy_bias_model`) and the HOD switch.
+check_params : With `include_HOD_GX` 1, refuse a point that lacks an HOD parameter or has gc &lt;= 0.
+update : The bias parameters, the photo-z shifts, the point mass, and the HOD (each copied into the translation&#x27;s
+    globals).
+point_mass : The point-mass term of gamma_t.
+W_gal, W_mag, W_RSD : The windows of a lens bin.
+nz : n(z) of a lens bin with its photo-z shift and stretch.</pre></details>
+
+
+</section>
+<section class='def' id='def-GalaxyDensity.__init__'><h3><span class='kind'>method</span>GalaxyDensity.__init__</h3>
+<p class='muted'><a href='#L62-L75'>lines 62–75</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L62-L75'>GitHub</a></p>
+
+<details><summary>External calls (6)</summary><p><code>ValueError</code> ×2, <code>int</code> ×2, <code>len</code> ×3, <code>numpy.ones</code>, <code>numpy.zeros</code> ×5, <code>super</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.apply_switches'><h3><span class='kind'>method</span>GalaxyDensity.apply_switches</h3>
+<p class='muted'><a href='#L77-L86'>lines 77–86</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L77-L86'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The HOD switch (`cosmo2D`&#x27;s include_HOD_GX); a flip draws a new `nuisance.random_galaxy_bias`.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_include_HOD_GX.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_include_HOD_GX'>cosmolike_interface::init_include_HOD_GX</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key'>Tracer._new_key</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>pycosmolike._translated.cosmolike.cosmo2D.get_include_HOD_GX</code>, <code>pycosmolike._translated.cosmolike.cosmo2D.set_include_HOD_GX</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.apply_models'><h3><span class='kind'>method</span>GalaxyDensity.apply_models</h3>
+<p class='muted'><a href='#L88-L92'>lines 88–92</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L88-L92'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_bias.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_bias'>cosmolike_interface::init_bias</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<details><summary>External calls (1)</summary><p><code>enumerate</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.check_params'><h3><span class='kind'>method</span>GalaxyDensity.check_params</h3>
+<p class='muted'><a href='#L94-L112'>lines 94–112</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L94-L112'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>With `include_HOD_GX` 1, raise a `ValueError` naming the HOD parameters the point lacks, or a galaxy
+concentration factor that is not positive (the halo model&#x27;s spectra stop on it); nothing otherwise.
+
+Corresponds to: cosmolike/halo_wrapper.cpp#cosmolike_interface::set_nuisance_hod_cpp (its inputs),
+cosmolike/halo.c#p_gm (its check of gc).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_hod_cpp'>cosmolike_interface::set_nuisance_hod_cpp</a> <span class='muted'>(cosmolike/halo_wrapper.cpp)</span> (its inputs)</li><li><a href='../../../files/cosmolike/halo.c.html#def-p_gm'>p_gm</a> <span class='muted'>(cosmolike/halo.c)</span> (its check of gc)</li></ul>
+
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.update'>GalaxyDensity.update</a></p>
+<details><summary>External calls (2)</summary><p><code>ValueError</code> ×2, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.update'><h3><span class='kind'>method</span>GalaxyDensity.update</h3>
+<p class='muted'><a href='#L114-L170'>lines 114–170</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L114-L170'>GitHub</a></p>
+<div class='notes'><p>In order: the bias parameters and, with the HOD, the HOD and $g_c$ (a change of any draws <a class='term' href='../../../glossary.html#term-nuisance-random-galaxy-bias'><code>nuisance.random_galaxy_bias</code></a>), the photo-z shifts (<a class='term' href='../../../glossary.html#term-nuisance-random-photoz-shear'><code>nuisance.random_photoz_clustering</code></a>), then the point-mass amplitudes, handed to the translation's <code>PointMass</code> as well for its assembly. Each value is replaced only where it changed beyond <code>fdiff</code>'s tolerance; $b_2$ and $b_{s^2}$ of a bin are written together, since $b_{s^2}$ follows from $b_1$ and $b_2$.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_bias_fastpt (linear,
+nonlinear, magnification, nonlocal),
+cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_clustering_photoz,
+cosmolike/generic_interface.hpp#cosmolike_interface::PointMass::set_pm_vector,
+cosmolike/halo_wrapper.cpp#cosmolike_interface::set_nuisance_hod_cpp (with `include_HOD_GX` 1).
+
+Each value is kept where it changed less than fdiff&#x27;s tolerance.
+
+The lens photo-z shifts are the parameters named by `tracers.lens_photoz_param` (the challenge&#x27;s yaml: the
+sources&#x27;, DZ_S).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_bias_fastpt'>cosmolike_interface::set_nuisance_bias_fastpt</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (linear, nonlinear, magnification, nonlocal)</li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_clustering_photoz'>cosmolike_interface::set_nuisance_clustering_photoz</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.hpp.html#def-cosmolike_interface__PointMass__set_pm_vector'>cosmolike_interface::PointMass::set_pm_vector</a> <span class='muted'>(cosmolike/generic_interface.hpp)</span></li><li><a href='../../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_hod_cpp'>cosmolike_interface::set_nuisance_hod_cpp</a> <span class='muted'>(cosmolike/halo_wrapper.cpp)</span> (with `include_HOD_GX` 1)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-GalaxyDensity.check_params'>GalaxyDensity.check_params</a></li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask'>Tracer._mask</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×7</li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key'>Tracer._new_key</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×2</li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params'>Tracer._params</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×7</li>
+</ul>
+<details><summary>External calls (9)</summary><p><code>bool</code> ×5, <code>enumerate</code>, <code>len</code>, <code>mask.any</code> ×5, <code>numpy.array</code>, <code>pair.any</code>, <code>pycosmolike._translated.cosmolike.generic_interface_helpers.almost_equal</code>, <code>pycosmolike._translated.cosmolike.structs.PointMass.get_instance</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.bias_args'><h3><span class='kind'>method</span>GalaxyDensity.bias_args</h3>
+<p class='muted'><a href='#L172-L182'>lines 172–182</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L172-L182'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the bias twins (`kernels.tracers._gb1_nb`, `_gbmag_nb`): the bias parameters `gb`
+[6][bins] and b1&#x27;s model; None for models the twins do not cover (b1 other than per bin or a power law, bmag
+other than per bin).
+
+Corresponds to: cosmolike/bias.c (the translation&#x27;s bias_args; from the tracer&#x27;s own models).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/bias.c.html'>cosmolike/bias.c</a> (the translation&#x27;s bias_args; from the tracer&#x27;s own models)</li></ul>
+
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.window_args'>GalaxyDensity.window_args</a></p>
+<details><summary>External calls (1)</summary><p><code>int</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.zmax_photoz'><h3><span class='kind'>method</span>GalaxyDensity.zmax_photoz</h3>
+<p class='muted'><a href='#L184-L197'>lines 184–197</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L184-L197'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The far edge in z of the shifted and stretched support: max(zall_max, max_i over bins moved outward of
+zmean_i + stretch_i (zall_max - zmean_i) + shift_i).
+
+Corresponds to: cosmolike/redshift_spline.c#zmax_lens_photoz.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-zmax_lens_photoz'>zmax_lens_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li></ul>
+
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.efficiency_args'>GalaxyDensity.efficiency_args</a></p>
+<details><summary>External calls (3)</summary><p><code>max</code>, <code>range</code>, <code>self.sample.zmean</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.nz_args'><h3><span class='kind'>method</span>GalaxyDensity.nz_args</h3>
+<p class='muted'><a href='#L199-L212'>lines 199–212</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L199-L212'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the n(z) twin (`kernels.tracers._nz_lens_photoz_nb`): the interpolant, the photo-z shifts
+and stretches, and the fiducial means; None on the Akima path.
+
+Corresponds to: cosmolike/redshift_spline.c (the translation&#x27;s nz_lens_photoz_args; the interpolant the tracer&#x27;s
+own).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html'>cosmolike/redshift_spline.c</a> (the translation&#x27;s nz_lens_photoz_args; the interpolant the tracer&#x27;s own)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._nz_fine'>Tracer._nz_fine</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.window_args'>GalaxyDensity.window_args</a></p>
+<details><summary>External calls (3)</summary><p><code>getattr</code>, <code>numpy.zeros</code>, <code>self.sample.zmean</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.efficiency_args'><h3><span class='kind'>method</span>GalaxyDensity.efficiency_args</h3>
+<p class='muted'><a href='#L214-L221'>lines 214–221</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L214-L221'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the magnification&#x27;s lensing efficiency twin (`kernels.tracers._g_lens_nb`), its table kept
+by the cosmology&#x27;s version and the photo-z shifts and stretches.
+
+Corresponds to: cosmolike/redshift_spline.c#g_lens (its table; by the translation&#x27;s kernel `_g_lens_table_nb`).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-g_lens'>g_lens</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> (its table; by the translation&#x27;s kernel `_g_lens_table_nb`)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-GalaxyDensity.zmax_photoz'>GalaxyDensity.zmax_photoz</a></li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._efficiency_table'>Tracer._efficiency_table</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.window_args'>GalaxyDensity.window_args</a></p>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_g_lens_table_nb'>_g_lens_table_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>tuple</code> ×2</p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.window_args'><h3><span class='kind'>method</span>GalaxyDensity.window_args</h3>
+<p class='muted'><a href='#L223-L233'>lines 223–233</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L223-L233'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the lens windows&#x27; twins (`_limber_lens_weights_nb`): Omega_m, the n(z) interpolant with
+its photo-z, the magnification efficiency&#x27;s table, and the bias; None outside the twins&#x27; cover.
+
+Corresponds to: cosmolike/cosmo2D.c (the translation&#x27;s limber_lens_weights_numba; the n(z) and the efficiency
+the tracer&#x27;s own).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo2D.c.html'>cosmolike/cosmo2D.c</a> (the translation&#x27;s limber_lens_weights_numba; the n(z) and the efficiency the tracer&#x27;s own)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-GalaxyDensity.bias_args'>GalaxyDensity.bias_args</a></li>
+<li><a href='#def-GalaxyDensity.efficiency_args'>GalaxyDensity.efficiency_args</a></li>
+<li><a href='#def-GalaxyDensity.nz_args'>GalaxyDensity.nz_args</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.bmag_at_zero'><h3><span class='kind'>method</span>GalaxyDensity.bmag_at_zero</h3>
+<p class='muted'><a href='#L235-L241'>lines 235–241</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L235-L241'>GitHub</a></p>
+<div class='notes'><p>$b_\mathrm{mag}^i$ at $z = 0$, as the non-Limber engines read it and as the C's <code>amax_lens</code> tests it for magnification: the bin's own entry for the per-bin model, else the translation's <a href="../../../files/cosmolike/bias.c.html#def-gbmag">gbmag</a>, which reports an unsupported model.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The magnification bias of each lens bin at z = 0, b_mag(0, i) (`bias.gbmag`, wrapped), as the non-Limber
+engines read it; the translation&#x27;s reader for a model it does not support.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.limber_panels'>GalaxyDensity.limber_panels</a>, <a href='#def-GalaxyDensity.limber_range'>GalaxyDensity.limber_range</a></p>
+<details><summary>External calls (3)</summary><p><code>numpy.array</code> ×2, <code>pycosmolike._translated.cosmolike.bias.gbmag</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.limber_range'><h3><span class='kind'>method</span>GalaxyDensity.limber_range</h3>
+<p class='muted'><a href='#L245-L271'>lines 245–271</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L245-L271'>GitHub</a></p>
+<div class='notes'><p>The support's edges are those the $n(z)$ interpolant left in the sample (<a href="../../../files/pycosmolike/survey/survey.py.html#def-Sample.apply">Sample.apply</a>), so the Akima reconstruction's rewrite reaches the ranges. Magnification without a foreground sample is refused.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Lens bin ni&#x27;s Limber range in a and the near edge of its n(z) support: (amin, amax, a_nz), with
+
+    amin = 1/(1 + zmax + 2|dz|),   a_nz = 1/(1 + max(zmin - 2|dz|, LIMBER_Z_FLOOR)),
+
+zmax, zmin the support&#x27;s edges stretched about the fiducial mean, dz the shift; amax = a_nz, or, with
+magnification, the source sample&#x27;s near edge 1/(1 + max(zall[0], LIMBER_Z_FLOOR)), zall[0] the lower end of
+the source sample&#x27;s table.
+
+Corresponds to: cosmolike/redshift_spline.c#amin_lens, cosmolike/redshift_spline.c#amax_lens,
+cosmolike/cosmo2D.c#amax_lens_nz.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-amin_lens'>amin_lens</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-amax_lens'>amax_lens</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li><li><a href='../../../files/cosmolike/cosmo2D.c.html#def-amax_lens_nz'>amax_lens_nz</a> <span class='muted'>(cosmolike/cosmo2D.c)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-GalaxyDensity.bmag_at_zero'>GalaxyDensity.bmag_at_zero</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-GalaxyDensity.limber_panels'>GalaxyDensity.limber_panels</a></p>
+<details><summary>External calls (4)</summary><p><code>ValueError</code> ×2, <code>math.fabs</code> ×2, <code>max</code> ×2, <code>self.sample.zmean</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.limber_panels'><h3><span class='kind'>method</span>GalaxyDensity.limber_panels</h3>
+<p class='muted'><a href='#L273-L289'>lines 273–289</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L273-L289'>GitHub</a></p>
+<div class='notes'><p>The split is made only when magnification reaches in front of the padded $n(z)$ support and the support lies inside the range. Under the configuration's <code>"dc1"</code> setting, one panel, as the June 2025 code took one rule per lens bin (<a href="../../../files/pycosmolike/support/settings.py.html">pycosmolike/support/settings.py</a>, the module's docstring, point 10; the package's <code>docs/versions.md</code>, point 10).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The panels of lens bin ni&#x27;s Limber nodes, (lower, upper) arrays: one panel [amin_lens, amax_lens], or, with
+magnification reaching in front of the padded n(z) support, two split at its near edge a_nz (the n(z) panel
+first, then the foreground), each to take a full rule; one panel under `cosmolike_version` &quot;dc1&quot;.
+
+Corresponds to: cosmolike/cosmo2D.c#create_cosmo_nodes_lens (the range and the split; the bounds of
+cosmolike/redshift_spline.c#amin_lens, #amax_lens, and cosmolike/cosmo2D.c#amax_lens_nz; the nodes are
+`Cosmology.nodes_panels`).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo2D.c.html#def-create_cosmo_nodes_lens'>create_cosmo_nodes_lens</a> <span class='muted'>(cosmolike/cosmo2D.c)</span> (the range and the split; the bounds of cosmolike/redshift_spline.c#amin_lens, #amax_lens, and cosmolike/cosmo2D.c#amax_lens_nz; the nodes are `Cosmology.nodes_panels`)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-GalaxyDensity.bmag_at_zero'>GalaxyDensity.bmag_at_zero</a></li>
+<li><a href='#def-GalaxyDensity.limber_range'>GalaxyDensity.limber_range</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>numpy.array</code> ×4, <code>self.cfg.is_dc1</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.point_mass'><h3><span class='kind'>method</span>GalaxyDensity.point_mass</h3>
+<p class='muted'><a href='#L291-L302'>lines 291–302</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L291-L302'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The point-mass term of gamma_t for lens bin zl, source bin zs, at angle theta (radians):
+4 pi (G/c^2) PM 1e13 g(a_l, zs) / (theta^2 chi_l a_l^3), at the lens bin&#x27;s mean redshift.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::PointMass::get_pm.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__PointMass__get_pm'>cosmolike_interface::PointMass::get_pm</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<details><summary>External calls (3)</summary><p><code>pycosmolike._translated.cosmolike.cosmo3D.chi</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.g_tomo</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.zmean</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.W_gal'><h3><span class='kind'>method</span>GalaxyDensity.W_gal</h3>
+<p class='muted'><a href='#L305-L308'>lines 305–308</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L305-L308'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The clustering window n(z) dz/dchi of lens bin ni (cosmolike/radial_weights.c).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.radial_weights.W_gal</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.W_mag'><h3><span class='kind'>method</span>GalaxyDensity.W_mag</h3>
+<p class='muted'><a href='#L311-L314'>lines 311–314</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L311-L314'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The magnification window of lens bin ni.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.radial_weights.W_mag</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.W_RSD'><h3><span class='kind'>method</span>GalaxyDensity.W_RSD</h3>
+<p class='muted'><a href='#L317-L321'>lines 317–321</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L317-L321'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The RSD window of lens bin ni (the callers pass l = ell + 1/2: cosmolike/radial_weights.c, suspected
+bug of kind (a), reproduced).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.radial_weights.W_RSD</code></p></details>
+</section>
+<section class='def' id='def-GalaxyDensity.nz'><h3><span class='kind'>method</span>GalaxyDensity.nz</h3>
+<p class='muted'><a href='#L324-L327'>lines 324–327</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py#L324-L327'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>n(z) of lens bin ni, with its photo-z shift and stretch.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.redshift_spline.nz_lens_photoz</code></p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/galaxy_density.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The galaxy-density tracer.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>GalaxyDensity : The lens galaxies&#x27; density: galaxy bias, magnification, photo-z shift and stretch, point mass.</span></span>
+<span class="line" id="L6"><span class="ln">6</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hk'>import</span> math</span>
+<span class="line" id="L10"><span class="ln">10</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L12"><span class="ln">12</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hk'>from</span> pycosmolike <span class='hk'>import</span> kernels</span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hk'>from</span> pycosmolike.config <span class='hk'>import</span> Config</span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hk'>from</span> pycosmolike.survey <span class='hk'>import</span> Sample</span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hk'>from</span> pycosmolike.tracers.tracer <span class='hk'>import</span> Tracer</span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.generic_interface_helpers <span class='hk'>import</span> almost_equal</span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.structs <span class='hk'>import</span> PointMass</span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hk'>class</span> GalaxyDensity(Tracer):</span>
+<span class="line" id="L22"><span class="ln">22</span>    <span class='hs'>&quot;&quot;&quot;The density of the lens galaxies.</span></span>
+<span class="line" id="L23"><span class="ln">23</span></span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L25"><span class="ln">25</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hs'>    bias_model : list of int</span></span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hs'>        The redshift-evolution model of each bias parameter, [b1, b2, bs2, b3, bmag, bK] (cosmolike/bias.c).</span></span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hs'>    include_HOD_GX : int</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>        1: the halo-model (HOD) galaxy power instead of the perturbative bias.</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>    hod : np.array, shape: `(MAX_SIZE_ARRAYS, 6)`, dtype: ``float``</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>        With `include_HOD_GX` 1, the HOD of each bin, {lg M_min, sigma_lgM, lg M_1, lg M_0, alpha, f_c} (masses in</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>        M_sun/h; copied to `nuisance.hod`).</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>    gc : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>        With `include_HOD_GX` 1, the galaxy concentration factor of each bin, c_g = gc c(M) (copied to `nuisance.gc`).</span></span>
+<span class="line" id="L35"><span class="ln">35</span><span class='hs'>    pm : np.array, shape: `(nbin,)`, dtype: ``float``</span></span>
+<span class="line" id="L36"><span class="ln">36</span><span class='hs'>        The point-mass amplitude of each lens bin.</span></span>
+<span class="line" id="L37"><span class="ln">37</span><span class='hs'>    gb : np.array, shape: `(MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS)`, dtype: ``float``</span></span>
+<span class="line" id="L38"><span class="ln">38</span><span class='hs'>        The bias parameters in the layout of `nuisance.gb` (rows b1, b2, bs2, b3, bmag, bK), copied there.</span></span>
+<span class="line" id="L39"><span class="ln">39</span><span class='hs'>    dz, stretch : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hs'>        The photo-z shift (0) and stretch (1) of each bin (copied to `nuisance.photoz[1][0]` and `[1][1]`).</span></span>
+<span class="line" id="L41"><span class="ln">41</span><span class='hs'>    foreground : Sample or None</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hs'>        The source sample, whose near edge bounds the magnification&#x27;s Limber range.</span></span>
+<span class="line" id="L43"><span class="ln">43</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    -------</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    apply_models : The bias models (`like.galaxy_bias_model`) and the HOD switch.</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    check_params : With `include_HOD_GX` 1, refuse a point that lacks an HOD parameter or has gc &lt;= 0.</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>    update : The bias parameters, the photo-z shifts, the point mass, and the HOD (each copied into the translation&#x27;s</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>        globals).</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>    point_mass : The point-mass term of gamma_t.</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>    W_gal, W_mag, W_RSD : The windows of a lens bin.</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>    nz : n(z) of a lens bin with its photo-z shift and stretch.</span></span>
+<span class="line" id="L53"><span class="ln">53</span></span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L55"><span class="ln">55</span></span>
+<span class="line" id="L56"><span class="ln">56</span>    G_OVER_C2 = <span class='hn'>1.6e-23</span>  <span class='hc'># G/c^2 of the point mass, in CosmoLike&#x27;s units (cosmolike/generic_interface.cpp).</span></span>
+<span class="line" id="L57"><span class="ln">57</span>    PM_UNIT = <span class='hn'>1.e+13</span>  <span class='hc'># The point-mass amplitude&#x27;s unit.</span></span>
+<span class="line" id="L58"><span class="ln">58</span>    <span class='hc'># The HOD parameters `&lt;prefix&gt;&lt;name&gt;&lt;i&gt;` of lens bin i, in the order of `nuisance.hod[i - 1][0..5]`, then gc.</span></span>
+<span class="line" id="L59"><span class="ln">59</span>    HOD_PARAMS = (<span class='hs'>&quot;</span><span class='hs'>HOD_LGMMIN_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>HOD_SIGMA_LGM_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>HOD_LGM1_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>HOD_LGM0_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>HOD_ALPHA_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>HOD_FC_</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L60"><span class="ln">60</span>    HOD_GC_PARAM = <span class='hs'>&quot;</span><span class='hs'>HOD_GC_</span><span class='hs'>&quot;</span></span>
+<span class="line" id="L61"><span class="ln">61</span></span>
+<span class="line" id="L62"><span class="ln">62</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, cfg: Config, sample: Sample, foreground: Sample | <span class='hk'>None</span> = <span class='hk'>None</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L63"><span class="ln">63</span>        <span class='hb'>super</span>().__init__(cfg, sample)</span>
+<span class="line" id="L64"><span class="ln">64</span>        <span class='hb'>self</span>.foreground = foreground</span>
+<span class="line" id="L65"><span class="ln">65</span>        t = cfg.tracers</span>
+<span class="line" id="L66"><span class="ln">66</span>        <span class='hk'>if</span> <span class='hb'>len</span>(t.bias_model) &gt; Sample.MAX_BINS:</span>
+<span class="line" id="L67"><span class="ln">67</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.bias_model: </span><span class='hs'>{</span><span class='hb'>len</span>(t.bias_model)<span class='hs'>}</span><span class='hs'> entries (at most </span><span class='hs'>{</span>Sample.MAX_BINS<span class='hs'>}</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L68"><span class="ln">68</span>        <span class='hk'>if</span> t.include_HOD_GX <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>):</span>
+<span class="line" id="L69"><span class="ln">69</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_HOD_GX: </span><span class='hs'>{</span>t.include_HOD_GX<span class='hs'>}</span><span class='hs'> (expected 0 or 1)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L70"><span class="ln">70</span>        <span class='hb'>self</span>.bias_model = [<span class='hb'>int</span>(b) <span class='hk'>for</span> b <span class='hk'>in</span> t.bias_model]</span>
+<span class="line" id="L71"><span class="ln">71</span>        <span class='hb'>self</span>.include_HOD_GX = <span class='hb'>int</span>(t.include_HOD_GX)</span>
+<span class="line" id="L72"><span class="ln">72</span>        <span class='hb'>self</span>.pm = np.zeros(<span class='hb'>self</span>.nbin)</span>
+<span class="line" id="L73"><span class="ln">73</span>        n = Sample.MAX_BINS  <span class='hc'># The nuisance&#x27;s defaults (cosmolike/structs.c, reset_nuisance_struct).</span></span>
+<span class="line" id="L74"><span class="ln">74</span>        <span class='hb'>self</span>.gb, <span class='hb'>self</span>.dz, <span class='hb'>self</span>.stretch = np.zeros((n, n)), np.zeros(n), np.ones(n)</span>
+<span class="line" id="L75"><span class="ln">75</span>        <span class='hb'>self</span>.hod, <span class='hb'>self</span>.gc = np.zeros((n, <span class='hb'>len</span>(<span class='hb'>self</span>.HOD_PARAMS))), np.zeros(n)</span>
+<span class="line" id="L76"><span class="ln">76</span></span>
+<span class="line" id="L77"><span class="ln">77</span>    <span class='hk'>def</span> apply_switches(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L78"><span class="ln">78</span>        <span class='hs'>&quot;&quot;&quot;The HOD switch (`cosmo2D`&#x27;s include_HOD_GX); a flip draws a new `nuisance.random_galaxy_bias`.</span></span>
+<span class="line" id="L79"><span class="ln">79</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_include_HOD_GX.</span></span>
+<span class="line" id="L81"><span class="ln">81</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L82"><span class="ln">82</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L83"><span class="ln">83</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo2D</span>
+<span class="line" id="L84"><span class="ln">84</span>        <span class='hk'>if</span> cosmo2D.get_include_HOD_GX() != <span class='hb'>self</span>.include_HOD_GX:</span>
+<span class="line" id="L85"><span class="ln">85</span>            cosmo2D.set_include_HOD_GX(<span class='hb'>self</span>.include_HOD_GX)</span>
+<span class="line" id="L86"><span class="ln">86</span>            structs.nuisance.random_galaxy_bias = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span>    <span class='hk'>def</span> apply_models(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L89"><span class="ln">89</span>        <span class='hs'>&quot;&quot;&quot;Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_bias.&quot;&quot;&quot;</span></span>
+<span class="line" id="L90"><span class="ln">90</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L91"><span class="ln">91</span>        <span class='hk'>for</span> i, b <span class='hk'>in</span> <span class='hb'>enumerate</span>(<span class='hb'>self</span>.bias_model):</span>
+<span class="line" id="L92"><span class="ln">92</span>            structs.like.galaxy_bias_model[i] = b</span>
+<span class="line" id="L93"><span class="ln">93</span></span>
+<span class="line" id="L94"><span class="ln">94</span>    <span class='hk'>def</span> check_params(<span class='hb'>self</span>, params: <span class='hb'>dict</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L95"><span class="ln">95</span>        <span class='hs'>&quot;&quot;&quot;With `include_HOD_GX` 1, raise a `ValueError` naming the HOD parameters the point lacks, or a galaxy</span></span>
+<span class="line" id="L96"><span class="ln">96</span><span class='hs'>        concentration factor that is not positive (the halo model&#x27;s spectra stop on it); nothing otherwise.</span></span>
+<span class="line" id="L97"><span class="ln">97</span></span>
+<span class="line" id="L98"><span class="ln">98</span><span class='hs'>        Corresponds to: cosmolike/halo_wrapper.cpp#cosmolike_interface::set_nuisance_hod_cpp (its inputs),</span></span>
+<span class="line" id="L99"><span class="ln">99</span><span class='hs'>        cosmolike/halo.c#p_gm (its check of gc).</span></span>
+<span class="line" id="L100"><span class="ln">100</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L101"><span class="ln">101</span>        <span class='hk'>if</span> <span class='hb'>self</span>.include_HOD_GX != <span class='hn'>1</span>:</span>
+<span class="line" id="L102"><span class="ln">102</span>            <span class='hk'>return</span></span>
+<span class="line" id="L103"><span class="ln">103</span>        prefix = <span class='hb'>self</span>.cfg.tracers.param_prefix</span>
+<span class="line" id="L104"><span class="ln">104</span>        names = [<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span> <span class='hk'>for</span> name <span class='hk'>in</span> <span class='hb'>self</span>.HOD_PARAMS + (<span class='hb'>self</span>.HOD_GC_PARAM,) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.nbin)]</span>
+<span class="line" id="L105"><span class="ln">105</span>        missing = [name <span class='hk'>for</span> name <span class='hk'>in</span> names <span class='hk'>if</span> name <span class='hk'>not</span> <span class='hk'>in</span> params]</span>
+<span class="line" id="L106"><span class="ln">106</span>        <span class='hk'>if</span> missing:</span>
+<span class="line" id="L107"><span class="ln">107</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_HOD_GX 1 needs the HOD of every lens bin; missing: </span><span class='hs'>{</span><span class='hs'>&#x27;</span><span class='hs'>, </span><span class='hs'>&#x27;</span>.join(missing)<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L108"><span class="ln">108</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.nbin):</span>
+<span class="line" id="L109"><span class="ln">109</span>            gc = params[<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span><span class='hb'>self</span>.HOD_GC_PARAM<span class='hs'>}</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>]</span>
+<span class="line" id="L110"><span class="ln">110</span>            <span class='hk'>if</span> <span class='hk'>not</span> gc &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L111"><span class="ln">111</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span><span class='hb'>self</span>.HOD_GC_PARAM<span class='hs'>}</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>: </span><span class='hs'>{</span>gc<span class='hs'>}</span><span class='hs'> (the galaxy concentration factor must be </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L112"><span class="ln">112</span>                                 <span class='hs'>&quot;</span><span class='hs'>&gt; 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L113"><span class="ln">113</span></span>
+<span class="line" id="L114"><span class="ln">114</span>    <span class='hk'>def</span> update(<span class='hb'>self</span>, params: <span class='hb'>dict</span>, force: <span class='hb'>bool</span> = <span class='hk'>False</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L115"><span class="ln">115</span>        <span class='hs'>&quot;&quot;&quot;Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_bias_fastpt (linear,</span></span>
+<span class="line" id="L116"><span class="ln">116</span><span class='hs'>        nonlinear, magnification, nonlocal),</span></span>
+<span class="line" id="L117"><span class="ln">117</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_clustering_photoz,</span></span>
+<span class="line" id="L118"><span class="ln">118</span><span class='hs'>        cosmolike/generic_interface.hpp#cosmolike_interface::PointMass::set_pm_vector,</span></span>
+<span class="line" id="L119"><span class="ln">119</span><span class='hs'>        cosmolike/halo_wrapper.cpp#cosmolike_interface::set_nuisance_hod_cpp (with `include_HOD_GX` 1).</span></span>
+<span class="line" id="L120"><span class="ln">120</span></span>
+<span class="line" id="L121"><span class="ln">121</span><span class='hs'>        Each value is kept where it changed less than fdiff&#x27;s tolerance.</span></span>
+<span class="line" id="L122"><span class="ln">122</span></span>
+<span class="line" id="L123"><span class="ln">123</span><span class='hs'>        The lens photo-z shifts are the parameters named by `tracers.lens_photoz_param` (the challenge&#x27;s yaml: the</span></span>
+<span class="line" id="L124"><span class="ln">124</span><span class='hs'>        sources&#x27;, DZ_S).</span></span>
+<span class="line" id="L125"><span class="ln">125</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L126"><span class="ln">126</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L127"><span class="ln">127</span>        n, nu = <span class='hb'>self</span>.nbin, structs.nuisance</span>
+<span class="line" id="L128"><span class="ln">128</span>        B1, B2 = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>B1_</span><span class='hs'>&quot;</span>, <span class='hn'>1.0</span>), <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>B2_</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L129"><span class="ln">129</span>        BMAG, B3, BK = (<span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, name, <span class='hn'>0.0</span>) <span class='hk'>for</span> name <span class='hk'>in</span> (<span class='hs'>&quot;</span><span class='hs'>BMAG_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>B3NL_</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>BK_</span><span class='hs'>&quot;</span>))</span>
+<span class="line" id="L130"><span class="ln">130</span>        <span class='hc'># The tidal bias bs2 = -(4/7)(b1 - 1) where b2 is not zero, else 0.</span></span>
+<span class="line" id="L131"><span class="ln">131</span>        bs2 = np.array([<span class='hn'>0.0</span> <span class='hk'>if</span> almost_equal(B2[i], <span class='hn'>0.</span>) <span class='hk'>else</span> (-<span class='hn'>4.</span>/<span class='hn'>7.</span>)*(B1[i]-<span class='hn'>1.0</span>) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(n)])</span>
+<span class="line" id="L132"><span class="ln">132</span></span>
+<span class="line" id="L133"><span class="ln">133</span>        gb = <span class='hb'>self</span>.gb</span>
+<span class="line" id="L134"><span class="ln">134</span>        update = <span class='hk'>False</span></span>
+<span class="line" id="L135"><span class="ln">135</span>        mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, gb[<span class='hn'>0</span>, :n], B1)</span>
+<span class="line" id="L136"><span class="ln">136</span>        gb[<span class='hn'>0</span>, :n][mask] = B1[mask]</span>
+<span class="line" id="L137"><span class="ln">137</span>        update |= <span class='hb'>bool</span>(mask.any())</span>
+<span class="line" id="L138"><span class="ln">138</span>        pair = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, gb[<span class='hn'>1</span>, :n], B2) | <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, gb[<span class='hn'>2</span>, :n], bs2)  <span class='hc'># b2 and bs2 together</span></span>
+<span class="line" id="L139"><span class="ln">139</span>        gb[<span class='hn'>1</span>, :n][pair], gb[<span class='hn'>2</span>, :n][pair] = B2[pair], bs2[pair]</span>
+<span class="line" id="L140"><span class="ln">140</span>        update |= <span class='hb'>bool</span>(pair.any())</span>
+<span class="line" id="L141"><span class="ln">141</span>        <span class='hk'>for</span> slot, new <span class='hk'>in</span> ((<span class='hn'>4</span>, BMAG), (<span class='hn'>3</span>, B3), (<span class='hn'>5</span>, BK)):</span>
+<span class="line" id="L142"><span class="ln">142</span>            mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, gb[slot, :n], new)</span>
+<span class="line" id="L143"><span class="ln">143</span>            gb[slot, :n][mask] = new[mask]</span>
+<span class="line" id="L144"><span class="ln">144</span>            update |= <span class='hb'>bool</span>(mask.any())</span>
+<span class="line" id="L145"><span class="ln">145</span>        nu.gb[:, :] = gb  <span class='hc'># The copy the translation&#x27;s readers use.</span></span>
+<span class="line" id="L146"><span class="ln">146</span>        <span class='hk'>if</span> <span class='hb'>self</span>.include_HOD_GX == <span class='hn'>1</span>:  <span class='hc'># The HOD of each bin, read by the halo model&#x27;s spectra.</span></span>
+<span class="line" id="L147"><span class="ln">147</span>            <span class='hb'>self</span>.<a href="#def-GalaxyDensity.check_params" title="GalaxyDensity.check_params in pycosmolike/tracers/galaxy_density.py">check_params</a>(params)</span>
+<span class="line" id="L148"><span class="ln">148</span>            columns = [<span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, name, <span class='hn'>0.0</span>) <span class='hk'>for</span> name <span class='hk'>in</span> <span class='hb'>self</span>.HOD_PARAMS]</span>
+<span class="line" id="L149"><span class="ln">149</span>            <span class='hk'>for</span> j, new <span class='hk'>in</span> <span class='hb'>enumerate</span>(columns):</span>
+<span class="line" id="L150"><span class="ln">150</span>                mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, <span class='hb'>self</span>.hod[:n, j], new)</span>
+<span class="line" id="L151"><span class="ln">151</span>                <span class='hb'>self</span>.hod[:n, j][mask] = new[mask]</span>
+<span class="line" id="L152"><span class="ln">152</span>                update |= <span class='hb'>bool</span>(mask.any())</span>
+<span class="line" id="L153"><span class="ln">153</span>            gc = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hb'>self</span>.HOD_GC_PARAM, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L154"><span class="ln">154</span>            mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, <span class='hb'>self</span>.gc[:n], gc)</span>
+<span class="line" id="L155"><span class="ln">155</span>            <span class='hb'>self</span>.gc[:n][mask] = gc[mask]</span>
+<span class="line" id="L156"><span class="ln">156</span>            update |= <span class='hb'>bool</span>(mask.any())</span>
+<span class="line" id="L157"><span class="ln">157</span>            nu.hod[:n, :<span class='hb'>len</span>(<span class='hb'>self</span>.HOD_PARAMS)] = <span class='hb'>self</span>.hod[:n]</span>
+<span class="line" id="L158"><span class="ln">158</span>            nu.gc[:n] = <span class='hb'>self</span>.gc[:n]</span>
+<span class="line" id="L159"><span class="ln">159</span>        <span class='hk'>if</span> force <span class='hk'>or</span> update:</span>
+<span class="line" id="L160"><span class="ln">160</span>            nu.random_galaxy_bias = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L161"><span class="ln">161</span></span>
+<span class="line" id="L162"><span class="ln">162</span>        dz = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hb'>self</span>.cfg.tracers.lens_photoz_param, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L163"><span class="ln">163</span>        mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, <span class='hb'>self</span>.dz[:n], dz)</span>
+<span class="line" id="L164"><span class="ln">164</span>        <span class='hb'>self</span>.dz[:n][mask] = dz[mask]</span>
+<span class="line" id="L165"><span class="ln">165</span>        nu.photoz[<span class='hn'>1</span>, <span class='hn'>0</span>, :n], nu.photoz[<span class='hn'>1</span>, <span class='hn'>1</span>, :n] = <span class='hb'>self</span>.dz[:n], <span class='hb'>self</span>.stretch[:n]</span>
+<span class="line" id="L166"><span class="ln">166</span>        <span class='hk'>if</span> force <span class='hk'>or</span> mask.any():</span>
+<span class="line" id="L167"><span class="ln">167</span>            nu.random_photoz_clustering = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L168"><span class="ln">168</span></span>
+<span class="line" id="L169"><span class="ln">169</span>        <span class='hb'>self</span>.pm = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>PM</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L170"><span class="ln">170</span>        PointMass.get_instance().set_pm_vector(<span class='hb'>self</span>.pm)  <span class='hc'># For the translation&#x27;s assembly, until DataVector&#x27;s family.</span></span>
+<span class="line" id="L171"><span class="ln">171</span></span>
+<span class="line" id="L172"><span class="ln">172</span>    <span class='hk'>def</span> bias_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L173"><span class="ln">173</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the bias twins (`kernels.tracers._gb1_nb`, `_gbmag_nb`): the bias parameters `gb`</span></span>
+<span class="line" id="L174"><span class="ln">174</span><span class='hs'>        [6][bins] and b1&#x27;s model; None for models the twins do not cover (b1 other than per bin or a power law, bmag</span></span>
+<span class="line" id="L175"><span class="ln">175</span><span class='hs'>        other than per bin).</span></span>
+<span class="line" id="L176"><span class="ln">176</span></span>
+<span class="line" id="L177"><span class="ln">177</span><span class='hs'>        Corresponds to: cosmolike/bias.c (the translation&#x27;s bias_args; from the tracer&#x27;s own models).</span></span>
+<span class="line" id="L178"><span class="ln">178</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L179"><span class="ln">179</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> bias</span>
+<span class="line" id="L180"><span class="ln">180</span>        <span class='hk'>if</span> <span class='hb'>self</span>.bias_model[<span class='hn'>0</span>] <span class='hk'>not</span> <span class='hk'>in</span> (bias.B1_PER_BIN, bias.B1_POWER_LAW) <span class='hk'>or</span> <span class='hb'>self</span>.bias_model[<span class='hn'>4</span>] != bias.BMAG_PER_BIN:</span>
+<span class="line" id="L181"><span class="ln">181</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L182"><span class="ln">182</span>        <span class='hk'>return</span> (<span class='hb'>self</span>.gb, <span class='hb'>int</span>(<span class='hb'>self</span>.bias_model[<span class='hn'>0</span>]))</span>
+<span class="line" id="L183"><span class="ln">183</span></span>
+<span class="line" id="L184"><span class="ln">184</span>    <span class='hk'>def</span> zmax_photoz(<span class='hb'>self</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L185"><span class="ln">185</span>        <span class='hs'>&quot;&quot;&quot;The far edge in z of the shifted and stretched support: max(zall_max, max_i over bins moved outward of</span></span>
+<span class="line" id="L186"><span class="ln">186</span><span class='hs'>        zmean_i + stretch_i (zall_max - zmean_i) + shift_i).</span></span>
+<span class="line" id="L187"><span class="ln">187</span></span>
+<span class="line" id="L188"><span class="ln">188</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c#zmax_lens_photoz.</span></span>
+<span class="line" id="L189"><span class="ln">189</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L190"><span class="ln">190</span>        zmax_all = <span class='hb'>self</span>.sample.zall[<span class='hn'>1</span>]</span>
+<span class="line" id="L191"><span class="ln">191</span>        zmax = zmax_all</span>
+<span class="line" id="L192"><span class="ln">192</span>        zmeans = <span class='hb'>self</span>.sample.zmean()</span>
+<span class="line" id="L193"><span class="ln">193</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.nbin):</span>
+<span class="line" id="L194"><span class="ln">194</span>            zmean, stretch, shift = zmeans[i], <span class='hb'>self</span>.stretch[i], <span class='hb'>self</span>.dz[i]</span>
+<span class="line" id="L195"><span class="ln">195</span>            <span class='hk'>if</span> shift &gt; <span class='hn'>0.0</span> <span class='hk'>or</span> stretch &gt; <span class='hn'>1.0</span>:</span>
+<span class="line" id="L196"><span class="ln">196</span>                zmax = <span class='hb'>max</span>(zmax, zmean + stretch*(zmax_all - zmean) + shift)</span>
+<span class="line" id="L197"><span class="ln">197</span>        <span class='hk'>return</span> zmax</span>
+<span class="line" id="L198"><span class="ln">198</span></span>
+<span class="line" id="L199"><span class="ln">199</span>    <span class='hk'>def</span> nz_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L200"><span class="ln">200</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the n(z) twin (`kernels.tracers._nz_lens_photoz_nb`): the interpolant, the photo-z shifts</span></span>
+<span class="line" id="L201"><span class="ln">201</span><span class='hs'>        and stretches, and the fiducial means; None on the Akima path.</span></span>
+<span class="line" id="L202"><span class="ln">202</span></span>
+<span class="line" id="L203"><span class="ln">203</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c (the translation&#x27;s nz_lens_photoz_args; the interpolant the tracer&#x27;s</span></span>
+<span class="line" id="L204"><span class="ln">204</span><span class='hs'>        own).</span></span>
+<span class="line" id="L205"><span class="ln">205</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L206"><span class="ln">206</span>        nz = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._nz_fine" title="Tracer._nz_fine in pycosmolike/tracers/tracer.py">_nz_fine</a>()</span>
+<span class="line" id="L207"><span class="ln">207</span>        <span class='hk'>if</span> nz <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L208"><span class="ln">208</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L209"><span class="ln">209</span>        <span class='hk'>if</span> <span class='hb'>getattr</span>(<span class='hb'>self</span>, <span class='hs'>&quot;</span><span class='hs'>_zmean_row</span><span class='hs'>&quot;</span>, <span class='hk'>None</span>) <span class='hk'>is</span> <span class='hk'>None</span>:  <span class='hc'># The fiducial means, 0 beyond the bins (the global&#x27;s layout).</span></span>
+<span class="line" id="L210"><span class="ln">210</span>            <span class='hb'>self</span>._zmean_row = np.zeros(Sample.MAX_BINS)</span>
+<span class="line" id="L211"><span class="ln">211</span>            <span class='hb'>self</span>._zmean_row[:<span class='hb'>self</span>.nbin] = <span class='hb'>self</span>.sample.zmean()</span>
+<span class="line" id="L212"><span class="ln">212</span>        <span class='hk'>return</span> nz + (<span class='hb'>self</span>.dz, <span class='hb'>self</span>.stretch, <span class='hb'>self</span>._zmean_row)</span>
+<span class="line" id="L213"><span class="ln">213</span></span>
+<span class="line" id="L214"><span class="ln">214</span>    <span class='hk'>def</span> efficiency_args(<span class='hb'>self</span>, cosmology: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L215"><span class="ln">215</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the magnification&#x27;s lensing efficiency twin (`kernels.tracers._g_lens_nb`), its table kept</span></span>
+<span class="line" id="L216"><span class="ln">216</span><span class='hs'>        by the cosmology&#x27;s version and the photo-z shifts and stretches.</span></span>
+<span class="line" id="L217"><span class="ln">217</span></span>
+<span class="line" id="L218"><span class="ln">218</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c#g_lens (its table; by the translation&#x27;s kernel `_g_lens_table_nb`).</span></span>
+<span class="line" id="L219"><span class="ln">219</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L220"><span class="ln">220</span>        photoz = <span class='hb'>tuple</span>(<span class='hb'>self</span>.dz[:<span class='hb'>self</span>.nbin]) + <span class='hb'>tuple</span>(<span class='hb'>self</span>.stretch[:<span class='hb'>self</span>.nbin])</span>
+<span class="line" id="L221"><span class="ln">221</span>        <span class='hk'>return</span> <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._efficiency_table" title="Tracer._efficiency_table in pycosmolike/tracers/tracer.py">_efficiency_table</a>(cosmology, kernels.tracers._g_lens_table_nb, <span class='hb'>self</span>.<a href="#def-GalaxyDensity.zmax_photoz" title="GalaxyDensity.zmax_photoz in pycosmolike/tracers/galaxy_density.py">zmax_photoz</a>(), photoz)</span>
+<span class="line" id="L222"><span class="ln">222</span></span>
+<span class="line" id="L223"><span class="ln">223</span>    <span class='hk'>def</span> window_args(<span class='hb'>self</span>, cosmology: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L224"><span class="ln">224</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the lens windows&#x27; twins (`_limber_lens_weights_nb`): Omega_m, the n(z) interpolant with</span></span>
+<span class="line" id="L225"><span class="ln">225</span><span class='hs'>        its photo-z, the magnification efficiency&#x27;s table, and the bias; None outside the twins&#x27; cover.</span></span>
+<span class="line" id="L226"><span class="ln">226</span></span>
+<span class="line" id="L227"><span class="ln">227</span><span class='hs'>        Corresponds to: cosmolike/cosmo2D.c (the translation&#x27;s limber_lens_weights_numba; the n(z) and the efficiency</span></span>
+<span class="line" id="L228"><span class="ln">228</span><span class='hs'>        the tracer&#x27;s own).</span></span>
+<span class="line" id="L229"><span class="ln">229</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L230"><span class="ln">230</span>        nz_args, b_args = <span class='hb'>self</span>.<a href="#def-GalaxyDensity.nz_args" title="GalaxyDensity.nz_args in pycosmolike/tracers/galaxy_density.py">nz_args</a>(), <span class='hb'>self</span>.<a href="#def-GalaxyDensity.bias_args" title="GalaxyDensity.bias_args in pycosmolike/tracers/galaxy_density.py">bias_args</a>()</span>
+<span class="line" id="L231"><span class="ln">231</span>        <span class='hk'>if</span> nz_args <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>or</span> b_args <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L232"><span class="ln">232</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L233"><span class="ln">233</span>        <span class='hk'>return</span> (<span class='hb'>float</span>(cosmology.Omega_m), nz_args, <span class='hb'>self</span>.<a href="#def-GalaxyDensity.efficiency_args" title="GalaxyDensity.efficiency_args in pycosmolike/tracers/galaxy_density.py">efficiency_args</a>(cosmology), b_args)</span>
+<span class="line" id="L234"><span class="ln">234</span></span>
+<span class="line" id="L235"><span class="ln">235</span>    <span class='hk'>def</span> bmag_at_zero(<span class='hb'>self</span>) -&gt; np.array:</span>
+<span class="line" id="L236"><span class="ln">236</span>        <span class='hs'>&quot;&quot;&quot;The magnification bias of each lens bin at z = 0, b_mag(0, i) (`bias.gbmag`, wrapped), as the non-Limber</span></span>
+<span class="line" id="L237"><span class="ln">237</span><span class='hs'>        engines read it; the translation&#x27;s reader for a model it does not support.&quot;&quot;&quot;</span></span>
+<span class="line" id="L238"><span class="ln">238</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> bias</span>
+<span class="line" id="L239"><span class="ln">239</span>        <span class='hk'>if</span> <span class='hb'>self</span>.bias_model[<span class='hn'>4</span>] == bias.BMAG_PER_BIN:</span>
+<span class="line" id="L240"><span class="ln">240</span>            <span class='hk'>return</span> np.array(<span class='hb'>self</span>.gb[<span class='hn'>4</span>, :<span class='hb'>self</span>.nbin])</span>
+<span class="line" id="L241"><span class="ln">241</span>        <span class='hk'>return</span> np.array([bias.gbmag(<span class='hn'>0.</span>, i) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.nbin)])  <span class='hc'># The translation&#x27;s reader reports the model.</span></span>
+<span class="line" id="L242"><span class="ln">242</span></span>
+<span class="line" id="L243"><span class="ln">243</span>    LIMBER_Z_FLOOR = <span class='hn'>0.001</span>  <span class='hc'># The near edge of a Limber range is at least this redshift (a &lt; 1).</span></span>
+<span class="line" id="L244"><span class="ln">244</span></span>
+<span class="line" id="L245"><span class="ln">245</span>    <span class='hk'>def</span> limber_range(<span class='hb'>self</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L246"><span class="ln">246</span>        <span class='hs'>&quot;&quot;&quot;Lens bin ni&#x27;s Limber range in a and the near edge of its n(z) support: (amin, amax, a_nz), with</span></span>
+<span class="line" id="L247"><span class="ln">247</span></span>
+<span class="line" id="L248"><span class="ln">248</span><span class='hs'>            amin = 1/(1 + zmax + 2|dz|),   a_nz = 1/(1 + max(zmin - 2|dz|, LIMBER_Z_FLOOR)),</span></span>
+<span class="line" id="L249"><span class="ln">249</span></span>
+<span class="line" id="L250"><span class="ln">250</span><span class='hs'>        zmax, zmin the support&#x27;s edges stretched about the fiducial mean, dz the shift; amax = a_nz, or, with</span></span>
+<span class="line" id="L251"><span class="ln">251</span><span class='hs'>        magnification, the source sample&#x27;s near edge 1/(1 + max(zall[0], LIMBER_Z_FLOOR)), zall[0] the lower end of</span></span>
+<span class="line" id="L252"><span class="ln">252</span><span class='hs'>        the source sample&#x27;s table.</span></span>
+<span class="line" id="L253"><span class="ln">253</span></span>
+<span class="line" id="L254"><span class="ln">254</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c#amin_lens, cosmolike/redshift_spline.c#amax_lens,</span></span>
+<span class="line" id="L255"><span class="ln">255</span><span class='hs'>        cosmolike/cosmo2D.c#amax_lens_nz.</span></span>
+<span class="line" id="L256"><span class="ln">256</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L257"><span class="ln">257</span>        <span class='hk'>if</span> ni &lt; <span class='hn'>0</span> <span class='hk'>or</span> ni &gt; <span class='hb'>self</span>.nbin - <span class='hn'>1</span>:</span>
+<span class="line" id="L258"><span class="ln">258</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>GalaxyDensity.limber_range: bin </span><span class='hs'>{</span>ni<span class='hs'>}</span><span class='hs'> (of </span><span class='hs'>{</span><span class='hb'>self</span>.nbin<span class='hs'>}</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L259"><span class="ln">259</span>        s, zmean, stretch, shift = <span class='hb'>self</span>.sample, <span class='hb'>self</span>.sample.zmean()[ni], <span class='hb'>self</span>.stretch[ni], <span class='hb'>self</span>.dz[ni]</span>
+<span class="line" id="L260"><span class="ln">260</span>        s_zmin, s_zmax = s.zmin[ni], s.zmax[ni]  <span class='hc'># As the n(z) left them, Akima&#x27;s rewrite included (`Sample.apply`).</span></span>
+<span class="line" id="L261"><span class="ln">261</span>        zmax = (s_zmax - zmean)*stretch + zmean</span>
+<span class="line" id="L262"><span class="ln">262</span>        amin = <span class='hn'>1.</span> / (<span class='hn'>1</span> + zmax + <span class='hn'>2.</span>*math.fabs(shift))</span>
+<span class="line" id="L263"><span class="ln">263</span>        zmin = (s_zmin - zmean)*stretch + zmean</span>
+<span class="line" id="L264"><span class="ln">264</span>        a_nz = <span class='hn'>1.</span> / (<span class='hn'>1</span> + <span class='hb'>max</span>(zmin - <span class='hn'>2.</span>*math.fabs(shift), <span class='hb'>self</span>.LIMBER_Z_FLOOR))</span>
+<span class="line" id="L265"><span class="ln">265</span>        <span class='hk'>if</span> <span class='hb'>self</span>.<a href="#def-GalaxyDensity.bmag_at_zero" title="GalaxyDensity.bmag_at_zero in pycosmolike/tracers/galaxy_density.py">bmag_at_zero</a>()[ni] != <span class='hn'>0</span>:</span>
+<span class="line" id="L266"><span class="ln">266</span>            <span class='hk'>if</span> <span class='hb'>self</span>.foreground <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L267"><span class="ln">267</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>GalaxyDensity.limber_range: magnification needs the source sample (foreground)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L268"><span class="ln">268</span>            amax = <span class='hn'>1.</span> / (<span class='hn'>1.</span> + <span class='hb'>max</span>(<span class='hb'>self</span>.foreground.zall[<span class='hn'>0</span>], <span class='hb'>self</span>.LIMBER_Z_FLOOR))</span>
+<span class="line" id="L269"><span class="ln">269</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L270"><span class="ln">270</span>            amax = a_nz</span>
+<span class="line" id="L271"><span class="ln">271</span>        <span class='hk'>return</span> amin, amax, a_nz</span>
+<span class="line" id="L272"><span class="ln">272</span></span>
+<span class="line" id="L273"><span class="ln">273</span>    <span class='hk'>def</span> limber_panels(<span class='hb'>self</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L274"><span class="ln">274</span>        <span class='hs'>&quot;&quot;&quot;The panels of lens bin ni&#x27;s Limber nodes, (lower, upper) arrays: one panel [amin_lens, amax_lens], or, with</span></span>
+<span class="line" id="L275"><span class="ln">275</span><span class='hs'>        magnification reaching in front of the padded n(z) support, two split at its near edge a_nz (the n(z) panel</span></span>
+<span class="line" id="L276"><span class="ln">276</span><span class='hs'>        first, then the foreground), each to take a full rule; one panel under `cosmolike_version` &quot;dc1&quot;.</span></span>
+<span class="line" id="L277"><span class="ln">277</span></span>
+<span class="line" id="L278"><span class="ln">278</span><span class='hs'>        Corresponds to: cosmolike/cosmo2D.c#create_cosmo_nodes_lens (the range and the split; the bounds of</span></span>
+<span class="line" id="L279"><span class="ln">279</span><span class='hs'>        cosmolike/redshift_spline.c#amin_lens, #amax_lens, and cosmolike/cosmo2D.c#amax_lens_nz; the nodes are</span></span>
+<span class="line" id="L280"><span class="ln">280</span><span class='hs'>        `Cosmology.nodes_panels`).</span></span>
+<span class="line" id="L281"><span class="ln">281</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L282"><span class="ln">282</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo2D</span>
+<span class="line" id="L283"><span class="ln">283</span>        amin, amax, a_nz = <span class='hb'>self</span>.<a href="#def-GalaxyDensity.limber_range" title="GalaxyDensity.limber_range in pycosmolike/tracers/galaxy_density.py">limber_range</a>(ni)</span>
+<span class="line" id="L284"><span class="ln">284</span>        split = <span class='hb'>self</span>.<a href="#def-GalaxyDensity.bmag_at_zero" title="GalaxyDensity.bmag_at_zero in pycosmolike/tracers/galaxy_density.py">bmag_at_zero</a>()[ni] != <span class='hn'>0</span> <span class='hk'>and</span> a_nz &lt; amax <span class='hk'>and</span> amin &lt; a_nz</span>
+<span class="line" id="L285"><span class="ln">285</span>        <span class='hk'>if</span> cosmo2D.COSMO2D_LENS_SINGLE_RULE <span class='hk'>or</span> <span class='hb'>self</span>.cfg.is_dc1():</span>
+<span class="line" id="L286"><span class="ln">286</span>            split = <span class='hk'>False</span></span>
+<span class="line" id="L287"><span class="ln">287</span>        <span class='hk'>if</span> split:</span>
+<span class="line" id="L288"><span class="ln">288</span>            <span class='hk'>return</span> np.array([amin, a_nz]), np.array([a_nz, amax])</span>
+<span class="line" id="L289"><span class="ln">289</span>        <span class='hk'>return</span> np.array([amin]), np.array([amax])</span>
+<span class="line" id="L290"><span class="ln">290</span></span>
+<span class="line" id="L291"><span class="ln">291</span>    <span class='hk'>def</span> point_mass(<span class='hb'>self</span>, zl: <span class='hb'>int</span>, zs: <span class='hb'>int</span>, theta: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L292"><span class="ln">292</span>        <span class='hs'>&quot;&quot;&quot;The point-mass term of gamma_t for lens bin zl, source bin zs, at angle theta (radians):</span></span>
+<span class="line" id="L293"><span class="ln">293</span><span class='hs'>        4 pi (G/c^2) PM 1e13 g(a_l, zs) / (theta^2 chi_l a_l^3), at the lens bin&#x27;s mean redshift.</span></span>
+<span class="line" id="L294"><span class="ln">294</span></span>
+<span class="line" id="L295"><span class="ln">295</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::PointMass::get_pm.</span></span>
+<span class="line" id="L296"><span class="ln">296</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L297"><span class="ln">297</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> redshift_spline</span>
+<span class="line" id="L298"><span class="ln">298</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo3D</span>
+<span class="line" id="L299"><span class="ln">299</span>        a_lens = <span class='hn'>1.0</span>/(<span class='hn'>1.0</span> + redshift_spline.zmean(zl))</span>
+<span class="line" id="L300"><span class="ln">300</span>        chi_lens = cosmo3D.chi(a_lens)</span>
+<span class="line" id="L301"><span class="ln">301</span>        <span class='hk'>return</span> <span class='hn'>4</span>*math.pi*<span class='hb'>self</span>.G_OVER_C2*<span class='hb'>self</span>.pm[zl]*<span class='hb'>self</span>.PM_UNIT * \</span>
+<span class="line" id="L302"><span class="ln">302</span>            redshift_spline.g_tomo(a_lens, zs)/(theta*theta)/(chi_lens*a_lens*a_lens*a_lens)</span>
+<span class="line" id="L303"><span class="ln">303</span></span>
+<span class="line" id="L304"><span class="ln">304</span>    @staticmethod</span>
+<span class="line" id="L305"><span class="ln">305</span>    <span class='hk'>def</span> W_gal(a: <span class='hb'>float</span>, ni: <span class='hb'>int</span>, hoverh0: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L306"><span class="ln">306</span>        <span class='hs'>&quot;&quot;&quot;The clustering window n(z) dz/dchi of lens bin ni (cosmolike/radial_weights.c).&quot;&quot;&quot;</span></span>
+<span class="line" id="L307"><span class="ln">307</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> radial_weights</span>
+<span class="line" id="L308"><span class="ln">308</span>        <span class='hk'>return</span> radial_weights.W_gal(a, ni, hoverh0)</span>
+<span class="line" id="L309"><span class="ln">309</span></span>
+<span class="line" id="L310"><span class="ln">310</span>    @staticmethod</span>
+<span class="line" id="L311"><span class="ln">311</span>    <span class='hk'>def</span> W_mag(a: <span class='hb'>float</span>, fK: <span class='hb'>float</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L312"><span class="ln">312</span>        <span class='hs'>&quot;&quot;&quot;The magnification window of lens bin ni.&quot;&quot;&quot;</span></span>
+<span class="line" id="L313"><span class="ln">313</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> radial_weights</span>
+<span class="line" id="L314"><span class="ln">314</span>        <span class='hk'>return</span> radial_weights.W_mag(a, fK, ni)</span>
+<span class="line" id="L315"><span class="ln">315</span></span>
+<span class="line" id="L316"><span class="ln">316</span>    @staticmethod</span>
+<span class="line" id="L317"><span class="ln">317</span>    <span class='hk'>def</span> W_RSD(l: <span class='hb'>float</span>, a0: <span class='hb'>float</span>, a1: <span class='hb'>float</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L318"><span class="ln">318</span>        <span class='hs'>&quot;&quot;&quot;The RSD window of lens bin ni (the callers pass l = ell + 1/2: cosmolike/radial_weights.c, suspected</span></span>
+<span class="line" id="L319"><span class="ln">319</span><span class='hs'>        bug of kind (a), reproduced).&quot;&quot;&quot;</span></span>
+<span class="line" id="L320"><span class="ln">320</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> radial_weights</span>
+<span class="line" id="L321"><span class="ln">321</span>        <span class='hk'>return</span> radial_weights.W_RSD(l, a0, a1, ni)</span>
+<span class="line" id="L322"><span class="ln">322</span></span>
+<span class="line" id="L323"><span class="ln">323</span>    @staticmethod</span>
+<span class="line" id="L324"><span class="ln">324</span>    <span class='hk'>def</span> nz(z: <span class='hb'>float</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L325"><span class="ln">325</span>        <span class='hs'>&quot;&quot;&quot;n(z) of lens bin ni, with its photo-z shift and stretch.&quot;&quot;&quot;</span></span>
+<span class="line" id="L326"><span class="ln">326</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> redshift_spline</span>
+<span class="line" id="L327"><span class="ln">327</span>        <span class='hk'>return</span> redshift_spline.nz_lens_photoz(z, ni)</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../../terms.js' defer></script></body></html>

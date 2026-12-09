@@ -1,0 +1,597 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/tracers/shear.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / tracers/shear.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-Shear'>Shear</a></li><li><a href='#def-Shear.__init__'>Shear.__init__</a></li><li><a href='#def-Shear.apply_switches'>Shear.apply_switches</a></li><li><a href='#def-Shear.apply_models'>Shear.apply_models</a></li><li><a href='#def-Shear.update'>Shear.update</a></li><li><a href='#def-Shear._update_halo_ia'>Shear._update_halo_ia</a></li><li><a href='#def-Shear._param'>Shear._param</a></li><li><a href='#def-Shear.ia_args'>Shear.ia_args</a></li><li><a href='#def-Shear.zmax_photoz'>Shear.zmax_photoz</a></li><li><a href='#def-Shear.nz_args'>Shear.nz_args</a></li><li><a href='#def-Shear.efficiency_args'>Shear.efficiency_args</a></li><li><a href='#def-Shear.window_args'>Shear.window_args</a></li><li><a href='#def-Shear.W_kappa'>Shear.W_kappa</a></li><li><a href='#def-Shear.W_source'>Shear.W_source</a></li><li><a href='#def-Shear.nz'>Shear.nz</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>tracers/shear.py</h1>
+<p class='muted'>pycosmolike: 330 lines · 15 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (4)</summary><p><a href='../../../glossary.html#term-nuisance-ia' data-def='IA redshift model (&lt;code&gt;NO_IA&lt;/code&gt;, &lt;code&gt;IA_NLA_LF&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_BINNING&lt;/code&gt;, &lt;code&gt;IA_REDSHIFT_EVOLUTION&lt;/code&gt;), NLA or TATT, C or Python FAST-PT; set by &lt;code&gt;init_IA_fastpt&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L338-L340&quot;&gt;structs.h:338–340&lt;/a&gt;)'>nuisance.IA</a>, <a href='../../../glossary.html#term-nuisance-random-galaxy-bias' data-def='cache tags of the galaxy-bias parameters (redrawn also on an &lt;code&gt;include_HOD_GX&lt;/code&gt; flip) and of the halo-model IA parameters (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L317&quot;&gt;structs.h:317&lt;/a&gt;)'>nuisance.random_ia_halo</a>, <a href='../../../glossary.html#term-nuisance-random-ia' data-def='cache key of the intrinsic-alignment parameters and tables (redrawn by &lt;code&gt;set_nuisance_IA&lt;/code&gt;, &lt;code&gt;set_IA_PS&lt;/code&gt;, a flip of &lt;code&gt;init_include_halo_IA&lt;/code&gt;) (generic_interface.cpp:&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/generic_interface.cpp#L1106&quot;&gt;1106&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/generic_interface.cpp#L2386&quot;&gt;2386&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/generic_interface.cpp#L3817&quot;&gt;3817&lt;/a&gt;)'>nuisance.random_ia</a>, <a href='../../../glossary.html#term-nuisance-random-photoz-shear' data-def='cache stamps of the source and lens photo-z nuisance (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L312-L313&quot;&gt;structs.h:312–313&lt;/a&gt;)'>nuisance.random_photoz_shear</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The source galaxies' shear field: its lensing and source windows, its photo-z'd $n(z)$, its intrinsic-alignment model and amplitudes, and its shear calibration. <a href="#def-Shear">Shear</a> is a <a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer">Tracer</a> on the survey's source sample; it does the work of the interface's shear setters (<a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_shear_calib">set_nuisance_shear_calib</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_shear_photoz">set_nuisance_shear_photoz</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_IA">set_nuisance_IA</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_IA_fastpt">init_IA_fastpt</a>) and hands the windows and amplitudes of <a href="../../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a> and <a href="../../../files/cosmolike/IA.c.html">cosmolike/IA.c</a> to the kernels.</p>
+<p><strong>Where it sits in a run.</strong> <a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a> builds it from the configuration's <code>tracers</code> section and the source sample; at the setup, <a href="#def-Shear.apply_switches">apply_switches</a> (the halo-model alignments' switch) and <a href="#def-Shear.apply_models">apply_models</a> (the alignment model); at each point, after the cosmology, <a href="#def-Shear.update">update</a>. <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a> reads <a href="#def-Shear.window_args">window_args</a> for the Limber integrals of $\xi_\pm$ and $\gamma_t$, and <a href="../../../files/pycosmolike/datavector.py.html#def-DataVector">DataVector</a> reads the calibration <code>m</code>.</p>
+<p><strong>The windows.</strong> With distances in $c/H_0$ and $f_K = f_K(\chi(a))$, the lensing window of source bin $i$ and its source window (for the alignments) are</p>
+<p>$$W_\kappa^i(a) = \frac{3}{2}\,\Omega_m\,\frac{f_K}{a}\,g^i(a),\qquad W_\mathrm{source}^i(a) = n^i(z)\,\frac{H(z)}{H_0},$$</p>
+<p>with $g^i$ the lensing efficiency of <a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._efficiency_table">Tracer._efficiency_table</a> and $n^i(z) = n^i_\mathrm{fid}(z-\Delta z^i)$ shifted by the photo-z parameter <code>&lt;prefix&gt;DZ_S&lt;i&gt;</code> (<a href="../../../files/cosmolike/radial_weights.c.html#def-W_kappa">W_kappa</a>, <a href="../../../files/cosmolike/radial_weights.c.html#def-W_source">W_source</a>; their equations and their relation to Krause &amp; Eifler 2017, Eq. 7, are on that page). The far edge of the shifted support, $z_\mathrm{all,max} + \max(0, \max_j \Delta z^j)$, bounds the efficiency's table (<a href="#def-Shear.zmax_photoz">zmax_photoz</a>, as <a href="../../../files/cosmolike/redshift_spline.c.html#def-zmax_source_photoz">zmax_source_photoz</a>).</p>
+<p><strong>The alignments.</strong> The model (<code>tracers.IA_model</code>: 0 NLA, 1 TATT) and the redshift dependence of its amplitudes (<code>tracers.IA_redshift_evolution</code>: 0 none, 1 NLA with a luminosity function, 2 one amplitude per bin, 3 a power law in $1+z$). The amplitudes are those of <a href="../../../files/cosmolike/IA.c.html#def-IA_A1_Z1Z2">IA_A1_Z1Z2</a> and its siblings,</p>
+<p>$$C_1^i(z) = A_1^i(z)\,\frac{\Omega_m\,\bar C_1\rho_\mathrm{cr}}{D(z)},\qquad A_1(z) = a_1\left(\frac{1+z}{1+z_0}\right)^{\eta_1}\ \text{(power law)},$$</p>
+<p>with $\bar C_1\rho_\mathrm{cr} = 0.01389$ and $1+z_0 = 1.62$, as <code>set_nuisance_IA</code> sets them, $C_2$ with $D^2$ for TATT, and $b_\mathrm{TA}$ (the table of models and the sign convention are on the <a href="../../../files/cosmolike/IA.c.html">cosmolike/IA.c</a> page). The parameters are <code>&lt;prefix&gt;A1_&lt;i&gt;</code>, <code>A2_&lt;i&gt;</code>, and <code>BTA_&lt;i&gt;</code>: per bin under 2, or, under 3, $(a_1, \eta_1)$ in <code>A1_1</code> and <code>A1_2</code>, $(a_2, \eta_2)$ in <code>A2_1</code> and <code>A2_2</code>, and $b_\mathrm{TA}$ in <code>BTA_1</code>, the layout of <a class='term' href='../../../glossary.html#term-nuisance-ia'><code>nuisance.ia</code></a>. The one-loop tables of TATT come from the C FAST-PT (<code>tracers.IA_code</code> 0) or from Python's FAST-PT (1, given with each point's tables; <a href="../../../files/pycosmolike/cosmology/one_loop.py.html#def-OneLoop">OneLoop</a>); under NLA the C FAST-PT's are used whatever the configuration says, as cocoa_roman_real's likelihood does.</p>
+<p><strong>The luminosity-function alignments</strong> (<code>IA_redshift_evolution</code> 1, <a href="../../../files/cosmolike/IA.c.html#def-A_IA_Joachimi">A_IA_Joachimi</a>). Their inputs, which CosmoLike's interface does not set, are required: the luminosity functions (<code>tracers.luminosity_function</code>, <code>"GAMA"</code> or <code>"DEEP2"</code>, installed by <a href="../../../files/cosmolike/IA.c.html#def-set_LF_GAMA">set_LF_GAMA</a> or <a href="../../../files/cosmolike/IA.c.html#def-set_LF_DEEP2">set_LF_DEEP2</a>), the source sample's limiting magnitude (<code>survey.m_lim</code>), and the model's ten parameters, <code>&lt;prefix&gt;A1_1</code> and <code>A1_2</code> for the amplitude and $\eta$, then the eight of <code>LF_PARAMS</code>. A configuration with a shear probe is refused with them: CosmoLike's shear and galaxy-galaxy lensing spectra evaluate the tidal-torquing amplitude under NLA too, and <a href="../../../files/cosmolike/IA.c.html#def-IA_A2_Z1Z2">IA_A2_Z1Z2</a> stops under this model, so only <code>"wtheta"</code> runs, and nothing in it reads the alignments. The pivot $1+z_0$ is left at 0, as CosmoLike leaves it (the <a href="../../../files/cosmolike/IA.c.html">cosmolike/IA.c</a> page, suspected bug 3).</p>
+<p><strong>The halo-model alignments</strong> (<code>tracers.include_halo_IA</code> 1, Fortuna et al. 2021; NLA only, as CosmoLike requires). The NLA term then stands for the red centrals, and the satellites add 1-halo terms from the parameters <code>&lt;prefix&gt;IA_HALO_A1H</code>, <code>IA_HALO_ETA1H</code>, <code>IA_HALO_ZPIVOT</code> ($a_\mathrm{1h}$, $\eta_\mathrm{1h}$, $z_\mathrm{pivot}$), <code>IA_RED_1</code> to <code>IA_RED_4</code> (the red fractions' sigmoids), and <code>IA_HOD_1</code> to <code>IA_HOD_6</code> (the shape sample's HOD), each required and checked as <a href="../../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_ia_halo_cpp">set_nuisance_ia_halo_cpp</a> checks them (<a href="#def-Shear._update_halo_ia">_update_halo_ia</a>); the terms themselves are computed by the translation's halo-model code.</p>
+<p><strong>The shear calibration</strong> <code>&lt;prefix&gt;M&lt;i&gt;</code> multiplies the two-point functions at the vector's assembly, $\xi_\pm^{ij}$ by $(1+m^i)(1+m^j)$ and $\gamma_t^{ij}$ by $(1+m^j)$ (<a href="../../../files/pycosmolike/datavector.py.html">pycosmolike/datavector.py</a>), so it raises no version and no table is recomputed when only $m$ changes.</p>
+<p><strong>Where it was checked</strong> (the package's <code>docs/checks/</code>). With the halo-model alignments, the classes give the translation's vector within the tolerance, and the option's own effect on $\gamma_t$ and $w$ agrees with the C's within the spread of the C's builds (<code>docs/checks/real-space.md</code>, Dec 8, 2026). The luminosity-function amplitude agrees with the C's to $7.8\times10^{-6}$ (relative), from the C library's incomplete gamma function (the same file). With TATT, the translation's $A_2$ term, which the classes inherit, differs from the C by about twice the spread of the C's builds (<code>docs/checks/outside-dc1.md</code>).</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-Shear'><h3><span class='kind'>class</span>Shear</h3>
+<p class='muted'><a href='#L17-L330'>lines 17–330</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L17-L330'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The shear of the source galaxies.
+
+Attributes
+----------
+IA_model : int
+    0 NLA, 1 TATT.
+IA_redshift_evolution : int
+    `NO_IA` (0), `IA_NLA_LF` (1), `IA_REDSHIFT_BINNING` (2), or `IA_REDSHIFT_EVOLUTION` (3) (cosmolike/IA.c).
+IA_code : int
+    0 C-FAST-PT, 1 Python&#x27;s FAST-PT tables (`set_IA_PS`), given with each point&#x27;s tables (`Model.update`); 0
+    under NLA whatever the configuration says, as in cocoa_roman_real&#x27;s likelihood.
+include_halo_IA : int
+    1: the halo-model alignments of Fortuna et al. (2021) (NLA only): the NLA term for the red centrals, and the
+    satellites&#x27; 1-halo terms, with the parameters `&lt;prefix&gt;IA_HALO_A1H`, `IA_HALO_ETA1H`, `IA_HALO_ZPIVOT`
+    (a_1h, eta_1h, z_pivot), `IA_RED_1` to `IA_RED_4` (the red fractions&#x27; sigmoids: lg M and width of the
+    centrals, then of the satellites), and `IA_HOD_1` to `IA_HOD_6` (the HOD of the shape sample: lg M_min,
+    sigma_lgM, lg M_1, lg M_0, alpha, f_c).
+m : np.array, shape: `(nbin,)`, dtype: ``float``
+    The shear calibration of each bin (copied to `nuisance.shear_calibration_m`).
+dz : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``
+    The photo-z shift of each bin, 0 beyond the bins (copied to `nuisance.photoz[0][0]`).
+luminosity_function : str or None
+    &quot;GAMA&quot; or &quot;DEEP2&quot; under IA_NLA_LF (`tracers.luminosity_function`), None otherwise.
+m_lim : float or None
+    The source sample&#x27;s limiting apparent magnitude under IA_NLA_LF (`survey.m_lim`), None otherwise.
+ia : np.array, shape: `(MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS)`, dtype: ``float``
+    The alignment amplitudes in the layout of `nuisance.ia` (rows A_1, A_2, b_TA; per bin, or (A, eta) in slots
+    0 and 1 for IA_REDSHIFT_EVOLUTION; the ten parameters of the luminosity-function model in row 0 for
+    IA_NLA_LF), copied there.
+oneplusz0, c1rhocrit : float
+    1 + z_0 (IA_REDSHIFT_EVOLUTION; 0 otherwise, IA_NLA_LF included, where CosmoLike sets none) and C_1 rho_crit
+    of the amplitudes.
+ia_halo, ia_red, ia_hod : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``
+    The halo-model alignments&#x27; parameters (include_halo_IA 1) in the layouts of `nuisance.ia_halo`,
+    `nuisance.ia_red`, and `nuisance.ia_hod`, copied there.
+
+Methods
+-------
+apply_models : The alignment model (`nuisance.IA_MODEL`, `IA`, `IA_code`), with IA_NLA_LF&#x27;s luminosity
+    functions and limiting magnitude.
+update : m, the photo-z shifts, the alignment amplitudes, and the halo-model alignments&#x27; parameters (each copied
+    into `nuisance`).
+W_kappa, W_source : The lensing and source windows of a bin.
+nz : n(z) of a bin with its photo-z shift.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-Shear.__init__'><h3><span class='kind'>method</span>Shear.__init__</h3>
+<p class='muted'><a href='#L71-L118'>lines 71–118</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L71-L118'>GitHub</a></p>
+
+<details><summary>External calls (9)</summary><p><code>Layout.PROBE_SETS.get</code>, <code>ValueError</code> ×8, <code>cfg.layout.probes.strip</code>, <code>float</code>, <code>int</code> ×4, <code>isinstance</code> ×2, <code>numpy.isfinite</code>, <code>numpy.zeros</code> ×6, <code>super</code></p></details>
+</section>
+<section class='def' id='def-Shear.apply_switches'><h3><span class='kind'>method</span>Shear.apply_switches</h3>
+<p class='muted'><a href='#L120-L129'>lines 120–129</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L120-L129'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The halo-model alignment switch (`cosmo2D`&#x27;s include_halo_IA); a flip draws a new `nuisance.random_ia`.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_include_halo_IA.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_include_halo_IA'>cosmolike_interface::init_include_halo_IA</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key'>Tracer._new_key</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>pycosmolike._translated.cosmolike.cosmo2D.get_include_halo_IA</code>, <code>pycosmolike._translated.cosmolike.cosmo2D.set_include_halo_IA</code></p></details>
+</section>
+<section class='def' id='def-Shear.apply_models'><h3><span class='kind'>method</span>Shear.apply_models</h3>
+<p class='muted'><a href='#L131-L145'>lines 131–145</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L131-L145'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The alignment model; under IA_NLA_LF, also the luminosity functions (`LF_coefficients`) and the limiting
+magnitude (`survey.m_lim`), which CosmoLike&#x27;s interface does not set.
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_IA_fastpt,
+cosmolike/IA.c#set_LF_GAMA, cosmolike/IA.c#set_LF_DEEP2.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_IA_fastpt'>cosmolike_interface::init_IA_fastpt</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/IA.c.html#def-set_LF_GAMA'>set_LF_GAMA</a> <span class='muted'>(cosmolike/IA.c)</span></li><li><a href='../../../files/cosmolike/IA.c.html#def-set_LF_DEEP2'>set_LF_DEEP2</a> <span class='muted'>(cosmolike/IA.c)</span></li></ul>
+
+</section>
+<section class='def' id='def-Shear.update'><h3><span class='kind'>method</span>Shear.update</h3>
+<p class='muted'><a href='#L147-L205'>lines 147–205</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L147-L205'>GitHub</a></p>
+<div class='notes'><p>The order is that of the likelihood: the calibration (always written; read only at the assembly), the photo-z shifts (a change draws <a class='term' href='../../../glossary.html#term-nuisance-random-photoz-shear'><code>nuisance.random_photoz_shear</code></a>), the alignment amplitudes (a change draws <a class='term' href='../../../glossary.html#term-nuisance-random-ia'><code>nuisance.random_ia</code></a>), and, with the halo-model alignments, their parameters. Each value is replaced only where it changed beyond <code>fdiff</code>'s tolerance, so the tracer's arrays, and their copies in <code>nuisance</code>, keep the bits of the last change. Under the redshift-binning model, a bin's three amplitudes are written together when any of them changed.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_shear_calib,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_shear_photoz,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_IA (each value kept where it changed less than
+fdiff&#x27;s tolerance; under IA_NLA_LF, which that setter leaves alone, the ten parameters of the model in
+`nuisance.ia[0][0..9]`, the pivot 1 + z_0 left at 0 as CosmoLike leaves it).
+
+Raises
+------
+ValueError
+    Under IA_NLA_LF, when one of the model&#x27;s parameters is missing: `&lt;prefix&gt;A1_1` (A), `&lt;prefix&gt;A1_2`
+    (eta), and `&lt;prefix&gt;` + each name of `LF_PARAMS`.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_shear_calib'>cosmolike_interface::set_nuisance_shear_calib</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_shear_photoz'>cosmolike_interface::set_nuisance_shear_photoz</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_nuisance_IA'>cosmolike_interface::set_nuisance_IA</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (each value kept where it changed less than fdiff&#x27;s tolerance; under IA_NLA_LF, which that setter leaves alone, the ten parameters of the model in `nuisance.ia[0][0..9]`, the pivot 1 + z_0 left at 0 as CosmoLike leaves it)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Shear._param'>Shear._param</a></li>
+<li><a href='#def-Shear._update_halo_ia'>Shear._update_halo_ia</a></li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask'>Tracer._mask</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×4</li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key'>Tracer._new_key</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×2</li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params'>Tracer._params</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×5</li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>bool</code>, <code>mask.any</code> ×2, <code>numpy.array</code> ×4, <code>rows.any</code></p></details>
+</section>
+<section class='def' id='def-Shear._update_halo_ia'><h3><span class='kind'>method</span>Shear._update_halo_ia</h3>
+<p class='muted'><a href='#L212-L245'>lines 212–245</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L212-L245'>GitHub</a></p>
+<div class='notes'><p>The red fractions' widths (<code>IA_RED_2</code>, <code>IA_RED_4</code>) must be positive and $|a_\mathrm{1h}| &lt; 0.3$ (the alignment profile saturates at the cap, the C's message says). A change draws both <a class='term' href='../../../glossary.html#term-nuisance-random-galaxy-bias'><code>nuisance.random_ia_halo</code></a> (the halo-model tables) and <code>nuisance.random_ia</code> (every alignment reader), as the C does.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The halo-model alignments&#x27; parameters, each required, checked as the C checks them, and copied into
+`nuisance.ia_halo`, `nuisance.ia_red`, and `nuisance.ia_hod`; a change draws new `nuisance.random_ia_halo` and
+`nuisance.random_ia`.
+
+Corresponds to: cosmolike/halo_wrapper.cpp#cosmolike_interface::set_nuisance_ia_halo_cpp.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/halo_wrapper.cpp.html#def-cosmolike_interface__set_nuisance_ia_halo_cpp'>cosmolike_interface::set_nuisance_ia_halo_cpp</a> <span class='muted'>(cosmolike/halo_wrapper.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask'>Tracer._mask</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key'>Tracer._new_key</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span> ×2</li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Shear.update'>Shear.update</a></p>
+<details><summary>External calls (9)</summary><p><code>ValueError</code> ×4, <code>abs</code> ×2, <code>bool</code>, <code>float</code>, <code>getattr</code> ×2, <code>mask.any</code>, <code>new.items</code>, <code>numpy.isnan</code>, <code>numpy.zeros</code> ×3</p></details>
+</section>
+<section class='def' id='def-Shear._param'><h3><span class='kind'>method</span>Shear._param</h3>
+<p class='muted'><a href='#L247-L255'>lines 247–255</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L247-L255'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The parameter `&lt;prefix&gt;&lt;name&gt;`, which must be given and not NaN.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Shear.update'>Shear.update</a></p>
+<details><summary>External calls (3)</summary><p><code>ValueError</code> ×2, <code>float</code>, <code>numpy.isnan</code></p></details>
+</section>
+<section class='def' id='def-Shear.ia_args'><h3><span class='kind'>method</span>Shear.ia_args</h3>
+<p class='muted'><a href='#L257-L268'>lines 257–268</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L257-L268'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the alignment amplitudes&#x27; twins (`kernels.tracers._IA_A1_Z1_nb` and the others): the
+redshift dependence, the amplitudes `ia` [3][bins], 1 + z_0, C_1 rho_cr, and Omega_m; None for a model the
+twins do not cover (IA_NLA_LF).
+
+Corresponds to: cosmolike/IA.c (the translation&#x27;s IA_args; from the tracer&#x27;s own state).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/IA.c.html'>cosmolike/IA.c</a> (the translation&#x27;s IA_args; from the tracer&#x27;s own state)</li></ul>
+
+<p><strong>Called by</strong> <a href='#def-Shear.window_args'>Shear.window_args</a></p>
+<details><summary>External calls (2)</summary><p><code>float</code> ×3, <code>int</code></p></details>
+</section>
+<section class='def' id='def-Shear.zmax_photoz'><h3><span class='kind'>method</span>Shear.zmax_photoz</h3>
+<p class='muted'><a href='#L270-L278'>lines 270–278</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L270-L278'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The far edge in z of the shifted support: zall_max + max(0, max_j dz_j).
+
+Corresponds to: cosmolike/redshift_spline.c#zmax_source_photoz.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-zmax_source_photoz'>zmax_source_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span></li></ul>
+
+<p><strong>Called by</strong> <a href='#def-Shear.efficiency_args'>Shear.efficiency_args</a></p>
+<details><summary>External calls (2)</summary><p><code>max</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-Shear.nz_args'><h3><span class='kind'>method</span>Shear.nz_args</h3>
+<p class='muted'><a href='#L280-L290'>lines 280–290</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L280-L290'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the n(z) twin (`kernels.tracers._nz_source_photoz_nb`): the interpolant and the photo-z
+shifts; None on the Akima path.
+
+Corresponds to: cosmolike/redshift_spline.c (the translation&#x27;s nz_source_photoz_args; the interpolant the
+tracer&#x27;s own).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html'>cosmolike/redshift_spline.c</a> (the translation&#x27;s nz_source_photoz_args; the interpolant the tracer&#x27;s own)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._nz_fine'>Tracer._nz_fine</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Shear.window_args'>Shear.window_args</a></p>
+</section>
+<section class='def' id='def-Shear.efficiency_args'><h3><span class='kind'>method</span>Shear.efficiency_args</h3>
+<p class='muted'><a href='#L292-L299'>lines 292–299</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L292-L299'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the lensing efficiency&#x27;s twin (`kernels.tracers._g_tomo_nb`), its table kept by the
+cosmology&#x27;s version and the photo-z shifts.
+
+Corresponds to: cosmolike/redshift_spline.c#g_tomo (its table; by the translation&#x27;s kernel `_g_tomo_table_nb`).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-g_tomo'>g_tomo</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> (its table; by the translation&#x27;s kernel `_g_tomo_table_nb`)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Shear.zmax_photoz'>Shear.zmax_photoz</a></li>
+<li><a href='../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._efficiency_table'>Tracer._efficiency_table</a> <span class='muted'>(pycosmolike/tracers/tracer.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Shear.window_args'>Shear.window_args</a></p>
+<p><strong>Passes as a value (for example to pool.map)</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_g_tomo_table_nb'>_g_tomo_table_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>tuple</code></p></details>
+</section>
+<section class='def' id='def-Shear.window_args'><h3><span class='kind'>method</span>Shear.window_args</h3>
+<p class='muted'><a href='#L301-L312'>lines 301–312</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L301-L312'>GitHub</a></p>
+<div class='notes'><p>The argument tuple of the source windows' twins in <a href="../../../files/pycosmolike/kernels/tracers.py.html">pycosmolike/kernels/tracers.py</a>: $\Omega_m$, the $n(z)$ interpolant with the shifts, the efficiency's table, and the amplitudes (<a href="#def-Shear.ia_args">ia_args</a>). <code>None</code> when the twins do not cover the models (the Akima reconstruction, the luminosity-function alignments), which sends the two-point functions to the translation's engine.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The arguments of the source windows&#x27; twins (`_limber_source_weights_nb`): Omega_m, the n(z) interpolant
+with its photo-z, the lensing efficiency&#x27;s table, and the alignment amplitudes; None when the twins do not
+cover the models (the Akima n(z), IA_NLA_LF).
+
+Corresponds to: cosmolike/cosmo2D.c (the translation&#x27;s limber_source_args; the n(z) and the efficiency the
+tracer&#x27;s own).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/cosmo2D.c.html'>cosmolike/cosmo2D.c</a> (the translation&#x27;s limber_source_args; the n(z) and the efficiency the tracer&#x27;s own)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Shear.efficiency_args'>Shear.efficiency_args</a></li>
+<li><a href='#def-Shear.ia_args'>Shear.ia_args</a></li>
+<li><a href='#def-Shear.nz_args'>Shear.nz_args</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>float</code></p></details>
+</section>
+<section class='def' id='def-Shear.W_kappa'><h3><span class='kind'>method</span>Shear.W_kappa</h3>
+<p class='muted'><a href='#L315-L318'>lines 315–318</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L315-L318'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The lensing window of source bin ni at scale factor a and f_K(chi) (cosmolike/radial_weights.c).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.radial_weights.W_kappa</code></p></details>
+</section>
+<section class='def' id='def-Shear.W_source'><h3><span class='kind'>method</span>Shear.W_source</h3>
+<p class='muted'><a href='#L321-L324'>lines 321–324</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L321-L324'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The source window n(z) dz/dchi of bin ni (for the alignments).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.radial_weights.W_source</code></p></details>
+</section>
+<section class='def' id='def-Shear.nz'><h3><span class='kind'>method</span>Shear.nz</h3>
+<p class='muted'><a href='#L327-L330'>lines 327–330</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py#L327-L330'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>n(z) of source bin ni, with its photo-z shift.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.redshift_spline.nz_source_photoz</code></p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/shear.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The shear tracer.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>Shear : The source galaxies&#x27; shear: intrinsic alignments, shear calibration m, photo-z shift.</span></span>
+<span class="line" id="L6"><span class="ln">6</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L10"><span class="ln">10</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hk'>from</span> pycosmolike <span class='hk'>import</span> kernels</span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hk'>from</span> pycosmolike.config <span class='hk'>import</span> Config</span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hk'>from</span> pycosmolike.survey <span class='hk'>import</span> Sample</span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hk'>from</span> pycosmolike.tracers.tracer <span class='hk'>import</span> Tracer</span>
+<span class="line" id="L15"><span class="ln">15</span></span>
+<span class="line" id="L16"><span class="ln">16</span></span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hk'>class</span> Shear(Tracer):</span>
+<span class="line" id="L18"><span class="ln">18</span>    <span class='hs'>&quot;&quot;&quot;The shear of the source galaxies.</span></span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hs'>    IA_model : int</span></span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hs'>        0 NLA, 1 TATT.</span></span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hs'>    IA_redshift_evolution : int</span></span>
+<span class="line" id="L25"><span class="ln">25</span><span class='hs'>        `NO_IA` (0), `IA_NLA_LF` (1), `IA_REDSHIFT_BINNING` (2), or `IA_REDSHIFT_EVOLUTION` (3) (cosmolike/IA.c).</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hs'>    IA_code : int</span></span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hs'>        0 C-FAST-PT, 1 Python&#x27;s FAST-PT tables (`set_IA_PS`), given with each point&#x27;s tables (`Model.update`); 0</span></span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hs'>        under NLA whatever the configuration says, as in cocoa_roman_real&#x27;s likelihood.</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>    include_halo_IA : int</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>        1: the halo-model alignments of Fortuna et al. (2021) (NLA only): the NLA term for the red centrals, and the</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>        satellites&#x27; 1-halo terms, with the parameters `&lt;prefix&gt;IA_HALO_A1H`, `IA_HALO_ETA1H`, `IA_HALO_ZPIVOT`</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>        (a_1h, eta_1h, z_pivot), `IA_RED_1` to `IA_RED_4` (the red fractions&#x27; sigmoids: lg M and width of the</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>        centrals, then of the satellites), and `IA_HOD_1` to `IA_HOD_6` (the HOD of the shape sample: lg M_min,</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>        sigma_lgM, lg M_1, lg M_0, alpha, f_c).</span></span>
+<span class="line" id="L35"><span class="ln">35</span><span class='hs'>    m : np.array, shape: `(nbin,)`, dtype: ``float``</span></span>
+<span class="line" id="L36"><span class="ln">36</span><span class='hs'>        The shear calibration of each bin (copied to `nuisance.shear_calibration_m`).</span></span>
+<span class="line" id="L37"><span class="ln">37</span><span class='hs'>    dz : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``</span></span>
+<span class="line" id="L38"><span class="ln">38</span><span class='hs'>        The photo-z shift of each bin, 0 beyond the bins (copied to `nuisance.photoz[0][0]`).</span></span>
+<span class="line" id="L39"><span class="ln">39</span><span class='hs'>    luminosity_function : str or None</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hs'>        &quot;GAMA&quot; or &quot;DEEP2&quot; under IA_NLA_LF (`tracers.luminosity_function`), None otherwise.</span></span>
+<span class="line" id="L41"><span class="ln">41</span><span class='hs'>    m_lim : float or None</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hs'>        The source sample&#x27;s limiting apparent magnitude under IA_NLA_LF (`survey.m_lim`), None otherwise.</span></span>
+<span class="line" id="L43"><span class="ln">43</span><span class='hs'>    ia : np.array, shape: `(MAX_SIZE_ARRAYS, MAX_SIZE_ARRAYS)`, dtype: ``float``</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>        The alignment amplitudes in the layout of `nuisance.ia` (rows A_1, A_2, b_TA; per bin, or (A, eta) in slots</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>        0 and 1 for IA_REDSHIFT_EVOLUTION; the ten parameters of the luminosity-function model in row 0 for</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>        IA_NLA_LF), copied there.</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    oneplusz0, c1rhocrit : float</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>        1 + z_0 (IA_REDSHIFT_EVOLUTION; 0 otherwise, IA_NLA_LF included, where CosmoLike sets none) and C_1 rho_crit</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>        of the amplitudes.</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>    ia_halo, ia_red, ia_hod : np.array, shape: `(MAX_SIZE_ARRAYS,)`, dtype: ``float``</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>        The halo-model alignments&#x27; parameters (include_halo_IA 1) in the layouts of `nuisance.ia_halo`,</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>        `nuisance.ia_red`, and `nuisance.ia_hod`, copied there.</span></span>
+<span class="line" id="L53"><span class="ln">53</span></span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L55"><span class="ln">55</span><span class='hs'>    -------</span></span>
+<span class="line" id="L56"><span class="ln">56</span><span class='hs'>    apply_models : The alignment model (`nuisance.IA_MODEL`, `IA`, `IA_code`), with IA_NLA_LF&#x27;s luminosity</span></span>
+<span class="line" id="L57"><span class="ln">57</span><span class='hs'>        functions and limiting magnitude.</span></span>
+<span class="line" id="L58"><span class="ln">58</span><span class='hs'>    update : m, the photo-z shifts, the alignment amplitudes, and the halo-model alignments&#x27; parameters (each copied</span></span>
+<span class="line" id="L59"><span class="ln">59</span><span class='hs'>        into `nuisance`).</span></span>
+<span class="line" id="L60"><span class="ln">60</span><span class='hs'>    W_kappa, W_source : The lensing and source windows of a bin.</span></span>
+<span class="line" id="L61"><span class="ln">61</span><span class='hs'>    nz : n(z) of a bin with its photo-z shift.</span></span>
+<span class="line" id="L62"><span class="ln">62</span></span>
+<span class="line" id="L63"><span class="ln">63</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span>    C1_RHOCRIT = <span class='hn'>0.01389</span>  <span class='hc'># C_1 rho_crit of the NLA amplitude.</span></span>
+<span class="line" id="L66"><span class="ln">66</span>    ONEPLUSZ0 = <span class='hn'>1.62</span>  <span class='hc'># 1 + z_0 of IA_REDSHIFT_EVOLUTION.</span></span>
+<span class="line" id="L67"><span class="ln">67</span>    LF_PARAMS = (<span class='hs'>&quot;</span><span class='hs'>IA_ETA_HIGHZ</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>IA_BETA</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>IA_LF_ALPHA</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>IA_LF_P</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>IA_LF_Q</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>IA_LF_RED_ALPHA</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>IA_LF_RED_P</span><span class='hs'>&quot;</span>,</span>
+<span class="line" id="L68"><span class="ln">68</span>                 <span class='hs'>&quot;</span><span class='hs'>IA_LF_RED_Q</span><span class='hs'>&quot;</span>)  <span class='hc'># IA_NLA_LF&#x27;s parameters in nuisance.ia[0][2..9], after A and eta (A1_1, A1_2).</span></span>
+<span class="line" id="L69"><span class="ln">69</span>    LUMINOSITY_FUNCTIONS = (<span class='hs'>&quot;</span><span class='hs'>GAMA</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>DEEP2</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, cfg: Config, sample: Sample) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L72"><span class="ln">72</span>        <span class='hb'>super</span>().__init__(cfg, sample)</span>
+<span class="line" id="L73"><span class="ln">73</span>        t = cfg.tracers</span>
+<span class="line" id="L74"><span class="ln">74</span>        <span class='hk'>if</span> t.IA_model <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>):</span>
+<span class="line" id="L75"><span class="ln">75</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.IA_model: </span><span class='hs'>{</span>t.IA_model<span class='hs'>}</span><span class='hs'> (expected 0 NLA or 1 TATT)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L76"><span class="ln">76</span>        <span class='hk'>if</span> t.IA_redshift_evolution <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>2</span>, <span class='hn'>3</span>):</span>
+<span class="line" id="L77"><span class="ln">77</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.IA_redshift_evolution: </span><span class='hs'>{</span>t.IA_redshift_evolution<span class='hs'>}</span><span class='hs'> (expected 0 to 3)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L78"><span class="ln">78</span>        <span class='hk'>if</span> t.IA_code <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>):</span>
+<span class="line" id="L79"><span class="ln">79</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.IA_code: </span><span class='hs'>{</span>t.IA_code<span class='hs'>}</span><span class='hs'> (expected 0 or 1)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L80"><span class="ln">80</span>        <span class='hk'>if</span> t.include_halo_IA <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>):</span>
+<span class="line" id="L81"><span class="ln">81</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_halo_IA: </span><span class='hs'>{</span>t.include_halo_IA<span class='hs'>}</span><span class='hs'> (expected 0 or 1)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L82"><span class="ln">82</span>        <span class='hk'>if</span> t.include_halo_IA == <span class='hn'>1</span> <span class='hk'>and</span> t.IA_model != <span class='hn'>0</span>:</span>
+<span class="line" id="L83"><span class="ln">83</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>tracers.include_halo_IA 1 needs tracers.IA_model 0: the halo-model alignments support </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L84"><span class="ln">84</span>                             <span class='hs'>&quot;</span><span class='hs'>the NLA model only (cosmolike/cosmo2D.c stops: </span><span class='hs'>\&quot;</span><span class='hs'>include_halo_IA supports the NLA model </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L85"><span class="ln">85</span>                             <span class='hs'>&quot;</span><span class='hs'>only</span><span class='hs'>\&quot;</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L86"><span class="ln">86</span>        <span class='hb'>self</span>.IA_model, <span class='hb'>self</span>.IA_redshift_evolution = <span class='hb'>int</span>(t.IA_model), <span class='hb'>int</span>(t.IA_redshift_evolution)</span>
+<span class="line" id="L87"><span class="ln">87</span>        <span class='hb'>self</span>.IA_code, <span class='hb'>self</span>.include_halo_IA = <span class='hb'>int</span>(t.IA_code), <span class='hb'>int</span>(t.include_halo_IA)</span>
+<span class="line" id="L88"><span class="ln">88</span>        <span class='hc'># NLA needs no one-loop alignment tables, so IA_code 1 falls back to the C&#x27;s FAST-PT, as in cocoa_roman_real&#x27;s</span></span>
+<span class="line" id="L89"><span class="ln">89</span>        <span class='hc'># likelihood (which then asks for no Python FAST-PT tables).</span></span>
+<span class="line" id="L90"><span class="ln">90</span>        <span class='hk'>if</span> <span class='hb'>self</span>.IA_model == <span class='hn'>0</span> <span class='hk'>and</span> <span class='hb'>self</span>.IA_code == <span class='hn'>1</span>:</span>
+<span class="line" id="L91"><span class="ln">91</span>            <span class='hb'>self</span>.IA_code = <span class='hn'>0</span></span>
+<span class="line" id="L92"><span class="ln">92</span>        <span class='hc'># IA_NLA_LF reads the luminosity functions and the limiting magnitude, which the C leaves unset (it then stops</span></span>
+<span class="line" id="L93"><span class="ln">93</span>        <span class='hc'># with &quot;Missing Luminosity function&quot;): both are required.</span></span>
+<span class="line" id="L94"><span class="ln">94</span>        <span class='hb'>self</span>.luminosity_function, <span class='hb'>self</span>.m_lim = <span class='hk'>None</span>, <span class='hk'>None</span></span>
+<span class="line" id="L95"><span class="ln">95</span>        <span class='hk'>if</span> <span class='hb'>self</span>.IA_redshift_evolution == <span class='hn'>1</span>:</span>
+<span class="line" id="L96"><span class="ln">96</span>            <span class='hk'>if</span> t.luminosity_function <span class='hk'>not</span> <span class='hk'>in</span> <span class='hb'>self</span>.LUMINOSITY_FUNCTIONS:</span>
+<span class="line" id="L97"><span class="ln">97</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.luminosity_function: </span><span class='hs'>{</span>t.luminosity_function<span class='hs'>!r}</span><span class='hs'> (IA_redshift_evolution 1 </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L98"><span class="ln">98</span>                                 <span class='hs'>&quot;</span><span class='hs'>needs </span><span class='hs'>\&quot;</span><span class='hs'>GAMA</span><span class='hs'>\&quot;</span><span class='hs'> or </span><span class='hs'>\&quot;</span><span class='hs'>DEEP2</span><span class='hs'>\&quot;</span><span class='hs'>; CosmoLike stops with </span><span class='hs'>\&quot;</span><span class='hs'>Missing Luminosity function</span><span class='hs'>\&quot;</span> <span class='hs'>&quot;</span></span>
+<span class="line" id="L99"><span class="ln">99</span>                                 <span class='hs'>&quot;</span><span class='hs'>without one)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L100"><span class="ln">100</span>            m_lim = cfg.survey.m_lim</span>
+<span class="line" id="L101"><span class="ln">101</span>            <span class='hk'>if</span> m_lim <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>or</span> <span class='hb'>isinstance</span>(m_lim, <span class='hb'>bool</span>) <span class='hk'>or</span> <span class='hk'>not</span> <span class='hb'>isinstance</span>(m_lim, (<span class='hb'>int</span>, <span class='hb'>float</span>)) <span class='hk'>or</span> <span class='hk'>not</span> np.isfinite(m_lim):</span>
+<span class="line" id="L102"><span class="ln">102</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.m_lim: </span><span class='hs'>{</span>m_lim<span class='hs'>!r}</span><span class='hs'> (IA_redshift_evolution 1 needs the source sample</span><span class='hs'>&#x27;</span><span class='hs'>s limiting </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L103"><span class="ln">103</span>                                 <span class='hs'>&quot;</span><span class='hs'>apparent magnitude)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L104"><span class="ln">104</span>            <span class='hb'>self</span>.luminosity_function, <span class='hb'>self</span>.m_lim = t.luminosity_function, <span class='hb'>float</span>(m_lim)</span>
+<span class="line" id="L105"><span class="ln">105</span>            <span class='hc'># CosmoLike&#x27;s shear and galaxy-galaxy lensing spectra evaluate the tidal-torquing amplitude under NLA as</span></span>
+<span class="line" id="L106"><span class="ln">106</span>            <span class='hc'># well, and IA_A2_Z1Z2 stops there under IA_NLA_LF: only the probes without shear run.</span></span>
+<span class="line" id="L107"><span class="ln">107</span>            <span class='hk'>from</span> pycosmolike.layout <span class='hk'>import</span> Layout</span>
+<span class="line" id="L108"><span class="ln">108</span>            flags = Layout.PROBE_SETS.get(cfg.layout.probes.strip(<span class='hs'>&quot;</span><span class='hs'>\t</span> <span class='hs'>&quot;</span>).lower(), (<span class='hn'>0</span>,)*<span class='hn'>6</span>)</span>
+<span class="line" id="L109"><span class="ln">109</span>            <span class='hk'>if</span> flags[<span class='hn'>0</span>] <span class='hk'>or</span> flags[<span class='hn'>1</span>]:</span>
+<span class="line" id="L110"><span class="ln">110</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.IA_redshift_evolution 1 with layout.probes </span><span class='hs'>{</span>cfg.layout.probes<span class='hs'>!r}</span><span class='hs'>: CosmoLike </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L111"><span class="ln">111</span>                                 <span class='hs'>&quot;</span><span class='hs'>stops with </span><span class='hs'>\&quot;</span><span class='hs'>IA_NLA_LF TT not supported</span><span class='hs'>\&quot;</span><span class='hs'> (cosmolike/IA.c, IA_A2_Z1Z2), which its </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L112"><span class="ln">112</span>                                 <span class='hs'>&quot;</span><span class='hs'>shear and galaxy-galaxy lensing spectra reach under NLA too; only probes without </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L113"><span class="ln">113</span>                                 <span class='hs'>&quot;</span><span class='hs'>shear (</span><span class='hs'>\&quot;</span><span class='hs'>wtheta</span><span class='hs'>\&quot;</span><span class='hs'>) run with it</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L114"><span class="ln">114</span>        <span class='hb'>self</span>.m = np.zeros(<span class='hb'>self</span>.nbin)</span>
+<span class="line" id="L115"><span class="ln">115</span>        n = Sample.MAX_BINS  <span class='hc'># The nuisance&#x27;s defaults (cosmolike/structs.c, reset_nuisance_struct).</span></span>
+<span class="line" id="L116"><span class="ln">116</span>        <span class='hb'>self</span>.dz, <span class='hb'>self</span>.ia = np.zeros(n), np.zeros((n, n))</span>
+<span class="line" id="L117"><span class="ln">117</span>        <span class='hb'>self</span>.oneplusz0, <span class='hb'>self</span>.c1rhocrit = <span class='hn'>0.0</span>, <span class='hb'>self</span>.C1_RHOCRIT</span>
+<span class="line" id="L118"><span class="ln">118</span>        <span class='hb'>self</span>.ia_halo, <span class='hb'>self</span>.ia_red, <span class='hb'>self</span>.ia_hod = np.zeros(n), np.zeros(n), np.zeros(n)</span>
+<span class="line" id="L119"><span class="ln">119</span></span>
+<span class="line" id="L120"><span class="ln">120</span>    <span class='hk'>def</span> apply_switches(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L121"><span class="ln">121</span>        <span class='hs'>&quot;&quot;&quot;The halo-model alignment switch (`cosmo2D`&#x27;s include_halo_IA); a flip draws a new `nuisance.random_ia`.</span></span>
+<span class="line" id="L122"><span class="ln">122</span></span>
+<span class="line" id="L123"><span class="ln">123</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_include_halo_IA.</span></span>
+<span class="line" id="L124"><span class="ln">124</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L125"><span class="ln">125</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L126"><span class="ln">126</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> cosmo2D</span>
+<span class="line" id="L127"><span class="ln">127</span>        <span class='hk'>if</span> cosmo2D.get_include_halo_IA() != <span class='hb'>self</span>.include_halo_IA:</span>
+<span class="line" id="L128"><span class="ln">128</span>            cosmo2D.set_include_halo_IA(<span class='hb'>self</span>.include_halo_IA)</span>
+<span class="line" id="L129"><span class="ln">129</span>            structs.nuisance.random_ia = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L130"><span class="ln">130</span></span>
+<span class="line" id="L131"><span class="ln">131</span>    <span class='hk'>def</span> apply_models(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L132"><span class="ln">132</span>        <span class='hs'>&quot;&quot;&quot;The alignment model; under IA_NLA_LF, also the luminosity functions (`LF_coefficients`) and the limiting</span></span>
+<span class="line" id="L133"><span class="ln">133</span><span class='hs'>        magnitude (`survey.m_lim`), which CosmoLike&#x27;s interface does not set.</span></span>
+<span class="line" id="L134"><span class="ln">134</span></span>
+<span class="line" id="L135"><span class="ln">135</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_IA_fastpt,</span></span>
+<span class="line" id="L136"><span class="ln">136</span><span class='hs'>        cosmolike/IA.c#set_LF_GAMA, cosmolike/IA.c#set_LF_DEEP2.</span></span>
+<span class="line" id="L137"><span class="ln">137</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L138"><span class="ln">138</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L139"><span class="ln">139</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> IA</span>
+<span class="line" id="L140"><span class="ln">140</span>        structs.nuisance.IA_MODEL = <span class='hb'>self</span>.IA_model</span>
+<span class="line" id="L141"><span class="ln">141</span>        structs.nuisance.IA = <span class='hb'>self</span>.IA_redshift_evolution</span>
+<span class="line" id="L142"><span class="ln">142</span>        structs.nuisance.IA_code = <span class='hb'>self</span>.IA_code</span>
+<span class="line" id="L143"><span class="ln">143</span>        <span class='hk'>if</span> <span class='hb'>self</span>.IA_redshift_evolution == IA.IA_NLA_LF:</span>
+<span class="line" id="L144"><span class="ln">144</span>            (IA.set_LF_GAMA <span class='hk'>if</span> <span class='hb'>self</span>.luminosity_function == <span class='hs'>&quot;</span><span class='hs'>GAMA</span><span class='hs'>&quot;</span> <span class='hk'>else</span> IA.set_LF_DEEP2)()</span>
+<span class="line" id="L145"><span class="ln">145</span>            structs.survey.m_lim = <span class='hb'>self</span>.m_lim</span>
+<span class="line" id="L146"><span class="ln">146</span></span>
+<span class="line" id="L147"><span class="ln">147</span>    <span class='hk'>def</span> update(<span class='hb'>self</span>, params: <span class='hb'>dict</span>, force: <span class='hb'>bool</span> = <span class='hk'>False</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L148"><span class="ln">148</span>        <span class='hs'>&quot;&quot;&quot;Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_shear_calib,</span></span>
+<span class="line" id="L149"><span class="ln">149</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_shear_photoz,</span></span>
+<span class="line" id="L150"><span class="ln">150</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_nuisance_IA (each value kept where it changed less than</span></span>
+<span class="line" id="L151"><span class="ln">151</span><span class='hs'>        fdiff&#x27;s tolerance; under IA_NLA_LF, which that setter leaves alone, the ten parameters of the model in</span></span>
+<span class="line" id="L152"><span class="ln">152</span><span class='hs'>        `nuisance.ia[0][0..9]`, the pivot 1 + z_0 left at 0 as CosmoLike leaves it).</span></span>
+<span class="line" id="L153"><span class="ln">153</span></span>
+<span class="line" id="L154"><span class="ln">154</span><span class='hs'>        Raises</span></span>
+<span class="line" id="L155"><span class="ln">155</span><span class='hs'>        ------</span></span>
+<span class="line" id="L156"><span class="ln">156</span><span class='hs'>        ValueError</span></span>
+<span class="line" id="L157"><span class="ln">157</span><span class='hs'>            Under IA_NLA_LF, when one of the model&#x27;s parameters is missing: `&lt;prefix&gt;A1_1` (A), `&lt;prefix&gt;A1_2`</span></span>
+<span class="line" id="L158"><span class="ln">158</span><span class='hs'>            (eta), and `&lt;prefix&gt;` + each name of `LF_PARAMS`.</span></span>
+<span class="line" id="L159"><span class="ln">159</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L160"><span class="ln">160</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L161"><span class="ln">161</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> IA</span>
+<span class="line" id="L162"><span class="ln">162</span>        n, nu = <span class='hb'>self</span>.nbin, structs.nuisance</span>
+<span class="line" id="L163"><span class="ln">163</span></span>
+<span class="line" id="L164"><span class="ln">164</span>        <span class='hc'># The shear calibration, read at the vector&#x27;s assembly (no cache key).</span></span>
+<span class="line" id="L165"><span class="ln">165</span>        <span class='hb'>self</span>.m = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>M</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L166"><span class="ln">166</span>        nu.shear_calibration_m[:n] = <span class='hb'>self</span>.m</span>
+<span class="line" id="L167"><span class="ln">167</span></span>
+<span class="line" id="L168"><span class="ln">168</span>        <span class='hc'># The photo-z shifts.</span></span>
+<span class="line" id="L169"><span class="ln">169</span>        dz = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>DZ_S</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L170"><span class="ln">170</span>        mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, <span class='hb'>self</span>.dz[:n], dz)</span>
+<span class="line" id="L171"><span class="ln">171</span>        <span class='hb'>self</span>.dz[:n][mask] = dz[mask]</span>
+<span class="line" id="L172"><span class="ln">172</span>        nu.photoz[<span class='hn'>0</span>, <span class='hn'>0</span>, :n] = <span class='hb'>self</span>.dz[:n]  <span class='hc'># The copy the translation&#x27;s readers use.</span></span>
+<span class="line" id="L173"><span class="ln">173</span>        <span class='hk'>if</span> force <span class='hk'>or</span> mask.any():</span>
+<span class="line" id="L174"><span class="ln">174</span>            nu.random_photoz_shear = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L175"><span class="ln">175</span></span>
+<span class="line" id="L176"><span class="ln">176</span>        <span class='hc'># The alignment amplitudes: per bin, or (A, eta) in slots 0 and 1 for IA_REDSHIFT_EVOLUTION.</span></span>
+<span class="line" id="L177"><span class="ln">177</span>        A1, A2 = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>A1_</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>), <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>A2_</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L178"><span class="ln">178</span>        BTA = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._params" title="Tracer._params in pycosmolike/tracers/tracer.py">_params</a>(params, <span class='hs'>&quot;</span><span class='hs'>BTA_</span><span class='hs'>&quot;</span>, <span class='hn'>0.0</span>)</span>
+<span class="line" id="L179"><span class="ln">179</span>        update = <span class='hk'>False</span></span>
+<span class="line" id="L180"><span class="ln">180</span>        ia = <span class='hb'>self</span>.ia</span>
+<span class="line" id="L181"><span class="ln">181</span>        <span class='hb'>self</span>.c1rhocrit = <span class='hb'>self</span>.C1_RHOCRIT</span>
+<span class="line" id="L182"><span class="ln">182</span>        <span class='hk'>if</span> <span class='hb'>self</span>.IA_redshift_evolution == IA.IA_REDSHIFT_BINNING:</span>
+<span class="line" id="L183"><span class="ln">183</span>            new = np.array([A1, A2, BTA])</span>
+<span class="line" id="L184"><span class="ln">184</span>            rows = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, ia[:<span class='hn'>3</span>, :n], new).any(axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L185"><span class="ln">185</span>            ia[:<span class='hn'>3</span>, :n][:, rows] = new[:, rows]</span>
+<span class="line" id="L186"><span class="ln">186</span>            update = <span class='hb'>bool</span>(rows.any())</span>
+<span class="line" id="L187"><span class="ln">187</span>        <span class='hk'>elif</span> <span class='hb'>self</span>.IA_redshift_evolution == IA.IA_REDSHIFT_EVOLUTION:</span>
+<span class="line" id="L188"><span class="ln">188</span>            <span class='hb'>self</span>.oneplusz0 = <span class='hb'>self</span>.ONEPLUSZ0</span>
+<span class="line" id="L189"><span class="ln">189</span>            old = np.array([ia[<span class='hn'>0</span>, <span class='hn'>0</span>], ia[<span class='hn'>0</span>, <span class='hn'>1</span>], ia[<span class='hn'>1</span>, <span class='hn'>0</span>], ia[<span class='hn'>1</span>, <span class='hn'>1</span>], ia[<span class='hn'>2</span>, <span class='hn'>0</span>]])</span>
+<span class="line" id="L190"><span class="ln">190</span>            new = np.array([A1[<span class='hn'>0</span>], A1[<span class='hn'>1</span>], A2[<span class='hn'>0</span>], A2[<span class='hn'>1</span>], BTA[<span class='hn'>0</span>]])</span>
+<span class="line" id="L191"><span class="ln">191</span>            <span class='hk'>if</span> <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, old, new).any():</span>
+<span class="line" id="L192"><span class="ln">192</span>                ia[<span class='hn'>0</span>, <span class='hn'>0</span>], ia[<span class='hn'>0</span>, <span class='hn'>1</span>], ia[<span class='hn'>1</span>, <span class='hn'>0</span>], ia[<span class='hn'>1</span>, <span class='hn'>1</span>], ia[<span class='hn'>2</span>, <span class='hn'>0</span>] = new</span>
+<span class="line" id="L193"><span class="ln">193</span>                update = <span class='hk'>True</span></span>
+<span class="line" id="L194"><span class="ln">194</span>        <span class='hk'>elif</span> <span class='hb'>self</span>.IA_redshift_evolution == IA.IA_NLA_LF:</span>
+<span class="line" id="L195"><span class="ln">195</span>            new = np.array([<span class='hb'>self</span>.<a href="#def-Shear._param" title="Shear._param in pycosmolike/tracers/shear.py">_param</a>(params, name) <span class='hk'>for</span> name <span class='hk'>in</span> (<span class='hs'>&quot;</span><span class='hs'>A1_1</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>A1_2</span><span class='hs'>&quot;</span>) + <span class='hb'>self</span>.LF_PARAMS])</span>
+<span class="line" id="L196"><span class="ln">196</span>            mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, ia[<span class='hn'>0</span>, :<span class='hn'>10</span>], new)</span>
+<span class="line" id="L197"><span class="ln">197</span>            <span class='hk'>if</span> mask.any():</span>
+<span class="line" id="L198"><span class="ln">198</span>                ia[<span class='hn'>0</span>, :<span class='hn'>10</span>][mask] = new[mask]</span>
+<span class="line" id="L199"><span class="ln">199</span>                update = <span class='hk'>True</span></span>
+<span class="line" id="L200"><span class="ln">200</span>        nu.ia[:, :] = ia  <span class='hc'># The copies the translation&#x27;s readers use.</span></span>
+<span class="line" id="L201"><span class="ln">201</span>        nu.oneplusz0_ia, nu.c1rhocrit_ia = <span class='hb'>self</span>.oneplusz0, <span class='hb'>self</span>.c1rhocrit</span>
+<span class="line" id="L202"><span class="ln">202</span>        <span class='hk'>if</span> force <span class='hk'>or</span> update:</span>
+<span class="line" id="L203"><span class="ln">203</span>            nu.random_ia = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L204"><span class="ln">204</span>        <span class='hk'>if</span> <span class='hb'>self</span>.include_halo_IA == <span class='hn'>1</span>:</span>
+<span class="line" id="L205"><span class="ln">205</span>            <span class='hb'>self</span>.<a href="#def-Shear._update_halo_ia" title="Shear._update_halo_ia in pycosmolike/tracers/shear.py">_update_halo_ia</a>(params, force)</span>
+<span class="line" id="L206"><span class="ln">206</span></span>
+<span class="line" id="L207"><span class="ln">207</span>    <span class='hc'># The halo-model alignments&#x27; parameters: (name after the prefix, array, slot).</span></span>
+<span class="line" id="L208"><span class="ln">208</span>    HALO_IA_PARAMS = ((<span class='hs'>&quot;</span><span class='hs'>IA_HALO_A1H</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>ia_halo</span><span class='hs'>&quot;</span>, <span class='hn'>0</span>), (<span class='hs'>&quot;</span><span class='hs'>IA_HALO_ETA1H</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>ia_halo</span><span class='hs'>&quot;</span>, <span class='hn'>1</span>), (<span class='hs'>&quot;</span><span class='hs'>IA_HALO_ZPIVOT</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>ia_halo</span><span class='hs'>&quot;</span>, <span class='hn'>2</span>),</span>
+<span class="line" id="L209"><span class="ln">209</span>                      *((<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>IA_RED_</span><span class='hs'>{</span>i + <span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>ia_red</span><span class='hs'>&quot;</span>, i) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>4</span>)),</span>
+<span class="line" id="L210"><span class="ln">210</span>                      *((<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>IA_HOD_</span><span class='hs'>{</span>i + <span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>ia_hod</span><span class='hs'>&quot;</span>, i) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>6</span>)))</span>
+<span class="line" id="L211"><span class="ln">211</span></span>
+<span class="line" id="L212"><span class="ln">212</span>    <span class='hk'>def</span> _update_halo_ia(<span class='hb'>self</span>, params: <span class='hb'>dict</span>, force: <span class='hb'>bool</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L213"><span class="ln">213</span>        <span class='hs'>&quot;&quot;&quot;The halo-model alignments&#x27; parameters, each required, checked as the C checks them, and copied into</span></span>
+<span class="line" id="L214"><span class="ln">214</span><span class='hs'>        `nuisance.ia_halo`, `nuisance.ia_red`, and `nuisance.ia_hod`; a change draws new `nuisance.random_ia_halo` and</span></span>
+<span class="line" id="L215"><span class="ln">215</span><span class='hs'>        `nuisance.random_ia`.</span></span>
+<span class="line" id="L216"><span class="ln">216</span></span>
+<span class="line" id="L217"><span class="ln">217</span><span class='hs'>        Corresponds to: cosmolike/halo_wrapper.cpp#cosmolike_interface::set_nuisance_ia_halo_cpp.</span></span>
+<span class="line" id="L218"><span class="ln">218</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L219"><span class="ln">219</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L220"><span class="ln">220</span>        prefix = <span class='hb'>self</span>.cfg.tracers.param_prefix</span>
+<span class="line" id="L221"><span class="ln">221</span>        new = {<span class='hs'>&quot;</span><span class='hs'>ia_halo</span><span class='hs'>&quot;</span>: np.zeros(<span class='hn'>3</span>), <span class='hs'>&quot;</span><span class='hs'>ia_red</span><span class='hs'>&quot;</span>: np.zeros(<span class='hn'>4</span>), <span class='hs'>&quot;</span><span class='hs'>ia_hod</span><span class='hs'>&quot;</span>: np.zeros(<span class='hn'>6</span>)}</span>
+<span class="line" id="L222"><span class="ln">222</span>        <span class='hk'>for</span> name, array, slot <span class='hk'>in</span> <span class='hb'>self</span>.HALO_IA_PARAMS:</span>
+<span class="line" id="L223"><span class="ln">223</span>            <span class='hk'>if</span> <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>&quot;</span> <span class='hk'>not</span> <span class='hk'>in</span> params:</span>
+<span class="line" id="L224"><span class="ln">224</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_halo_IA 1: the parameter </span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'> is missing</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L225"><span class="ln">225</span>            value = <span class='hb'>float</span>(params[<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>&quot;</span>])</span>
+<span class="line" id="L226"><span class="ln">226</span>            <span class='hk'>if</span> np.isnan(value):</span>
+<span class="line" id="L227"><span class="ln">227</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_halo_IA 1: </span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'> is NaN</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L228"><span class="ln">228</span>            new[array][slot] = value</span>
+<span class="line" id="L229"><span class="ln">229</span>        red, a1h = new[<span class='hs'>&quot;</span><span class='hs'>ia_red</span><span class='hs'>&quot;</span>], new[<span class='hs'>&quot;</span><span class='hs'>ia_halo</span><span class='hs'>&quot;</span>][<span class='hn'>0</span>]</span>
+<span class="line" id="L230"><span class="ln">230</span>        <span class='hk'>if</span> <span class='hk'>not</span> (red[<span class='hn'>1</span>] &gt; <span class='hn'>0</span> <span class='hk'>and</span> red[<span class='hn'>3</span>] &gt; <span class='hn'>0</span>):</span>
+<span class="line" id="L231"><span class="ln">231</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_halo_IA 1: the red-fraction widths </span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>IA_RED_2 and </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L232"><span class="ln">232</span>                             <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>IA_RED_4 (</span><span class='hs'>{</span>red[<span class='hn'>1</span>]<span class='hs'>}</span><span class='hs'>, </span><span class='hs'>{</span>red[<span class='hn'>3</span>]<span class='hs'>}</span><span class='hs'>) must be &gt; 0</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L233"><span class="ln">233</span>        <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>abs</span>(a1h) &lt; <span class='hn'>0.3</span>:</span>
+<span class="line" id="L234"><span class="ln">234</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers.include_halo_IA 1: |</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>IA_HALO_A1H| = </span><span class='hs'>{</span><span class='hb'>abs</span>(a1h)<span class='hs'>}</span><span class='hs'> must be &lt; 0.3 (the </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L235"><span class="ln">235</span>                             <span class='hs'>&quot;</span><span class='hs'>alignment profile saturates at the cap)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L236"><span class="ln">236</span>        update = <span class='hk'>False</span></span>
+<span class="line" id="L237"><span class="ln">237</span>        <span class='hk'>for</span> array, values <span class='hk'>in</span> new.items():</span>
+<span class="line" id="L238"><span class="ln">238</span>            old = <span class='hb'>getattr</span>(<span class='hb'>self</span>, array)[:values.size]</span>
+<span class="line" id="L239"><span class="ln">239</span>            mask = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._mask" title="Tracer._mask in pycosmolike/tracers/tracer.py">_mask</a>(force, old, values)</span>
+<span class="line" id="L240"><span class="ln">240</span>            old[mask] = values[mask]</span>
+<span class="line" id="L241"><span class="ln">241</span>            <span class='hb'>getattr</span>(structs.nuisance, array)[:values.size] = old  <span class='hc'># The copies the translation&#x27;s readers use.</span></span>
+<span class="line" id="L242"><span class="ln">242</span>            update = update <span class='hk'>or</span> <span class='hb'>bool</span>(mask.any())</span>
+<span class="line" id="L243"><span class="ln">243</span>        <span class='hk'>if</span> update:</span>
+<span class="line" id="L244"><span class="ln">244</span>            structs.nuisance.random_ia_halo = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L245"><span class="ln">245</span>            structs.nuisance.random_ia = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._new_key" title="Tracer._new_key in pycosmolike/tracers/tracer.py">_new_key</a>()</span>
+<span class="line" id="L246"><span class="ln">246</span></span>
+<span class="line" id="L247"><span class="ln">247</span>    <span class='hk'>def</span> _param(<span class='hb'>self</span>, params: <span class='hb'>dict</span>, name: <span class='hb'>str</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L248"><span class="ln">248</span>        <span class='hs'>&quot;&quot;&quot;The parameter `&lt;prefix&gt;&lt;name&gt;`, which must be given and not NaN.&quot;&quot;&quot;</span></span>
+<span class="line" id="L249"><span class="ln">249</span>        key = <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span><span class='hb'>self</span>.cfg.tracers.param_prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>&quot;</span></span>
+<span class="line" id="L250"><span class="ln">250</span>        <span class='hk'>if</span> key <span class='hk'>not</span> <span class='hk'>in</span> params:</span>
+<span class="line" id="L251"><span class="ln">251</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: </span><span class='hs'>{</span>key<span class='hs'>}</span><span class='hs'> missing (IA_redshift_evolution 1 needs it)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L252"><span class="ln">252</span>        value = <span class='hb'>float</span>(params[key])</span>
+<span class="line" id="L253"><span class="ln">253</span>        <span class='hk'>if</span> np.isnan(value):</span>
+<span class="line" id="L254"><span class="ln">254</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: NaN in </span><span class='hs'>{</span>key<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L255"><span class="ln">255</span>        <span class='hk'>return</span> value</span>
+<span class="line" id="L256"><span class="ln">256</span></span>
+<span class="line" id="L257"><span class="ln">257</span>    <span class='hk'>def</span> ia_args(<span class='hb'>self</span>, Omega_m: <span class='hb'>float</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L258"><span class="ln">258</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the alignment amplitudes&#x27; twins (`kernels.tracers._IA_A1_Z1_nb` and the others): the</span></span>
+<span class="line" id="L259"><span class="ln">259</span><span class='hs'>        redshift dependence, the amplitudes `ia` [3][bins], 1 + z_0, C_1 rho_cr, and Omega_m; None for a model the</span></span>
+<span class="line" id="L260"><span class="ln">260</span><span class='hs'>        twins do not cover (IA_NLA_LF).</span></span>
+<span class="line" id="L261"><span class="ln">261</span></span>
+<span class="line" id="L262"><span class="ln">262</span><span class='hs'>        Corresponds to: cosmolike/IA.c (the translation&#x27;s IA_args; from the tracer&#x27;s own state).</span></span>
+<span class="line" id="L263"><span class="ln">263</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L264"><span class="ln">264</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> IA</span>
+<span class="line" id="L265"><span class="ln">265</span>        <span class='hk'>if</span> <span class='hb'>self</span>.IA_redshift_evolution <span class='hk'>not</span> <span class='hk'>in</span> (IA.NO_IA, IA.IA_REDSHIFT_BINNING, IA.IA_REDSHIFT_EVOLUTION):</span>
+<span class="line" id="L266"><span class="ln">266</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L267"><span class="ln">267</span>        <span class='hk'>return</span> (<span class='hb'>int</span>(<span class='hb'>self</span>.IA_redshift_evolution), <span class='hb'>self</span>.ia, <span class='hb'>float</span>(<span class='hb'>self</span>.oneplusz0), <span class='hb'>float</span>(<span class='hb'>self</span>.c1rhocrit),</span>
+<span class="line" id="L268"><span class="ln">268</span>                <span class='hb'>float</span>(Omega_m))</span>
+<span class="line" id="L269"><span class="ln">269</span></span>
+<span class="line" id="L270"><span class="ln">270</span>    <span class='hk'>def</span> zmax_photoz(<span class='hb'>self</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L271"><span class="ln">271</span>        <span class='hs'>&quot;&quot;&quot;The far edge in z of the shifted support: zall_max + max(0, max_j dz_j).</span></span>
+<span class="line" id="L272"><span class="ln">272</span></span>
+<span class="line" id="L273"><span class="ln">273</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c#zmax_source_photoz.</span></span>
+<span class="line" id="L274"><span class="ln">274</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L275"><span class="ln">275</span>        max_shift = <span class='hn'>0.0</span></span>
+<span class="line" id="L276"><span class="ln">276</span>        <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.nbin):</span>
+<span class="line" id="L277"><span class="ln">277</span>            max_shift = <span class='hb'>max</span>(max_shift, <span class='hb'>self</span>.dz[j])</span>
+<span class="line" id="L278"><span class="ln">278</span>        <span class='hk'>return</span> <span class='hb'>self</span>.sample.zall[<span class='hn'>1</span>] + max_shift</span>
+<span class="line" id="L279"><span class="ln">279</span></span>
+<span class="line" id="L280"><span class="ln">280</span>    <span class='hk'>def</span> nz_args(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L281"><span class="ln">281</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the n(z) twin (`kernels.tracers._nz_source_photoz_nb`): the interpolant and the photo-z</span></span>
+<span class="line" id="L282"><span class="ln">282</span><span class='hs'>        shifts; None on the Akima path.</span></span>
+<span class="line" id="L283"><span class="ln">283</span></span>
+<span class="line" id="L284"><span class="ln">284</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c (the translation&#x27;s nz_source_photoz_args; the interpolant the</span></span>
+<span class="line" id="L285"><span class="ln">285</span><span class='hs'>        tracer&#x27;s own).</span></span>
+<span class="line" id="L286"><span class="ln">286</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L287"><span class="ln">287</span>        nz = <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._nz_fine" title="Tracer._nz_fine in pycosmolike/tracers/tracer.py">_nz_fine</a>()</span>
+<span class="line" id="L288"><span class="ln">288</span>        <span class='hk'>if</span> nz <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L289"><span class="ln">289</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L290"><span class="ln">290</span>        <span class='hk'>return</span> nz + (<span class='hb'>self</span>.dz,)</span>
+<span class="line" id="L291"><span class="ln">291</span></span>
+<span class="line" id="L292"><span class="ln">292</span>    <span class='hk'>def</span> efficiency_args(<span class='hb'>self</span>, cosmology: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L293"><span class="ln">293</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the lensing efficiency&#x27;s twin (`kernels.tracers._g_tomo_nb`), its table kept by the</span></span>
+<span class="line" id="L294"><span class="ln">294</span><span class='hs'>        cosmology&#x27;s version and the photo-z shifts.</span></span>
+<span class="line" id="L295"><span class="ln">295</span></span>
+<span class="line" id="L296"><span class="ln">296</span><span class='hs'>        Corresponds to: cosmolike/redshift_spline.c#g_tomo (its table; by the translation&#x27;s kernel `_g_tomo_table_nb`).</span></span>
+<span class="line" id="L297"><span class="ln">297</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L298"><span class="ln">298</span>        photoz = <span class='hb'>tuple</span>(<span class='hb'>self</span>.dz[:<span class='hb'>self</span>.nbin])</span>
+<span class="line" id="L299"><span class="ln">299</span>        <span class='hk'>return</span> <span class='hb'>self</span>.<a href="../../../files/pycosmolike/tracers/tracer.py.html#def-Tracer._efficiency_table" title="Tracer._efficiency_table in pycosmolike/tracers/tracer.py">_efficiency_table</a>(cosmology, kernels.tracers._g_tomo_table_nb, <span class='hb'>self</span>.<a href="#def-Shear.zmax_photoz" title="Shear.zmax_photoz in pycosmolike/tracers/shear.py">zmax_photoz</a>(), photoz)</span>
+<span class="line" id="L300"><span class="ln">300</span></span>
+<span class="line" id="L301"><span class="ln">301</span>    <span class='hk'>def</span> window_args(<span class='hb'>self</span>, cosmology: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L302"><span class="ln">302</span>        <span class='hs'>&quot;&quot;&quot;The arguments of the source windows&#x27; twins (`_limber_source_weights_nb`): Omega_m, the n(z) interpolant</span></span>
+<span class="line" id="L303"><span class="ln">303</span><span class='hs'>        with its photo-z, the lensing efficiency&#x27;s table, and the alignment amplitudes; None when the twins do not</span></span>
+<span class="line" id="L304"><span class="ln">304</span><span class='hs'>        cover the models (the Akima n(z), IA_NLA_LF).</span></span>
+<span class="line" id="L305"><span class="ln">305</span></span>
+<span class="line" id="L306"><span class="ln">306</span><span class='hs'>        Corresponds to: cosmolike/cosmo2D.c (the translation&#x27;s limber_source_args; the n(z) and the efficiency the</span></span>
+<span class="line" id="L307"><span class="ln">307</span><span class='hs'>        tracer&#x27;s own).</span></span>
+<span class="line" id="L308"><span class="ln">308</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L309"><span class="ln">309</span>        nz_args, ia_args = <span class='hb'>self</span>.<a href="#def-Shear.nz_args" title="Shear.nz_args in pycosmolike/tracers/shear.py">nz_args</a>(), <span class='hb'>self</span>.<a href="#def-Shear.ia_args" title="Shear.ia_args in pycosmolike/tracers/shear.py">ia_args</a>(cosmology.Omega_m)</span>
+<span class="line" id="L310"><span class="ln">310</span>        <span class='hk'>if</span> nz_args <span class='hk'>is</span> <span class='hk'>None</span> <span class='hk'>or</span> ia_args <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L311"><span class="ln">311</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L312"><span class="ln">312</span>        <span class='hk'>return</span> (<span class='hb'>float</span>(cosmology.Omega_m), nz_args, <span class='hb'>self</span>.<a href="#def-Shear.efficiency_args" title="Shear.efficiency_args in pycosmolike/tracers/shear.py">efficiency_args</a>(cosmology), ia_args)</span>
+<span class="line" id="L313"><span class="ln">313</span></span>
+<span class="line" id="L314"><span class="ln">314</span>    @staticmethod</span>
+<span class="line" id="L315"><span class="ln">315</span>    <span class='hk'>def</span> W_kappa(a: <span class='hb'>float</span>, fK: <span class='hb'>float</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L316"><span class="ln">316</span>        <span class='hs'>&quot;&quot;&quot;The lensing window of source bin ni at scale factor a and f_K(chi) (cosmolike/radial_weights.c).&quot;&quot;&quot;</span></span>
+<span class="line" id="L317"><span class="ln">317</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> radial_weights</span>
+<span class="line" id="L318"><span class="ln">318</span>        <span class='hk'>return</span> radial_weights.W_kappa(a, fK, ni)</span>
+<span class="line" id="L319"><span class="ln">319</span></span>
+<span class="line" id="L320"><span class="ln">320</span>    @staticmethod</span>
+<span class="line" id="L321"><span class="ln">321</span>    <span class='hk'>def</span> W_source(a: <span class='hb'>float</span>, ni: <span class='hb'>int</span>, hoverh0: <span class='hb'>float</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L322"><span class="ln">322</span>        <span class='hs'>&quot;&quot;&quot;The source window n(z) dz/dchi of bin ni (for the alignments).&quot;&quot;&quot;</span></span>
+<span class="line" id="L323"><span class="ln">323</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> radial_weights</span>
+<span class="line" id="L324"><span class="ln">324</span>        <span class='hk'>return</span> radial_weights.W_source(a, ni, hoverh0)</span>
+<span class="line" id="L325"><span class="ln">325</span></span>
+<span class="line" id="L326"><span class="ln">326</span>    @staticmethod</span>
+<span class="line" id="L327"><span class="ln">327</span>    <span class='hk'>def</span> nz(z: <span class='hb'>float</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>float</span>:</span>
+<span class="line" id="L328"><span class="ln">328</span>        <span class='hs'>&quot;&quot;&quot;n(z) of source bin ni, with its photo-z shift.&quot;&quot;&quot;</span></span>
+<span class="line" id="L329"><span class="ln">329</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> redshift_spline</span>
+<span class="line" id="L330"><span class="ln">330</span>        <span class='hk'>return</span> redshift_spline.nz_source_photoz(z, ni)</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../../terms.js' defer></script></body></html>

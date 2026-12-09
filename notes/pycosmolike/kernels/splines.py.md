@@ -1,0 +1,10 @@
+## Explanation
+
+Small numerical routines that other kernels compile in, each the twin of a function of the translation's `_translated/cosmolike/basics.py` (the C's [cosmolike/basics.c](../../cosmolike/basics.c.md)), in its operations:
+
+- [interpol1d](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/splines.py#L17-L35): linear interpolation on a uniform grid, constant beyond both ends ([interpol1d](../../cosmolike/basics.c.md#interpol1d)), compiled into the tracers' kernels as `_interpol1d_nb`;
+- [_spline_coeffs_uniform_nb](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/splines.py#L43-L55): the coefficients $`c_i = S''(x_i)/2`$ of a natural cubic spline on a uniform grid, by the Thomas algorithm, the scratch passed in; the Limber tables' coarse-to-dense spline ([_limber_coarse_to_dense_nb](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/limber.py#L203-L222)) uses it;
+- [_simd_array_sum_nb](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/splines.py#L60-L78): the sum of an array as the C's SIMD code adds it, in two accumulators of four lanes over blocks of eight, the lanes added $`((0+1)+2)+3`$, then the scalar tail; the non-Limber clustering sum uses it ([_C_cl_tomo_core_rows_nb](nonlimber.py.md#_c_cl_tomo_core_rows_nb));
+- [_detect_uniform_segments_nb](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/splines.py#L83-L108): the split of a grid into uniform segments (each with its start, length, first value, and inverse step), which the interpolators' $`O(1)`$ brackets rely on; on any of its error conditions it returns $`-1`$, and the translation's plain function runs and reports the error.
+
+The order of the additions in `_simd_array_sum_nb` is the point: A plain left-to-right sum would differ from the C in the last bits.

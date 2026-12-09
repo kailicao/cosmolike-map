@@ -1,0 +1,221 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/kernels/_accel.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / kernels/_accel.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_module_level_'>(module level)</a></li><li><a href='#def-njit'>njit</a></li><li><a href='#def-njit_inline'>njit_inline</a></li><li><a href='#def-njit_parallel'>njit_parallel</a></li><li><a href='#def-fma'>fma</a></li><li><a href='#def-fma.codegen'>fma.codegen</a></li><li><a href='#def-exp_row'>exp_row</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>kernels/_accel.py</h1>
+<p class='muted'>pycosmolike: 108 lines · 6 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py'>on GitHub (0e0d831)</a></p>
+<h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The kernels' compiler: Numba's decorators with the options every kernel uses, an exactly rounded fused multiply-add, and a vectorizable exponential. Every module of <a href="../../../files/pycosmolike/kernels/__init__.py.html">kernels/</a> imports it as <code>_accel</code>. Numba is used because a kernel it compiles keeps the C's operations in their order and IEEE rounding (no fastmath) and gives a correctly rounded fused multiply-add, so that a kernel agrees with the translation's plain loop to the last bit at compiled speed (the module's docstring; pycosmolike's <code>docs/conventions.md</code>, Speed).</p>
+<p><strong>The decorators.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Decorator</th>
+<th>Options</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#def-njit">njit</a></td>
+<td><code>cache=True</code>, <code>fastmath=False</code>, <code>error_model="numpy"</code></td>
+<td>every kernel</td>
+</tr>
+<tr>
+<td><a href="#def-njit_inline">njit_inline</a></td>
+<td>the same, <code>inline="always"</code></td>
+<td>the twins and small functions, compiled into each caller</td>
+</tr>
+<tr>
+<td><a href="#def-njit_parallel">njit_parallel</a></td>
+<td>the same, with Numba's parallel transformations all off except <code>prange</code></td>
+<td>a kernel with a loop over independent items</td>
+</tr>
+</tbody>
+</table>
+<p>Under <code>njit_parallel</code>, array expressions and NumPy reductions stay serial, so only the loops written with <code>prange</code> run in parallel; each item is computed serially by one thread and written only to its own entries, so the result is the serial one on any number of threads. The number of threads is set in <a href="../../../files/pycosmolike/support/accel.py.html">pycosmolike/support/accel.py</a>.</p>
+<p><strong>The fused multiply-add</strong> (<a href="#def-fma">fma</a>) is $ab + c$ rounded once, as LLVM's <code>llvm.fma.f64</code> (a hardware instruction on x86-64 with FMA) and Python's <code>math.fma</code> compute it; a kernel uses it exactly where the C's intrinsics fuse.</p>
+<p><strong>The exponential</strong> (<a href="#def-exp_row">exp_row</a>) of a row, in place, written so that LLVM vectorizes it, where the C library's <code>exp</code> is called one element at a time:</p>
+<p>$$x = k\ln2 + r,\qquad k = \left\lfloor \frac{x}{\ln 2} + \frac12 \right\rfloor,\qquad |r| \le \frac{\ln 2}{2},\qquad e^x = 2^k \sum_{n=0}^{13}\frac{r^n}{n!},$$</p>
+<p>with $r$ from Cody and Waite's two-part $\ln 2$ (fdlibm's constants, so that $k\ln2_\mathrm{hi}$ is exact), the series in Horner's form (truncation below $4\times10^{-18}$ of the result), and $2^k$ built from its bits. It is within one unit in the last place of <code>math.exp</code>, and equal to it for about 90% of arguments, over $-700 &lt; x &lt; 700$; outside $-708 &lt; x &lt; 709$ the result is wrong, since $k$ is clipped to the normal exponents (the code's comment; DC1's covariance reads $\ln P$ between $-15$ and 8). It is the one place where the kernels depart from the translation's operations: It serves the covariance's power rows (<a href="../../../files/pycosmolike/kernels/covariance.py.html#def-_linear_power_logk_rows_cov_nb">_linear_power_logk_rows_cov_nb</a>), the Limber spectra's $P$ at the nodes (<a href="../../../files/pycosmolike/kernels/limber.py.html#def-_limber_p_nodes_nb">_limber_p_nodes_nb</a>), and the non-Limber clustering sums (<a href="../../../files/pycosmolike/kernels/nonlimber.py.html#def-_C_cl_tomo_core_rows_nb">_C_cl_tomo_core_rows_nb</a>), whose results stay within the tolerance of pycosmolike's <code>tests/test_references.py</code> (a data vector's $\Delta\chi^2$ at most $10^{-18}$ against the translation's) on DC1's vectors; one case outside DC1's settings, $b_2$ and $b_K$ nonzero together, is beyond it by this exponential's rounding (pycosmolike's <code>docs/checks/real-space.md</code>, Dec 7, 2026). It made the covariance at full accuracy 14% faster on one thread (<code>docs/status.md</code>, Speed).</p>
+<p>The complex functions <code>clog</code>, <code>cexp</code>, <code>csin</code>, and <code>cdiv_np</code> are imported from <a href="../../../files/pycosmolike/kernels/_complex.py.html">pycosmolike/kernels/_complex.py</a> and re-exported here, so that the kernels reach them with the decorators; they are kept in a file of their own because they follow CPython's and NumPy's code, whose licenses pycosmolike's LICENSE names for that file.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<details><summary>External calls (1)</summary><p><code>dict</code></p></details>
+</section>
+<section class='def' id='def-njit'><h3><span class='kind'>function</span>njit</h3>
+<p class='muted'><a href='#L27-L29'>lines 27–29</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py#L27-L29'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>numba.njit with the kernels&#x27; options (no fastmath, NumPy&#x27;s error model, cached).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>numba.njit</code></p></details>
+</section>
+<section class='def' id='def-njit_inline'><h3><span class='kind'>function</span>njit_inline</h3>
+<p class='muted'><a href='#L32-L34'>lines 32–34</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py#L32-L34'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>njit for the small functions the kernels call, compiled into each caller (inline=&#x27;always&#x27;).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/background.py.html#def-_module_level_'>(module level)</a>, <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_module_level_'>(module level)</a> ×4, <a href='../../../files/pycosmolike/kernels/splines.py.html#def-_module_level_'>(module level)</a></p>
+<details><summary>External calls (1)</summary><p><code>numba.njit</code></p></details>
+</section>
+<section class='def' id='def-njit_parallel'><h3><span class='kind'>function</span>njit_parallel</h3>
+<p class='muted'><a href='#L43-L47'>lines 43–47</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py#L43-L47'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>njit for a kernel with a prange loop over independent items: Numba&#x27;s parallel option with only prange
+enabled; each item is computed serially by one thread, so the result is the serial one on any number of
+threads.</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>dict</code>, <code>numba.njit</code></p></details>
+</section>
+<section class='def' id='def-fma'><h3><span class='kind'>function</span>fma</h3>
+<p class='muted'><a href='#L54-L63'>lines 54–63</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py#L54-L63'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>a*b + c rounded once, inside a Numba kernel (LLVM&#x27;s llvm.fma.f64; a hardware FMA on x86-64 with FMA).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_gaussian_project_cov_transposed_nb'>_gaussian_project_cov_transposed_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a>, <a href='../../../files/pycosmolike/kernels/halo.py.html#def-_halo_1h_coarse_nb'>_halo_1h_coarse_nb</a> ×2, <a href='../../../files/pycosmolike/kernels/halo.py.html#def-_halo_moments_cov_i11_nb'>_halo_moments_cov_i11_nb</a> ×2, <a href='../../../files/pycosmolike/kernels/halo.py.html#def-_halo_moments_cov_pairs_nb'>_halo_moments_cov_pairs_nb</a> ×5, <a href='../../../files/pycosmolike/kernels/halo.py.html#def-_halo_response_cov_nb'>_halo_response_cov_nb</a> ×2, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_lensing_efficiency_cov_nb'>_lensing_efficiency_cov_nb</a> ×2, <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_fill_interp_nb'>_limber_fill_interp_nb</a> ×2, <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_fill_interp_rows_nb'>_limber_fill_interp_rows_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_limber_spectra_cov_sum_nb'>_limber_spectra_cov_sum_nb</a> ×5, <a href='../../../files/pycosmolike/kernels/halo.py.html#def-_nfw_G_asym4_lane_nb'>_nfw_G_asym4_lane_nb</a> ×5, <a href='../../../files/pycosmolike/kernels/halo.py.html#def-_nfw_um4_lane_nb'>_nfw_um4_lane_nb</a> ×9, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_nonlimber_pairs_cov_sum_nb'>_nonlimber_pairs_cov_sum_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_realspace_operator_cov_nb'>_realspace_operator_cov_nb</a> ×4, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_ssc_mask_variance_cov_nb'>_ssc_mask_variance_cov_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a> ×12</p>
+<details><summary>External calls (1)</summary><p><code>numba.types.float64</code></p></details>
+</section>
+<section class='def' id='def-fma.codegen'><h3><span class='kind'>function</span>fma.codegen</h3>
+<p class='muted'><a href='#L58-L62'>lines 58–62</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py#L58-L62'>GitHub</a></p>
+
+<details><summary>External calls (4)</summary><p><code>builder.call</code>, <code>llvmlite.ir.DoubleType</code>, <code>llvmlite.ir.FunctionType</code>, <code>numba.core.cgutils.get_or_insert_function</code></p></details>
+</section>
+<section class='def' id='def-exp_row'><h3><span class='kind'>function</span>exp_row</h3>
+<p class='muted'><a href='#L78-L108'>lines 78–108</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py#L78-L108'>GitHub</a></p>
+<div class='notes'><p>Compiled with <code>njit</code> and not inlined, so that a caller's fast-math flags, if it had any, would not reach it and undo the two-part $\ln 2$ (the code's comment). The work row <code>bits</code> holds the exponents' bit patterns, read back as doubles for the last pass.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>exp of every element of row, in place, vectorizable (the comment above).
+
+Parameters: row [n], written; bits [n] (int64), a work row.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_C_cl_tomo_core_rows_nb'>_C_cl_tomo_core_rows_nb</a>, <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_p_nodes_nb'>_limber_p_nodes_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_linear_power_logk_rows_cov_nb'>_linear_power_logk_rows_cov_nb</a></p>
+<details><summary>External calls (6)</summary><p><code>bits.view</code>, <code>math.floor</code>, <code>max</code>, <code>min</code>, <code>numpy.int64</code>, <code>range</code> ×2</p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/_accel.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The kernels&#x27; compiler: Numba&#x27;s decorators with the options every kernel uses, and an exact fused multiply-add.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Numba is used because a kernel compiled by it keeps the C&#x27;s operations in their order and IEEE rounding (no</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>fastmath) and gives a correctly rounded fused multiply-add, so that a kernel agrees with the translation&#x27;s plain loop</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>to the last bit while running at compiled speed; `fma` rounds once, as `math.fma` and the</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>hardware instruction do. Numba is required. The number of threads of the parallel kernels is set in</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>`pycosmolike/support/accel.py` (`set_threads`, PYCOSMOLIKE_THREADS).</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>The complex log, exp, and sin and NumPy&#x27;s complex division (`clog`, `cexp`, `csin`, `cdiv_np`) are imported from</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>`kernels/_complex.py`, so that the kernels reach them here with the decorators: They follow CPython&#x27;s and NumPy&#x27;s</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>code, whose licenses pycosmolike&#x27;s LICENSE names for that file, so they are kept in a file of their own.</span></span>
+<span class="line" id="L12"><span class="ln">12</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hk'>import</span> math</span>
+<span class="line" id="L15"><span class="ln">15</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hk'>import</span> llvmlite.ir</span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hk'>import</span> numba</span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L19"><span class="ln">19</span><span class='hk'>from</span> numba.core <span class='hk'>import</span> cgutils</span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hk'>from</span> numba.extending <span class='hk'>import</span> intrinsic</span>
+<span class="line" id="L21"><span class="ln">21</span></span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hk'>from</span> pycosmolike.kernels._complex <span class='hk'>import</span> cdiv_np, cexp, clog, csin  <span class='hc'># (see the docstring)</span></span>
+<span class="line" id="L23"><span class="ln">23</span></span>
+<span class="line" id="L24"><span class="ln">24</span>__all__ = [<span class='hs'>&quot;</span><span class='hs'>cdiv_np</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>cexp</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>clog</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>csin</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>exp_row</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>fma</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>njit</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>njit_inline</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>njit_parallel</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>prange</span><span class='hs'>&quot;</span>]</span>
+<span class="line" id="L25"><span class="ln">25</span></span>
+<span class="line" id="L26"><span class="ln">26</span></span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hk'>def</span> njit(f):</span>
+<span class="line" id="L28"><span class="ln">28</span>    <span class='hs'>&quot;&quot;&quot;numba.njit with the kernels&#x27; options (no fastmath, NumPy&#x27;s error model, cached).&quot;&quot;&quot;</span></span>
+<span class="line" id="L29"><span class="ln">29</span>    <span class='hk'>return</span> numba.njit(cache=<span class='hk'>True</span>, fastmath=<span class='hk'>False</span>, error_model=<span class='hs'>&quot;</span><span class='hs'>numpy</span><span class='hs'>&quot;</span>)(f)</span>
+<span class="line" id="L30"><span class="ln">30</span></span>
+<span class="line" id="L31"><span class="ln">31</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hk'>def</span> njit_inline(f):</span>
+<span class="line" id="L33"><span class="ln">33</span>    <span class='hs'>&quot;&quot;&quot;njit for the small functions the kernels call, compiled into each caller (inline=&#x27;always&#x27;).&quot;&quot;&quot;</span></span>
+<span class="line" id="L34"><span class="ln">34</span>    <span class='hk'>return</span> numba.njit(cache=<span class='hk'>True</span>, fastmath=<span class='hk'>False</span>, error_model=<span class='hs'>&quot;</span><span class='hs'>numpy</span><span class='hs'>&quot;</span>, inline=<span class='hs'>&quot;</span><span class='hs'>always</span><span class='hs'>&quot;</span>)(f)</span>
+<span class="line" id="L35"><span class="ln">35</span></span>
+<span class="line" id="L36"><span class="ln">36</span></span>
+<span class="line" id="L37"><span class="ln">37</span><span class='hc'># Numba&#x27;s parallel transformations, all off except prange: array expressions and NumPy reductions stay serial,</span></span>
+<span class="line" id="L38"><span class="ln">38</span><span class='hc'># so that only the loops written with prange run in parallel.</span></span>
+<span class="line" id="L39"><span class="ln">39</span>_PRANGE_ONLY = <span class='hb'>dict</span>(comprehension=<span class='hk'>False</span>, reduction=<span class='hk'>False</span>, inplace_binop=<span class='hk'>False</span>, setitem=<span class='hk'>False</span>, numpy=<span class='hk'>False</span>,</span>
+<span class="line" id="L40"><span class="ln">40</span>                    stencil=<span class='hk'>False</span>, fusion=<span class='hk'>False</span>, prange=<span class='hk'>True</span>)</span>
+<span class="line" id="L41"><span class="ln">41</span></span>
+<span class="line" id="L42"><span class="ln">42</span></span>
+<span class="line" id="L43"><span class="ln">43</span><span class='hk'>def</span> njit_parallel(f):</span>
+<span class="line" id="L44"><span class="ln">44</span>    <span class='hs'>&quot;&quot;&quot;njit for a kernel with a prange loop over independent items: Numba&#x27;s parallel option with only prange</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    enabled; each item is computed serially by one thread, so the result is the serial one on any number of</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    threads.&quot;&quot;&quot;</span></span>
+<span class="line" id="L47"><span class="ln">47</span>    <span class='hk'>return</span> numba.njit(cache=<span class='hk'>True</span>, fastmath=<span class='hk'>False</span>, error_model=<span class='hs'>&quot;</span><span class='hs'>numpy</span><span class='hs'>&quot;</span>, parallel=<span class='hb'>dict</span>(_PRANGE_ONLY))(f)</span>
+<span class="line" id="L48"><span class="ln">48</span></span>
+<span class="line" id="L49"><span class="ln">49</span></span>
+<span class="line" id="L50"><span class="ln">50</span>prange = numba.prange</span>
+<span class="line" id="L51"><span class="ln">51</span></span>
+<span class="line" id="L52"><span class="ln">52</span></span>
+<span class="line" id="L53"><span class="ln">53</span>@intrinsic</span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hk'>def</span> fma(typingctx, a, b, c):</span>
+<span class="line" id="L55"><span class="ln">55</span>    <span class='hs'>&quot;&quot;&quot;a*b + c rounded once, inside a Numba kernel (LLVM&#x27;s llvm.fma.f64; a hardware FMA on x86-64 with FMA).&quot;&quot;&quot;</span></span>
+<span class="line" id="L56"><span class="ln">56</span>    sig = numba.types.float64(numba.types.float64, numba.types.float64, numba.types.float64)</span>
+<span class="line" id="L57"><span class="ln">57</span></span>
+<span class="line" id="L58"><span class="ln">58</span>    <span class='hk'>def</span> codegen(context, builder, signature, args):</span>
+<span class="line" id="L59"><span class="ln">59</span>        double = llvmlite.ir.DoubleType()</span>
+<span class="line" id="L60"><span class="ln">60</span>        fn = cgutils.get_or_insert_function(builder.module, llvmlite.ir.FunctionType(double, [double]*<span class='hn'>3</span>),</span>
+<span class="line" id="L61"><span class="ln">61</span>                                            <span class='hs'>&quot;</span><span class='hs'>llvm.fma.f64</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L62"><span class="ln">62</span>        <span class='hk'>return</span> builder.call(fn, args)</span>
+<span class="line" id="L63"><span class="ln">63</span>    <span class='hk'>return</span> sig, codegen</span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span></span>
+<span class="line" id="L66"><span class="ln">66</span><span class='hc'># The exponential of a row of the kernels&#x27; power reads (exp_row), written so that LLVM vectorizes it (the C library&#x27;s</span></span>
+<span class="line" id="L67"><span class="ln">67</span><span class='hc'># exp is called one element at a time and is not): x = k ln 2 + r with k = floor(x/ln 2 + 1/2) and |r| &lt;= ln 2/2,</span></span>
+<span class="line" id="L68"><span class="ln">68</span><span class='hc'># r by Cody and Waite&#x27;s two-part ln 2 (fdlibm&#x27;s constants, so that k ln2_hi is exact), exp(r) by its Taylor series</span></span>
+<span class="line" id="L69"><span class="ln">69</span><span class='hc'># to degree 13 (truncation below 4e-18 of the result) in Horner&#x27;s form, and 2^k from its bits. Within 1 unit in the</span></span>
+<span class="line" id="L70"><span class="ln">70</span><span class='hc'># last place of math.exp, and equal to it for about 90% of arguments, over -700 &lt; x &lt; 700; DC1&#x27;s covariance reads</span></span>
+<span class="line" id="L71"><span class="ln">71</span><span class='hc'># ln P between -15 and 8. Outside -708 &lt; x &lt; 709 the result is wrong (k is clipped to the normal exponents).</span></span>
+<span class="line" id="L72"><span class="ln">72</span>_LOG2E = <span class='hn'>1.4426950408889634</span></span>
+<span class="line" id="L73"><span class="ln">73</span>_LN2_HI = <span class='hn'>6.93147180369123816490e-01</span></span>
+<span class="line" id="L74"><span class="ln">74</span>_LN2_LO = <span class='hn'>1.90821492927058770002e-10</span></span>
+<span class="line" id="L75"><span class="ln">75</span></span>
+<span class="line" id="L76"><span class="ln">76</span></span>
+<span class="line" id="L77"><span class="ln">77</span>@njit  <span class='hc'># not inlined: the caller&#x27;s fast-math flags, if any, would reach it and undo the two-part ln 2</span></span>
+<span class="line" id="L78"><span class="ln">78</span><span class='hk'>def</span> exp_row(row, bits):</span>
+<span class="line" id="L79"><span class="ln">79</span>    <span class='hs'>&quot;&quot;&quot;exp of every element of row, in place, vectorizable (the comment above).</span></span>
+<span class="line" id="L80"><span class="ln">80</span></span>
+<span class="line" id="L81"><span class="ln">81</span><span class='hs'>    Parameters: row [n], written; bits [n] (int64), a work row.</span></span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L83"><span class="ln">83</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L84"><span class="ln">84</span>    n = row.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L85"><span class="ln">85</span>    <span class='hk'>for</span> m <span class='hk'>in</span> <span class='hb'>range</span>(n):</span>
+<span class="line" id="L86"><span class="ln">86</span>        x = row[m]</span>
+<span class="line" id="L87"><span class="ln">87</span>        k = math.floor(x * _LOG2E + <span class='hn'>0.5</span>)</span>
+<span class="line" id="L88"><span class="ln">88</span>        k = <span class='hb'>min</span>(<span class='hb'>max</span>(k, -<span class='hn'>1022.0</span>), <span class='hn'>1023.0</span>)</span>
+<span class="line" id="L89"><span class="ln">89</span>        r = (x - k * _LN2_HI) - k * _LN2_LO</span>
+<span class="line" id="L90"><span class="ln">90</span>        p = <span class='hn'>1.0</span> / <span class='hn'>6227020800.0</span></span>
+<span class="line" id="L91"><span class="ln">91</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>479001600.0</span></span>
+<span class="line" id="L92"><span class="ln">92</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>39916800.0</span></span>
+<span class="line" id="L93"><span class="ln">93</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>3628800.0</span></span>
+<span class="line" id="L94"><span class="ln">94</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>362880.0</span></span>
+<span class="line" id="L95"><span class="ln">95</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>40320.0</span></span>
+<span class="line" id="L96"><span class="ln">96</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>5040.0</span></span>
+<span class="line" id="L97"><span class="ln">97</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>720.0</span></span>
+<span class="line" id="L98"><span class="ln">98</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>120.0</span></span>
+<span class="line" id="L99"><span class="ln">99</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>24.0</span></span>
+<span class="line" id="L100"><span class="ln">100</span>        p = p * r + <span class='hn'>1.0</span> / <span class='hn'>6.0</span></span>
+<span class="line" id="L101"><span class="ln">101</span>        p = p * r + <span class='hn'>0.5</span></span>
+<span class="line" id="L102"><span class="ln">102</span>        p = p * r + <span class='hn'>1.0</span></span>
+<span class="line" id="L103"><span class="ln">103</span>        p = p * r + <span class='hn'>1.0</span></span>
+<span class="line" id="L104"><span class="ln">104</span>        row[m] = p</span>
+<span class="line" id="L105"><span class="ln">105</span>        bits[m] = (np.int64(k) + <span class='hn'>1023</span>) &lt;&lt; <span class='hn'>52</span></span>
+<span class="line" id="L106"><span class="ln">106</span>    scale = bits.view(np.float64)</span>
+<span class="line" id="L107"><span class="ln">107</span>    <span class='hk'>for</span> m <span class='hk'>in</span> <span class='hb'>range</span>(n):</span>
+<span class="line" id="L108"><span class="ln">108</span>        row[m] *= scale[m]</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script></body></html>

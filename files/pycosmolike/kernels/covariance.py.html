@@ -1,0 +1,1592 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/kernels/covariance.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / kernels/covariance.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_linear_power_logk_rows_cov_nb'>_linear_power_logk_rows_cov_nb</a></li><li><a href='#def-_tree_averages_logk_cov_nb'>_tree_averages_logk_cov_nb</a></li><li><a href='#def-_limber_spectra_cov_sum_nb'>_limber_spectra_cov_sum_nb</a></li><li><a href='#def-_limber_spectra_cov_power_nb'>_limber_spectra_cov_power_nb</a></li><li><a href='#def-_limber_spectra_cov_windows_nb'>_limber_spectra_cov_windows_nb</a></li><li><a href='#def-_fill_radial_cov_nb'>_fill_radial_cov_nb</a></li><li><a href='#def-_lensing_efficiency_cov_density_nb'>_lensing_efficiency_cov_density_nb</a></li><li><a href='#def-_lensing_efficiency_cov_nb'>_lensing_efficiency_cov_nb</a></li><li><a href='#def-_paired_f3_cov_nb'>_paired_f3_cov_nb</a></li><li><a href='#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a></li><li><a href='#def-_gaussian_wick_cov_nb'>_gaussian_wick_cov_nb</a></li><li><a href='#def-_gaussian_project_cov_transposed_nb'>_gaussian_project_cov_transposed_nb</a></li><li><a href='#def-_gaussian_project_cov_nb'>_gaussian_project_cov_nb</a></li><li><a href='#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a></li><li><a href='#def-_gaussian_noise_pair_cov_nb'>_gaussian_noise_pair_cov_nb</a></li><li><a href='#def-_connected_matrix_cov_nb'>_connected_matrix_cov_nb</a></li><li><a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a></li><li><a href='#def-_realspace_operator_cov_coefficients_nb'>_realspace_operator_cov_coefficients_nb</a></li><li><a href='#def-_realspace_operator_cov_nb'>_realspace_operator_cov_nb</a></li><li><a href='#def-_nonlimber_pairs_cov_transfer_nb'>_nonlimber_pairs_cov_transfer_nb</a></li><li><a href='#def-_nonlimber_pairs_cov_sum_nb'>_nonlimber_pairs_cov_sum_nb</a></li><li><a href='#def-_fftlog_execute_cov_mellin_nb'>_fftlog_execute_cov_mellin_nb</a></li><li><a href='#def-_fftlog_execute_cov_waves_nb'>_fftlog_execute_cov_waves_nb</a></li><li><a href='#def-_fftlog_execute_cov_factors_nb'>_fftlog_execute_cov_factors_nb</a></li><li><a href='#def-_fftlog_execute_cov_coeffs_nb'>_fftlog_execute_cov_coeffs_nb</a></li><li><a href='#def-_fftlog_execute_cov_scale_nb'>_fftlog_execute_cov_scale_nb</a></li><li><a href='#def-_ssc_mask_variance_cov_nb'>_ssc_mask_variance_cov_nb</a></li><li><a href='#def-_spectra_matrix_cov_nb'>_spectra_matrix_cov_nb</a></li><li><a href='#def-_finite_cov_nb'>_finite_cov_nb</a></li><li><a href='#def-_finite_cov_chunks_nb'>_finite_cov_chunks_nb</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>kernels/covariance.py</h1>
+<p class='muted'>pycosmolike: 999 lines · 30 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py'>on GitHub (0e0d831)</a></p>
+<h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The compiled loops of the analytic covariance: the Limber spectra and windows on the radial nodes, the tree-level angular averages, the Gaussian Wick terms and their projections, the real-space operators, the non-Limber pair sums and their FFTLog steps, the mask variance of the super-sample part, and the assembly and checks of the matrices. No class calls them directly: The translation's covariance modules (<code>_translated/cosmolike/covariances/</code>) call them, and <a href="../../../files/pycosmolike/covariance/covariance.py.html#def-Covariance">Covariance</a> reaches them through those modules' bindings. Each stands for a loop of the C covariance code of <code>cosmolike/covariances/</code> as the translation writes it.</p>
+<p><strong>The kernels,</strong> by the C file whose loop each stands for:</p>
+<table>
+<thead>
+<tr>
+<th>C file</th>
+<th>Kernels</th>
+<th>What they compute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/spectra_cov.c.html">cosmolike/covariances/spectra_cov.c</a></td>
+<td><a href="#def-_linear_power_logk_rows_cov_nb">_linear_power_logk_rows_cov_nb</a>, <code>_tree_averages_logk_cov_nb</code> (parallel), <code>_limber_spectra_cov_power_nb</code> (parallel), <code>_limber_spectra_cov_windows_nb</code> (parallel), <code>_limber_spectra_cov_sum_nb</code> (parallel), <code>_fill_radial_cov_nb</code>, <code>_lensing_efficiency_cov_density_nb</code>, <code>_lensing_efficiency_cov_nb</code></td>
+<td>the linear power at shifted wavenumbers, the tree-level averages block by block, the Limber spectra of every field pair (the power at the nodes, each field's complete window, the radial sums), the radial snapshot's distances, measure, and windows (flat cosmology, without the NLA window), and the lensing efficiencies by cumulative trapezoid sums</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/perturbation_cov.c.html">cosmolike/covariances/perturbation_cov.c</a></td>
+<td><code>_paired_f3_cov_nb</code>, <code>_tree_averages_cov_nb</code></td>
+<td>the angular averages $\langle P\rangle$, $\langle B_\mathrm{tree}\rangle$, and $\langle T_\mathrm{tree}\rangle$ of each pair, with the symmetrized $F_3$ kernel</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/gaussian_cov.c.html">cosmolike/covariances/gaussian_cov.c</a></td>
+<td><a href="#def-_gaussian_wick_cov_nb">_gaussian_wick_cov_nb</a>, <code>_gaussian_project_cov_nb</code> and its two work forms, <code>_gaussian_noise_pair_cov_nb</code></td>
+<td>the Gaussian term at each multipole, its projection on two operators, and the pure-noise term of a pair of the same angular bin</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/assembly_cov.c.html">cosmolike/covariances/assembly_cov.c</a></td>
+<td><code>_gaussian_matrix_cov_nb</code> (parallel), <code>_connected_matrix_cov_nb</code> (parallel)</td>
+<td>the Gaussian matrix of the measured rows, and the connected matrix from the projected trispectrum</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/operators_cov.c.html">cosmolike/covariances/operators_cov.c</a></td>
+<td><code>_realspace_operator_cov_coefficients_nb</code>, <code>_realspace_operator_cov_nb</code></td>
+<td>the bin-averaged real-space operators by the Jacobi recurrence (DLMF 18.9.2)</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/nonlimber_cov.c.html">cosmolike/covariances/nonlimber_cov.c</a></td>
+<td><code>_nonlimber_pairs_cov_transfer_nb</code>, <code>_nonlimber_pairs_cov_sum_nb</code></td>
+<td>the non-Limber correction's transfers and its sums over wavenumber</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/fftlog_cov.c.html">cosmolike/covariances/fftlog_cov.c</a></td>
+<td><code>_fftlog_execute_cov_mellin_nb</code>, <code>_fftlog_execute_cov_waves_nb</code>, <code>_fftlog_execute_cov_factors_nb</code>, <code>_fftlog_execute_cov_coeffs_nb</code>, <code>_fftlog_execute_cov_scale_nb</code></td>
+<td>the steps of the covariance's own FFTLog: the Mellin kernels by their recurrence in $\ell$, the wavenumber grids, the coefficients, and the normalization</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/ssc_cov.c.html">cosmolike/covariances/ssc_cov.c</a></td>
+<td><a href="#def-_ssc_mask_variance_cov_nb">_ssc_mask_variance_cov_nb</a></td>
+<td>$\sigma_b^2(\chi)$ at each radial node</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/production_interface_cov.cpp.html">cosmolike/covariances/production_interface_cov.cpp</a></td>
+<td><code>_spectra_matrix_cov_nb</code></td>
+<td>the pairs' spectra copied into the symmetric <code>[ell][field][field]</code> layout</td>
+</tr>
+<tr>
+<td><a href="../../../files/cosmolike/covariances/components_interface_cov.cpp.html">cosmolike/covariances/components_interface_cov.cpp</a></td>
+<td><code>_finite_cov_nb</code>, <code>_finite_cov_chunks_nb</code> (parallel)</td>
+<td>the check that an array holds no NaN or infinity</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bits.</strong> The C computes most of these loops on SIMD registers with fused multiply-adds, often tiled. Each kernel computes one lane's arithmetic, in the C's order, with <a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma">fma</a> where the C fuses: A projection's sum, for example, is $\sum_\ell K_{i\ell}G_\ell K_{j\ell}$ formed as the left operator weighted once by $G$, then one fused multiply-add per multipole in increasing $\ell$, each $(i, j)$ its own chain. The parallel kernels split their tasks (blocks of pairs, observable pairs, or probe and bin pairs) into contiguous chunks spread over the threads, each chunk with its own work arrays, and each task computed serially and written only to its own entries and their mirrors, so the matrices are the serial loop's on any number of threads. pycosmolike's <code>docs/speed.md</code> gives the full covariance as 209.5 s on one thread of a cluster node and 71.6 s on four, against the C's 279.1 s and 88.6 s.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_linear_power_logk_rows_cov_nb'><h3><span class='kind'>function</span>_linear_power_logk_rows_cov_nb</h3>
+<p class='muted'><a href='#L27-L59'>lines 27–59</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L27-L59'>GitHub</a></p>
+<div class='notes'><p>The linear power at $k = 10^{\log_{10}k + s}$ for rows of wavenumbers in one redshift slice, each row in two passes: the interpolated $\ln P$, then its exponential by <a href="../../../files/pycosmolike/kernels/_accel.py.html#def-exp_row">exp_row</a> with the unit factor. The exponential is the one step whose values differ from the translation's (by up to one unit in the last place); it made the covariance at full accuracy 14% faster on one thread (<code>docs/status.md</code>).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of linear_power_logk_rows_cov&#x27;s z slice and row loops, in the plain loops&#x27; operations, each
+row in two passes (the interpolated ln P, then its exponential with the unit factor).
+
+Parameters: lnPL [nk+1][nz+1], cosmology.lnPL; nk, nz, its sizes; j, dy, the z bracket and weight; log10k
+    [nrow][ncol]; total_shift; log10k_min, inv_dx, the table&#x27;s log10 k axis; coverH0; power [nrow][ncol], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-exp_row'>exp_row</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-_tree_averages_logk_cov_nb'>_tree_averages_logk_cov_nb</a></p>
+<details><summary>External calls (3)</summary><p><code>int</code>, <code>numpy.empty</code> ×2, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_tree_averages_logk_cov_nb'><h3><span class='kind'>function</span>_tree_averages_logk_cov_nb</h3>
+<p class='muted'><a href='#L63-L88'>lines 63–88</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L63-L88'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Parallel Numba kernel of tree_averages_logk_cov&#x27;s loop over blocks of pair_block pairs: each block&#x27;s power
+rows (_linear_power_logk_rows_cov_nb) into its thread&#x27;s buffer, then its averages (perturbation_cov&#x27;s
+_tree_averages_cov_nb, which takes the pairs four at a time), the blocks split into nchunk contiguous chunks
+spread over the threads (accel.threads), each with one buffer. Each pair&#x27;s values depend only on its own row, so
+they are the serial loop&#x27;s on any number of threads.
+
+Parameters: lnPL, nk, nz, j, dy, total_shift, log10k_min, inv_dx, coverH0: as _linear_power_logk_rows_cov_nb&#x27;s;
+    log10s [npair][nangle]; k0, k1, pk0, pk1 [npair], corner, weight [nangle]: as _tree_averages_cov_nb&#x27;s;
+    pair_block; nchunk; average [3][npair], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_linear_power_logk_rows_cov_nb'>_linear_power_logk_rows_cov_nb</a></li>
+<li><a href='#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a></li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>kernels._accel.prange</code>, <code>min</code>, <code>numpy.empty</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-_limber_spectra_cov_sum_nb'><h3><span class='kind'>function</span>_limber_spectra_cov_sum_nb</h3>
+<p class='muted'><a href='#L92-L147'>lines 92–147</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L92-L147'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of limber_spectra_cov&#x27;s radial sums: out[p][index] = the sum over nodes, in order, of
+fma(window[index][A_p][node]*window[index][B_p][node], measure[node][index], total), the arithmetic of one lane
+of the C&#x27;s two-lane SIMD loop (each pair&#x27;s own total; one product, then one fused multiply-add per node).
+
+At each multipole four pairs&#x27; sums advance together along the nodes (each still its own chain, in node order,
+its total in a local variable), so that the independent chains overlap in the processor&#x27;s pipelines; the
+multipoles are split into nchunk contiguous chunks spread over the threads (_accel.prange), each chunk with its
+own row for the measure of one multipole.
+
+Parameters: window [nell][nfield][nnode]; measure [nnode][nell] (dchi P/f_K^2); pairs [2][npair] (int);
+    nchunk; out [npair][nell], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span> ×5</li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>kernels._accel.prange</code>, <code>numpy.empty</code>, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_limber_spectra_cov_power_nb'><h3><span class='kind'>function</span>_limber_spectra_cov_power_nb</h3>
+<p class='muted'><a href='#L151-L175'>lines 151–175</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L151-L175'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Parallel Numba kernel of limber_spectra_cov&#x27;s loop over the distance nodes without RSD, the power half: at
+each node the Limber wavenumbers k = (ell+1/2)/f_K, the power there (p_lin_at_a or p_nonlin_at_a through
+their twins, the z cell once per node), and the radial measure dchi P/f_K^2, in the plain loop&#x27;s operations;
+the nodes are split into nchunk contiguous chunks spread over the threads (_accel.prange), each node writing
+only its own rows.
+
+Parameters: nell; ell_half [nell], ell+1/2; geometry [4][nnode] (a, chi, f_K, dchi); anchored: true for
+    linear == 2, the read at a = 1 times growth[node]^2; growth [nnode], D(a) (read only if anchored);
+    power_args, the tuple of cosmo3D.p_at_a_args; nchunk; power [2][nnode][nell], written: [0] the measure,
+    [1] the power.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_p_read_nb'>_p_read_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_p_zcell_nb'>_p_zcell_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>kernels._accel.prange</code>, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_limber_spectra_cov_windows_nb'><h3><span class='kind'>function</span>_limber_spectra_cov_windows_nb</h3>
+<p class='muted'><a href='#L179-L207'>lines 179–207</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L179-L207'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of limber_spectra_cov&#x27;s window loop without RSD, for all nodes: each field&#x27;s complete window at
+each multipole, density plus magnification for lens fields, the spin factor times (lensing + NLA) for source
+fields, each value by the plain loop&#x27;s operations, filled in the array&#x27;s order (multipole, field, node).
+
+Parameters: ell [nell]; base [3][nfield][nnode], the snapshot&#x27;s windows; nlens; nchunk, the contiguous chunks
+    of multipoles spread over the threads (_accel.prange); window [nell][nfield][nnode], written.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (3)</summary><p><code>kernels._accel.prange</code>, <code>math.sqrt</code>, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_fill_radial_cov_nb'><h3><span class='kind'>function</span>_fill_radial_cov_nb</h3>
+<p class='muted'><a href='#L211-L251'>lines 211–251</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L211-L251'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of fill_radial_cov&#x27;s loop over the samples, for a flat cosmology (f_K = chi) and without the
+NLA window: each sample&#x27;s distances, measure, and base windows, with chi_all, nz_lens_photoz, nz_source_photoz,
+gb1, and gbmag through their twins, in the plain loop&#x27;s operations and order.
+
+Parameters: nnode, nlens, amin: as there; inv_da, (nwindow-1)/(1-amin); lensing_front, 1.5 Omega_m; chi_args,
+    lens_args, source_args, bias_args: the twins&#x27; arguments; efficiency [nfield][nwindow]; geometry [4][nnode],
+    rows 1 and 2 written, row 3 multiplied by dchi/da; window [3][nfield][nnode], rows 0 and 1 written.
+Returns: -1, or the first sample with a nonpositive distance or measure (the samples before it are filled).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_gb1_nb'>_gb1_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_gbmag_nb'>_gbmag_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_source_photoz_nb'>_nz_source_photoz_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>int</code>, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_lensing_efficiency_cov_density_nb'><h3><span class='kind'>function</span>_lensing_efficiency_cov_density_nb</h3>
+<p class='muted'><a href='#L255-L277'>lines 255–277</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L255-L277'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of lensing_efficiency_cov&#x27;s grid and n(z) loops: chi(a) on the uniform-a grid (0 at a = 1) and
+n(z)/a^2 of every field, with chi, nz_lens_photoz, and nz_source_photoz through their twins, in the plain loops&#x27;
+operations (the midpoint path of the photo-z functions).
+
+Parameters: amin, da, nlens: as lensing_efficiency_cov&#x27;s; chi_args, lens_args, source_args: the twins&#x27;
+    arguments; distance [nwindow] and density [nfield][nwindow], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_source_photoz_nb'>_nz_source_photoz_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+</section>
+<section class='def' id='def-_lensing_efficiency_cov_nb'><h3><span class='kind'>function</span>_lensing_efficiency_cov_nb</h3>
+<p class='muted'><a href='#L281-L308'>lines 281–308</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L281-L308'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of lensing_efficiency_cov&#x27;s cumulative trapezoid sums, one SIMD lane per integral (lane 0 the
+density, lane 1 the density over the distance, 0 at the last node), in the plain loop&#x27;s operations and order.
+
+Parameters: distance [nwindow] (chi, 0 at a = 1); density [nfield][nwindow], n(z)/a^2; da;
+    efficiency [nfield][nwindow], written: A - chi B.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_paired_f3_cov_nb'><h3><span class='kind'>function</span>_paired_f3_cov_nb</h3>
+<p class='muted'><a href='#L313-L319'>lines 313–319</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L313-L319'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and operations.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_tree_averages_cov_nb'>_tree_averages_cov_nb</a> ×8</p>
+</section>
+<section class='def' id='def-_tree_averages_cov_nb'><h3><span class='kind'>function</span>_tree_averages_cov_nb</h3>
+<p class='muted'><a href='#L323-L453'>lines 323–453</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L323-L453'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane of the plain loop
+(the angle-independent pieces of G, the angular sums of P_s, P_s G and P_s G^2 with the same fused
+multiply-adds, fmsub as fma(2/7, sum, -correction) and fnmadd as fma(-mu, slope, base)), then the analytic F2/F3
+terms, in the plain loop&#x27;s operations and order.
+The pairs are taken four at a time: G and the weighted power of each at every node into work rows (a loop with
+no sum in it, which the compiler can vectorize), then the twelve sums advanced together node by node, so that
+one pair&#x27;s additions do not wait for another&#x27;s; each sum still adds its own terms in the nodes&#x27; order. A last
+group short of four repeats its last pair in the spare lanes, whose sums are not written.
+
+Parameters: k0, k1 [npair], K and Q; pk0, pk1 [npair], P_K and P_Q; corner, weight [nangle]; ps [npair][nangle];
+    average [3][npair], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_paired_f3_cov_nb'>_paired_f3_cov_nb</a> ×8</li>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span> ×12</li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-_tree_averages_logk_cov_nb'>_tree_averages_logk_cov_nb</a></p>
+<details><summary>External calls (3)</summary><p><code>min</code>, <code>numpy.empty</code> ×2, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_gaussian_wick_cov_nb'><h3><span class='kind'>function</span>_gaussian_wick_cov_nb</h3>
+<p class='muted'><a href='#L458-L471'>lines 458–471</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L458-L471'>GitHub</a></p>
+<div class='notes'><p>At each multipole $\ell$, with the spectra $C$ and noises $N$ of the four fields,</p>
+<p>$$G(\ell) = \frac{C_{AC}C_{BD} + C_{AD}C_{BC} + C_{AC}N_{BD} + N_{AC}C_{BD} + C_{AD}N_{BC} + N_{AD}C_{BC} + N_\mathrm{pure}}{(2\ell+1)\,f_\mathrm{sky}},$$</p>
+<p>the Gaussian term of Krause &amp; Eifler (2017), Eq. A2, per multipole, with $f_\mathrm{sky} = \Omega_\mathrm{s}/4\pi$ and the pure-noise term passed in (in real space it is taken out and added per angular bin by <code>_gaussian_noise_pair_cov_nb</code>, $N_AN_B/A_\mathrm{pair}$ times the pairings the probe allows).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.
+
+Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;
+    gaussian [nell], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a> ×2</p>
+<details><summary>External calls (2)</summary><p><code>float</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-_gaussian_project_cov_transposed_nb'><h3><span class='kind'>function</span>_gaussian_project_cov_transposed_nb</h3>
+<p class='muted'><a href='#L475-L500'>lines 475–500</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L475-L500'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright4], the columns
+padded with zeros to a multiple of 4), for a caller that projects many blocks from the same operators: every
+(i, j) sum is its own chain, in increasing ell, of fma(K_left[i][ell]*G[ell], K_right[j][ell], total), the
+weight rounded first, as in the plain loop; the chains advance together, one multipole at a time, and the
+innermost loop, over the right columns, is one fused multiply-add per column.
+
+Parameters: left_t, right_t [&gt;=nell][nright4]: the operators, transposed; gaussian [nell]; nell; total
+    [&gt;=nleft][&gt;=nright4]: work; out [nleft][nright], written (its shape gives nleft and nright).
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>range</code> ×7</p></details>
+</section>
+<section class='def' id='def-_gaussian_project_cov_nb'><h3><span class='kind'>function</span>_gaussian_project_cov_nb</h3>
+<p class='muted'><a href='#L504-L517'>lines 504–517</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L504-L517'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of
+fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of
+the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).
+The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.
+
+Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],
+    written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>numpy.empty</code> ×3</p></details>
+</section>
+<section class='def' id='def-_gaussian_project_cov_work_nb'><h3><span class='kind'>function</span>_gaussian_project_cov_work_nb</h3>
+<p class='muted'><a href='#L521-L561'>lines 521–561</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L521-L561'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).
+
+Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the
+nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in
+chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other
+side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs
+into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The
+columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding
+columns&#x27; sums are discarded.
+
+Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted
+    [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with
+    nright4 = nright rounded up to a multiple of 4.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-_connected_matrix_cov_nb'>_connected_matrix_cov_nb</a>, <a href='#def-_gaussian_project_cov_nb'>_gaussian_project_cov_nb</a></p>
+<details><summary>External calls (2)</summary><p><code>min</code>, <code>range</code> ×14</p></details>
+</section>
+<section class='def' id='def-_gaussian_noise_pair_cov_nb'><h3><span class='kind'>function</span>_gaussian_noise_pair_cov_nb</h3>
+<p class='muted'><a href='#L565-L582'>lines 565–582</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L565-L582'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.
+
+Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);
+    pair_area_sr2. Returns: the covariance for the same angular bin.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_gaussian_matrix_cov_nb'>_gaussian_matrix_cov_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>int</code> ×2</p></details>
+</section>
+<section class='def' id='def-_connected_matrix_cov_nb'><h3><span class='kind'>function</span>_connected_matrix_cov_nb</h3>
+<p class='muted'><a href='#L587-L631'>lines 587–631</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L587-L631'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pair), with
+gaussian_project_cov&#x27;s kernel inside, in the plain loop&#x27;s operations: the tasks are split into nchunk
+contiguous chunks spread over the threads (accel.threads), each chunk with its own work arrays; each task is
+computed serially and writes only its own entries (and their mirrors), so the matrix is the serial loop&#x27;s on any
+number of threads.
+
+Parameters: tasks int [4*ntask], (left probe, right probe, left bin, right bin); counts int [4]; groups int
+    [4*nobs]; windows [4*nobs][nnode], the pair windows by group slot; projected [(4*nbin)^2][nnode]; measure
+    [nnode]; nobs, nbin; largest, the largest count; nchunk; output [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_project_cov_work_nb'>_gaussian_project_cov_work_nb</a></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>kernels._accel.prange</code>, <code>numpy.empty</code> ×5, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_gaussian_matrix_cov_nb'><h3><span class='kind'>function</span>_gaussian_matrix_cov_nb</h3>
+<p class='muted'><a href='#L635-L707'>lines 635–707</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L635-L707'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= s), with
+gaussian_wick_cov&#x27;s, gaussian_project_cov&#x27;s, and gaussian_noise_pair_cov&#x27;s kernels inside, in the plain loop&#x27;s
+operations: the tasks are split into nchunk contiguous chunks spread over the threads (accel.threads), each
+chunk with its own work arrays; each task is computed serially and writes only its own block (and its mirror),
+so the matrix is the serial loop&#x27;s on any number of threads. The operators are first copied once, transposed
+([estimator][multipole][bin], the bins padded with zeros to a multiple of 4), for the projection of every block
+(_gaussian_project_cov_transposed_nb).
+
+Parameters: tasks int [2*ntask]; rows int [nobs*3]; spectra, b_spectra [nfield*nfield][nell] (b_spectra unused
+    unless has_b); noise [nfield]; kernels [(4 or 1)*nbin][nell]; ell_min, nell, nbin, nfield; fsky =
+    area_sr/(4 pi); pair_area [nbin] (unused in Fourier space); realspace; nchunk; output
+    [nobs*nbin][nobs*nbin], written in full.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_gaussian_noise_pair_cov_nb'>_gaussian_noise_pair_cov_nb</a></li>
+<li><a href='#def-_gaussian_project_cov_transposed_nb'>_gaussian_project_cov_transposed_nb</a></li>
+<li><a href='#def-_gaussian_wick_cov_nb'>_gaussian_wick_cov_nb</a> ×2</li>
+</ul>
+<details><summary>External calls (4)</summary><p><code>kernels._accel.prange</code>, <code>numpy.empty</code> ×3, <code>numpy.zeros</code>, <code>range</code> ×8</p></details>
+</section>
+<section class='def' id='def-_realspace_operator_cov_coefficients_nb'><h3><span class='kind'>function</span>_realspace_operator_cov_coefficients_nb</h3>
+<p class='muted'><a href='#L712-L739'>lines 712–739</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L712-L739'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the Jacobi recurrence
+(DLMF 18.9.2) and the normalization at ell = n + first_ell, in the plain loop&#x27;s operations and order.
+
+Parameters: alpha, beta, the Jacobi indices of the probe; is_gamma_t (the probe takes the square-root
+    factor); first_ell; ndegree; coefficient [4][&gt;=ndegree], written.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (3)</summary><p><code>float</code> ×2, <code>math.sqrt</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-_realspace_operator_cov_nb'><h3><span class='kind'>function</span>_realspace_operator_cov_nb</h3>
+<p class='muted'><a href='#L743-L770'>lines 743–770</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L743-L770'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the
+weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,
+as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused
+multiply-adds, each value by the plain loop&#x27;s operations. The sum and the recurrence are two passes over the
+nodes (the plain loop takes them node pair by node pair; the recurrence of a node reads nothing of another).
+
+Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,
+    current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;
+    output [first_ell+ndegree], written from first_ell on.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span> ×4</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+</section>
+<section class='def' id='def-_nonlimber_pairs_cov_transfer_nb'><h3><span class='kind'>function</span>_nonlimber_pairs_cov_transfer_nb</h3>
+<p class='muted'><a href='#L775-L804'>lines 775–804</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L775-L804'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of nonlimber_pairs_cov&#x27;s loops at one multipole: the power times the radial measure, then each
+field&#x27;s total transfer (density, plus the spin-weighted lensing or magnification term, minus the RSD term), in
+the plain loops&#x27; operations.
+
+Parameters: k [nk], the wavenumbers; power [nk], P_lin(k), multiplied in place by the measure; nk, dlnchi, ell,
+    nlens, nfield, nrsd: as there; transfer [ncomponent][nk], this multipole&#x27;s rows, the fields&#x27; rows changed in
+    place.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>math.sqrt</code>, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_nonlimber_pairs_cov_sum_nb'><h3><span class='kind'>function</span>_nonlimber_pairs_cov_sum_nb</h3>
+<p class='muted'><a href='#L808-L827'>lines 808–827</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L808-L827'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipole and field pair,
+the sum over nodes, in order, of fma(weight[index][node], F_A*F_B, total), the arithmetic of one lane of the
+C&#x27;s two-lane SIMD loop.
+
+Parameters: transfer [16][ncomponent][nk]; weight [16][nk], the measure times P_lin; pairs [2][npair] (int);
+    count, the multipoles in the block; first, its first ell; exact [npair][lmax-1], written at
+    first+index-2.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_mellin_nb'><h3><span class='kind'>function</span>_fftlog_execute_cov_mellin_nb</h3>
+<p class='muted'><a href='#L832-L859'>lines 832–859</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L832-L859'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s table of Mellin kernels for one parity: at each frequency, the seed
+stored for the first multipole of the parity and stepped up by two with M_(l+2)(s) = (l+s)/(l+3-s) M_l(s), in
+the plain loop&#x27;s operations and order. The complex division is written out as CPython&#x27;s (the larger component
+of the divisor divides first, then two real divisions), so that each quotient is the plain loop&#x27;s.
+
+Parameters: first, nell, nfreq, period: as there; parity (0 or 1); seeds [nfreq] (complex): M_l(s_j) at l =
+    first+parity; kernel [&gt;=nell][nfreq] (complex), written at the multipoles of this parity.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (4)</summary><p><code>abs</code> ×2, <code>complex</code> ×2, <code>float</code>, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_waves_nb'><h3><span class='kind'>function</span>_fftlog_execute_cov_waves_nb</h3>
+<p class='muted'><a href='#L863-L872'>lines 863–872</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L863-L872'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s k grids, in the plain loop&#x27;s operations.
+
+Parameters: first, nell, nk, extra, dlnchi, chi_max: as there; wave [&gt;=nell][&gt;=nk], written.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>math.exp</code>, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_factors_nb'><h3><span class='kind'>function</span>_fftlog_execute_cov_factors_nb</h3>
+<p class='muted'><a href='#L876-L898'>lines 876–898</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L876-L898'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of what fftlog_execute_cov&#x27;s coefficient loop computes alike for every field at one multipole:
+at each frequency the Mellin kernel as the density fields use it (shared[0]), divided by (l+s-2)(l+3-s) for
+lensing (shared[1]), and that times (s-1)(s-2) for RSD (shared[2]), and the output-grid phase (shared[3]),
+advanced by rotation and reset exactly every 64 nodes, in the plain loop&#x27;s operations and order.
+
+Parameters: kernel [nfreq] (complex); nfreq; ell; period; phase_step; shared [4][nfreq] (complex), written.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (3)</summary><p><code>cmath.exp</code> ×2, <code>complex</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_coeffs_nb'><h3><span class='kind'>function</span>_fftlog_execute_cov_coeffs_nb</h3>
+<p class='muted'><a href='#L902-L912'>lines 902–912</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L902-L912'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole, from the factors of
+_fftlog_execute_cov_factors_nb: the field&#x27;s forward transform times its form of the kernel, times the phase,
+conjugated for the complex-to-real inverse, in the plain loop&#x27;s operations and order.
+
+Parameters: forward [nfreq] (complex); value [nfreq] (complex), the kernel in the field&#x27;s form; phase [nfreq]
+    (complex); scratch [nfreq] (complex), written; nfreq.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+</section>
+<section class='def' id='def-_fftlog_execute_cov_scale_nb'><h3><span class='kind'>function</span>_fftlog_execute_cov_scale_nb</h3>
+<p class='muted'><a href='#L916-L924'>lines 916–924</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L916-L924'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), each lane of the
+two-lane loop and the odd tail rounded as the plain loop rounds them.
+
+Parameters: input [nk]; wave [nk]; output [nk], written; nk; nfft (as a double).
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+</section>
+<section class='def' id='def-_ssc_mask_variance_cov_nb'><h3><span class='kind'>function</span>_ssc_mask_variance_cov_nb</h3>
+<p class='muted'><a href='#L929-L943'>lines 929–943</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L929-L943'>GitHub</a></p>
+<div class='notes'><p>At each radial node,</p>
+<p>$$\sigma_b^2(\chi) = \frac{1}{f_K(\chi)^2}\sum_L \frac{(2L+1)\,C_L}{\Omega_\mathrm{s}^2}\,P_\mathrm{lin}\!\left(\frac{L+\frac12}{f_K(\chi)}\right),$$</p>
+<p>$C_L$ the footprint's angular power (<a href="../../../files/pycosmolike/covariance/covariance.py.html#def-cap_mask">cap_mask</a>), one fused multiply-add per multipole in increasing $L$.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial node (the weight
+(2L+1) C_L/area^2, one fused multiply-add per multipole in increasing L, then the division by f_K^2).
+
+Parameters: mask_cl [nmask]; distance [nnode]; power [nnode][nmask]; inv_area2; sigma2 [nnode], written.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-fma'>fma</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_spectra_matrix_cov_nb'><h3><span class='kind'>function</span>_spectra_matrix_cov_nb</h3>
+<p class='muted'><a href='#L948-L964'>lines 948–964</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L948-L964'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][field][field] layout:
+spectra[node][first][second] = spectra[node][second][first] = triangular[pair][node], the pairs in the upper
+triangle&#x27;s order (first, then second &gt;= first), one multipole after another, so that the writes run through
+the output&#x27;s memory in order.
+
+Parameters: triangular [npair][nell]; nfield; spectra [nell][nfield][nfield], written.
+Returns: nothing.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>range</code> ×3</p></details>
+</section>
+<section class='def' id='def-_finite_cov_nb'><h3><span class='kind'>function</span>_finite_cov_nb</h3>
+<p class='muted'><a href='#L969-L977'>lines 969–977</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L969-L977'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of finite_cov&#x27;s scan: True when every element of the flat array is finite.
+
+Parameters: data [count], the values. Returns: True if none is NaN or infinite.</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>math.isfinite</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-_finite_cov_chunks_nb'><h3><span class='kind'>function</span>_finite_cov_chunks_nb</h3>
+<p class='muted'><a href='#L981-L999'>lines 981–999</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py#L981-L999'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Parallel Numba kernel of finite_cov&#x27;s scan for a large array: nchunk contiguous chunks spread over the
+threads (accel.threads), each counting its elements that are not finite (an integer count, with no exit inside
+the chunk, so the compiler can vectorize the scan); the answer does not depend on the number of threads.
+
+Parameters: data [count], the values; nchunk. Returns: True if none is NaN or infinite.</pre></details>
+
+
+<details><summary>External calls (4)</summary><p><code>kernels._accel.prange</code>, <code>math.isfinite</code>, <code>numpy.zeros</code>, <code>range</code> ×2</p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/covariance.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The covariance&#x27;s kernels: the Limber spectra and windows, the tree-level averages, the Gaussian Wick terms and</span></span>
+<span class="line" id="L2"><span class="ln">2</span><span class='hs'>projections, the real-space operators, the non-Limber pair sums, the FFTLog steps, the mask variance, and the matrices&#x27;</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>assembly and checks.</span></span>
+<span class="line" id="L4"><span class="ln">4</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>The kernels of the translation&#x27;s modules (`pycosmolike/_translated/`, the module named above each), in their</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>operations: array-in, array-out functions with no state. The translation&#x27;s modules import them from here.</span></span>
+<span class="line" id="L7"><span class="ln">7</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L9"><span class="ln">9</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hk'>import</span> cmath</span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hk'>import</span> math</span>
+<span class="line" id="L12"><span class="ln">12</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L14"><span class="ln">14</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hk'>from</span> pycosmolike.kernels <span class='hk'>import</span> _accel</span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hk'>from</span> pycosmolike.kernels.background <span class='hk'>import</span> (_chi_all_nb, _p_read_nb, _p_zcell_nb)</span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hk'>from</span> pycosmolike.kernels.tracers <span class='hk'>import</span> (_gb1_nb, _gbmag_nb, _nz_lens_photoz_nb, _nz_source_photoz_nb)</span>
+<span class="line" id="L18"><span class="ln">18</span></span>
+<span class="line" id="L19"><span class="ln">19</span>_GAMMA_T = <span class='hn'>2</span>  <span class='hc'># gaussian_cov.py&#x27;s _GAMMA_T</span></span>
+<span class="line" id="L20"><span class="ln">20</span>_PROJECT_CHUNK = <span class='hn'>256</span>  <span class='hc'># gaussian_cov.py&#x27;s _PROJECT_CHUNK</span></span>
+<span class="line" id="L21"><span class="ln">21</span>_W_THETA = <span class='hn'>3</span>  <span class='hc'># gaussian_cov.py&#x27;s _W_THETA</span></span>
+<span class="line" id="L22"><span class="ln">22</span>_XI_MINUS = <span class='hn'>1</span>  <span class='hc'># gaussian_cov.py&#x27;s _XI_MINUS</span></span>
+<span class="line" id="L23"><span class="ln">23</span></span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/spectra_cov.py</span></span>
+<span class="line" id="L26"><span class="ln">26</span>@_accel.njit</span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hk'>def</span> _linear_power_logk_rows_cov_nb(lnPL, nk, nz, j, dy, log10k, total_shift, log10k_min, inv_dx, coverH0, power):</span>
+<span class="line" id="L28"><span class="ln">28</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of linear_power_logk_rows_cov&#x27;s z slice and row loops, in the plain loops&#x27; operations, each</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>    row in two passes (the interpolated ln P, then its exponential with the unit factor).</span></span>
+<span class="line" id="L30"><span class="ln">30</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>    Parameters: lnPL [nk+1][nz+1], cosmology.lnPL; nk, nz, its sizes; j, dy, the z bracket and weight; log10k</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>        [nrow][ncol]; total_shift; log10k_min, inv_dx, the table&#x27;s log10 k axis; coverH0; power [nrow][ncol], written.</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L35"><span class="ln">35</span>    <span class='hb'>slice</span> = np.empty(<span class='hn'>2</span> * nk)</span>
+<span class="line" id="L36"><span class="ln">36</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L37"><span class="ln">37</span>        <span class='hb'>slice</span>[<span class='hn'>2</span>*i] = lnPL[i, nz]</span>
+<span class="line" id="L38"><span class="ln">38</span>        <span class='hb'>slice</span>[<span class='hn'>2</span>*i+<span class='hn'>1</span>] = ((<span class='hn'>1.0</span>-dy) * lnPL[i, j]</span>
+<span class="line" id="L39"><span class="ln">39</span>                        + dy * lnPL[i, j+<span class='hn'>1</span>])</span>
+<span class="line" id="L40"><span class="ln">40</span>    nrow = log10k.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L41"><span class="ln">41</span>    ncol = log10k.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L42"><span class="ln">42</span>    bits = np.empty(ncol, dtype=np.int64)</span>
+<span class="line" id="L43"><span class="ln">43</span>    <span class='hk'>for</span> row <span class='hk'>in</span> <span class='hb'>range</span>(nrow):</span>
+<span class="line" id="L44"><span class="ln">44</span>        <span class='hk'>for</span> m <span class='hk'>in</span> <span class='hb'>range</span>(ncol):</span>
+<span class="line" id="L45"><span class="ln">45</span>            lg = log10k[row, m] + total_shift</span>
+<span class="line" id="L46"><span class="ln">46</span>            i = <span class='hb'>int</span>((lg - log10k_min) * inv_dx)</span>
+<span class="line" id="L47"><span class="ln">47</span>            <span class='hk'>if</span> i &lt; <span class='hn'>0</span>:</span>
+<span class="line" id="L48"><span class="ln">48</span>                i = <span class='hn'>0</span></span>
+<span class="line" id="L49"><span class="ln">49</span>            <span class='hk'>if</span> i &gt; nk - <span class='hn'>2</span>:</span>
+<span class="line" id="L50"><span class="ln">50</span>                i = nk - <span class='hn'>2</span></span>
+<span class="line" id="L51"><span class="ln">51</span>            dx = (lg - <span class='hb'>slice</span>[<span class='hn'>2</span>*i]) / (<span class='hb'>slice</span>[<span class='hn'>2</span>*i+<span class='hn'>2</span>] - <span class='hb'>slice</span>[<span class='hn'>2</span>*i])</span>
+<span class="line" id="L52"><span class="ln">52</span>            power[row, m] = ((<span class='hn'>1.0</span>-dx) * <span class='hb'>slice</span>[<span class='hn'>2</span>*i+<span class='hn'>1</span>]</span>
+<span class="line" id="L53"><span class="ln">53</span>                             + dx * <span class='hb'>slice</span>[<span class='hn'>2</span>*i+<span class='hn'>3</span>])</span>
+<span class="line" id="L54"><span class="ln">54</span>        _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-exp_row" title="exp_row in pycosmolike/kernels/_accel.py">exp_row</a>(power[row], bits)  <span class='hc'># a second pass over the row: ln P to P, in place</span></span>
+<span class="line" id="L55"><span class="ln">55</span>        <span class='hk'>for</span> m <span class='hk'>in</span> <span class='hb'>range</span>(ncol):</span>
+<span class="line" id="L56"><span class="ln">56</span>            power[row, m] = (power[row, m]</span>
+<span class="line" id="L57"><span class="ln">57</span>                             / (coverH0</span>
+<span class="line" id="L58"><span class="ln">58</span>                                * coverH0</span>
+<span class="line" id="L59"><span class="ln">59</span>                                * coverH0))</span>
+<span class="line" id="L60"><span class="ln">60</span></span>
+<span class="line" id="L61"><span class="ln">61</span></span>
+<span class="line" id="L62"><span class="ln">62</span>@_accel.njit_parallel</span>
+<span class="line" id="L63"><span class="ln">63</span><span class='hk'>def</span> _tree_averages_logk_cov_nb(lnPL, nk, nz, j, dy, log10s, total_shift, log10k_min, inv_dx, coverH0, k0, k1, pk0,</span>
+<span class="line" id="L64"><span class="ln">64</span>                               pk1, corner, weight, pair_block, nchunk, average):</span>
+<span class="line" id="L65"><span class="ln">65</span>    <span class='hs'>&quot;&quot;&quot;Parallel Numba kernel of tree_averages_logk_cov&#x27;s loop over blocks of pair_block pairs: each block&#x27;s power</span></span>
+<span class="line" id="L66"><span class="ln">66</span><span class='hs'>    rows (_linear_power_logk_rows_cov_nb) into its thread&#x27;s buffer, then its averages (perturbation_cov&#x27;s</span></span>
+<span class="line" id="L67"><span class="ln">67</span><span class='hs'>    _tree_averages_cov_nb, which takes the pairs four at a time), the blocks split into nchunk contiguous chunks</span></span>
+<span class="line" id="L68"><span class="ln">68</span><span class='hs'>    spread over the threads (accel.threads), each with one buffer. Each pair&#x27;s values depend only on its own row, so</span></span>
+<span class="line" id="L69"><span class="ln">69</span><span class='hs'>    they are the serial loop&#x27;s on any number of threads.</span></span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span><span class='hs'>    Parameters: lnPL, nk, nz, j, dy, total_shift, log10k_min, inv_dx, coverH0: as _linear_power_logk_rows_cov_nb&#x27;s;</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hs'>        log10s [npair][nangle]; k0, k1, pk0, pk1 [npair], corner, weight [nangle]: as _tree_averages_cov_nb&#x27;s;</span></span>
+<span class="line" id="L73"><span class="ln">73</span><span class='hs'>        pair_block; nchunk; average [3][npair], written.</span></span>
+<span class="line" id="L74"><span class="ln">74</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L75"><span class="ln">75</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L76"><span class="ln">76</span>    npair = log10s.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L77"><span class="ln">77</span>    nangle = log10s.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L78"><span class="ln">78</span>    nblock = (npair + pair_block - <span class='hn'>1</span>) // pair_block</span>
+<span class="line" id="L79"><span class="ln">79</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L80"><span class="ln">80</span>        buffer = np.empty((pair_block, nangle))</span>
+<span class="line" id="L81"><span class="ln">81</span>        <span class='hk'>for</span> block <span class='hk'>in</span> <span class='hb'>range</span>(chunk*nblock//nchunk, (chunk+<span class='hn'>1</span>)*nblock//nchunk):</span>
+<span class="line" id="L82"><span class="ln">82</span>            start = block * pair_block</span>
+<span class="line" id="L83"><span class="ln">83</span>            stop = <span class='hb'>min</span>(start + pair_block, npair)</span>
+<span class="line" id="L84"><span class="ln">84</span>            ps = buffer[:stop-start]</span>
+<span class="line" id="L85"><span class="ln">85</span>            <a href="#def-_linear_power_logk_rows_cov_nb" title="_linear_power_logk_rows_cov_nb in pycosmolike/kernels/covariance.py">_linear_power_logk_rows_cov_nb</a>(lnPL, nk, nz, j, dy, log10s[start:stop], total_shift, log10k_min, inv_dx,</span>
+<span class="line" id="L86"><span class="ln">86</span>                                           coverH0, ps)</span>
+<span class="line" id="L87"><span class="ln">87</span>            <a href="#def-_tree_averages_cov_nb" title="_tree_averages_cov_nb in pycosmolike/kernels/covariance.py">_tree_averages_cov_nb</a>(k0[start:stop], k1[start:stop], pk0[start:stop],</span>
+<span class="line" id="L88"><span class="ln">88</span>                                                   pk1[start:stop], corner, weight, ps, average[:, start:stop])</span>
+<span class="line" id="L89"><span class="ln">89</span></span>
+<span class="line" id="L90"><span class="ln">90</span></span>
+<span class="line" id="L91"><span class="ln">91</span>@_accel.njit_parallel</span>
+<span class="line" id="L92"><span class="ln">92</span><span class='hk'>def</span> _limber_spectra_cov_sum_nb(window, measure, pairs, nchunk, out):</span>
+<span class="line" id="L93"><span class="ln">93</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of limber_spectra_cov&#x27;s radial sums: out[p][index] = the sum over nodes, in order, of</span></span>
+<span class="line" id="L94"><span class="ln">94</span><span class='hs'>    fma(window[index][A_p][node]*window[index][B_p][node], measure[node][index], total), the arithmetic of one lane</span></span>
+<span class="line" id="L95"><span class="ln">95</span><span class='hs'>    of the C&#x27;s two-lane SIMD loop (each pair&#x27;s own total; one product, then one fused multiply-add per node).</span></span>
+<span class="line" id="L96"><span class="ln">96</span></span>
+<span class="line" id="L97"><span class="ln">97</span><span class='hs'>    At each multipole four pairs&#x27; sums advance together along the nodes (each still its own chain, in node order,</span></span>
+<span class="line" id="L98"><span class="ln">98</span><span class='hs'>    its total in a local variable), so that the independent chains overlap in the processor&#x27;s pipelines; the</span></span>
+<span class="line" id="L99"><span class="ln">99</span><span class='hs'>    multipoles are split into nchunk contiguous chunks spread over the threads (_accel.prange), each chunk with its</span></span>
+<span class="line" id="L100"><span class="ln">100</span><span class='hs'>    own row for the measure of one multipole.</span></span>
+<span class="line" id="L101"><span class="ln">101</span></span>
+<span class="line" id="L102"><span class="ln">102</span><span class='hs'>    Parameters: window [nell][nfield][nnode]; measure [nnode][nell] (dchi P/f_K^2); pairs [2][npair] (int);</span></span>
+<span class="line" id="L103"><span class="ln">103</span><span class='hs'>        nchunk; out [npair][nell], written.</span></span>
+<span class="line" id="L104"><span class="ln">104</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L105"><span class="ln">105</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L106"><span class="ln">106</span>    nell = window.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L107"><span class="ln">107</span>    nnode = window.shape[<span class='hn'>2</span>]</span>
+<span class="line" id="L108"><span class="ln">108</span>    npair = pairs.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L109"><span class="ln">109</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L110"><span class="ln">110</span>        weights = np.empty(nnode)</span>
+<span class="line" id="L111"><span class="ln">111</span>        <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(chunk*nell//nchunk, (chunk+<span class='hn'>1</span>)*nell//nchunk):</span>
+<span class="line" id="L112"><span class="ln">112</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L113"><span class="ln">113</span>                weights[node] = measure[node, index]</span>
+<span class="line" id="L114"><span class="ln">114</span>            rows = window[index]</span>
+<span class="line" id="L115"><span class="ln">115</span>            pair = <span class='hn'>0</span></span>
+<span class="line" id="L116"><span class="ln">116</span>            <span class='hk'>while</span> pair+<span class='hn'>4</span> &lt;= npair:</span>
+<span class="line" id="L117"><span class="ln">117</span>                left0 = rows[pairs[<span class='hn'>0</span>, pair]]</span>
+<span class="line" id="L118"><span class="ln">118</span>                right0 = rows[pairs[<span class='hn'>1</span>, pair]]</span>
+<span class="line" id="L119"><span class="ln">119</span>                left1 = rows[pairs[<span class='hn'>0</span>, pair+<span class='hn'>1</span>]]</span>
+<span class="line" id="L120"><span class="ln">120</span>                right1 = rows[pairs[<span class='hn'>1</span>, pair+<span class='hn'>1</span>]]</span>
+<span class="line" id="L121"><span class="ln">121</span>                left2 = rows[pairs[<span class='hn'>0</span>, pair+<span class='hn'>2</span>]]</span>
+<span class="line" id="L122"><span class="ln">122</span>                right2 = rows[pairs[<span class='hn'>1</span>, pair+<span class='hn'>2</span>]]</span>
+<span class="line" id="L123"><span class="ln">123</span>                left3 = rows[pairs[<span class='hn'>0</span>, pair+<span class='hn'>3</span>]]</span>
+<span class="line" id="L124"><span class="ln">124</span>                right3 = rows[pairs[<span class='hn'>1</span>, pair+<span class='hn'>3</span>]]</span>
+<span class="line" id="L125"><span class="ln">125</span>                total0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L126"><span class="ln">126</span>                total1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L127"><span class="ln">127</span>                total2 = <span class='hn'>0.0</span></span>
+<span class="line" id="L128"><span class="ln">128</span>                total3 = <span class='hn'>0.0</span></span>
+<span class="line" id="L129"><span class="ln">129</span>                <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L130"><span class="ln">130</span>                    weight = weights[node]</span>
+<span class="line" id="L131"><span class="ln">131</span>                    total0 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(left0[node]*right0[node], weight, total0)</span>
+<span class="line" id="L132"><span class="ln">132</span>                    total1 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(left1[node]*right1[node], weight, total1)</span>
+<span class="line" id="L133"><span class="ln">133</span>                    total2 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(left2[node]*right2[node], weight, total2)</span>
+<span class="line" id="L134"><span class="ln">134</span>                    total3 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(left3[node]*right3[node], weight, total3)</span>
+<span class="line" id="L135"><span class="ln">135</span>                out[pair, index] = total0</span>
+<span class="line" id="L136"><span class="ln">136</span>                out[pair+<span class='hn'>1</span>, index] = total1</span>
+<span class="line" id="L137"><span class="ln">137</span>                out[pair+<span class='hn'>2</span>, index] = total2</span>
+<span class="line" id="L138"><span class="ln">138</span>                out[pair+<span class='hn'>3</span>, index] = total3</span>
+<span class="line" id="L139"><span class="ln">139</span>                pair += <span class='hn'>4</span></span>
+<span class="line" id="L140"><span class="ln">140</span>            <span class='hk'>while</span> pair &lt; npair:  <span class='hc'># the last one to three pairs, one chain at a time</span></span>
+<span class="line" id="L141"><span class="ln">141</span>                left0 = rows[pairs[<span class='hn'>0</span>, pair]]</span>
+<span class="line" id="L142"><span class="ln">142</span>                right0 = rows[pairs[<span class='hn'>1</span>, pair]]</span>
+<span class="line" id="L143"><span class="ln">143</span>                total0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L144"><span class="ln">144</span>                <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L145"><span class="ln">145</span>                    total0 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(left0[node]*right0[node], weights[node], total0)</span>
+<span class="line" id="L146"><span class="ln">146</span>                out[pair, index] = total0</span>
+<span class="line" id="L147"><span class="ln">147</span>                pair += <span class='hn'>1</span></span>
+<span class="line" id="L148"><span class="ln">148</span></span>
+<span class="line" id="L149"><span class="ln">149</span></span>
+<span class="line" id="L150"><span class="ln">150</span>@_accel.njit_parallel</span>
+<span class="line" id="L151"><span class="ln">151</span><span class='hk'>def</span> _limber_spectra_cov_power_nb(nell, ell_half, geometry, anchored, growth, power_args, nchunk, power):</span>
+<span class="line" id="L152"><span class="ln">152</span>    <span class='hs'>&quot;&quot;&quot;Parallel Numba kernel of limber_spectra_cov&#x27;s loop over the distance nodes without RSD, the power half: at</span></span>
+<span class="line" id="L153"><span class="ln">153</span><span class='hs'>    each node the Limber wavenumbers k = (ell+1/2)/f_K, the power there (p_lin_at_a or p_nonlin_at_a through</span></span>
+<span class="line" id="L154"><span class="ln">154</span><span class='hs'>    their twins, the z cell once per node), and the radial measure dchi P/f_K^2, in the plain loop&#x27;s operations;</span></span>
+<span class="line" id="L155"><span class="ln">155</span><span class='hs'>    the nodes are split into nchunk contiguous chunks spread over the threads (_accel.prange), each node writing</span></span>
+<span class="line" id="L156"><span class="ln">156</span><span class='hs'>    only its own rows.</span></span>
+<span class="line" id="L157"><span class="ln">157</span></span>
+<span class="line" id="L158"><span class="ln">158</span><span class='hs'>    Parameters: nell; ell_half [nell], ell+1/2; geometry [4][nnode] (a, chi, f_K, dchi); anchored: true for</span></span>
+<span class="line" id="L159"><span class="ln">159</span><span class='hs'>        linear == 2, the read at a = 1 times growth[node]^2; growth [nnode], D(a) (read only if anchored);</span></span>
+<span class="line" id="L160"><span class="ln">160</span><span class='hs'>        power_args, the tuple of cosmo3D.p_at_a_args; nchunk; power [2][nnode][nell], written: [0] the measure,</span></span>
+<span class="line" id="L161"><span class="ln">161</span><span class='hs'>        [1] the power.</span></span>
+<span class="line" id="L162"><span class="ln">162</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L163"><span class="ln">163</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L164"><span class="ln">164</span>    nnode = geometry.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L165"><span class="ln">165</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L166"><span class="ln">166</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(chunk*nnode//nchunk, (chunk+<span class='hn'>1</span>)*nnode//nchunk):</span>
+<span class="line" id="L167"><span class="ln">167</span>            a = geometry[<span class='hn'>0</span>, node]</span>
+<span class="line" id="L168"><span class="ln">168</span>            fk = geometry[<span class='hn'>2</span>, node]</span>
+<span class="line" id="L169"><span class="ln">169</span>            cell, dy = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_p_zcell_nb" title="_p_zcell_nb in pycosmolike/kernels/background.py">_p_zcell_nb</a>(<span class='hn'>1.0</span> <span class='hk'>if</span> anchored <span class='hk'>else</span> a, power_args)</span>
+<span class="line" id="L170"><span class="ln">170</span>            <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(nell):</span>
+<span class="line" id="L171"><span class="ln">171</span>                pk = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_p_read_nb" title="_p_read_nb in pycosmolike/kernels/background.py">_p_read_nb</a>(ell_half[index]/fk, cell, dy, power_args)</span>
+<span class="line" id="L172"><span class="ln">172</span>                <span class='hk'>if</span> anchored:</span>
+<span class="line" id="L173"><span class="ln">173</span>                    pk *= growth[node]*growth[node]</span>
+<span class="line" id="L174"><span class="ln">174</span>                power[<span class='hn'>1</span>, node, index] = pk</span>
+<span class="line" id="L175"><span class="ln">175</span>                power[<span class='hn'>0</span>, node, index] = geometry[<span class='hn'>3</span>, node]*pk/(fk*fk)</span>
+<span class="line" id="L176"><span class="ln">176</span></span>
+<span class="line" id="L177"><span class="ln">177</span></span>
+<span class="line" id="L178"><span class="ln">178</span>@_accel.njit_parallel</span>
+<span class="line" id="L179"><span class="ln">179</span><span class='hk'>def</span> _limber_spectra_cov_windows_nb(ell, base, nlens, nchunk, window):</span>
+<span class="line" id="L180"><span class="ln">180</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of limber_spectra_cov&#x27;s window loop without RSD, for all nodes: each field&#x27;s complete window at</span></span>
+<span class="line" id="L181"><span class="ln">181</span><span class='hs'>    each multipole, density plus magnification for lens fields, the spin factor times (lensing + NLA) for source</span></span>
+<span class="line" id="L182"><span class="ln">182</span><span class='hs'>    fields, each value by the plain loop&#x27;s operations, filled in the array&#x27;s order (multipole, field, node).</span></span>
+<span class="line" id="L183"><span class="ln">183</span></span>
+<span class="line" id="L184"><span class="ln">184</span><span class='hs'>    Parameters: ell [nell]; base [3][nfield][nnode], the snapshot&#x27;s windows; nlens; nchunk, the contiguous chunks</span></span>
+<span class="line" id="L185"><span class="ln">185</span><span class='hs'>        of multipoles spread over the threads (_accel.prange); window [nell][nfield][nnode], written.</span></span>
+<span class="line" id="L186"><span class="ln">186</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L187"><span class="ln">187</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L188"><span class="ln">188</span>    nell = ell.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L189"><span class="ln">189</span>    nfield = base.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L190"><span class="ln">190</span>    nnode = window.shape[<span class='hn'>2</span>]</span>
+<span class="line" id="L191"><span class="ln">191</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L192"><span class="ln">192</span>        <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(chunk*nell//nchunk, (chunk+<span class='hn'>1</span>)*nell//nchunk):</span>
+<span class="line" id="L193"><span class="ln">193</span>            l = ell[index]</span>
+<span class="line" id="L194"><span class="ln">194</span>            ell_shift = l+<span class='hn'>0.5</span></span>
+<span class="line" id="L195"><span class="ln">195</span>            magnification = l*(l+<span class='hn'>1.0</span>)/(ell_shift*ell_shift)</span>
+<span class="line" id="L196"><span class="ln">196</span>            shear = (math.sqrt((l-<span class='hn'>1.0</span>)*l*(l+<span class='hn'>1.0</span>)*(l+<span class='hn'>2.0</span>))</span>
+<span class="line" id="L197"><span class="ln">197</span>                     / (ell_shift*ell_shift))</span>
+<span class="line" id="L198"><span class="ln">198</span>            <span class='hk'>for</span> field <span class='hk'>in</span> <span class='hb'>range</span>(nfield):</span>
+<span class="line" id="L199"><span class="ln">199</span>                <span class='hk'>if</span> field &lt; nlens:</span>
+<span class="line" id="L200"><span class="ln">200</span>                    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L201"><span class="ln">201</span>                        window[index, field, node] = (base[<span class='hn'>0</span>, field, node]</span>
+<span class="line" id="L202"><span class="ln">202</span>                                                      + magnification*base[<span class='hn'>1</span>, field, node])</span>
+<span class="line" id="L203"><span class="ln">203</span>                <span class='hk'>else</span>:</span>
+<span class="line" id="L204"><span class="ln">204</span>                    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L205"><span class="ln">205</span>                        window[index, field, node] = (shear</span>
+<span class="line" id="L206"><span class="ln">206</span>                                                      * (base[<span class='hn'>1</span>, field, node]</span>
+<span class="line" id="L207"><span class="ln">207</span>                                                         + base[<span class='hn'>2</span>, field, node]))</span>
+<span class="line" id="L208"><span class="ln">208</span></span>
+<span class="line" id="L209"><span class="ln">209</span></span>
+<span class="line" id="L210"><span class="ln">210</span>@_accel.njit</span>
+<span class="line" id="L211"><span class="ln">211</span><span class='hk'>def</span> _fill_radial_cov_nb(nnode, nlens, amin, inv_da, lensing_front, chi_args, lens_args, source_args, bias_args,</span>
+<span class="line" id="L212"><span class="ln">212</span>                        efficiency, geometry, window):</span>
+<span class="line" id="L213"><span class="ln">213</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of fill_radial_cov&#x27;s loop over the samples, for a flat cosmology (f_K = chi) and without the</span></span>
+<span class="line" id="L214"><span class="ln">214</span><span class='hs'>    NLA window: each sample&#x27;s distances, measure, and base windows, with chi_all, nz_lens_photoz, nz_source_photoz,</span></span>
+<span class="line" id="L215"><span class="ln">215</span><span class='hs'>    gb1, and gbmag through their twins, in the plain loop&#x27;s operations and order.</span></span>
+<span class="line" id="L216"><span class="ln">216</span></span>
+<span class="line" id="L217"><span class="ln">217</span><span class='hs'>    Parameters: nnode, nlens, amin: as there; inv_da, (nwindow-1)/(1-amin); lensing_front, 1.5 Omega_m; chi_args,</span></span>
+<span class="line" id="L218"><span class="ln">218</span><span class='hs'>        lens_args, source_args, bias_args: the twins&#x27; arguments; efficiency [nfield][nwindow]; geometry [4][nnode],</span></span>
+<span class="line" id="L219"><span class="ln">219</span><span class='hs'>        rows 1 and 2 written, row 3 multiplied by dchi/da; window [3][nfield][nnode], rows 0 and 1 written.</span></span>
+<span class="line" id="L220"><span class="ln">220</span><span class='hs'>    Returns: -1, or the first sample with a nonpositive distance or measure (the samples before it are filled).</span></span>
+<span class="line" id="L221"><span class="ln">221</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L222"><span class="ln">222</span>    nfield = window.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L223"><span class="ln">223</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L224"><span class="ln">224</span>        a = geometry[<span class='hn'>0</span>, node]</span>
+<span class="line" id="L225"><span class="ln">225</span>        z = <span class='hn'>1.0</span>/a-<span class='hn'>1.0</span></span>
+<span class="line" id="L226"><span class="ln">226</span>        chi, dchida = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in pycosmolike/kernels/background.py">_chi_all_nb</a>(a, chi_args)</span>
+<span class="line" id="L227"><span class="ln">227</span>        fk = chi</span>
+<span class="line" id="L228"><span class="ln">228</span>        <span class='hk'>if</span> (<span class='hk'>not</span> (fk &gt; <span class='hn'>0.0</span>)</span>
+<span class="line" id="L229"><span class="ln">229</span>                <span class='hk'>or</span> <span class='hk'>not</span> (dchida &gt; <span class='hn'>0.0</span>)):</span>
+<span class="line" id="L230"><span class="ln">230</span>            <span class='hk'>return</span> node</span>
+<span class="line" id="L231"><span class="ln">231</span>        hubble = <span class='hn'>1.0</span>/((a*a)*dchida)</span>
+<span class="line" id="L232"><span class="ln">232</span>        geometry[<span class='hn'>1</span>, node] = chi</span>
+<span class="line" id="L233"><span class="ln">233</span>        geometry[<span class='hn'>2</span>, node] = fk</span>
+<span class="line" id="L234"><span class="ln">234</span>        geometry[<span class='hn'>3</span>, node] *= dchida</span>
+<span class="line" id="L235"><span class="ln">235</span>        position = (a-amin)*inv_da</span>
+<span class="line" id="L236"><span class="ln">236</span>        left = <span class='hb'>int</span>(position)</span>
+<span class="line" id="L237"><span class="ln">237</span>        fraction = position-left</span>
+<span class="line" id="L238"><span class="ln">238</span>        prefactor = lensing_front*fk/a</span>
+<span class="line" id="L239"><span class="ln">239</span>        <span class='hk'>for</span> field <span class='hk'>in</span> <span class='hb'>range</span>(nfield):</span>
+<span class="line" id="L240"><span class="ln">240</span>            g = ((<span class='hn'>1.0</span>-fraction)*efficiency[field, left]</span>
+<span class="line" id="L241"><span class="ln">241</span>                 + fraction*efficiency[field, left+<span class='hn'>1</span>])</span>
+<span class="line" id="L242"><span class="ln">242</span>            <span class='hk'>if</span> field &lt; nlens:</span>
+<span class="line" id="L243"><span class="ln">243</span>                window[<span class='hn'>0</span>, field, node] = (<a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_gb1_nb" title="_gb1_nb in pycosmolike/kernels/tracers.py">_gb1_nb</a>(z, field, bias_args)</span>
+<span class="line" id="L244"><span class="ln">244</span>                                          * (<a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in pycosmolike/kernels/tracers.py">_nz_lens_photoz_nb</a>(<span class='hn'>1.</span>/a-<span class='hn'>1</span>, field, lens_args)*hubble))</span>
+<span class="line" id="L245"><span class="ln">245</span>                window[<span class='hn'>1</span>, field, node] = (<a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_gbmag_nb" title="_gbmag_nb in pycosmolike/kernels/tracers.py">_gbmag_nb</a>(z, field, bias_args)</span>
+<span class="line" id="L246"><span class="ln">246</span>                                          * prefactor*g)</span>
+<span class="line" id="L247"><span class="ln">247</span>            <span class='hk'>else</span>:</span>
+<span class="line" id="L248"><span class="ln">248</span>                source = field-nlens</span>
+<span class="line" id="L249"><span class="ln">249</span>                window[<span class='hn'>0</span>, field, node] = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_source_photoz_nb" title="_nz_source_photoz_nb in pycosmolike/kernels/tracers.py">_nz_source_photoz_nb</a>(<span class='hn'>1.0</span>/a-<span class='hn'>1.0</span>, source, source_args)*hubble</span>
+<span class="line" id="L250"><span class="ln">250</span>                window[<span class='hn'>1</span>, field, node] = prefactor*g</span>
+<span class="line" id="L251"><span class="ln">251</span>    <span class='hk'>return</span> -<span class='hn'>1</span></span>
+<span class="line" id="L252"><span class="ln">252</span></span>
+<span class="line" id="L253"><span class="ln">253</span></span>
+<span class="line" id="L254"><span class="ln">254</span>@_accel.njit</span>
+<span class="line" id="L255"><span class="ln">255</span><span class='hk'>def</span> _lensing_efficiency_cov_density_nb(amin, da, nlens, chi_args, lens_args, source_args, distance, density):</span>
+<span class="line" id="L256"><span class="ln">256</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of lensing_efficiency_cov&#x27;s grid and n(z) loops: chi(a) on the uniform-a grid (0 at a = 1) and</span></span>
+<span class="line" id="L257"><span class="ln">257</span><span class='hs'>    n(z)/a^2 of every field, with chi, nz_lens_photoz, and nz_source_photoz through their twins, in the plain loops&#x27;</span></span>
+<span class="line" id="L258"><span class="ln">258</span><span class='hs'>    operations (the midpoint path of the photo-z functions).</span></span>
+<span class="line" id="L259"><span class="ln">259</span></span>
+<span class="line" id="L260"><span class="ln">260</span><span class='hs'>    Parameters: amin, da, nlens: as lensing_efficiency_cov&#x27;s; chi_args, lens_args, source_args: the twins&#x27;</span></span>
+<span class="line" id="L261"><span class="ln">261</span><span class='hs'>        arguments; distance [nwindow] and density [nfield][nwindow], written.</span></span>
+<span class="line" id="L262"><span class="ln">262</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L263"><span class="ln">263</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L264"><span class="ln">264</span>    nfield = density.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L265"><span class="ln">265</span>    nwindow = density.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L266"><span class="ln">266</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nwindow):</span>
+<span class="line" id="L267"><span class="ln">267</span>        a = <span class='hn'>1.0</span> <span class='hk'>if</span> node == nwindow-<span class='hn'>1</span> <span class='hk'>else</span> amin+node*da</span>
+<span class="line" id="L268"><span class="ln">268</span>        distance[node] = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in pycosmolike/kernels/background.py">_chi_all_nb</a>(a, chi_args)[<span class='hn'>0</span>]</span>
+<span class="line" id="L269"><span class="ln">269</span>    distance[nwindow-<span class='hn'>1</span>] = <span class='hn'>0.0</span></span>
+<span class="line" id="L270"><span class="ln">270</span>    <span class='hk'>for</span> field <span class='hk'>in</span> <span class='hb'>range</span>(nfield):</span>
+<span class="line" id="L271"><span class="ln">271</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nwindow):</span>
+<span class="line" id="L272"><span class="ln">272</span>            a = <span class='hn'>1.0</span> <span class='hk'>if</span> node == nwindow-<span class='hn'>1</span> <span class='hk'>else</span> amin+node*da</span>
+<span class="line" id="L273"><span class="ln">273</span>            z = <span class='hn'>1.0</span>/a-<span class='hn'>1.0</span></span>
+<span class="line" id="L274"><span class="ln">274</span>            <span class='hk'>if</span> field &lt; nlens:</span>
+<span class="line" id="L275"><span class="ln">275</span>                density[field, node] = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in pycosmolike/kernels/tracers.py">_nz_lens_photoz_nb</a>(z, field, lens_args)/(a*a)</span>
+<span class="line" id="L276"><span class="ln">276</span>            <span class='hk'>else</span>:</span>
+<span class="line" id="L277"><span class="ln">277</span>                density[field, node] = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_source_photoz_nb" title="_nz_source_photoz_nb in pycosmolike/kernels/tracers.py">_nz_source_photoz_nb</a>(z, field-nlens, source_args)/(a*a)</span>
+<span class="line" id="L278"><span class="ln">278</span></span>
+<span class="line" id="L279"><span class="ln">279</span></span>
+<span class="line" id="L280"><span class="ln">280</span>@_accel.njit</span>
+<span class="line" id="L281"><span class="ln">281</span><span class='hk'>def</span> _lensing_efficiency_cov_nb(distance, density, da, efficiency):</span>
+<span class="line" id="L282"><span class="ln">282</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of lensing_efficiency_cov&#x27;s cumulative trapezoid sums, one SIMD lane per integral (lane 0 the</span></span>
+<span class="line" id="L283"><span class="ln">283</span><span class='hs'>    density, lane 1 the density over the distance, 0 at the last node), in the plain loop&#x27;s operations and order.</span></span>
+<span class="line" id="L284"><span class="ln">284</span></span>
+<span class="line" id="L285"><span class="ln">285</span><span class='hs'>    Parameters: distance [nwindow] (chi, 0 at a = 1); density [nfield][nwindow], n(z)/a^2; da;</span></span>
+<span class="line" id="L286"><span class="ln">286</span><span class='hs'>        efficiency [nfield][nwindow], written: A - chi B.</span></span>
+<span class="line" id="L287"><span class="ln">287</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L288"><span class="ln">288</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L289"><span class="ln">289</span>    nfield = density.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L290"><span class="ln">290</span>    nwindow = density.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L291"><span class="ln">291</span>    half = da/<span class='hn'>2.0</span></span>
+<span class="line" id="L292"><span class="ln">292</span>    <span class='hk'>for</span> field <span class='hk'>in</span> <span class='hb'>range</span>(nfield):</span>
+<span class="line" id="L293"><span class="ln">293</span>        previous0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L294"><span class="ln">294</span>        previous1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L295"><span class="ln">295</span>        integral0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L296"><span class="ln">296</span>        integral1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L297"><span class="ln">297</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nwindow):</span>
+<span class="line" id="L298"><span class="ln">298</span>            current0 = density[field, node]</span>
+<span class="line" id="L299"><span class="ln">299</span>            inverse_distance = <span class='hn'>0.0</span></span>
+<span class="line" id="L300"><span class="ln">300</span>            <span class='hk'>if</span> node &lt; nwindow-<span class='hn'>1</span>:</span>
+<span class="line" id="L301"><span class="ln">301</span>                inverse_distance = <span class='hn'>1.0</span>/distance[node]</span>
+<span class="line" id="L302"><span class="ln">302</span>            current1 = density[field, node]*inverse_distance</span>
+<span class="line" id="L303"><span class="ln">303</span>            <span class='hk'>if</span> node &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L304"><span class="ln">304</span>                integral0 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(half, previous0 + current0, integral0)</span>
+<span class="line" id="L305"><span class="ln">305</span>                integral1 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(half, previous1 + current1, integral1)</span>
+<span class="line" id="L306"><span class="ln">306</span>            efficiency[field, node] = integral0-distance[node]*integral1</span>
+<span class="line" id="L307"><span class="ln">307</span>            previous0 = current0</span>
+<span class="line" id="L308"><span class="ln">308</span>            previous1 = current1</span>
+<span class="line" id="L309"><span class="ln">309</span></span>
+<span class="line" id="L310"><span class="ln">310</span></span>
+<span class="line" id="L311"><span class="ln">311</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/perturbation_cov.py</span></span>
+<span class="line" id="L312"><span class="ln">312</span>@_accel.njit</span>
+<span class="line" id="L313"><span class="ln">313</span><span class='hk'>def</span> _paired_f3_cov_nb(paired, other):</span>
+<span class="line" id="L314"><span class="ln">314</span>    <span class='hs'>&quot;&quot;&quot;Numba twin of paired_f3_cov, for the kernel of tree_averages_cov: the same branches and operations.&quot;&quot;&quot;</span></span>
+<span class="line" id="L315"><span class="ln">315</span>    ratio = other/paired</span>
+<span class="line" id="L316"><span class="ln">316</span>    ratio2 = ratio*ratio</span>
+<span class="line" id="L317"><span class="ln">317</span>    <span class='hk'>if</span> ratio &lt;= <span class='hn'>1.0</span>:</span>
+<span class="line" id="L318"><span class="ln">318</span>        <span class='hk'>return</span> -ratio2*(<span class='hn'>9.0</span>-ratio2)/<span class='hn'>126.0</span></span>
+<span class="line" id="L319"><span class="ln">319</span>    <span class='hk'>return</span> -(<span class='hn'>21.0</span>*ratio2-<span class='hn'>12.0</span>+<span class='hn'>7.0</span>/ratio2)/<span class='hn'>252.0</span></span>
+<span class="line" id="L320"><span class="ln">320</span></span>
+<span class="line" id="L321"><span class="ln">321</span></span>
+<span class="line" id="L322"><span class="ln">322</span>@_accel.njit</span>
+<span class="line" id="L323"><span class="ln">323</span><span class='hk'>def</span> _tree_averages_cov_nb(k0, k1, pk0, pk1, corner, weight, ps, average):</span>
+<span class="line" id="L324"><span class="ln">324</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of tree_averages_cov&#x27;s loop: for each pair, the arithmetic of one SIMD lane of the plain loop</span></span>
+<span class="line" id="L325"><span class="ln">325</span><span class='hs'>    (the angle-independent pieces of G, the angular sums of P_s, P_s G and P_s G^2 with the same fused</span></span>
+<span class="line" id="L326"><span class="ln">326</span><span class='hs'>    multiply-adds, fmsub as fma(2/7, sum, -correction) and fnmadd as fma(-mu, slope, base)), then the analytic F2/F3</span></span>
+<span class="line" id="L327"><span class="ln">327</span><span class='hs'>    terms, in the plain loop&#x27;s operations and order.</span></span>
+<span class="line" id="L328"><span class="ln">328</span><span class='hs'>    The pairs are taken four at a time: G and the weighted power of each at every node into work rows (a loop with</span></span>
+<span class="line" id="L329"><span class="ln">329</span><span class='hs'>    no sum in it, which the compiler can vectorize), then the twelve sums advanced together node by node, so that</span></span>
+<span class="line" id="L330"><span class="ln">330</span><span class='hs'>    one pair&#x27;s additions do not wait for another&#x27;s; each sum still adds its own terms in the nodes&#x27; order. A last</span></span>
+<span class="line" id="L331"><span class="ln">331</span><span class='hs'>    group short of four repeats its last pair in the spare lanes, whose sums are not written.</span></span>
+<span class="line" id="L332"><span class="ln">332</span></span>
+<span class="line" id="L333"><span class="ln">333</span><span class='hs'>    Parameters: k0, k1 [npair], K and Q; pk0, pk1 [npair], P_K and P_Q; corner, weight [nangle]; ps [npair][nangle];</span></span>
+<span class="line" id="L334"><span class="ln">334</span><span class='hs'>        average [3][npair], written.</span></span>
+<span class="line" id="L335"><span class="ln">335</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L336"><span class="ln">336</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L337"><span class="ln">337</span>    npair = k0.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L338"><span class="ln">338</span>    nangle = corner.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L339"><span class="ln">339</span>    g_rows = np.empty((<span class='hn'>4</span>, nangle))</span>
+<span class="line" id="L340"><span class="ln">340</span>    w_rows = np.empty((<span class='hn'>4</span>, nangle))</span>
+<span class="line" id="L341"><span class="ln">341</span>    <span class='hk'>for</span> first_pair <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>0</span>, npair, <span class='hn'>4</span>):</span>
+<span class="line" id="L342"><span class="ln">342</span>        <span class='hk'>for</span> lane <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>4</span>):</span>
+<span class="line" id="L343"><span class="ln">343</span>            pair = <span class='hb'>min</span>(first_pair + lane, npair - <span class='hn'>1</span>)</span>
+<span class="line" id="L344"><span class="ln">344</span>            K = k0[pair]</span>
+<span class="line" id="L345"><span class="ln">345</span>            Q = k1[pair]</span>
+<span class="line" id="L346"><span class="ln">346</span>            PK = pk0[pair]</span>
+<span class="line" id="L347"><span class="ln">347</span>            PQ = pk1[pair]</span>
+<span class="line" id="L348"><span class="ln">348</span>            diff = Q-K</span>
+<span class="line" id="L349"><span class="ln">349</span>            diff2 = diff*diff</span>
+<span class="line" id="L350"><span class="ln">350</span>            kq = K*Q</span>
+<span class="line" id="L351"><span class="ln">351</span>            twokq = <span class='hn'>2.0</span>*kq</span>
+<span class="line" id="L352"><span class="ln">352</span>            power_sum = PK+PQ</span>
+<span class="line" id="L353"><span class="ln">353</span>            base = (-<span class='hn'>1.0</span>/<span class='hn'>28.0</span>)*power_sum</span>
+<span class="line" id="L354"><span class="ln">354</span>            k_pq_over_q = (K*PQ)/Q</span>
+<span class="line" id="L355"><span class="ln">355</span>            q_pk_over_k = (Q*PK)/K</span>
+<span class="line" id="L356"><span class="ln">356</span>            ratio_sum = k_pq_over_q+q_pk_over_k</span>
+<span class="line" id="L357"><span class="ln">357</span>            slope = <span class='hn'>0.5</span>*ratio_sum</span>
+<span class="line" id="L358"><span class="ln">358</span>            power_diff = PQ-PK</span>
+<span class="line" id="L359"><span class="ln">359</span>            sum_kq = Q+K</span>
+<span class="line" id="L360"><span class="ln">360</span>            square_diff = diff*sum_kq</span>
+<span class="line" id="L361"><span class="ln">361</span>            correction_product = square_diff*power_diff</span>
+<span class="line" id="L362"><span class="ln">362</span>            correction = <span class='hn'>0.25</span>*correction_product</span>
+<span class="line" id="L363"><span class="ln">363</span>            row = ps[pair]</span>
+<span class="line" id="L364"><span class="ln">364</span>            g_row = g_rows[lane]</span>
+<span class="line" id="L365"><span class="ln">365</span>            w_row = w_rows[lane]</span>
+<span class="line" id="L366"><span class="ln">366</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nangle):</span>
+<span class="line" id="L367"><span class="ln">367</span>                c = corner[node]</span>
+<span class="line" id="L368"><span class="ln">368</span>                mu = corner[node]-<span class='hn'>1.0</span></span>
+<span class="line" id="L369"><span class="ln">369</span>                s2 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(twokq, c, diff2)</span>
+<span class="line" id="L370"><span class="ln">370</span>                proj_q = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(K, c, diff)</span>
+<span class="line" id="L371"><span class="ln">371</span>                qc = Q*c</span>
+<span class="line" id="L372"><span class="ln">372</span>                proj_k = qc-diff</span>
+<span class="line" id="L373"><span class="ln">373</span>                term_q = PQ*(proj_q*proj_q)</span>
+<span class="line" id="L374"><span class="ln">374</span>                term_k = PK*(proj_k*proj_k)</span>
+<span class="line" id="L375"><span class="ln">375</span>                projection_sum = term_q+term_k</span>
+<span class="line" id="L376"><span class="ln">376</span>                numerator = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(<span class='hn'>2.0</span>/<span class='hn'>7.0</span>, projection_sum, -correction)</span>
+<span class="line" id="L377"><span class="ln">377</span>                regular = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(-mu, slope, base)</span>
+<span class="line" id="L378"><span class="ln">378</span>                fraction = numerator/s2</span>
+<span class="line" id="L379"><span class="ln">379</span>                g_row[node] = regular+fraction</span>
+<span class="line" id="L380"><span class="ln">380</span>                w_row[node] = weight[node]*row[node]</span>
+<span class="line" id="L381"><span class="ln">381</span>        sum_p0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L382"><span class="ln">382</span>        sum_b0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L383"><span class="ln">383</span>        sum_t0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L384"><span class="ln">384</span>        sum_p1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L385"><span class="ln">385</span>        sum_b1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L386"><span class="ln">386</span>        sum_t1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L387"><span class="ln">387</span>        sum_p2 = <span class='hn'>0.0</span></span>
+<span class="line" id="L388"><span class="ln">388</span>        sum_b2 = <span class='hn'>0.0</span></span>
+<span class="line" id="L389"><span class="ln">389</span>        sum_t2 = <span class='hn'>0.0</span></span>
+<span class="line" id="L390"><span class="ln">390</span>        sum_p3 = <span class='hn'>0.0</span></span>
+<span class="line" id="L391"><span class="ln">391</span>        sum_b3 = <span class='hn'>0.0</span></span>
+<span class="line" id="L392"><span class="ln">392</span>        sum_t3 = <span class='hn'>0.0</span></span>
+<span class="line" id="L393"><span class="ln">393</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nangle):</span>
+<span class="line" id="L394"><span class="ln">394</span>            weighted_p0 = w_rows[<span class='hn'>0</span>, node]</span>
+<span class="line" id="L395"><span class="ln">395</span>            g0 = g_rows[<span class='hn'>0</span>, node]</span>
+<span class="line" id="L396"><span class="ln">396</span>            weighted_p1 = w_rows[<span class='hn'>1</span>, node]</span>
+<span class="line" id="L397"><span class="ln">397</span>            g1 = g_rows[<span class='hn'>1</span>, node]</span>
+<span class="line" id="L398"><span class="ln">398</span>            weighted_p2 = w_rows[<span class='hn'>2</span>, node]</span>
+<span class="line" id="L399"><span class="ln">399</span>            g2 = g_rows[<span class='hn'>2</span>, node]</span>
+<span class="line" id="L400"><span class="ln">400</span>            weighted_p3 = w_rows[<span class='hn'>3</span>, node]</span>
+<span class="line" id="L401"><span class="ln">401</span>            g3 = g_rows[<span class='hn'>3</span>, node]</span>
+<span class="line" id="L402"><span class="ln">402</span>            sum_p0 = sum_p0+weighted_p0</span>
+<span class="line" id="L403"><span class="ln">403</span>            sum_b0 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p0, g0, sum_b0)</span>
+<span class="line" id="L404"><span class="ln">404</span>            sum_t0 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p0, g0*g0, sum_t0)</span>
+<span class="line" id="L405"><span class="ln">405</span>            sum_p1 = sum_p1+weighted_p1</span>
+<span class="line" id="L406"><span class="ln">406</span>            sum_b1 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p1, g1, sum_b1)</span>
+<span class="line" id="L407"><span class="ln">407</span>            sum_t1 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p1, g1*g1, sum_t1)</span>
+<span class="line" id="L408"><span class="ln">408</span>            sum_p2 = sum_p2+weighted_p2</span>
+<span class="line" id="L409"><span class="ln">409</span>            sum_b2 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p2, g2, sum_b2)</span>
+<span class="line" id="L410"><span class="ln">410</span>            sum_t2 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p2, g2*g2, sum_t2)</span>
+<span class="line" id="L411"><span class="ln">411</span>            sum_p3 = sum_p3+weighted_p3</span>
+<span class="line" id="L412"><span class="ln">412</span>            sum_b3 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p3, g3, sum_b3)</span>
+<span class="line" id="L413"><span class="ln">413</span>            sum_t3 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weighted_p3, g3*g3, sum_t3)</span>
+<span class="line" id="L414"><span class="ln">414</span>        pair = first_pair</span>
+<span class="line" id="L415"><span class="ln">415</span>        <span class='hk'>if</span> pair &lt; npair:</span>
+<span class="line" id="L416"><span class="ln">416</span>            p = pk0[pair]</span>
+<span class="line" id="L417"><span class="ln">417</span>            q = pk1[pair]</span>
+<span class="line" id="L418"><span class="ln">418</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L419"><span class="ln">419</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L420"><span class="ln">420</span>            average[<span class='hn'>0</span>, pair] = sum_p0</span>
+<span class="line" id="L421"><span class="ln">421</span>            average[<span class='hn'>1</span>, pair] = (<span class='hn'>12.0</span>/<span class='hn'>7.0</span>)*p*q+<span class='hn'>2.0</span>*sum_b0</span>
+<span class="line" id="L422"><span class="ln">422</span>            average[<span class='hn'>2</span>, pair] = (<span class='hn'>12.0</span>*first*p*p*q+<span class='hn'>12.0</span>*second*q*q*p</span>
+<span class="line" id="L423"><span class="ln">423</span>                                + <span class='hn'>8.0</span>*sum_t0)</span>
+<span class="line" id="L424"><span class="ln">424</span>        pair = first_pair + <span class='hn'>1</span></span>
+<span class="line" id="L425"><span class="ln">425</span>        <span class='hk'>if</span> pair &lt; npair:</span>
+<span class="line" id="L426"><span class="ln">426</span>            p = pk0[pair]</span>
+<span class="line" id="L427"><span class="ln">427</span>            q = pk1[pair]</span>
+<span class="line" id="L428"><span class="ln">428</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L429"><span class="ln">429</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L430"><span class="ln">430</span>            average[<span class='hn'>0</span>, pair] = sum_p1</span>
+<span class="line" id="L431"><span class="ln">431</span>            average[<span class='hn'>1</span>, pair] = (<span class='hn'>12.0</span>/<span class='hn'>7.0</span>)*p*q+<span class='hn'>2.0</span>*sum_b1</span>
+<span class="line" id="L432"><span class="ln">432</span>            average[<span class='hn'>2</span>, pair] = (<span class='hn'>12.0</span>*first*p*p*q+<span class='hn'>12.0</span>*second*q*q*p</span>
+<span class="line" id="L433"><span class="ln">433</span>                                + <span class='hn'>8.0</span>*sum_t1)</span>
+<span class="line" id="L434"><span class="ln">434</span>        pair = first_pair + <span class='hn'>2</span></span>
+<span class="line" id="L435"><span class="ln">435</span>        <span class='hk'>if</span> pair &lt; npair:</span>
+<span class="line" id="L436"><span class="ln">436</span>            p = pk0[pair]</span>
+<span class="line" id="L437"><span class="ln">437</span>            q = pk1[pair]</span>
+<span class="line" id="L438"><span class="ln">438</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L439"><span class="ln">439</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L440"><span class="ln">440</span>            average[<span class='hn'>0</span>, pair] = sum_p2</span>
+<span class="line" id="L441"><span class="ln">441</span>            average[<span class='hn'>1</span>, pair] = (<span class='hn'>12.0</span>/<span class='hn'>7.0</span>)*p*q+<span class='hn'>2.0</span>*sum_b2</span>
+<span class="line" id="L442"><span class="ln">442</span>            average[<span class='hn'>2</span>, pair] = (<span class='hn'>12.0</span>*first*p*p*q+<span class='hn'>12.0</span>*second*q*q*p</span>
+<span class="line" id="L443"><span class="ln">443</span>                                + <span class='hn'>8.0</span>*sum_t2)</span>
+<span class="line" id="L444"><span class="ln">444</span>        pair = first_pair + <span class='hn'>3</span></span>
+<span class="line" id="L445"><span class="ln">445</span>        <span class='hk'>if</span> pair &lt; npair:</span>
+<span class="line" id="L446"><span class="ln">446</span>            p = pk0[pair]</span>
+<span class="line" id="L447"><span class="ln">447</span>            q = pk1[pair]</span>
+<span class="line" id="L448"><span class="ln">448</span>            first = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k0[pair], k1[pair])</span>
+<span class="line" id="L449"><span class="ln">449</span>            second = <a href="#def-_paired_f3_cov_nb" title="_paired_f3_cov_nb in pycosmolike/kernels/covariance.py">_paired_f3_cov_nb</a>(k1[pair], k0[pair])</span>
+<span class="line" id="L450"><span class="ln">450</span>            average[<span class='hn'>0</span>, pair] = sum_p3</span>
+<span class="line" id="L451"><span class="ln">451</span>            average[<span class='hn'>1</span>, pair] = (<span class='hn'>12.0</span>/<span class='hn'>7.0</span>)*p*q+<span class='hn'>2.0</span>*sum_b3</span>
+<span class="line" id="L452"><span class="ln">452</span>            average[<span class='hn'>2</span>, pair] = (<span class='hn'>12.0</span>*first*p*p*q+<span class='hn'>12.0</span>*second*q*q*p</span>
+<span class="line" id="L453"><span class="ln">453</span>                                + <span class='hn'>8.0</span>*sum_t3)</span>
+<span class="line" id="L454"><span class="ln">454</span></span>
+<span class="line" id="L455"><span class="ln">455</span></span>
+<span class="line" id="L456"><span class="ln">456</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/gaussian_cov.py</span></span>
+<span class="line" id="L457"><span class="ln">457</span>@_accel.njit</span>
+<span class="line" id="L458"><span class="ln">458</span><span class='hk'>def</span> _gaussian_wick_cov_nb(ell_min, nell, fsky, cl_ac, cl_bd, cl_ad, cl_bc, noise_ac, noise_bd, noise_ad, noise_bc,</span>
+<span class="line" id="L459"><span class="ln">459</span>                          pure_noise, gaussian):</span>
+<span class="line" id="L460"><span class="ln">460</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of gaussian_wick_cov&#x27;s loop over multipoles, in its operations and order.</span></span>
+<span class="line" id="L461"><span class="ln">461</span></span>
+<span class="line" id="L462"><span class="ln">462</span><span class='hs'>    Parameters: as gaussian_wick_cov, with the four spectra rows and noises unpacked and pure_noise precomputed;</span></span>
+<span class="line" id="L463"><span class="ln">463</span><span class='hs'>        gaussian [nell], written.</span></span>
+<span class="line" id="L464"><span class="ln">464</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L465"><span class="ln">465</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L466"><span class="ln">466</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nell):</span>
+<span class="line" id="L467"><span class="ln">467</span>        signal = cl_ac[node]*cl_bd[node] + cl_ad[node]*cl_bc[node]</span>
+<span class="line" id="L468"><span class="ln">468</span>        mixed_ac_bd = cl_ac[node]*noise_bd + noise_ac*cl_bd[node]</span>
+<span class="line" id="L469"><span class="ln">469</span>        mixed_ad_bc = cl_ad[node]*noise_bc + noise_ad*cl_bc[node]</span>
+<span class="line" id="L470"><span class="ln">470</span>        mode_count = (<span class='hn'>2.0</span>*(ell_min + <span class='hb'>float</span>(node)) + <span class='hn'>1.0</span>)*fsky</span>
+<span class="line" id="L471"><span class="ln">471</span>        gaussian[node] = (signal + mixed_ac_bd + mixed_ad_bc + pure_noise)/mode_count</span>
+<span class="line" id="L472"><span class="ln">472</span></span>
+<span class="line" id="L473"><span class="ln">473</span></span>
+<span class="line" id="L474"><span class="ln">474</span>@_accel.njit_inline</span>
+<span class="line" id="L475"><span class="ln">475</span><span class='hk'>def</span> _gaussian_project_cov_transposed_nb(left_t, right_t, gaussian, nell, total, out):</span>
+<span class="line" id="L476"><span class="ln">476</span>    <span class='hs'>&quot;&quot;&quot;The sums of _gaussian_project_cov_work_nb from operators already transposed ([nell][nright4], the columns</span></span>
+<span class="line" id="L477"><span class="ln">477</span><span class='hs'>    padded with zeros to a multiple of 4), for a caller that projects many blocks from the same operators: every</span></span>
+<span class="line" id="L478"><span class="ln">478</span><span class='hs'>    (i, j) sum is its own chain, in increasing ell, of fma(K_left[i][ell]*G[ell], K_right[j][ell], total), the</span></span>
+<span class="line" id="L479"><span class="ln">479</span><span class='hs'>    weight rounded first, as in the plain loop; the chains advance together, one multipole at a time, and the</span></span>
+<span class="line" id="L480"><span class="ln">480</span><span class='hs'>    innermost loop, over the right columns, is one fused multiply-add per column.</span></span>
+<span class="line" id="L481"><span class="ln">481</span></span>
+<span class="line" id="L482"><span class="ln">482</span><span class='hs'>    Parameters: left_t, right_t [&gt;=nell][nright4]: the operators, transposed; gaussian [nell]; nell; total</span></span>
+<span class="line" id="L483"><span class="ln">483</span><span class='hs'>        [&gt;=nleft][&gt;=nright4]: work; out [nleft][nright], written (its shape gives nleft and nright).</span></span>
+<span class="line" id="L484"><span class="ln">484</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L485"><span class="ln">485</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L486"><span class="ln">486</span>    nleft = out.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L487"><span class="ln">487</span>    nright = out.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L488"><span class="ln">488</span>    nright4 = right_t.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L489"><span class="ln">489</span>    <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L490"><span class="ln">490</span>        <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright4):</span>
+<span class="line" id="L491"><span class="ln">491</span>            total[left, right] = <span class='hn'>0.0</span></span>
+<span class="line" id="L492"><span class="ln">492</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nell):</span>
+<span class="line" id="L493"><span class="ln">493</span>        g = gaussian[node]</span>
+<span class="line" id="L494"><span class="ln">494</span>        <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L495"><span class="ln">495</span>            w = left_t[node, left]*g</span>
+<span class="line" id="L496"><span class="ln">496</span>            <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright4):</span>
+<span class="line" id="L497"><span class="ln">497</span>                total[left, right] = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(w, right_t[node, right], total[left, right])</span>
+<span class="line" id="L498"><span class="ln">498</span>    <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L499"><span class="ln">499</span>        <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright):</span>
+<span class="line" id="L500"><span class="ln">500</span>            out[left, right] = total[left, right]</span>
+<span class="line" id="L501"><span class="ln">501</span></span>
+<span class="line" id="L502"><span class="ln">502</span></span>
+<span class="line" id="L503"><span class="ln">503</span>@_accel.njit</span>
+<span class="line" id="L504"><span class="ln">504</span><span class='hk'>def</span> _gaussian_project_cov_nb(kernel_left, kernel_right, gaussian, nell, out):</span>
+<span class="line" id="L505"><span class="ln">505</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of gaussian_project_cov: out[i][j] = the sum over nodes, in increasing ell, of</span></span>
+<span class="line" id="L506"><span class="ln">506</span><span class='hs'>    fma(kernel_left[i][node]*gaussian[node], kernel_right[j][node], total), the arithmetic of one SIMD lane of</span></span>
+<span class="line" id="L507"><span class="ln">507</span><span class='hs'>    the C&#x27;s tiled loop (the left row weighted once by G, then one fused multiply-add per node for each column).</span></span>
+<span class="line" id="L508"><span class="ln">508</span><span class='hs'>    The work arrays are allocated here; the loops are _gaussian_project_cov_work_nb&#x27;s.</span></span>
+<span class="line" id="L509"><span class="ln">509</span></span>
+<span class="line" id="L510"><span class="ln">510</span><span class='hs'>    Parameters: kernel_left [nleft][nell]; kernel_right [nright][nell]; gaussian [nell]; nell; out [nleft][nright],</span></span>
+<span class="line" id="L511"><span class="ln">511</span><span class='hs'>        written.</span></span>
+<span class="line" id="L512"><span class="ln">512</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L513"><span class="ln">513</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L514"><span class="ln">514</span>    nleft = kernel_left.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L515"><span class="ln">515</span>    nright4 = (kernel_right.shape[<span class='hn'>0</span>] + <span class='hn'>3</span>)//<span class='hn'>4</span>*<span class='hn'>4</span></span>
+<span class="line" id="L516"><span class="ln">516</span>    <a href="#def-_gaussian_project_cov_work_nb" title="_gaussian_project_cov_work_nb in pycosmolike/kernels/covariance.py">_gaussian_project_cov_work_nb</a>(kernel_left, kernel_right, gaussian, nell, np.empty((_PROJECT_CHUNK, nleft)),</span>
+<span class="line" id="L517"><span class="ln">517</span>                                  np.empty((_PROJECT_CHUNK, nright4)), np.empty((nleft, nright4)), out)</span>
+<span class="line" id="L518"><span class="ln">518</span></span>
+<span class="line" id="L519"><span class="ln">519</span></span>
+<span class="line" id="L520"><span class="ln">520</span>@_accel.njit_inline</span>
+<span class="line" id="L521"><span class="ln">521</span><span class='hk'>def</span> _gaussian_project_cov_work_nb(kernel_left, kernel_right, gaussian, nell, weighted, right_t, total, out):</span>
+<span class="line" id="L522"><span class="ln">522</span>    <span class='hs'>&quot;&quot;&quot;The loops of _gaussian_project_cov_nb, on work arrays passed in (for a caller that runs it many times).</span></span>
+<span class="line" id="L523"><span class="ln">523</span></span>
+<span class="line" id="L524"><span class="ln">524</span><span class='hs'>    Every (i, j) sum is its own chain, in increasing ell, as in the plain loop; the loops are ordered so that the</span></span>
+<span class="line" id="L525"><span class="ln">525</span><span class='hs'>    nleft*nright chains advance together, one multipole at a time, over copies of the operators transposed in</span></span>
+<span class="line" id="L526"><span class="ln">526</span><span class='hs'>    chunks of _PROJECT_CHUNK multipoles: each operator row is read from memory once, not once per row of the other</span></span>
+<span class="line" id="L527"><span class="ln">527</span><span class='hs'>    side, and the innermost loop, over the right columns, is one fused multiply-add per column, which LLVM packs</span></span>
+<span class="line" id="L528"><span class="ln">528</span><span class='hs'>    into 4-lane vector instructions (vfmadd...pd on ymm registers), each lane still its own column&#x27;s chain. The</span></span>
+<span class="line" id="L529"><span class="ln">529</span><span class='hs'>    columns are padded with zeros to a multiple of 4, so that no column falls to a scalar remainder; the padding</span></span>
+<span class="line" id="L530"><span class="ln">530</span><span class='hs'>    columns&#x27; sums are discarded.</span></span>
+<span class="line" id="L531"><span class="ln">531</span></span>
+<span class="line" id="L532"><span class="ln">532</span><span class='hs'>    Parameters: kernel_left, kernel_right, gaussian, nell, out: as _gaussian_project_cov_nb&#x27;s; weighted</span></span>
+<span class="line" id="L533"><span class="ln">533</span><span class='hs'>        [_PROJECT_CHUNK][&gt;=nleft], right_t [_PROJECT_CHUNK][&gt;=nright4], total [&gt;=nleft][&gt;=nright4]: work, with</span></span>
+<span class="line" id="L534"><span class="ln">534</span><span class='hs'>        nright4 = nright rounded up to a multiple of 4.</span></span>
+<span class="line" id="L535"><span class="ln">535</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L536"><span class="ln">536</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L537"><span class="ln">537</span>    nleft = kernel_left.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L538"><span class="ln">538</span>    nright = kernel_right.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L539"><span class="ln">539</span>    nright4 = (nright + <span class='hn'>3</span>)//<span class='hn'>4</span>*<span class='hn'>4</span></span>
+<span class="line" id="L540"><span class="ln">540</span>    <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L541"><span class="ln">541</span>        <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright4):</span>
+<span class="line" id="L542"><span class="ln">542</span>            total[left, right] = <span class='hn'>0.0</span></span>
+<span class="line" id="L543"><span class="ln">543</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(_PROJECT_CHUNK):</span>
+<span class="line" id="L544"><span class="ln">544</span>        <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright, nright4):</span>
+<span class="line" id="L545"><span class="ln">545</span>            right_t[node, right] = <span class='hn'>0.0</span></span>
+<span class="line" id="L546"><span class="ln">546</span>    <span class='hk'>for</span> start <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>0</span>, nell, _PROJECT_CHUNK):</span>
+<span class="line" id="L547"><span class="ln">547</span>        stop = <span class='hb'>min</span>(start + _PROJECT_CHUNK, nell)</span>
+<span class="line" id="L548"><span class="ln">548</span>        <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L549"><span class="ln">549</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(start, stop):</span>
+<span class="line" id="L550"><span class="ln">550</span>                weighted[node-start, left] = kernel_left[left, node]*gaussian[node]</span>
+<span class="line" id="L551"><span class="ln">551</span>        <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright):</span>
+<span class="line" id="L552"><span class="ln">552</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(start, stop):</span>
+<span class="line" id="L553"><span class="ln">553</span>                right_t[node-start, right] = kernel_right[right, node]</span>
+<span class="line" id="L554"><span class="ln">554</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(stop-start):</span>
+<span class="line" id="L555"><span class="ln">555</span>            <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L556"><span class="ln">556</span>                w = weighted[node, left]</span>
+<span class="line" id="L557"><span class="ln">557</span>                <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright4):</span>
+<span class="line" id="L558"><span class="ln">558</span>                    total[left, right] = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(w, right_t[node, right], total[left, right])</span>
+<span class="line" id="L559"><span class="ln">559</span>    <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L560"><span class="ln">560</span>        <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(nright):</span>
+<span class="line" id="L561"><span class="ln">561</span>            out[left, right] = total[left, right]</span>
+<span class="line" id="L562"><span class="ln">562</span></span>
+<span class="line" id="L563"><span class="ln">563</span></span>
+<span class="line" id="L564"><span class="ln">564</span>@_accel.njit_inline</span>
+<span class="line" id="L565"><span class="ln">565</span><span class='hk'>def</span> _gaussian_noise_pair_cov_nb(probe_left, probe_right, a, b, c, d, noise_a, noise_b, pair_area_sr2):</span>
+<span class="line" id="L566"><span class="ln">566</span>    <span class='hs'>&quot;&quot;&quot;Twin of gaussian_noise_pair_cov after its checks (the caller makes them), in its operations.</span></span>
+<span class="line" id="L567"><span class="ln">567</span></span>
+<span class="line" id="L568"><span class="ln">568</span><span class='hs'>    Parameters: probe_left, probe_right; a, b, c, d, the catalog IDs (fields); noise_a, noise_b (noise_ab);</span></span>
+<span class="line" id="L569"><span class="ln">569</span><span class='hs'>        pair_area_sr2. Returns: the covariance for the same angular bin.</span></span>
+<span class="line" id="L570"><span class="ln">570</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L571"><span class="ln">571</span>    <span class='hk'>if</span> probe_left != probe_right:</span>
+<span class="line" id="L572"><span class="ln">572</span>        <span class='hk'>return</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L573"><span class="ln">573</span>    direct = <span class='hb'>int</span>(a == c</span>
+<span class="line" id="L574"><span class="ln">574</span>                 <span class='hk'>and</span> b == d)</span>
+<span class="line" id="L575"><span class="ln">575</span>    exchanged = <span class='hb'>int</span>(a == d</span>
+<span class="line" id="L576"><span class="ln">576</span>                    <span class='hk'>and</span> b == c)</span>
+<span class="line" id="L577"><span class="ln">577</span>    pair_variance = noise_a*noise_b/pair_area_sr2</span>
+<span class="line" id="L578"><span class="ln">578</span>    <span class='hk'>if</span> probe_left == _GAMMA_T:</span>
+<span class="line" id="L579"><span class="ln">579</span>        <span class='hk'>return</span> direct*pair_variance</span>
+<span class="line" id="L580"><span class="ln">580</span>    <span class='hk'>if</span> probe_left == _W_THETA:</span>
+<span class="line" id="L581"><span class="ln">581</span>        <span class='hk'>return</span> (direct + exchanged)*pair_variance</span>
+<span class="line" id="L582"><span class="ln">582</span>    <span class='hk'>return</span> <span class='hn'>2.0</span>*(direct + exchanged)*pair_variance</span>
+<span class="line" id="L583"><span class="ln">583</span></span>
+<span class="line" id="L584"><span class="ln">584</span></span>
+<span class="line" id="L585"><span class="ln">585</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/assembly_cov.py</span></span>
+<span class="line" id="L586"><span class="ln">586</span>@_accel.njit_parallel</span>
+<span class="line" id="L587"><span class="ln">587</span><span class='hk'>def</span> _connected_matrix_cov_nb(tasks, counts, groups, windows, projected, measure, nobs, nbin, largest, nchunk,</span>
+<span class="line" id="L588"><span class="ln">588</span>                             output):</span>
+<span class="line" id="L589"><span class="ln">589</span>    <span class='hs'>&quot;&quot;&quot;Parallel Numba kernel of connected_matrix_cov&#x27;s loop over the tasks (probe pair and bin pair), with</span></span>
+<span class="line" id="L590"><span class="ln">590</span><span class='hs'>    gaussian_project_cov&#x27;s kernel inside, in the plain loop&#x27;s operations: the tasks are split into nchunk</span></span>
+<span class="line" id="L591"><span class="ln">591</span><span class='hs'>    contiguous chunks spread over the threads (accel.threads), each chunk with its own work arrays; each task is</span></span>
+<span class="line" id="L592"><span class="ln">592</span><span class='hs'>    computed serially and writes only its own entries (and their mirrors), so the matrix is the serial loop&#x27;s on any</span></span>
+<span class="line" id="L593"><span class="ln">593</span><span class='hs'>    number of threads.</span></span>
+<span class="line" id="L594"><span class="ln">594</span></span>
+<span class="line" id="L595"><span class="ln">595</span><span class='hs'>    Parameters: tasks int [4*ntask], (left probe, right probe, left bin, right bin); counts int [4]; groups int</span></span>
+<span class="line" id="L596"><span class="ln">596</span><span class='hs'>        [4*nobs]; windows [4*nobs][nnode], the pair windows by group slot; projected [(4*nbin)^2][nnode]; measure</span></span>
+<span class="line" id="L597"><span class="ln">597</span><span class='hs'>        [nnode]; nobs, nbin; largest, the largest count; nchunk; output [nobs*nbin][nobs*nbin], written in full.</span></span>
+<span class="line" id="L598"><span class="ln">598</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L599"><span class="ln">599</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L600"><span class="ln">600</span>    ntask = tasks.shape[<span class='hn'>0</span>]//<span class='hn'>4</span></span>
+<span class="line" id="L601"><span class="ln">601</span>    nnode = measure.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L602"><span class="ln">602</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L603"><span class="ln">603</span>        weight = np.empty(nnode)</span>
+<span class="line" id="L604"><span class="ln">604</span>        block = np.empty((largest, largest))</span>
+<span class="line" id="L605"><span class="ln">605</span>        weighted = np.empty((_PROJECT_CHUNK, largest))</span>
+<span class="line" id="L606"><span class="ln">606</span>        right_t = np.empty((_PROJECT_CHUNK, (largest + <span class='hn'>3</span>)//<span class='hn'>4</span>*<span class='hn'>4</span>))</span>
+<span class="line" id="L607"><span class="ln">607</span>        totals = np.empty((largest, (largest + <span class='hn'>3</span>)//<span class='hn'>4</span>*<span class='hn'>4</span>))</span>
+<span class="line" id="L608"><span class="ln">608</span>        <span class='hk'>for</span> task <span class='hk'>in</span> <span class='hb'>range</span>(chunk*ntask//nchunk, (chunk+<span class='hn'>1</span>)*ntask//nchunk):</span>
+<span class="line" id="L609"><span class="ln">609</span>            left = tasks[<span class='hn'>4</span>*task]</span>
+<span class="line" id="L610"><span class="ln">610</span>            right = tasks[<span class='hn'>4</span>*task+<span class='hn'>1</span>]</span>
+<span class="line" id="L611"><span class="ln">611</span>            first = tasks[<span class='hn'>4</span>*task+<span class='hn'>2</span>]</span>
+<span class="line" id="L612"><span class="ln">612</span>            second = tasks[<span class='hn'>4</span>*task+<span class='hn'>3</span>]</span>
+<span class="line" id="L613"><span class="ln">613</span>            i = left*nbin+first</span>
+<span class="line" id="L614"><span class="ln">614</span>            j = right*nbin+second</span>
+<span class="line" id="L615"><span class="ln">615</span>            matter = projected[i*(<span class='hn'>4</span>*nbin)+j]</span>
+<span class="line" id="L616"><span class="ln">616</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L617"><span class="ln">617</span>                weight[node] = measure[node]*matter[node]</span>
+<span class="line" id="L618"><span class="ln">618</span>            nleft = counts[left]</span>
+<span class="line" id="L619"><span class="ln">619</span>            nright = counts[right]</span>
+<span class="line" id="L620"><span class="ln">620</span>            <a href="#def-_gaussian_project_cov_work_nb" title="_gaussian_project_cov_work_nb in pycosmolike/kernels/covariance.py">_gaussian_project_cov_work_nb</a>(windows[left*nobs:left*nobs+nleft],</span>
+<span class="line" id="L621"><span class="ln">621</span>                                                       windows[right*nobs:right*nobs+nright], weight, nnode,</span>
+<span class="line" id="L622"><span class="ln">622</span>                                                       weighted, right_t, totals, block)</span>
+<span class="line" id="L623"><span class="ln">623</span>            diagonal = (left == right</span>
+<span class="line" id="L624"><span class="ln">624</span>                        <span class='hk'>and</span> first == second)</span>
+<span class="line" id="L625"><span class="ln">625</span>            <span class='hk'>for</span> a <span class='hk'>in</span> <span class='hb'>range</span>(nleft):</span>
+<span class="line" id="L626"><span class="ln">626</span>                start = a <span class='hk'>if</span> diagonal <span class='hk'>else</span> <span class='hn'>0</span></span>
+<span class="line" id="L627"><span class="ln">627</span>                <span class='hk'>for</span> b <span class='hk'>in</span> <span class='hb'>range</span>(start, nright):</span>
+<span class="line" id="L628"><span class="ln">628</span>                    row = groups[left*nobs+a]*nbin+first</span>
+<span class="line" id="L629"><span class="ln">629</span>                    col = groups[right*nobs+b]*nbin+second</span>
+<span class="line" id="L630"><span class="ln">630</span>                    output[row, col] = block[a, b]</span>
+<span class="line" id="L631"><span class="ln">631</span>                    output[col, row] = block[a, b]</span>
+<span class="line" id="L632"><span class="ln">632</span></span>
+<span class="line" id="L633"><span class="ln">633</span></span>
+<span class="line" id="L634"><span class="ln">634</span>@_accel.njit_parallel</span>
+<span class="line" id="L635"><span class="ln">635</span><span class='hk'>def</span> _gaussian_matrix_cov_nb(tasks, rows, spectra, b_spectra, has_b, noise, kernels, ell_min, nell, nbin, nfield,</span>
+<span class="line" id="L636"><span class="ln">636</span>                            fsky, pair_area, realspace, nchunk, output):</span>
+<span class="line" id="L637"><span class="ln">637</span>    <span class='hs'>&quot;&quot;&quot;Parallel Numba kernel of gaussian_matrix_cov&#x27;s loop over the tasks (observable pairs r &lt;= s), with</span></span>
+<span class="line" id="L638"><span class="ln">638</span><span class='hs'>    gaussian_wick_cov&#x27;s, gaussian_project_cov&#x27;s, and gaussian_noise_pair_cov&#x27;s kernels inside, in the plain loop&#x27;s</span></span>
+<span class="line" id="L639"><span class="ln">639</span><span class='hs'>    operations: the tasks are split into nchunk contiguous chunks spread over the threads (accel.threads), each</span></span>
+<span class="line" id="L640"><span class="ln">640</span><span class='hs'>    chunk with its own work arrays; each task is computed serially and writes only its own block (and its mirror),</span></span>
+<span class="line" id="L641"><span class="ln">641</span><span class='hs'>    so the matrix is the serial loop&#x27;s on any number of threads. The operators are first copied once, transposed</span></span>
+<span class="line" id="L642"><span class="ln">642</span><span class='hs'>    ([estimator][multipole][bin], the bins padded with zeros to a multiple of 4), for the projection of every block</span></span>
+<span class="line" id="L643"><span class="ln">643</span><span class='hs'>    (_gaussian_project_cov_transposed_nb).</span></span>
+<span class="line" id="L644"><span class="ln">644</span></span>
+<span class="line" id="L645"><span class="ln">645</span><span class='hs'>    Parameters: tasks int [2*ntask]; rows int [nobs*3]; spectra, b_spectra [nfield*nfield][nell] (b_spectra unused</span></span>
+<span class="line" id="L646"><span class="ln">646</span><span class='hs'>        unless has_b); noise [nfield]; kernels [(4 or 1)*nbin][nell]; ell_min, nell, nbin, nfield; fsky =</span></span>
+<span class="line" id="L647"><span class="ln">647</span><span class='hs'>        area_sr/(4 pi); pair_area [nbin] (unused in Fourier space); realspace; nchunk; output</span></span>
+<span class="line" id="L648"><span class="ln">648</span><span class='hs'>        [nobs*nbin][nobs*nbin], written in full.</span></span>
+<span class="line" id="L649"><span class="ln">649</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L650"><span class="ln">650</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L651"><span class="ln">651</span>    ntask = tasks.shape[<span class='hn'>0</span>]//<span class='hn'>2</span></span>
+<span class="line" id="L652"><span class="ln">652</span>    nbin4 = (nbin + <span class='hn'>3</span>)//<span class='hn'>4</span>*<span class='hn'>4</span></span>
+<span class="line" id="L653"><span class="ln">653</span>    nprobe = kernels.shape[<span class='hn'>0</span>]//nbin</span>
+<span class="line" id="L654"><span class="ln">654</span>    transposed = np.zeros((nprobe, nell, nbin4))</span>
+<span class="line" id="L655"><span class="ln">655</span>    <span class='hk'>for</span> probe <span class='hk'>in</span> <span class='hb'>range</span>(nprobe):</span>
+<span class="line" id="L656"><span class="ln">656</span>        <span class='hk'>for</span> <span class='hb'>bin</span> <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L657"><span class="ln">657</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nell):</span>
+<span class="line" id="L658"><span class="ln">658</span>                transposed[probe, node, <span class='hb'>bin</span>] = kernels[probe*nbin+<span class='hb'>bin</span>, node]</span>
+<span class="line" id="L659"><span class="ln">659</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L660"><span class="ln">660</span>        harmonics = np.empty((<span class='hn'>2</span>, nell))</span>
+<span class="line" id="L661"><span class="ln">661</span>        block = np.empty((nbin, nbin))</span>
+<span class="line" id="L662"><span class="ln">662</span>        totals = np.empty((nbin, nbin4))</span>
+<span class="line" id="L663"><span class="ln">663</span>        <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(chunk*ntask//nchunk, (chunk+<span class='hn'>1</span>)*ntask//nchunk):</span>
+<span class="line" id="L664"><span class="ln">664</span>            first = tasks[<span class='hn'>2</span>*index]</span>
+<span class="line" id="L665"><span class="ln">665</span>            second = tasks[<span class='hn'>2</span>*index+<span class='hn'>1</span>]</span>
+<span class="line" id="L666"><span class="ln">666</span>            a = rows[<span class='hn'>3</span>*first+<span class='hn'>1</span>]</span>
+<span class="line" id="L667"><span class="ln">667</span>            b = rows[<span class='hn'>3</span>*first+<span class='hn'>2</span>]</span>
+<span class="line" id="L668"><span class="ln">668</span>            c = rows[<span class='hn'>3</span>*second+<span class='hn'>1</span>]</span>
+<span class="line" id="L669"><span class="ln">669</span>            d = rows[<span class='hn'>3</span>*second+<span class='hn'>2</span>]</span>
+<span class="line" id="L670"><span class="ln">670</span>            left_probe = rows[<span class='hn'>3</span>*first] <span class='hk'>if</span> realspace <span class='hk'>else</span> <span class='hn'>0</span></span>
+<span class="line" id="L671"><span class="ln">671</span>            right_probe = rows[<span class='hn'>3</span>*second] <span class='hk'>if</span> realspace <span class='hk'>else</span> <span class='hn'>0</span></span>
+<span class="line" id="L672"><span class="ln">672</span>            noise_ac = noise[a] <span class='hk'>if</span> a == c <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L673"><span class="ln">673</span>            noise_bd = noise[b] <span class='hk'>if</span> b == d <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L674"><span class="ln">674</span>            noise_ad = noise[a] <span class='hk'>if</span> a == d <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L675"><span class="ln">675</span>            noise_bc = noise[b] <span class='hk'>if</span> b == c <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L676"><span class="ln">676</span>            pure_noise = <span class='hn'>0.0</span></span>
+<span class="line" id="L677"><span class="ln">677</span>            <span class='hk'>if</span> <span class='hk'>not</span> realspace:  <span class='hc'># include_noise_noise</span></span>
+<span class="line" id="L678"><span class="ln">678</span>                pure_noise = noise_ac*noise_bd + noise_ad*noise_bc</span>
+<span class="line" id="L679"><span class="ln">679</span>            harmonic = harmonics[<span class='hn'>0</span>]</span>
+<span class="line" id="L680"><span class="ln">680</span>            <a href="#def-_gaussian_wick_cov_nb" title="_gaussian_wick_cov_nb in pycosmolike/kernels/covariance.py">_gaussian_wick_cov_nb</a>(ell_min, nell, fsky, spectra[a*nfield+c], spectra[b*nfield+d],</span>
+<span class="line" id="L681"><span class="ln">681</span>                                               spectra[a*nfield+d], spectra[b*nfield+c], noise_ac, noise_bd,</span>
+<span class="line" id="L682"><span class="ln">682</span>                                               noise_ad, noise_bc, pure_noise, harmonic)</span>
+<span class="line" id="L683"><span class="ln">683</span>            <span class='hk'>if</span> (realspace</span>
+<span class="line" id="L684"><span class="ln">684</span>                    <span class='hk'>and</span> has_b</span>
+<span class="line" id="L685"><span class="ln">685</span>                    <span class='hk'>and</span> left_probe &lt;= _XI_MINUS</span>
+<span class="line" id="L686"><span class="ln">686</span>                    <span class='hk'>and</span> right_probe &lt;= _XI_MINUS):</span>
+<span class="line" id="L687"><span class="ln">687</span>                harmonic_b = harmonics[<span class='hn'>1</span>]</span>
+<span class="line" id="L688"><span class="ln">688</span>                <a href="#def-_gaussian_wick_cov_nb" title="_gaussian_wick_cov_nb in pycosmolike/kernels/covariance.py">_gaussian_wick_cov_nb</a>(ell_min, nell, fsky, b_spectra[a*nfield+c],</span>
+<span class="line" id="L689"><span class="ln">689</span>                                                   b_spectra[b*nfield+d], b_spectra[a*nfield+d],</span>
+<span class="line" id="L690"><span class="ln">690</span>                                                   b_spectra[b*nfield+c], noise_ac, noise_bd, noise_ad, noise_bc,</span>
+<span class="line" id="L691"><span class="ln">691</span>                                                   <span class='hn'>0.0</span>, harmonic_b)</span>
+<span class="line" id="L692"><span class="ln">692</span>                sign = <span class='hn'>1.0</span> <span class='hk'>if</span> left_probe == right_probe <span class='hk'>else</span> -<span class='hn'>1.0</span></span>
+<span class="line" id="L693"><span class="ln">693</span>                <span class='hk'>for</span> ell <span class='hk'>in</span> <span class='hb'>range</span>(nell):</span>
+<span class="line" id="L694"><span class="ln">694</span>                    harmonic[ell] = harmonic[ell] + sign*harmonic_b[ell]</span>
+<span class="line" id="L695"><span class="ln">695</span>            <a href="#def-_gaussian_project_cov_transposed_nb" title="_gaussian_project_cov_transposed_nb in pycosmolike/kernels/covariance.py">_gaussian_project_cov_transposed_nb</a>(transposed[left_probe], transposed[right_probe],</span>
+<span class="line" id="L696"><span class="ln">696</span>                                                             harmonic, nell, totals, block)</span>
+<span class="line" id="L697"><span class="ln">697</span>            <span class='hk'>if</span> realspace:</span>
+<span class="line" id="L698"><span class="ln">698</span>                <span class='hk'>for</span> <span class='hb'>bin</span> <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L699"><span class="ln">699</span>                    block[<span class='hb'>bin</span>, <span class='hb'>bin</span>] += <a href="#def-_gaussian_noise_pair_cov_nb" title="_gaussian_noise_pair_cov_nb in pycosmolike/kernels/covariance.py">_gaussian_noise_pair_cov_nb</a>(left_probe, right_probe, a, b, c, d,</span>
+<span class="line" id="L700"><span class="ln">700</span>                                                                                noise[a], noise[b], pair_area[<span class='hb'>bin</span>])</span>
+<span class="line" id="L701"><span class="ln">701</span>            <span class='hk'>for</span> left <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L702"><span class="ln">702</span>                start = left <span class='hk'>if</span> first == second <span class='hk'>else</span> <span class='hn'>0</span></span>
+<span class="line" id="L703"><span class="ln">703</span>                <span class='hk'>for</span> right <span class='hk'>in</span> <span class='hb'>range</span>(start, nbin):</span>
+<span class="line" id="L704"><span class="ln">704</span>                    i = first*nbin+left</span>
+<span class="line" id="L705"><span class="ln">705</span>                    j = second*nbin+right</span>
+<span class="line" id="L706"><span class="ln">706</span>                    output[i, j] = block[left, right]</span>
+<span class="line" id="L707"><span class="ln">707</span>                    output[j, i] = block[left, right]</span>
+<span class="line" id="L708"><span class="ln">708</span></span>
+<span class="line" id="L709"><span class="ln">709</span></span>
+<span class="line" id="L710"><span class="ln">710</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/operators_cov.py</span></span>
+<span class="line" id="L711"><span class="ln">711</span>@_accel.njit</span>
+<span class="line" id="L712"><span class="ln">712</span><span class='hk'>def</span> _realspace_operator_cov_coefficients_nb(alpha, beta, is_gamma_t, first_ell, ndegree, coefficient):</span>
+<span class="line" id="L713"><span class="ln">713</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s coefficients for one probe: A_n, B_n, C_n of the Jacobi recurrence</span></span>
+<span class="line" id="L714"><span class="ln">714</span><span class='hs'>    (DLMF 18.9.2) and the normalization at ell = n + first_ell, in the plain loop&#x27;s operations and order.</span></span>
+<span class="line" id="L715"><span class="ln">715</span></span>
+<span class="line" id="L716"><span class="ln">716</span><span class='hs'>    Parameters: alpha, beta, the Jacobi indices of the probe; is_gamma_t (the probe takes the square-root</span></span>
+<span class="line" id="L717"><span class="ln">717</span><span class='hs'>        factor); first_ell; ndegree; coefficient [4][&gt;=ndegree], written.</span></span>
+<span class="line" id="L718"><span class="ln">718</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L719"><span class="ln">719</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L720"><span class="ln">720</span>    <span class='hb'>sum</span> = alpha+beta</span>
+<span class="line" id="L721"><span class="ln">721</span>    difference = alpha-beta</span>
+<span class="line" id="L722"><span class="ln">722</span>    <span class='hk'>for</span> degree <span class='hk'>in</span> <span class='hb'>range</span>(ndegree):</span>
+<span class="line" id="L723"><span class="ln">723</span>        n = <span class='hb'>float</span>(degree)</span>
+<span class="line" id="L724"><span class="ln">724</span>        twice = <span class='hn'>2.0</span>*n+<span class='hb'>sum</span></span>
+<span class="line" id="L725"><span class="ln">725</span>        denominator = <span class='hn'>2.0</span>*(n+<span class='hn'>1.0</span>)*(n+<span class='hb'>sum</span>+<span class='hn'>1.0</span>)</span>
+<span class="line" id="L726"><span class="ln">726</span>        coefficient[<span class='hn'>0</span>, degree] = (twice+<span class='hn'>1.0</span>)*(twice+<span class='hn'>2.0</span>)/denominator</span>
+<span class="line" id="L727"><span class="ln">727</span>        <span class='hk'>if</span> degree == <span class='hn'>0</span>:</span>
+<span class="line" id="L728"><span class="ln">728</span>            coefficient[<span class='hn'>1</span>, degree] = difference/<span class='hn'>2.0</span></span>
+<span class="line" id="L729"><span class="ln">729</span>            coefficient[<span class='hn'>2</span>, degree] = <span class='hn'>0.0</span></span>
+<span class="line" id="L730"><span class="ln">730</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L731"><span class="ln">731</span>            coefficient[<span class='hn'>1</span>, degree] = (difference*<span class='hb'>sum</span>*(twice+<span class='hn'>1.0</span>)</span>
+<span class="line" id="L732"><span class="ln">732</span>                                      / (denominator*twice))</span>
+<span class="line" id="L733"><span class="ln">733</span>            coefficient[<span class='hn'>2</span>, degree] = (<span class='hn'>2.0</span>*(n+alpha)*(n+beta)</span>
+<span class="line" id="L734"><span class="ln">734</span>                                      * (twice+<span class='hn'>2.0</span>)/(denominator*twice))</span>
+<span class="line" id="L735"><span class="ln">735</span>        ell = <span class='hb'>float</span>(degree+first_ell)</span>
+<span class="line" id="L736"><span class="ln">736</span>        normalization = (<span class='hn'>2.0</span>*ell+<span class='hn'>1.0</span>)/(<span class='hn'>4.0</span>*math.pi)</span>
+<span class="line" id="L737"><span class="ln">737</span>        <span class='hk'>if</span> is_gamma_t:</span>
+<span class="line" id="L738"><span class="ln">738</span>            normalization *= math.sqrt((ell+<span class='hn'>2.0</span>)*(ell+<span class='hn'>1.0</span>)/(ell*(ell-<span class='hn'>1.0</span>)))</span>
+<span class="line" id="L739"><span class="ln">739</span>        coefficient[<span class='hn'>3</span>, degree] = normalization</span>
+<span class="line" id="L740"><span class="ln">740</span></span>
+<span class="line" id="L741"><span class="ln">741</span></span>
+<span class="line" id="L742"><span class="ln">742</span>@_accel.njit</span>
+<span class="line" id="L743"><span class="ln">743</span><span class='hk'>def</span> _realspace_operator_cov_nb(coefficient, cosine, weight, previous, current, nnode, first_ell, ndegree, output):</span>
+<span class="line" id="L744"><span class="ln">744</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of realspace_operator_cov&#x27;s Jacobi recurrence for one probe and bin: at each degree, the</span></span>
+<span class="line" id="L745"><span class="ln">745</span><span class='hs'>    weighted sum of the current polynomial over the angular nodes, accumulated in two lanes (even and odd nodes,</span></span>
+<span class="line" id="L746"><span class="ln">746</span><span class='hs'>    as the C&#x27;s two-lane SIMD loop), then the next polynomial by the three-term recurrence with its fused</span></span>
+<span class="line" id="L747"><span class="ln">747</span><span class='hs'>    multiply-adds, each value by the plain loop&#x27;s operations. The sum and the recurrence are two passes over the</span></span>
+<span class="line" id="L748"><span class="ln">748</span><span class='hs'>    nodes (the plain loop takes them node pair by node pair; the recurrence of a node reads nothing of another).</span></span>
+<span class="line" id="L749"><span class="ln">749</span></span>
+<span class="line" id="L750"><span class="ln">750</span><span class='hs'>    Parameters: coefficient [4][ndegree] (a, b, c, and the normalization); cosine, weight [nnode]; previous,</span></span>
+<span class="line" id="L751"><span class="ln">751</span><span class='hs'>        current [nnode], set by the caller (0 and 1) and overwritten; nnode (even); first_ell; ndegree;</span></span>
+<span class="line" id="L752"><span class="ln">752</span><span class='hs'>        output [first_ell+ndegree], written from first_ell on.</span></span>
+<span class="line" id="L753"><span class="ln">753</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L754"><span class="ln">754</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L755"><span class="ln">755</span>    <span class='hk'>for</span> degree <span class='hk'>in</span> <span class='hb'>range</span>(ndegree):</span>
+<span class="line" id="L756"><span class="ln">756</span>        a = coefficient[<span class='hn'>0</span>, degree]</span>
+<span class="line" id="L757"><span class="ln">757</span>        b = coefficient[<span class='hn'>1</span>, degree]</span>
+<span class="line" id="L758"><span class="ln">758</span>        c = coefficient[<span class='hn'>2</span>, degree]</span>
+<span class="line" id="L759"><span class="ln">759</span>        sum0 = <span class='hn'>0.0</span></span>
+<span class="line" id="L760"><span class="ln">760</span>        sum1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L761"><span class="ln">761</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>0</span>, nnode, <span class='hn'>2</span>):</span>
+<span class="line" id="L762"><span class="ln">762</span>            sum0 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weight[node], current[node], sum0)</span>
+<span class="line" id="L763"><span class="ln">763</span>            sum1 = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weight[node+<span class='hn'>1</span>], current[node+<span class='hn'>1</span>], sum1)</span>
+<span class="line" id="L764"><span class="ln">764</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L765"><span class="ln">765</span>            linear = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(a, cosine[q], b)</span>
+<span class="line" id="L766"><span class="ln">766</span>            backward = c*previous[q]</span>
+<span class="line" id="L767"><span class="ln">767</span>            following = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(linear, current[q], -backward)</span>
+<span class="line" id="L768"><span class="ln">768</span>            previous[q] = current[q]</span>
+<span class="line" id="L769"><span class="ln">769</span>            current[q] = following</span>
+<span class="line" id="L770"><span class="ln">770</span>        output[degree+first_ell] = (sum0+sum1)*coefficient[<span class='hn'>3</span>, degree]</span>
+<span class="line" id="L771"><span class="ln">771</span></span>
+<span class="line" id="L772"><span class="ln">772</span></span>
+<span class="line" id="L773"><span class="ln">773</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/nonlimber_cov.py</span></span>
+<span class="line" id="L774"><span class="ln">774</span>@_accel.njit</span>
+<span class="line" id="L775"><span class="ln">775</span><span class='hk'>def</span> _nonlimber_pairs_cov_transfer_nb(k, power, nk, dlnchi, ell, transfer, nlens, nfield, nrsd):</span>
+<span class="line" id="L776"><span class="ln">776</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of nonlimber_pairs_cov&#x27;s loops at one multipole: the power times the radial measure, then each</span></span>
+<span class="line" id="L777"><span class="ln">777</span><span class='hs'>    field&#x27;s total transfer (density, plus the spin-weighted lensing or magnification term, minus the RSD term), in</span></span>
+<span class="line" id="L778"><span class="ln">778</span><span class='hs'>    the plain loops&#x27; operations.</span></span>
+<span class="line" id="L779"><span class="ln">779</span></span>
+<span class="line" id="L780"><span class="ln">780</span><span class='hs'>    Parameters: k [nk], the wavenumbers; power [nk], P_lin(k), multiplied in place by the measure; nk, dlnchi, ell,</span></span>
+<span class="line" id="L781"><span class="ln">781</span><span class='hs'>        nlens, nfield, nrsd: as there; transfer [ncomponent][nk], this multipole&#x27;s rows, the fields&#x27; rows changed in</span></span>
+<span class="line" id="L782"><span class="ln">782</span><span class='hs'>        place.</span></span>
+<span class="line" id="L783"><span class="ln">783</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L784"><span class="ln">784</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L785"><span class="ln">785</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L786"><span class="ln">786</span>        kk = k[node]</span>
+<span class="line" id="L787"><span class="ln">787</span>        measure = (<span class='hn'>2.0</span>/math.pi)*dlnchi*kk*kk*kk</span>
+<span class="line" id="L788"><span class="ln">788</span>        <span class='hk'>if</span> (node == <span class='hn'>0</span></span>
+<span class="line" id="L789"><span class="ln">789</span>                <span class='hk'>or</span> node == nk-<span class='hn'>1</span>):</span>
+<span class="line" id="L790"><span class="ln">790</span>            measure *= <span class='hn'>0.5</span></span>
+<span class="line" id="L791"><span class="ln">791</span>        power[node] *= measure</span>
+<span class="line" id="L792"><span class="ln">792</span>    <span class='hk'>for</span> field <span class='hk'>in</span> <span class='hb'>range</span>(nfield):</span>
+<span class="line" id="L793"><span class="ln">793</span>        factor = ell*(ell+<span class='hn'>1.0</span>)</span>
+<span class="line" id="L794"><span class="ln">794</span>        <span class='hk'>if</span> field &gt;= nlens:</span>
+<span class="line" id="L795"><span class="ln">795</span>            factor = math.sqrt((ell-<span class='hn'>1.0</span>)*ell*(ell+<span class='hn'>1.0</span>)*(ell+<span class='hn'>2.0</span>))</span>
+<span class="line" id="L796"><span class="ln">796</span>        <span class='hk'>if</span> (nrsd &gt; <span class='hn'>0</span></span>
+<span class="line" id="L797"><span class="ln">797</span>                <span class='hk'>and</span> field &lt; nlens):</span>
+<span class="line" id="L798"><span class="ln">798</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L799"><span class="ln">799</span>                transfer[field, node] = (transfer[field, node]+factor*transfer[nlens+field, node]</span>
+<span class="line" id="L800"><span class="ln">800</span>                                         - transfer[nlens+nfield+field, node])</span>
+<span class="line" id="L801"><span class="ln">801</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L802"><span class="ln">802</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L803"><span class="ln">803</span>                density = transfer[field, node] <span class='hk'>if</span> field &lt; nlens <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L804"><span class="ln">804</span>                transfer[field, node] = density+factor*transfer[nlens+field, node]</span>
+<span class="line" id="L805"><span class="ln">805</span></span>
+<span class="line" id="L806"><span class="ln">806</span></span>
+<span class="line" id="L807"><span class="ln">807</span>@_accel.njit</span>
+<span class="line" id="L808"><span class="ln">808</span><span class='hk'>def</span> _nonlimber_pairs_cov_sum_nb(transfer, weight, pairs, count, first, exact):</span>
+<span class="line" id="L809"><span class="ln">809</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of nonlimber_pairs_cov&#x27;s k sums for one block of multipoles: for each multipole and field pair,</span></span>
+<span class="line" id="L810"><span class="ln">810</span><span class='hs'>    the sum over nodes, in order, of fma(weight[index][node], F_A*F_B, total), the arithmetic of one lane of the</span></span>
+<span class="line" id="L811"><span class="ln">811</span><span class='hs'>    C&#x27;s two-lane SIMD loop.</span></span>
+<span class="line" id="L812"><span class="ln">812</span></span>
+<span class="line" id="L813"><span class="ln">813</span><span class='hs'>    Parameters: transfer [16][ncomponent][nk]; weight [16][nk], the measure times P_lin; pairs [2][npair] (int);</span></span>
+<span class="line" id="L814"><span class="ln">814</span><span class='hs'>        count, the multipoles in the block; first, its first ell; exact [npair][lmax-1], written at</span></span>
+<span class="line" id="L815"><span class="ln">815</span><span class='hs'>        first+index-2.</span></span>
+<span class="line" id="L816"><span class="ln">816</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L817"><span class="ln">817</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L818"><span class="ln">818</span>    nk = transfer.shape[<span class='hn'>2</span>]</span>
+<span class="line" id="L819"><span class="ln">819</span>    npair = pairs.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L820"><span class="ln">820</span>    <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(count):</span>
+<span class="line" id="L821"><span class="ln">821</span>        <span class='hk'>for</span> pair <span class='hk'>in</span> <span class='hb'>range</span>(npair):</span>
+<span class="line" id="L822"><span class="ln">822</span>            left = transfer[index, pairs[<span class='hn'>0</span>, pair]]</span>
+<span class="line" id="L823"><span class="ln">823</span>            right = transfer[index, pairs[<span class='hn'>1</span>, pair]]</span>
+<span class="line" id="L824"><span class="ln">824</span>            total = <span class='hn'>0.0</span></span>
+<span class="line" id="L825"><span class="ln">825</span>            <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L826"><span class="ln">826</span>                total = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(weight[index, node], left[node]*right[node], total)</span>
+<span class="line" id="L827"><span class="ln">827</span>            exact[pair][first+index-<span class='hn'>2</span>] = total</span>
+<span class="line" id="L828"><span class="ln">828</span></span>
+<span class="line" id="L829"><span class="ln">829</span></span>
+<span class="line" id="L830"><span class="ln">830</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/fftlog_cov.py</span></span>
+<span class="line" id="L831"><span class="ln">831</span>@_accel.njit</span>
+<span class="line" id="L832"><span class="ln">832</span><span class='hk'>def</span> _fftlog_execute_cov_mellin_nb(first, nell, nfreq, period, parity, seeds, kernel):</span>
+<span class="line" id="L833"><span class="ln">833</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s table of Mellin kernels for one parity: at each frequency, the seed</span></span>
+<span class="line" id="L834"><span class="ln">834</span><span class='hs'>    stored for the first multipole of the parity and stepped up by two with M_(l+2)(s) = (l+s)/(l+3-s) M_l(s), in</span></span>
+<span class="line" id="L835"><span class="ln">835</span><span class='hs'>    the plain loop&#x27;s operations and order. The complex division is written out as CPython&#x27;s (the larger component</span></span>
+<span class="line" id="L836"><span class="ln">836</span><span class='hs'>    of the divisor divides first, then two real divisions), so that each quotient is the plain loop&#x27;s.</span></span>
+<span class="line" id="L837"><span class="ln">837</span></span>
+<span class="line" id="L838"><span class="ln">838</span><span class='hs'>    Parameters: first, nell, nfreq, period: as there; parity (0 or 1); seeds [nfreq] (complex): M_l(s_j) at l =</span></span>
+<span class="line" id="L839"><span class="ln">839</span><span class='hs'>        first+parity; kernel [&gt;=nell][nfreq] (complex), written at the multipoles of this parity.</span></span>
+<span class="line" id="L840"><span class="ln">840</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L841"><span class="ln">841</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L842"><span class="ln">842</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nfreq):</span>
+<span class="line" id="L843"><span class="ln">843</span>        eta = <span class='hn'>2.0</span>*math.pi*node/period</span>
+<span class="line" id="L844"><span class="ln">844</span>        s = <span class='hn'>1.0</span>+<span class='hn'>1</span>j*eta</span>
+<span class="line" id="L845"><span class="ln">845</span>        mellin = seeds[node]</span>
+<span class="line" id="L846"><span class="ln">846</span>        <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(parity, nell, <span class='hn'>2</span>):</span>
+<span class="line" id="L847"><span class="ln">847</span>            ell = <span class='hb'>float</span>(first+index)</span>
+<span class="line" id="L848"><span class="ln">848</span>            kernel[index, node] = mellin</span>
+<span class="line" id="L849"><span class="ln">849</span>            top = ell+s</span>
+<span class="line" id="L850"><span class="ln">850</span>            bottom = ell+<span class='hn'>3.0</span>-s</span>
+<span class="line" id="L851"><span class="ln">851</span>            <span class='hk'>if</span> <span class='hb'>abs</span>(bottom.real) &gt;= <span class='hb'>abs</span>(bottom.imag):</span>
+<span class="line" id="L852"><span class="ln">852</span>                ratio = bottom.imag/bottom.real</span>
+<span class="line" id="L853"><span class="ln">853</span>                denom = bottom.real+bottom.imag*ratio</span>
+<span class="line" id="L854"><span class="ln">854</span>                quotient = <span class='hb'>complex</span>((top.real+top.imag*ratio)/denom, (top.imag-top.real*ratio)/denom)</span>
+<span class="line" id="L855"><span class="ln">855</span>            <span class='hk'>else</span>:</span>
+<span class="line" id="L856"><span class="ln">856</span>                ratio = bottom.real/bottom.imag</span>
+<span class="line" id="L857"><span class="ln">857</span>                denom = bottom.real*ratio+bottom.imag</span>
+<span class="line" id="L858"><span class="ln">858</span>                quotient = <span class='hb'>complex</span>((top.real*ratio+top.imag)/denom, (top.imag*ratio-top.real)/denom)</span>
+<span class="line" id="L859"><span class="ln">859</span>            mellin *= quotient</span>
+<span class="line" id="L860"><span class="ln">860</span></span>
+<span class="line" id="L861"><span class="ln">861</span></span>
+<span class="line" id="L862"><span class="ln">862</span>@_accel.njit</span>
+<span class="line" id="L863"><span class="ln">863</span><span class='hk'>def</span> _fftlog_execute_cov_waves_nb(first, nell, nk, extra, dlnchi, chi_max, wave):</span>
+<span class="line" id="L864"><span class="ln">864</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s k grids, in the plain loop&#x27;s operations.</span></span>
+<span class="line" id="L865"><span class="ln">865</span></span>
+<span class="line" id="L866"><span class="ln">866</span><span class='hs'>    Parameters: first, nell, nk, extra, dlnchi, chi_max: as there; wave [&gt;=nell][&gt;=nk], written.</span></span>
+<span class="line" id="L867"><span class="ln">867</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L868"><span class="ln">868</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L869"><span class="ln">869</span>    <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(nell):</span>
+<span class="line" id="L870"><span class="ln">870</span>        k0 = (first+index+<span class='hn'>1.0</span>)/chi_max</span>
+<span class="line" id="L871"><span class="ln">871</span>        <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L872"><span class="ln">872</span>            wave[index, node] = k0*math.exp((node-extra)*dlnchi)</span>
+<span class="line" id="L873"><span class="ln">873</span></span>
+<span class="line" id="L874"><span class="ln">874</span></span>
+<span class="line" id="L875"><span class="ln">875</span>@_accel.njit</span>
+<span class="line" id="L876"><span class="ln">876</span><span class='hk'>def</span> _fftlog_execute_cov_factors_nb(kernel, nfreq, ell, period, phase_step, shared):</span>
+<span class="line" id="L877"><span class="ln">877</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of what fftlog_execute_cov&#x27;s coefficient loop computes alike for every field at one multipole:</span></span>
+<span class="line" id="L878"><span class="ln">878</span><span class='hs'>    at each frequency the Mellin kernel as the density fields use it (shared[0]), divided by (l+s-2)(l+3-s) for</span></span>
+<span class="line" id="L879"><span class="ln">879</span><span class='hs'>    lensing (shared[1]), and that times (s-1)(s-2) for RSD (shared[2]), and the output-grid phase (shared[3]),</span></span>
+<span class="line" id="L880"><span class="ln">880</span><span class='hs'>    advanced by rotation and reset exactly every 64 nodes, in the plain loop&#x27;s operations and order.</span></span>
+<span class="line" id="L881"><span class="ln">881</span></span>
+<span class="line" id="L882"><span class="ln">882</span><span class='hs'>    Parameters: kernel [nfreq] (complex); nfreq; ell; period; phase_step; shared [4][nfreq] (complex), written.</span></span>
+<span class="line" id="L883"><span class="ln">883</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L884"><span class="ln">884</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L885"><span class="ln">885</span>    rotation = cmath.exp(<span class='hn'>1</span>j*phase_step)</span>
+<span class="line" id="L886"><span class="ln">886</span>    phase = <span class='hb'>complex</span>(<span class='hn'>1.0</span>)</span>
+<span class="line" id="L887"><span class="ln">887</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nfreq):</span>
+<span class="line" id="L888"><span class="ln">888</span>        <span class='hk'>if</span> node % <span class='hn'>64</span> == <span class='hn'>0</span>:</span>
+<span class="line" id="L889"><span class="ln">889</span>            phase = cmath.exp(<span class='hn'>1</span>j*(node*phase_step))</span>
+<span class="line" id="L890"><span class="ln">890</span>        value = kernel[node]</span>
+<span class="line" id="L891"><span class="ln">891</span>        shared[<span class='hn'>0</span>, node] = value</span>
+<span class="line" id="L892"><span class="ln">892</span>        s = <span class='hn'>1.0</span>+<span class='hn'>1</span>j*(<span class='hn'>2.0</span>*math.pi*node/period)</span>
+<span class="line" id="L893"><span class="ln">893</span>        value /= (ell+s-<span class='hn'>2.0</span>)*(ell+<span class='hn'>3.0</span>-s)</span>
+<span class="line" id="L894"><span class="ln">894</span>        shared[<span class='hn'>1</span>, node] = value</span>
+<span class="line" id="L895"><span class="ln">895</span>        value *= (s-<span class='hn'>1.0</span>)*(s-<span class='hn'>2.0</span>)</span>
+<span class="line" id="L896"><span class="ln">896</span>        shared[<span class='hn'>2</span>, node] = value</span>
+<span class="line" id="L897"><span class="ln">897</span>        shared[<span class='hn'>3</span>, node] = phase</span>
+<span class="line" id="L898"><span class="ln">898</span>        phase *= rotation</span>
+<span class="line" id="L899"><span class="ln">899</span></span>
+<span class="line" id="L900"><span class="ln">900</span></span>
+<span class="line" id="L901"><span class="ln">901</span>@_accel.njit</span>
+<span class="line" id="L902"><span class="ln">902</span><span class='hk'>def</span> _fftlog_execute_cov_coeffs_nb(forward, value, phase, scratch, nfreq):</span>
+<span class="line" id="L903"><span class="ln">903</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s coefficient loop for one field and multipole, from the factors of</span></span>
+<span class="line" id="L904"><span class="ln">904</span><span class='hs'>    _fftlog_execute_cov_factors_nb: the field&#x27;s forward transform times its form of the kernel, times the phase,</span></span>
+<span class="line" id="L905"><span class="ln">905</span><span class='hs'>    conjugated for the complex-to-real inverse, in the plain loop&#x27;s operations and order.</span></span>
+<span class="line" id="L906"><span class="ln">906</span></span>
+<span class="line" id="L907"><span class="ln">907</span><span class='hs'>    Parameters: forward [nfreq] (complex); value [nfreq] (complex), the kernel in the field&#x27;s form; phase [nfreq]</span></span>
+<span class="line" id="L908"><span class="ln">908</span><span class='hs'>        (complex); scratch [nfreq] (complex), written; nfreq.</span></span>
+<span class="line" id="L909"><span class="ln">909</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L910"><span class="ln">910</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L911"><span class="ln">911</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nfreq):</span>
+<span class="line" id="L912"><span class="ln">912</span>        scratch[node] = (forward[node]*value[node]*phase[node]).conjugate()</span>
+<span class="line" id="L913"><span class="ln">913</span></span>
+<span class="line" id="L914"><span class="ln">914</span></span>
+<span class="line" id="L915"><span class="ln">915</span>@_accel.njit</span>
+<span class="line" id="L916"><span class="ln">916</span><span class='hk'>def</span> _fftlog_execute_cov_scale_nb(<span class='hb'>input</span>, wave, output, nk, nfft):</span>
+<span class="line" id="L917"><span class="ln">917</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of fftlog_execute_cov&#x27;s normalization: output[q] = input[q]/(nfft*wave[q]), each lane of the</span></span>
+<span class="line" id="L918"><span class="ln">918</span><span class='hs'>    two-lane loop and the odd tail rounded as the plain loop rounds them.</span></span>
+<span class="line" id="L919"><span class="ln">919</span></span>
+<span class="line" id="L920"><span class="ln">920</span><span class='hs'>    Parameters: input [nk]; wave [nk]; output [nk], written; nk; nfft (as a double).</span></span>
+<span class="line" id="L921"><span class="ln">921</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L922"><span class="ln">922</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L923"><span class="ln">923</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nk):</span>
+<span class="line" id="L924"><span class="ln">924</span>        output[node] = <span class='hb'>input</span>[node]/(nfft*wave[node])</span>
+<span class="line" id="L925"><span class="ln">925</span></span>
+<span class="line" id="L926"><span class="ln">926</span></span>
+<span class="line" id="L927"><span class="ln">927</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/ssc_cov.py</span></span>
+<span class="line" id="L928"><span class="ln">928</span>@_accel.njit</span>
+<span class="line" id="L929"><span class="ln">929</span><span class='hk'>def</span> _ssc_mask_variance_cov_nb(mask_cl, distance, power, inv_area2, sigma2):</span>
+<span class="line" id="L930"><span class="ln">930</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of ssc_mask_variance_cov&#x27;s loop: one SIMD lane of the plain loop per radial node (the weight</span></span>
+<span class="line" id="L931"><span class="ln">931</span><span class='hs'>    (2L+1) C_L/area^2, one fused multiply-add per multipole in increasing L, then the division by f_K^2).</span></span>
+<span class="line" id="L932"><span class="ln">932</span></span>
+<span class="line" id="L933"><span class="ln">933</span><span class='hs'>    Parameters: mask_cl [nmask]; distance [nnode]; power [nnode][nmask]; inv_area2; sigma2 [nnode], written.</span></span>
+<span class="line" id="L934"><span class="ln">934</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L935"><span class="ln">935</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L936"><span class="ln">936</span>    nnode = power.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L937"><span class="ln">937</span>    nmask = power.shape[<span class='hn'>1</span>]</span>
+<span class="line" id="L938"><span class="ln">938</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(nnode):</span>
+<span class="line" id="L939"><span class="ln">939</span>        total = <span class='hn'>0.0</span></span>
+<span class="line" id="L940"><span class="ln">940</span>        <span class='hk'>for</span> ell <span class='hk'>in</span> <span class='hb'>range</span>(nmask):</span>
+<span class="line" id="L941"><span class="ln">941</span>            weight = (<span class='hn'>2.0</span>*ell+<span class='hn'>1.0</span>)*mask_cl[ell]*inv_area2</span>
+<span class="line" id="L942"><span class="ln">942</span>            total = _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-fma" title="fma in pycosmolike/kernels/_accel.py">fma</a>(power[node, ell], weight, total)</span>
+<span class="line" id="L943"><span class="ln">943</span>        sigma2[node] = total/(distance[node]*distance[node])</span>
+<span class="line" id="L944"><span class="ln">944</span></span>
+<span class="line" id="L945"><span class="ln">945</span></span>
+<span class="line" id="L946"><span class="ln">946</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/production_interface_cov.py</span></span>
+<span class="line" id="L947"><span class="ln">947</span>@_accel.njit</span>
+<span class="line" id="L948"><span class="ln">948</span><span class='hk'>def</span> _spectra_matrix_cov_nb(triangular, nfield, spectra):</span>
+<span class="line" id="L949"><span class="ln">949</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of covariance_limber_spectra&#x27;s copy of the pairs&#x27; spectra into the [ell][field][field] layout:</span></span>
+<span class="line" id="L950"><span class="ln">950</span><span class='hs'>    spectra[node][first][second] = spectra[node][second][first] = triangular[pair][node], the pairs in the upper</span></span>
+<span class="line" id="L951"><span class="ln">951</span><span class='hs'>    triangle&#x27;s order (first, then second &gt;= first), one multipole after another, so that the writes run through</span></span>
+<span class="line" id="L952"><span class="ln">952</span><span class='hs'>    the output&#x27;s memory in order.</span></span>
+<span class="line" id="L953"><span class="ln">953</span></span>
+<span class="line" id="L954"><span class="ln">954</span><span class='hs'>    Parameters: triangular [npair][nell]; nfield; spectra [nell][nfield][nfield], written.</span></span>
+<span class="line" id="L955"><span class="ln">955</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L956"><span class="ln">956</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L957"><span class="ln">957</span>    <span class='hk'>for</span> node <span class='hk'>in</span> <span class='hb'>range</span>(spectra.shape[<span class='hn'>0</span>]):</span>
+<span class="line" id="L958"><span class="ln">958</span>        pair = <span class='hn'>0</span></span>
+<span class="line" id="L959"><span class="ln">959</span>        <span class='hk'>for</span> first <span class='hk'>in</span> <span class='hb'>range</span>(nfield):</span>
+<span class="line" id="L960"><span class="ln">960</span>            <span class='hk'>for</span> second <span class='hk'>in</span> <span class='hb'>range</span>(first, nfield):</span>
+<span class="line" id="L961"><span class="ln">961</span>                value = triangular[pair, node]</span>
+<span class="line" id="L962"><span class="ln">962</span>                spectra[node, first, second] = value</span>
+<span class="line" id="L963"><span class="ln">963</span>                spectra[node, second, first] = value</span>
+<span class="line" id="L964"><span class="ln">964</span>                pair += <span class='hn'>1</span></span>
+<span class="line" id="L965"><span class="ln">965</span></span>
+<span class="line" id="L966"><span class="ln">966</span></span>
+<span class="line" id="L967"><span class="ln">967</span><span class='hc'># From pycosmolike/_translated/cosmolike/covariances/components_interface_cov.py</span></span>
+<span class="line" id="L968"><span class="ln">968</span>@_accel.njit</span>
+<span class="line" id="L969"><span class="ln">969</span><span class='hk'>def</span> _finite_cov_nb(data):</span>
+<span class="line" id="L970"><span class="ln">970</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of finite_cov&#x27;s scan: True when every element of the flat array is finite.</span></span>
+<span class="line" id="L971"><span class="ln">971</span></span>
+<span class="line" id="L972"><span class="ln">972</span><span class='hs'>    Parameters: data [count], the values. Returns: True if none is NaN or infinite.</span></span>
+<span class="line" id="L973"><span class="ln">973</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L974"><span class="ln">974</span>    <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(data.shape[<span class='hn'>0</span>]):</span>
+<span class="line" id="L975"><span class="ln">975</span>        <span class='hk'>if</span> <span class='hk'>not</span> math.isfinite(data[index]):</span>
+<span class="line" id="L976"><span class="ln">976</span>            <span class='hk'>return</span> <span class='hk'>False</span></span>
+<span class="line" id="L977"><span class="ln">977</span>    <span class='hk'>return</span> <span class='hk'>True</span></span>
+<span class="line" id="L978"><span class="ln">978</span></span>
+<span class="line" id="L979"><span class="ln">979</span></span>
+<span class="line" id="L980"><span class="ln">980</span>@_accel.njit_parallel</span>
+<span class="line" id="L981"><span class="ln">981</span><span class='hk'>def</span> _finite_cov_chunks_nb(data, nchunk):</span>
+<span class="line" id="L982"><span class="ln">982</span>    <span class='hs'>&quot;&quot;&quot;Parallel Numba kernel of finite_cov&#x27;s scan for a large array: nchunk contiguous chunks spread over the</span></span>
+<span class="line" id="L983"><span class="ln">983</span><span class='hs'>    threads (accel.threads), each counting its elements that are not finite (an integer count, with no exit inside</span></span>
+<span class="line" id="L984"><span class="ln">984</span><span class='hs'>    the chunk, so the compiler can vectorize the scan); the answer does not depend on the number of threads.</span></span>
+<span class="line" id="L985"><span class="ln">985</span></span>
+<span class="line" id="L986"><span class="ln">986</span><span class='hs'>    Parameters: data [count], the values; nchunk. Returns: True if none is NaN or infinite.</span></span>
+<span class="line" id="L987"><span class="ln">987</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L988"><span class="ln">988</span>    n = data.shape[<span class='hn'>0</span>]</span>
+<span class="line" id="L989"><span class="ln">989</span>    bad = np.zeros(nchunk, dtype=np.int64)</span>
+<span class="line" id="L990"><span class="ln">990</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> _accel.prange(nchunk):</span>
+<span class="line" id="L991"><span class="ln">991</span>        count = <span class='hn'>0</span></span>
+<span class="line" id="L992"><span class="ln">992</span>        <span class='hk'>for</span> index <span class='hk'>in</span> <span class='hb'>range</span>(chunk*n//nchunk, (chunk+<span class='hn'>1</span>)*n//nchunk):</span>
+<span class="line" id="L993"><span class="ln">993</span>            <span class='hk'>if</span> <span class='hk'>not</span> math.isfinite(data[index]):</span>
+<span class="line" id="L994"><span class="ln">994</span>                count += <span class='hn'>1</span></span>
+<span class="line" id="L995"><span class="ln">995</span>        bad[chunk] = count</span>
+<span class="line" id="L996"><span class="ln">996</span>    <span class='hk'>for</span> chunk <span class='hk'>in</span> <span class='hb'>range</span>(nchunk):</span>
+<span class="line" id="L997"><span class="ln">997</span>        <span class='hk'>if</span> bad[chunk] != <span class='hn'>0</span>:</span>
+<span class="line" id="L998"><span class="ln">998</span>            <span class='hk'>return</span> <span class='hk'>False</span></span>
+<span class="line" id="L999"><span class="ln">999</span>    <span class='hk'>return</span> <span class='hk'>True</span></span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script></body></html>

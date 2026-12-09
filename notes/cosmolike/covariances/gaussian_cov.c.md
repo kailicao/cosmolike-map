@@ -45,6 +45,8 @@ which is the pair-count form of the sampling terms of Friedrich et al. ([2021](h
 
 **Design.** All four functions check their arguments and stop (`log_fatal`, `exit(1)`) on invalid sizes, a non-finite or out-of-range $`f_\mathrm{sky}`$ or area, negative noise or catalog identities. The two array functions open an OpenMP team only when no parallel region is active (`if(!omp_in_parallel())`): Called alone they spread multipoles or output tiles over threads; called by a worker of the assembly they run serially on that worker, which owns its whole block (the developers' working notes, `references/covariance_gaussian_scaling.md`, record the measured speedup and the bitwise-identical results of this layout). The comment beside every SIMDe call follows the developers' documentation rule ("Every SIMDe call needs an immediately adjacent explanation": the developers' working notes, `references/covariance_didactic_review.md`).
 
+**Run (Dec 8, 2026), with the translation, each function called directly (through ctypes):** `gaussian_wick_cov` in 200 random cases and `gaussian_noise_pair_cov` in 2,000 give the same bytes as the C's builds without fused multiply-adds (nofma and O0); against the default build, which fuses the products of the Wick sum, `gaussian_wick_cov` differs in 187 of the 200 cases and `gaussian_noise_pair_cov` in none (pycosmolike's `tests/results.md`, on its `legacy` branch).
+
 ## Not called on the paths documented here
 
 - [annulus_pair_area_cov](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/covariances/gaussian_cov.c#L471-L495): no C caller (only a comment in `mask_cov.c` and the covariance README name it).
@@ -56,5 +58,5 @@ which is the pair-count form of the sampling terms of Friedrich et al. ([2021](h
 
 ## Tests to run
 
-1. **Overlapping angular bins.** Check the bin edges of every Roman data vector; if no two bins overlap, the equal-bin convention suffices. **Run (Dec 3, 2026):** In `data/example1.dataset`, `data/ones.dataset`, and DC1's dataset, each bin's upper edge is the next bin's lower edge, the same double, so no two bins overlap.
+1. **Overlapping angular bins.** Check the bin edges of every Roman data vector; if no two bins overlap, the equal-bin convention suffices. **Run (Dec 3, 2026):** In `data/example1.dataset`, `data/ones.dataset`, and DC1's dataset, each bin's upper edge is the next bin's lower edge, the same double, so no two bins overlap. The covariance's own edges in cocoa_roman_real (`np.geomspace(start=2.5, stop=250.0, num=16)` in [roman_real/covariance/roman_real_covariance.py](../../roman_real/covariance/roman_real_covariance.py.md)) agree with the data vector's to $`7\times10^{-16}`$ (a run of Nov 20, 2026).
 2. **The mask in the shape-noise term** (the pair area of `mask_pair_area_cov`). For the Roman footprint, compute the shape-noise term from the mask's pair counts and from the $`f_\mathrm{sky}`$ form, bin by bin, and compare the parameter errors; a change below 5% of the errors means the $`f_\mathrm{sky}`$ form suffices. Mode coupling of the cosmic-variance term needs a separate test, with a pseudo-$`C_\ell`$ coupling matrix.

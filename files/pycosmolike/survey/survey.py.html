@@ -1,0 +1,484 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/survey/survey.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / survey/survey.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-Footprint'>Footprint</a></li><li><a href='#def-Footprint.__init__'>Footprint.__init__</a></li><li><a href='#def-Sample'>Sample</a></li><li><a href='#def-Sample.__init__'>Sample.__init__</a></li><li><a href='#def-Sample.read'>Sample.read</a></li><li><a href='#def-Sample.prepare'>Sample.prepare</a></li><li><a href='#def-Sample.apply'>Sample.apply</a></li><li><a href='#def-Sample._read_back'>Sample._read_back</a></li><li><a href='#def-Sample.z_range'>Sample.z_range</a></li><li><a href='#def-Sample.zmean'>Sample.zmean</a></li><li><a href='#def-Survey'>Survey</a></li><li><a href='#def-Survey.__init__'>Survey.__init__</a></li><li><a href='#def-Survey.apply_reconstruction'>Survey.apply_reconstruction</a></li><li><a href='#def-Survey.apply'>Survey.apply</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>survey/survey.py</h1>
+<p class='muted'>pycosmolike: 261 lines · 14 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (2)</summary><p><a href='../../../glossary.html#term-ntable-photoz-interpolation-type' data-def='the midpoint path&#x27;s interpolant (0 cubic spline, 1 linear, 2+ Steffen); whether the $n(z)$ file&#x27;s $z$ column holds left edges (0, &lt;code&gt;Z_LOW&lt;/code&gt;) or sample points (1, &lt;code&gt;Z_MID&lt;/code&gt;); fine-grid nodes per histogram cell (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L160-L164&quot;&gt;structs.h:160–164&lt;/a&gt;)'>photoz_zmid_convention</a>, <a href='../../../glossary.html#term-ntable-random' data-def='cache key of every table whose size or range &lt;code&gt;Ntable&lt;/code&gt; sets (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L74&quot;&gt;structs.h:74&lt;/a&gt;)'>Ntable.random</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>What a run fixes about the survey: the fiducial redshift distribution $n^i(z)$ of each tomographic bin of the lens and source samples, read from the survey's files, and how it is reconstructed from its histogram. The photo-z shifts and stretches that move $n^i(z)$ at each point are not here: They are nuisance parameters of the tracers, applied when $n(z)$ is evaluated (<a href="../../../files/pycosmolike/tracers/tracer.py.html">pycosmolike/tracers/tracer.py</a>). In the C, the same split is between the interface's sample setters (<a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_lens_sample">set_lens_sample</a>, <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_source_sample">set_source_sample</a>), called once, and the photo-z setters, called at every point.</p>
+<p><strong>Where it sits in a run.</strong> <a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a> builds a <a href="#def-Survey">Survey</a> from the configuration's <code>survey</code> section; the setup writes the reconstruction settings first (<a href="#def-Survey.apply_reconstruction">apply_reconstruction</a>), then, after the accuracy grids, the samples (<a href="#def-Survey.apply">apply</a>, lenses first, as <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_redshift_distributions_from_files">init_redshift_distributions_from_files</a> orders them). The samples are then read by <a href="../../../files/pycosmolike/layout.py.html#def-Layout.set_pairs">Layout.set_pairs</a> (the number of bins), by the tracers (each holds one <a href="#def-Sample">Sample</a>: the lenses for <a href="../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity">GalaxyDensity</a>, the sources for <a href="../../../files/pycosmolike/tracers/shear.py.html#def-Shear">Shear</a>, and the sources again as the lenses' foreground for magnification), and by the covariance, whose forecast builds its survey as a <code>Model</code>.</p>
+<p><strong>A sample's products.</strong> The file holds the redshift grid in column 0 and one column per bin. <a href="#def-Sample.prepare">prepare</a> gives, as <code>set_lens_sample</code> and <code>set_source_sample</code> compute them:</p>
+<ul>
+<li>the whole range of the table, $z_\mathrm{all} = [\max(z_0,\,10^{-5}),\ z_{N-1} + (z_{N-1}-z_0)/(N-1)]$, one grid step beyond the last node, with $N$ the number of rows;</li>
+<li>the support of each bin, from the first to the last node where $n^i(z)$ exceeds $0.999\times10^{-8}$ of its maximum (a source bin's support starts at $z \ge 1.001\times10^{-5}$);</li>
+<li>for the sources, a check that the bins' supports lie inside the table's range.</li>
+</ul>
+<p>A bin with no positive entry, a file whose redshift column decreases, or more than 20 bins (CosmoLike's <code>MAX_SIZE_ARRAYS</code>) is refused with a <code>ValueError</code>. The file is read by <a href="../../../files/pycosmolike/support/npyio.py.html#def-read_table">read_table</a>, the C++'s parser, or its binary copy on the NPY path.</p>
+<p><strong>The reconstruction settings</strong> (the <code>survey</code> section, written into <code>Ntable</code> as <a href="../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_photoz_histogram_akima">init_photoz_histogram_akima</a> and <code>init_photoz_conventions</code> write them): whether the histogram is reconstructed by Akima interpolation (<code>photoz_histogram_akima</code>, with its preparation factor 3, 5, or 7), the type of the interpolant through the histogram (<code>photoz_interpolation_type</code>), and whether the heights sit at the cells' centers or their left edges (<a class='term' href='../../../glossary.html#term-ntable-photoz-interpolation-type'><code>photoz_zmid_convention</code></a>). They are written before the samples, so that nothing is reloaded, and a change draws a new <a class='term' href='../../../glossary.html#term-ntable-random'><code>Ntable.random</code></a>.</p>
+<p><strong>What it keeps.</strong> The table as read, its products, and the lens bins' fiducial means. While the tracers' per-value methods, the two-point functions' engines outside the kernels, and the covariance run on the translation, <a href="#def-Sample.apply">Sample.apply</a> also writes the sample into the translation's <code>redshift</code> structure (its table, range, supports, and a new cache key).</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-Footprint'><h3><span class='kind'>class</span>Footprint</h3>
+<p class='muted'><a href='#L26-L37'>lines 26–37</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L26-L37'>GitHub</a></p>
+<div class='notes'><p>The area in square degrees, <code>None</code> for the data vectors, which do not need it; the covariance's forecast carries its own area among its settings (<code>area_deg2</code>, <a href="../../../files/pycosmolike/forecast.py.html">pycosmolike/forecast.py</a>).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The survey&#x27;s footprint.
+
+Attributes
+----------
+area : float or None
+    The area in square degrees (CosmoLike&#x27;s `survey.area`); None when the run does not need it (the data vector).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Survey.__init__'>Survey.__init__</a></p>
+</section>
+<section class='def' id='def-Footprint.__init__'><h3><span class='kind'>method</span>Footprint.__init__</h3>
+<p class='muted'><a href='#L36-L37'>lines 36–37</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L36-L37'>GitHub</a></p>
+
+</section>
+<section class='def' id='def-Sample'><h3><span class='kind'>class</span>Sample</h3>
+<p class='muted'><a href='#L40-L204'>lines 40–204</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L40-L204'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>One galaxy sample: the fiducial n(z) of each tomographic bin.
+
+Attributes
+----------
+kind : str
+    &quot;lens&quot; or &quot;source&quot;.
+nz_file : str
+    The n(z) file: column 0 the redshift grid, then one column per bin.
+ntomo : int
+    The number of tomographic bins (at most `MAX_BINS`).
+table : np.array, shape: `(nz, ntomo+1)`, dtype: ``float``
+    The file&#x27;s table, as read (column 0 the z grid).
+
+Methods
+-------
+read : Read the n(z) file.
+apply : Write the sample into the translation&#x27;s globals (`redshift`).
+z_range : The support of each bin, `(zmin, zmax)` arrays, as the translation&#x27;s reconstruction found it.
+zmean : The fiducial mean redshift of each bin.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Survey.__init__'>Survey.__init__</a> ×2</p>
+</section>
+<section class='def' id='def-Sample.__init__'><h3><span class='kind'>method</span>Sample.__init__</h3>
+<p class='muted'><a href='#L65-L73'>lines 65–73</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L65-L73'>GitHub</a></p>
+
+<details><summary>External calls (2)</summary><p><code>ValueError</code> ×2, <code>int</code></p></details>
+</section>
+<section class='def' id='def-Sample.read'><h3><span class='kind'>method</span>Sample.read</h3>
+<p class='muted'><a href='#L79-L91'>lines 79–91</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L79-L91'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Read the n(z) file and check that its z column increases (idempotent).
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::read_nz_sample.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__read_nz_sample'>cosmolike_interface::read_nz_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/support/npyio.py.html#def-read_table'>read_table</a> <span class='muted'>(pycosmolike/support/npyio.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Sample.prepare'>Sample.prepare</a></p>
+<details><summary>External calls (2)</summary><p><code>ValueError</code> ×2, <code>numpy.any</code></p></details>
+</section>
+<section class='def' id='def-Sample.prepare'><h3><span class='kind'>method</span>Sample.prepare</h3>
+<p class='muted'><a href='#L93-L131'>lines 93–131</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L93-L131'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The sample&#x27;s fixed products: the z grid, each bin&#x27;s n(z), the whole range, and each bin&#x27;s support.
+
+Attributes
+----------
+z : np.array, shape: `(nz,)`, dtype: ``float``
+    The z column of the file.
+nz : np.array, shape: `(ntomo, nz)`, dtype: ``float``
+    The n(z) of each bin (the stored layout of `redshift.*_zdist_table`, without its z row).
+zall : np.array, shape: `(2,)`, dtype: ``float``
+    The whole range: at least `ZMIN_TABLE`, and one grid spacing beyond the last z.
+zmin, zmax : np.array, shape: `(ntomo,)`, dtype: ``float``
+    Each bin&#x27;s support (sources: from at least `ZMIN_SOURCE`).
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_lens_sample (the table and support
+parts), cosmolike/generic_interface.cpp#cosmolike_interface::set_source_sample (the table and support parts).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_lens_sample'>cosmolike_interface::set_lens_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (the table and support parts)</li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_source_sample'>cosmolike_interface::set_source_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span> (the table and support parts)</li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Sample.read'>Sample.read</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Sample.apply'>Sample.apply</a></p>
+<details><summary>External calls (8)</summary><p><code>ValueError</code> ×2, <code>float</code>, <code>int</code>, <code>max</code> ×3, <code>numpy.array</code> ×3, <code>numpy.flatnonzero</code>, <code>numpy.zeros</code> ×2, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-Sample.apply'><h3><span class='kind'>method</span>Sample.apply</h3>
+<p class='muted'><a href='#L133-L184'>lines 133–184</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L133-L184'>GitHub</a></p>
+<div class='notes'><p>The order matters for the bins' supports. After writing the table, the range, and the supports into <code>redshift</code>, it builds the translation's $n(z)$ interpolant at once, single-threaded (<a href="../../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz">nz_lens_photoz</a> or <a href="../../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz">nz_source_photoz</a> evaluated once, as the C's setters do, so that no parallel reader builds it), then reads the range and supports back from <code>redshift</code> (<a href="#def-Sample._read_back">_read_back</a>): With the Akima reconstruction, the interpolant rewrites them to the edges of the cells it retains, and every later reader, the lens tracer's Limber ranges included, takes them from there.</p>
+<p>For the lenses, the fiducial mean of each bin is computed last, with the photo-z shift set to 0 and the stretch to 1 in <code>nuisance</code> and restored afterwards, through the translation's <a href="../../../files/cosmolike/redshift_spline.c.html#def-zmean_all">zmean_all</a>, as <code>set_lens_sample</code> computes it; the stretch of the lens tracer is applied about these means (<a href="../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.zmax_photoz">GalaxyDensity.zmax_photoz</a>). The sources' means are computed on request (<a href="#def-Sample.zmean">zmean</a>).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the sample into `redshift` (its table, range, support, cache key, and, for the lenses, the
+fiducial means).
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_lens_sample_size,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_lens_sample,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_source_sample_size,
+cosmolike/generic_interface.cpp#cosmolike_interface::set_source_sample.
+
+The fiducial means come from the translation&#x27;s n(z) evaluation (cosmolike/redshift_spline.c#zmean_all, with no
+photo-z shift or stretch), which belongs to the tracers.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_lens_sample_size'>cosmolike_interface::set_lens_sample_size</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_lens_sample'>cosmolike_interface::set_lens_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_source_sample_size'>cosmolike_interface::set_source_sample_size</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__set_source_sample'>cosmolike_interface::set_source_sample</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Sample._read_back'>Sample._read_back</a> ×2</li>
+<li><a href='#def-Sample.prepare'>Sample.prepare</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Survey.apply'>Survey.apply</a> ×2</p>
+<details><summary>External calls (6)</summary><p><code>numpy.array</code> ×2, <code>numpy.zeros</code> ×2, <code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code> ×2, <code>pycosmolike._translated.cosmolike.redshift_spline.nz_lens_photoz</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.nz_source_photoz</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.zmean_all</code></p></details>
+</section>
+<section class='def' id='def-Sample._read_back'><h3><span class='kind'>method</span>Sample._read_back</h3>
+<p class='muted'><a href='#L186-L193'>lines 186–193</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L186-L193'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The whole range and each bin&#x27;s support as the n(z) interpolant left them in `redshift`: the Akima
+reconstruction (`survey.photoz_histogram_akima`) rewrites both to the retained cells&#x27; edges, and the C&#x27;s
+readers take them from there; without it they are the values written above.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Sample.apply'>Sample.apply</a> ×2</p>
+<details><summary>External calls (1)</summary><p><code>numpy.array</code> ×3</p></details>
+</section>
+<section class='def' id='def-Sample.z_range'><h3><span class='kind'>method</span>Sample.z_range</h3>
+<p class='muted'><a href='#L195-L197'>lines 195–197</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L195-L197'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The support of each bin: `(zmin, zmax)`, two arrays of `ntomo` floats.</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>self.zmax.copy</code>, <code>self.zmin.copy</code></p></details>
+</section>
+<section class='def' id='def-Sample.zmean'><h3><span class='kind'>method</span>Sample.zmean</h3>
+<p class='muted'><a href='#L199-L204'>lines 199–204</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L199-L204'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The fiducial mean redshift of each bin (no photo-z shift or stretch), `ntomo` floats.</pre></details>
+
+
+<details><summary>External calls (4)</summary><p><code>numpy.array</code>, <code>pycosmolike._translated.cosmolike.redshift_spline.zmean_source</code>, <code>range</code>, <code>self.zmean_fid.copy</code></p></details>
+</section>
+<section class='def' id='def-Survey'><h3><span class='kind'>class</span>Survey</h3>
+<p class='muted'><a href='#L207-L261'>lines 207–261</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L207-L261'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The footprint and the two samples, fixed for a run.
+
+Attributes
+----------
+cfg : Config
+    The run&#x27;s settings (its `survey` section).
+footprint : Footprint
+lenses : Sample
+sources : Sample
+
+Methods
+-------
+apply : Write the reconstruction settings and both samples into the translation&#x27;s globals.</pre></details>
+
+
+</section>
+<section class='def' id='def-Survey.__init__'><h3><span class='kind'>method</span>Survey.__init__</h3>
+<p class='muted'><a href='#L224-L238'>lines 224–238</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L224-L238'>GitHub</a></p>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Footprint'>Footprint</a></li>
+<li><a href='#def-Sample'>Sample</a> ×2</li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>ValueError</code> ×4</p></details>
+</section>
+<section class='def' id='def-Survey.apply_reconstruction'><h3><span class='kind'>method</span>Survey.apply_reconstruction</h3>
+<p class='muted'><a href='#L240-L256'>lines 240–256</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L240-L256'>GitHub</a></p>
+<div class='notes'><p>The four settings are compared with those in <code>Ntable</code> as a tuple, so a configuration that keeps CosmoLike's values draws no new key. <code>Survey</code>'s constructor refuses values outside CosmoLike's choices before anything is written.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the n(z) reconstruction settings into `Ntable` (before the samples are loaded, so that nothing
+is reloaded: the survey is fixed for a run).
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_photoz_histogram_akima,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_photoz_conventions.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_photoz_histogram_akima'>cosmolike_interface::init_photoz_histogram_akima</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_photoz_conventions'>cosmolike_interface::init_photoz_conventions</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<details><summary>External calls (2)</summary><p><code>int</code> ×4, <code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code></p></details>
+</section>
+<section class='def' id='def-Survey.apply'><h3><span class='kind'>method</span>Survey.apply</h3>
+<p class='muted'><a href='#L258-L261'>lines 258–261</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py#L258-L261'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write both samples into `redshift`, the lenses first, as `init_redshift_distributions_from_files`.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Sample.apply'>Sample.apply</a> ×2</li>
+</ul>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/survey/survey.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The survey: its footprint and its galaxy samples, fixed for a run.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>Footprint : The survey&#x27;s area (and, for the covariance, its mask).</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>Sample : One galaxy sample: its fiducial n(z) per tomographic bin, and its reconstruction settings.</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>Survey : The footprint and the lens and source samples.</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>Notes</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>-----</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>The n(z) of each bin is the fiducial one from the survey&#x27;s files; the photo-z shift and stretch are nuisance parameters</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>of the tracers, applied when n(z) is evaluated (the design page, Tracer). While the tracers, the two-point functions,</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>and the covariance run on the translation, a `Sample` writes its table into CosmoLike&#x27;s global structure `redshift`,</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>with the support of each bin it finds itself (the translation&#x27;s n(z) evaluation, which belongs to the tracers,</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hs'>reconstructs the histogram and gives each bin&#x27;s fiducial mean).</span></span>
+<span class="line" id="L16"><span class="ln">16</span></span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L18"><span class="ln">18</span></span>
+<span class="line" id="L19"><span class="ln">19</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L20"><span class="ln">20</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hk'>from</span> pycosmolike.support <span class='hk'>import</span> npyio</span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hk'>from</span> pycosmolike.config <span class='hk'>import</span> Config</span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.generic_interface_helpers <span class='hk'>import</span> RandomNumber</span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hk'>class</span> Footprint:</span>
+<span class="line" id="L27"><span class="ln">27</span>    <span class='hs'>&quot;&quot;&quot;The survey&#x27;s footprint.</span></span>
+<span class="line" id="L28"><span class="ln">28</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>    area : float or None</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>        The area in square degrees (CosmoLike&#x27;s `survey.area`); None when the run does not need it (the data vector).</span></span>
+<span class="line" id="L33"><span class="ln">33</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L35"><span class="ln">35</span></span>
+<span class="line" id="L36"><span class="ln">36</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, area: <span class='hb'>float</span> | <span class='hk'>None</span> = <span class='hk'>None</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L37"><span class="ln">37</span>        <span class='hb'>self</span>.area = area</span>
+<span class="line" id="L38"><span class="ln">38</span></span>
+<span class="line" id="L39"><span class="ln">39</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hk'>class</span> Sample:</span>
+<span class="line" id="L41"><span class="ln">41</span>    <span class='hs'>&quot;&quot;&quot;One galaxy sample: the fiducial n(z) of each tomographic bin.</span></span>
+<span class="line" id="L42"><span class="ln">42</span></span>
+<span class="line" id="L43"><span class="ln">43</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    kind : str</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>        &quot;lens&quot; or &quot;source&quot;.</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    nz_file : str</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>        The n(z) file: column 0 the redshift grid, then one column per bin.</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>    ntomo : int</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>        The number of tomographic bins (at most `MAX_BINS`).</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>    table : np.array, shape: `(nz, ntomo+1)`, dtype: ``float``</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>        The file&#x27;s table, as read (column 0 the z grid).</span></span>
+<span class="line" id="L53"><span class="ln">53</span></span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L55"><span class="ln">55</span><span class='hs'>    -------</span></span>
+<span class="line" id="L56"><span class="ln">56</span><span class='hs'>    read : Read the n(z) file.</span></span>
+<span class="line" id="L57"><span class="ln">57</span><span class='hs'>    apply : Write the sample into the translation&#x27;s globals (`redshift`).</span></span>
+<span class="line" id="L58"><span class="ln">58</span><span class='hs'>    z_range : The support of each bin, `(zmin, zmax)` arrays, as the translation&#x27;s reconstruction found it.</span></span>
+<span class="line" id="L59"><span class="ln">59</span><span class='hs'>    zmean : The fiducial mean redshift of each bin.</span></span>
+<span class="line" id="L60"><span class="ln">60</span></span>
+<span class="line" id="L61"><span class="ln">61</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L62"><span class="ln">62</span></span>
+<span class="line" id="L63"><span class="ln">63</span>    MAX_BINS = <span class='hn'>20</span>  <span class='hc'># MAX_SIZE_ARRAYS of cosmolike/structs.h.</span></span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, kind: <span class='hb'>str</span>, nz_file: <span class='hb'>str</span>, ntomo: <span class='hb'>int</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L66"><span class="ln">66</span>        <span class='hk'>if</span> kind <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hs'>&quot;</span><span class='hs'>lens</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>source</span><span class='hs'>&quot;</span>):</span>
+<span class="line" id="L67"><span class="ln">67</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>Sample.kind: </span><span class='hs'>{</span>kind<span class='hs'>!r}</span><span class='hs'> is neither </span><span class='hs'>&#x27;</span><span class='hs'>lens</span><span class='hs'>&#x27;</span><span class='hs'> nor </span><span class='hs'>&#x27;</span><span class='hs'>source</span><span class='hs'>&#x27;</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L68"><span class="ln">68</span>        <span class='hk'>if</span> <span class='hk'>not</span> <span class='hn'>0</span> &lt; ntomo &lt;= <span class='hb'>self</span>.MAX_BINS:</span>
+<span class="line" id="L69"><span class="ln">69</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.</span><span class='hs'>{</span>kind<span class='hs'>}</span><span class='hs'>_ntomo: </span><span class='hs'>{</span>ntomo<span class='hs'>}</span><span class='hs'> not in 1..</span><span class='hs'>{</span><span class='hb'>self</span>.MAX_BINS<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L70"><span class="ln">70</span>        <span class='hb'>self</span>.kind = kind</span>
+<span class="line" id="L71"><span class="ln">71</span>        <span class='hb'>self</span>.nz_file = nz_file</span>
+<span class="line" id="L72"><span class="ln">72</span>        <span class='hb'>self</span>.ntomo = <span class='hb'>int</span>(ntomo)</span>
+<span class="line" id="L73"><span class="ln">73</span>        <span class='hb'>self</span>.table = <span class='hk'>None</span></span>
+<span class="line" id="L74"><span class="ln">74</span></span>
+<span class="line" id="L75"><span class="ln">75</span>    SUPPORT_THRESHOLD = <span class='hn'>0.999e-8</span>  <span class='hc'># A bin&#x27;s support: where n(z) exceeds this fraction of its maximum.</span></span>
+<span class="line" id="L76"><span class="ln">76</span>    ZMIN_TABLE = <span class='hn'>1.e-5</span>  <span class='hc'># The table&#x27;s lower end is at least this redshift.</span></span>
+<span class="line" id="L77"><span class="ln">77</span>    ZMIN_SOURCE = <span class='hn'>1.001e-5</span>  <span class='hc'># A source bin&#x27;s support starts at least here.</span></span>
+<span class="line" id="L78"><span class="ln">78</span></span>
+<span class="line" id="L79"><span class="ln">79</span>    <span class='hk'>def</span> read(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L80"><span class="ln">80</span>        <span class='hs'>&quot;&quot;&quot;Read the n(z) file and check that its z column increases (idempotent).</span></span>
+<span class="line" id="L81"><span class="ln">81</span></span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::read_nz_sample.</span></span>
+<span class="line" id="L83"><span class="ln">83</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L84"><span class="ln">84</span>        <span class='hk'>if</span> <span class='hb'>self</span>.table <span class='hk'>is</span> <span class='hk'>not</span> <span class='hk'>None</span>: <span class='hk'>return</span></span>
+<span class="line" id="L85"><span class="ln">85</span>        <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>self</span>.nz_file:</span>
+<span class="line" id="L86"><span class="ln">86</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.</span><span class='hs'>{</span><span class='hb'>self</span>.kind<span class='hs'>}</span><span class='hs'>_nz_file: empty</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L87"><span class="ln">87</span>        table = npyio.<a href="../../../files/pycosmolike/support/npyio.py.html#def-read_table" title="read_table in pycosmolike/support/npyio.py">read_table</a>(<span class='hb'>self</span>.nz_file)  <span class='hc'># The tables&#x27; reader: text or its binary copy (npyio).</span></span>
+<span class="line" id="L88"><span class="ln">88</span>        z = table[:, <span class='hn'>0</span>]</span>
+<span class="line" id="L89"><span class="ln">89</span>        <span class='hk'>if</span> np.any(z[:-<span class='hn'>1</span>] &gt; z[<span class='hn'>1</span>:]):</span>
+<span class="line" id="L90"><span class="ln">90</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.</span><span class='hs'>{</span><span class='hb'>self</span>.kind<span class='hs'>}</span><span class='hs'>_nz_file: </span><span class='hs'>{</span><span class='hb'>self</span>.nz_file<span class='hs'>}</span><span class='hs'>: the z column is not monotonic</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L91"><span class="ln">91</span>        <span class='hb'>self</span>.table = table</span>
+<span class="line" id="L92"><span class="ln">92</span></span>
+<span class="line" id="L93"><span class="ln">93</span>    <span class='hk'>def</span> prepare(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L94"><span class="ln">94</span>        <span class='hs'>&quot;&quot;&quot;The sample&#x27;s fixed products: the z grid, each bin&#x27;s n(z), the whole range, and each bin&#x27;s support.</span></span>
+<span class="line" id="L95"><span class="ln">95</span></span>
+<span class="line" id="L96"><span class="ln">96</span><span class='hs'>        Attributes</span></span>
+<span class="line" id="L97"><span class="ln">97</span><span class='hs'>        ----------</span></span>
+<span class="line" id="L98"><span class="ln">98</span><span class='hs'>        z : np.array, shape: `(nz,)`, dtype: ``float``</span></span>
+<span class="line" id="L99"><span class="ln">99</span><span class='hs'>            The z column of the file.</span></span>
+<span class="line" id="L100"><span class="ln">100</span><span class='hs'>        nz : np.array, shape: `(ntomo, nz)`, dtype: ``float``</span></span>
+<span class="line" id="L101"><span class="ln">101</span><span class='hs'>            The n(z) of each bin (the stored layout of `redshift.*_zdist_table`, without its z row).</span></span>
+<span class="line" id="L102"><span class="ln">102</span><span class='hs'>        zall : np.array, shape: `(2,)`, dtype: ``float``</span></span>
+<span class="line" id="L103"><span class="ln">103</span><span class='hs'>            The whole range: at least `ZMIN_TABLE`, and one grid spacing beyond the last z.</span></span>
+<span class="line" id="L104"><span class="ln">104</span><span class='hs'>        zmin, zmax : np.array, shape: `(ntomo,)`, dtype: ``float``</span></span>
+<span class="line" id="L105"><span class="ln">105</span><span class='hs'>            Each bin&#x27;s support (sources: from at least `ZMIN_SOURCE`).</span></span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_lens_sample (the table and support</span></span>
+<span class="line" id="L108"><span class="ln">108</span><span class='hs'>        parts), cosmolike/generic_interface.cpp#cosmolike_interface::set_source_sample (the table and support parts).</span></span>
+<span class="line" id="L109"><span class="ln">109</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L110"><span class="ln">110</span>        <span class='hb'>self</span>.<a href="#def-Sample.read" title="Sample.read in pycosmolike/survey/survey.py">read</a>()</span>
+<span class="line" id="L111"><span class="ln">111</span>        table, ntomo = <span class='hb'>self</span>.table, <span class='hb'>self</span>.ntomo</span>
+<span class="line" id="L112"><span class="ln">112</span>        nzbins = <span class='hb'>int</span>(table.shape[<span class='hn'>0</span>])</span>
+<span class="line" id="L113"><span class="ln">113</span>        <span class='hb'>self</span>.z = np.array(table[:, <span class='hn'>0</span>])</span>
+<span class="line" id="L114"><span class="ln">114</span>        <span class='hb'>self</span>.nz = np.array(table[:, <span class='hn'>1</span>:ntomo+<span class='hn'>1</span>].T)</span>
+<span class="line" id="L115"><span class="ln">115</span>        z = <span class='hb'>self</span>.z</span>
+<span class="line" id="L116"><span class="ln">116</span>        <span class='hb'>self</span>.zall = np.array([<span class='hb'>max</span>(z[<span class='hn'>0</span>], <span class='hb'>self</span>.ZMIN_TABLE), z[nzbins-<span class='hn'>1</span>] + (z[nzbins-<span class='hn'>1</span>] - z[<span class='hn'>0</span>])/(<span class='hb'>float</span>(nzbins) - <span class='hn'>1.</span>)])</span>
+<span class="line" id="L117"><span class="ln">117</span>        <span class='hb'>self</span>.zmin = np.zeros(ntomo)</span>
+<span class="line" id="L118"><span class="ln">118</span>        <span class='hb'>self</span>.zmax = np.zeros(ntomo)</span>
+<span class="line" id="L119"><span class="ln">119</span>        <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ntomo):</span>
+<span class="line" id="L120"><span class="ln">120</span>            col = table[:, k+<span class='hn'>1</span>]</span>
+<span class="line" id="L121"><span class="ln">121</span>            nzmax = col[<span class='hn'>0</span>]</span>
+<span class="line" id="L122"><span class="ln">122</span>            <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>1</span>, nzbins):</span>
+<span class="line" id="L123"><span class="ln">123</span>                nzmax = <span class='hb'>max</span>(nzmax, col[i])</span>
+<span class="line" id="L124"><span class="ln">124</span>            above = np.flatnonzero(col &gt; <span class='hb'>self</span>.SUPPORT_THRESHOLD*nzmax)</span>
+<span class="line" id="L125"><span class="ln">125</span>            <span class='hk'>if</span> above.size == <span class='hn'>0</span>:</span>
+<span class="line" id="L126"><span class="ln">126</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.</span><span class='hs'>{</span><span class='hb'>self</span>.kind<span class='hs'>}</span><span class='hs'>_nz_file: n(z) of bin </span><span class='hs'>{</span>k<span class='hs'>}</span><span class='hs'> has no positive entry</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L127"><span class="ln">127</span>            <span class='hb'>self</span>.zmin[k] = <span class='hb'>max</span>(z[above[<span class='hn'>0</span>]], <span class='hb'>self</span>.ZMIN_SOURCE) <span class='hk'>if</span> <span class='hb'>self</span>.kind == <span class='hs'>&quot;</span><span class='hs'>source</span><span class='hs'>&quot;</span> <span class='hk'>else</span> z[above[<span class='hn'>0</span>]]</span>
+<span class="line" id="L128"><span class="ln">128</span>            <span class='hb'>self</span>.zmax[k] = z[above[-<span class='hn'>1</span>]]</span>
+<span class="line" id="L129"><span class="ln">129</span>        <span class='hk'>if</span> <span class='hb'>self</span>.kind == <span class='hs'>&quot;</span><span class='hs'>source</span><span class='hs'>&quot;</span> <span class='hk'>and</span> (<span class='hb'>self</span>.zall[<span class='hn'>1</span>] &lt; <span class='hb'>self</span>.zmax[ntomo-<span class='hn'>1</span>] <span class='hk'>or</span> <span class='hb'>self</span>.zall[<span class='hn'>0</span>] &gt; <span class='hb'>self</span>.zmin[<span class='hn'>0</span>]):</span>
+<span class="line" id="L130"><span class="ln">130</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.source_nz_file: the bins</span><span class='hs'>&#x27;</span><span class='hs'> support [</span><span class='hs'>{</span><span class='hb'>self</span>.zmin[<span class='hn'>0</span>]<span class='hs'>}</span><span class='hs'>, </span><span class='hs'>{</span><span class='hb'>self</span>.zmax[ntomo-<span class='hn'>1</span>]<span class='hs'>}</span><span class='hs'>] </span><span class='hs'>&quot;</span></span>
+<span class="line" id="L131"><span class="ln">131</span>                             <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>leaves the table</span><span class='hs'>&#x27;</span><span class='hs'>s range [</span><span class='hs'>{</span><span class='hb'>self</span>.zall[<span class='hn'>0</span>]<span class='hs'>}</span><span class='hs'>, </span><span class='hs'>{</span><span class='hb'>self</span>.zall[<span class='hn'>1</span>]<span class='hs'>}</span><span class='hs'>]</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L132"><span class="ln">132</span></span>
+<span class="line" id="L133"><span class="ln">133</span>    <span class='hk'>def</span> apply(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L134"><span class="ln">134</span>        <span class='hs'>&quot;&quot;&quot;Write the sample into `redshift` (its table, range, support, cache key, and, for the lenses, the</span></span>
+<span class="line" id="L135"><span class="ln">135</span><span class='hs'>        fiducial means).</span></span>
+<span class="line" id="L136"><span class="ln">136</span></span>
+<span class="line" id="L137"><span class="ln">137</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::set_lens_sample_size,</span></span>
+<span class="line" id="L138"><span class="ln">138</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_lens_sample,</span></span>
+<span class="line" id="L139"><span class="ln">139</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_source_sample_size,</span></span>
+<span class="line" id="L140"><span class="ln">140</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::set_source_sample.</span></span>
+<span class="line" id="L141"><span class="ln">141</span></span>
+<span class="line" id="L142"><span class="ln">142</span><span class='hs'>        The fiducial means come from the translation&#x27;s n(z) evaluation (cosmolike/redshift_spline.c#zmean_all, with no</span></span>
+<span class="line" id="L143"><span class="ln">143</span><span class='hs'>        photo-z shift or stretch), which belongs to the tracers.</span></span>
+<span class="line" id="L144"><span class="ln">144</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L145"><span class="ln">145</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L146"><span class="ln">146</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> redshift_spline</span>
+<span class="line" id="L147"><span class="ln">147</span>        <span class='hb'>self</span>.<a href="#def-Sample.prepare" title="Sample.prepare in pycosmolike/survey/survey.py">prepare</a>()</span>
+<span class="line" id="L148"><span class="ln">148</span>        r, ntomo, nzbins = structs.redshift, <span class='hb'>self</span>.ntomo, <span class='hb'>self</span>.z.size</span>
+<span class="line" id="L149"><span class="ln">149</span>        table = np.zeros((ntomo + <span class='hn'>1</span>, nzbins))</span>
+<span class="line" id="L150"><span class="ln">150</span>        table[:ntomo] = <span class='hb'>self</span>.nz</span>
+<span class="line" id="L151"><span class="ln">151</span>        table[ntomo] = <span class='hb'>self</span>.z</span>
+<span class="line" id="L152"><span class="ln">152</span>        <span class='hk'>if</span> <span class='hb'>self</span>.kind == <span class='hs'>&quot;</span><span class='hs'>lens</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L153"><span class="ln">153</span>            r.clustering_photoz = <span class='hn'>4</span>  <span class='hc'># The (unread) photo-z mode flag.</span></span>
+<span class="line" id="L154"><span class="ln">154</span>            r.clustering_nbin = ntomo</span>
+<span class="line" id="L155"><span class="ln">155</span>            r.clustering_nzbins = nzbins</span>
+<span class="line" id="L156"><span class="ln">156</span>            r.clustering_zdist_table = table</span>
+<span class="line" id="L157"><span class="ln">157</span>            r.clustering_zdist_zall[:] = <span class='hb'>self</span>.zall</span>
+<span class="line" id="L158"><span class="ln">158</span>            r.clustering_zdist_z[structs.RANGE_MIN, :ntomo] = <span class='hb'>self</span>.zmin</span>
+<span class="line" id="L159"><span class="ln">159</span>            r.clustering_zdist_z[structs.RANGE_MAX, :ntomo] = <span class='hb'>self</span>.zmax</span>
+<span class="line" id="L160"><span class="ln">160</span>            r.random_clustering = RandomNumber.get_instance().get()</span>
+<span class="line" id="L161"><span class="ln">161</span>            redshift_spline.nz_lens_photoz(<span class='hn'>0.1</span>, <span class='hn'>0</span>)  <span class='hc'># Build the interpolant here, single-threaded.</span></span>
+<span class="line" id="L162"><span class="ln">162</span>            <span class='hb'>self</span>.<a href="#def-Sample._read_back" title="Sample._read_back in pycosmolike/survey/survey.py">_read_back</a>(r.clustering_zdist_zall, r.clustering_zdist_z)</span>
+<span class="line" id="L163"><span class="ln">163</span></span>
+<span class="line" id="L164"><span class="ln">164</span>            <span class='hc'># The fiducial means: no photo-z shift or stretch, the nuisance restored after.</span></span>
+<span class="line" id="L165"><span class="ln">165</span>            p = structs.nuisance.photoz</span>
+<span class="line" id="L166"><span class="ln">166</span>            saved = np.array(p[<span class='hn'>1</span>, :<span class='hn'>2</span>, :ntomo])</span>
+<span class="line" id="L167"><span class="ln">167</span>            p[<span class='hn'>1</span>, <span class='hn'>0</span>, :ntomo] = <span class='hn'>0.0</span></span>
+<span class="line" id="L168"><span class="ln">168</span>            p[<span class='hn'>1</span>, <span class='hn'>1</span>, :ntomo] = <span class='hn'>1.0</span></span>
+<span class="line" id="L169"><span class="ln">169</span>            zm = np.zeros(structs.MAX_SIZE_ARRAYS)</span>
+<span class="line" id="L170"><span class="ln">170</span>            redshift_spline.zmean_all(zm)</span>
+<span class="line" id="L171"><span class="ln">171</span>            p[<span class='hn'>1</span>, :<span class='hn'>2</span>, :ntomo] = saved</span>
+<span class="line" id="L172"><span class="ln">172</span>            r.clustering_zdist_z[structs.ZDIST_MEAN, :ntomo] = zm[:ntomo]</span>
+<span class="line" id="L173"><span class="ln">173</span>            <span class='hb'>self</span>.zmean_fid = np.array(zm[:ntomo])</span>
+<span class="line" id="L174"><span class="ln">174</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L175"><span class="ln">175</span>            r.shear_photoz = <span class='hn'>4</span></span>
+<span class="line" id="L176"><span class="ln">176</span>            r.shear_nbin = ntomo</span>
+<span class="line" id="L177"><span class="ln">177</span>            r.shear_nzbins = nzbins</span>
+<span class="line" id="L178"><span class="ln">178</span>            r.shear_zdist_table = table</span>
+<span class="line" id="L179"><span class="ln">179</span>            r.shear_zdist_zall[:] = <span class='hb'>self</span>.zall</span>
+<span class="line" id="L180"><span class="ln">180</span>            r.shear_zdist_z[structs.RANGE_MIN, :ntomo] = <span class='hb'>self</span>.zmin</span>
+<span class="line" id="L181"><span class="ln">181</span>            r.shear_zdist_z[structs.RANGE_MAX, :ntomo] = <span class='hb'>self</span>.zmax</span>
+<span class="line" id="L182"><span class="ln">182</span>            r.random_shear = RandomNumber.get_instance().get()</span>
+<span class="line" id="L183"><span class="ln">183</span>            redshift_spline.nz_source_photoz(<span class='hn'>0.1</span>, <span class='hn'>0</span>)</span>
+<span class="line" id="L184"><span class="ln">184</span>            <span class='hb'>self</span>.<a href="#def-Sample._read_back" title="Sample._read_back in pycosmolike/survey/survey.py">_read_back</a>(r.shear_zdist_zall, r.shear_zdist_z)</span>
+<span class="line" id="L185"><span class="ln">185</span></span>
+<span class="line" id="L186"><span class="ln">186</span>    <span class='hk'>def</span> _read_back(<span class='hb'>self</span>, zall: np.array, z: np.array) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L187"><span class="ln">187</span>        <span class='hs'>&quot;&quot;&quot;The whole range and each bin&#x27;s support as the n(z) interpolant left them in `redshift`: the Akima</span></span>
+<span class="line" id="L188"><span class="ln">188</span><span class='hs'>        reconstruction (`survey.photoz_histogram_akima`) rewrites both to the retained cells&#x27; edges, and the C&#x27;s</span></span>
+<span class="line" id="L189"><span class="ln">189</span><span class='hs'>        readers take them from there; without it they are the values written above.&quot;&quot;&quot;</span></span>
+<span class="line" id="L190"><span class="ln">190</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L191"><span class="ln">191</span>        <span class='hb'>self</span>.zall = np.array(zall[:<span class='hn'>2</span>])</span>
+<span class="line" id="L192"><span class="ln">192</span>        <span class='hb'>self</span>.zmin = np.array(z[structs.RANGE_MIN, :<span class='hb'>self</span>.ntomo])</span>
+<span class="line" id="L193"><span class="ln">193</span>        <span class='hb'>self</span>.zmax = np.array(z[structs.RANGE_MAX, :<span class='hb'>self</span>.ntomo])</span>
+<span class="line" id="L194"><span class="ln">194</span></span>
+<span class="line" id="L195"><span class="ln">195</span>    <span class='hk'>def</span> z_range(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L196"><span class="ln">196</span>        <span class='hs'>&quot;&quot;&quot;The support of each bin: `(zmin, zmax)`, two arrays of `ntomo` floats.&quot;&quot;&quot;</span></span>
+<span class="line" id="L197"><span class="ln">197</span>        <span class='hk'>return</span> (<span class='hb'>self</span>.zmin.copy(), <span class='hb'>self</span>.zmax.copy())</span>
+<span class="line" id="L198"><span class="ln">198</span></span>
+<span class="line" id="L199"><span class="ln">199</span>    <span class='hk'>def</span> zmean(<span class='hb'>self</span>) -&gt; np.array:</span>
+<span class="line" id="L200"><span class="ln">200</span>        <span class='hs'>&quot;&quot;&quot;The fiducial mean redshift of each bin (no photo-z shift or stretch), `ntomo` floats.&quot;&quot;&quot;</span></span>
+<span class="line" id="L201"><span class="ln">201</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> redshift_spline</span>
+<span class="line" id="L202"><span class="ln">202</span>        <span class='hk'>if</span> <span class='hb'>self</span>.kind == <span class='hs'>&quot;</span><span class='hs'>lens</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L203"><span class="ln">203</span>            <span class='hk'>return</span> <span class='hb'>self</span>.zmean_fid.copy()  <span class='hc'># Set by `apply`.</span></span>
+<span class="line" id="L204"><span class="ln">204</span>        <span class='hk'>return</span> np.array([redshift_spline.zmean_source(k) <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.ntomo)])</span>
+<span class="line" id="L205"><span class="ln">205</span></span>
+<span class="line" id="L206"><span class="ln">206</span></span>
+<span class="line" id="L207"><span class="ln">207</span><span class='hk'>class</span> Survey:</span>
+<span class="line" id="L208"><span class="ln">208</span>    <span class='hs'>&quot;&quot;&quot;The footprint and the two samples, fixed for a run.</span></span>
+<span class="line" id="L209"><span class="ln">209</span></span>
+<span class="line" id="L210"><span class="ln">210</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L211"><span class="ln">211</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L212"><span class="ln">212</span><span class='hs'>    cfg : Config</span></span>
+<span class="line" id="L213"><span class="ln">213</span><span class='hs'>        The run&#x27;s settings (its `survey` section).</span></span>
+<span class="line" id="L214"><span class="ln">214</span><span class='hs'>    footprint : Footprint</span></span>
+<span class="line" id="L215"><span class="ln">215</span><span class='hs'>    lenses : Sample</span></span>
+<span class="line" id="L216"><span class="ln">216</span><span class='hs'>    sources : Sample</span></span>
+<span class="line" id="L217"><span class="ln">217</span></span>
+<span class="line" id="L218"><span class="ln">218</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L219"><span class="ln">219</span><span class='hs'>    -------</span></span>
+<span class="line" id="L220"><span class="ln">220</span><span class='hs'>    apply : Write the reconstruction settings and both samples into the translation&#x27;s globals.</span></span>
+<span class="line" id="L221"><span class="ln">221</span></span>
+<span class="line" id="L222"><span class="ln">222</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L223"><span class="ln">223</span></span>
+<span class="line" id="L224"><span class="ln">224</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, cfg: Config) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L225"><span class="ln">225</span>        <span class='hb'>self</span>.cfg = cfg</span>
+<span class="line" id="L226"><span class="ln">226</span>        s = cfg.survey</span>
+<span class="line" id="L227"><span class="ln">227</span>        <span class='hk'>if</span> s.photoz_histogram_akima <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>):</span>
+<span class="line" id="L228"><span class="ln">228</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.photoz_histogram_akima: </span><span class='hs'>{</span>s.photoz_histogram_akima<span class='hs'>}</span><span class='hs'> (expected 0 or 1)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L229"><span class="ln">229</span>        <span class='hk'>if</span> s.photoz_histogram_akima_factor <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>3</span>, <span class='hn'>5</span>, <span class='hn'>7</span>):</span>
+<span class="line" id="L230"><span class="ln">230</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.photoz_histogram_akima_factor: </span><span class='hs'>{</span>s.photoz_histogram_akima_factor<span class='hs'>}</span> <span class='hs'>&quot;</span></span>
+<span class="line" id="L231"><span class="ln">231</span>                             <span class='hs'>&quot;</span><span class='hs'>(expected 3, 5, or 7)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L232"><span class="ln">232</span>        <span class='hk'>if</span> s.photoz_interpolation_type &lt; <span class='hn'>0</span>:</span>
+<span class="line" id="L233"><span class="ln">233</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.photoz_interpolation_type: </span><span class='hs'>{</span>s.photoz_interpolation_type<span class='hs'>}</span><span class='hs'> (expected &gt;= 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L234"><span class="ln">234</span>        <span class='hk'>if</span> s.photoz_zmid_convention <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>0</span>, <span class='hn'>1</span>):</span>
+<span class="line" id="L235"><span class="ln">235</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>survey.photoz_zmid_convention: </span><span class='hs'>{</span>s.photoz_zmid_convention<span class='hs'>}</span><span class='hs'> (expected 0 or 1)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L236"><span class="ln">236</span>        <span class='hb'>self</span>.footprint = <a href="#def-Footprint" title="Footprint in pycosmolike/survey/survey.py">Footprint</a>()</span>
+<span class="line" id="L237"><span class="ln">237</span>        <span class='hb'>self</span>.lenses = <a href="#def-Sample" title="Sample in pycosmolike/survey/survey.py">Sample</a>(<span class='hs'>&quot;</span><span class='hs'>lens</span><span class='hs'>&quot;</span>, s.lens_nz_file, s.lens_ntomo)</span>
+<span class="line" id="L238"><span class="ln">238</span>        <span class='hb'>self</span>.sources = <a href="#def-Sample" title="Sample in pycosmolike/survey/survey.py">Sample</a>(<span class='hs'>&quot;</span><span class='hs'>source</span><span class='hs'>&quot;</span>, s.source_nz_file, s.source_ntomo)</span>
+<span class="line" id="L239"><span class="ln">239</span></span>
+<span class="line" id="L240"><span class="ln">240</span>    <span class='hk'>def</span> apply_reconstruction(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L241"><span class="ln">241</span>        <span class='hs'>&quot;&quot;&quot;Write the n(z) reconstruction settings into `Ntable` (before the samples are loaded, so that nothing</span></span>
+<span class="line" id="L242"><span class="ln">242</span><span class='hs'>        is reloaded: the survey is fixed for a run).</span></span>
+<span class="line" id="L243"><span class="ln">243</span></span>
+<span class="line" id="L244"><span class="ln">244</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_photoz_histogram_akima,</span></span>
+<span class="line" id="L245"><span class="ln">245</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_photoz_conventions.</span></span>
+<span class="line" id="L246"><span class="ln">246</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L247"><span class="ln">247</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L248"><span class="ln">248</span>        s, t = <span class='hb'>self</span>.cfg.survey, structs.Ntable</span>
+<span class="line" id="L249"><span class="ln">249</span>        new = (<span class='hb'>int</span>(s.photoz_histogram_akima), <span class='hb'>int</span>(s.photoz_histogram_akima_factor), <span class='hb'>int</span>(s.photoz_interpolation_type),</span>
+<span class="line" id="L250"><span class="ln">250</span>               <span class='hb'>int</span>(s.photoz_zmid_convention))</span>
+<span class="line" id="L251"><span class="ln">251</span>        old = (t.photoz_histogram_akima, t.photoz_histogram_akima_factor, t.photoz_interpolation_type,</span>
+<span class="line" id="L252"><span class="ln">252</span>               t.photoz_zmid_convention)</span>
+<span class="line" id="L253"><span class="ln">253</span>        <span class='hk'>if</span> new != old:</span>
+<span class="line" id="L254"><span class="ln">254</span>            (t.photoz_histogram_akima, t.photoz_histogram_akima_factor, t.photoz_interpolation_type,</span>
+<span class="line" id="L255"><span class="ln">255</span>             t.photoz_zmid_convention) = new</span>
+<span class="line" id="L256"><span class="ln">256</span>            t.random = RandomNumber.get_instance().get()</span>
+<span class="line" id="L257"><span class="ln">257</span></span>
+<span class="line" id="L258"><span class="ln">258</span>    <span class='hk'>def</span> apply(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L259"><span class="ln">259</span>        <span class='hs'>&quot;&quot;&quot;Write both samples into `redshift`, the lenses first, as `init_redshift_distributions_from_files`.&quot;&quot;&quot;</span></span>
+<span class="line" id="L260"><span class="ln">260</span>        <span class='hb'>self</span>.lenses.<a href="#def-Sample.apply" title="Sample.apply in pycosmolike/survey/survey.py">apply</a>()</span>
+<span class="line" id="L261"><span class="ln">261</span>        <span class='hb'>self</span>.sources.<a href="#def-Sample.apply" title="Sample.apply in pycosmolike/survey/survey.py">apply</a>()</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../../terms.js' defer></script></body></html>

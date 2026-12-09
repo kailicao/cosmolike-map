@@ -1,0 +1,7 @@
+## Explanation
+
+**Purpose.** One active owner of CosmoLike's global structures per process. While the families run partly on the translation, every [Model](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/model.py#L34-L197) writes its state into the same global structures, and a model's setup resets them first (the translation's `initial_setup`, [initial_setup](../../cosmolike/generic_interface.cpp.md#cosmolike_interfaceinitial_setup) in the C). A second setup in the same process would therefore change, without a word, what the first model's next vector reads. This module makes that an error instead.
+
+**How.** Each setup, a model's or a covariance's made without a model, takes a fresh token with [claim](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/ownership.py#L22-L33), which makes every earlier token stale. Before it computes, a model checks its token with [holds](https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/ownership.py#L36-L38) and raises a `RuntimeError` if another owner has set up since; `Model.activate` sets it up again and moves it back to its last point. The token is a new `object()`, compared by identity, so no two owners can share one.
+
+**What it does not see.** Code of the translation that resets the global structures by itself (its own driver, or `initial_setup` called directly) takes no token, so a model is not told of it.

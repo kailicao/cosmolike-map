@@ -1,0 +1,440 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/kernels/nonlimber.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / kernels/nonlimber.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_nonlimber_lens_rows_nb'>_nonlimber_lens_rows_nb</a></li><li><a href='#def-_nonlimber_radial_rows_nb'>_nonlimber_radial_rows_nb</a></li><li><a href='#def-_C_gs_tomo_core_sum_nb'>_C_gs_tomo_core_sum_nb</a></li><li><a href='#def-_C_gs_tomo_core_pk_nb'>_C_gs_tomo_core_pk_nb</a></li><li><a href='#def-_C_cl_tomo_core_rows_nb'>_C_cl_tomo_core_rows_nb</a></li><li><a href='#def-_cfftlog_ells_p2_list_nb'>_cfftlog_ells_p2_list_nb</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>kernels/nonlimber.py</h1>
+<p class='muted'>pycosmolike: 261 lines · 6 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py'>on GitHub (0e0d831)</a></p>
+<h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The compiled steps of the non-Limber galaxy-galaxy lensing and clustering at low multipoles: the radial kernels on the logarithmic $\chi$ grid that FFTLog transforms, and the sums over wavenumber that turn the transforms into spectra. <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a> calls them in its non-Limber blocks (<a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._nonlimber_gs">TwoPoint._nonlimber_gs</a>, <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gs_core">_gs_core</a>, <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gg_core">_gg_core</a>), with the transforms of <a href="../../../files/pycosmolike/kernels/fftlog.py.html">pycosmolike/kernels/fftlog.py</a> between them; the translation's <code>cosmo2D</code> calls them for <a href="../../../files/cosmolike/cosmo2D.c.html#def-C_gs_tomo_core">C_gs_tomo_core</a> and <a href="../../../files/cosmolike/cosmo2D.c.html#def-C_cl_tomo_core">C_cl_tomo_core</a>, whose loops they stand for.</p>
+<p><strong>The split.</strong> The spectrum below the non-Limber limit is the exact projection of the linear power plus the Limber difference of the nonlinear and linear powers (Fang et al. 2020a, Eq. 2.10, written there for the density alone; the last line of Eq. 4.2 for clustering, Eq. 4.11 for galaxy-galaxy lensing):</p>
+<p>$$C^{ij}(\ell) = C^{ij}_\mathrm{exact}[P_\mathrm{lin}](\ell) + C^{ij}_\mathrm{Limber}[P_\delta](\ell) - C^{ij}_\mathrm{Limber}[P_\mathrm{lin}](\ell).$$</p>
+<p>The Limber terms come from <a href="../../../files/pycosmolike/kernels/limber.py.html">pycosmolike/kernels/limber.py</a>; the sums here add them to the exact term.</p>
+<p><strong>The radial kernels</strong> (<a href="#def-_nonlimber_radial_rows_nb">_nonlimber_radial_rows_nb</a>), at the nodes $\chi_q = \chi_\mathrm{min}\,e^{q\,\Delta\ln\chi}$, each with the growth $D(a)$ of the node, three rows per lens bin $i$ (zero outside the bin's Limber range in $z$),</p>
+<p>$$f^i_\mathrm{D} = \chi\,n^i(z)\,\frac{H}{H_0}\,D\,b_1^i,\qquad f^i_\mathrm{RSD} = -\chi\,n^i(z)\,\frac{H}{H_0}\,D\,f,\qquad f^i_\mathrm{M} = \frac{W^i_\mathrm{mag}\,D}{f_K\,(c/H_0)^2},$$</p>
+<p>the RSD row only with RSD, and one row per source bin $j$, $f^j_\kappa = (W^j_\kappa - W^j_\mathrm{source}\,C^j_1)\,D/(f_K\,(c/H_0)^2)$, NLA alignments included. FFTLog transforms each row with the spherical Bessel function of its derivative order into $F_\ell(k)$ at the wavenumbers $k_q = (\ell+1)/\chi_{N-1-q}$.</p>
+<p><strong>The sums,</strong> over the wavenumbers $k_q$ of the transforms ($\Delta\ln k$ their step), with the linear power at the lens bin's pivot rescaled by the growth, $\tilde P(k) = P_\mathrm{lin}(k, a_\mathrm{piv})/D(a_\mathrm{piv})^2$:</p>
+<p>$$C^{ii}_{\delta_\mathrm{g}\delta_\mathrm{g},\mathrm{exact}}(\ell) = \frac{2}{\pi}\,\Delta\ln k\sum_q k_q^3\,\tilde P(k_q)\left[F^i_{\mathrm{D},\ell} + F^i_{\mathrm{RSD},\ell} + b^i_\mathrm{mag}\,\ell(\ell+1)\,\frac{F^i_{\mathrm{M},\ell}}{k_q^2}\right]^2,$$</p>
+<p>$$C^{ij}_{\delta_\mathrm{g}\kappa,\mathrm{exact}}(\ell) = \frac{2}{\pi}\sqrt{(\ell-1)\ell(\ell+1)(\ell+2)}\,\Delta\ln k\sum_q k_q^3\,\tilde P(k_q)\left[F^i_{\mathrm{D},\ell} + F^i_{\mathrm{RSD},\ell} + b^i_\mathrm{mag}\,\ell(\ell+1)\,\frac{F^i_{\mathrm{M},\ell}}{k_q^2}\right]\frac{F^j_{\kappa,\ell}}{k_q^2},$$</p>
+<p>with $k_q^3\,\tilde P(k_q)$ formed in units of $c/H_0$, $b_\mathrm{mag}$ at $z = 0$, and the galaxy-galaxy lensing spectrum set to 0 below $\ell = 2$.</p>
+<table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#def-_nonlimber_radial_rows_nb">_nonlimber_radial_rows_nb</a></td>
+<td>the grid and the radial rows, lens rows only for clustering</td>
+</tr>
+<tr>
+<td><code>_nonlimber_lens_rows_nb</code></td>
+<td>the three lens rows at one node (compiled into the one above)</td>
+</tr>
+<tr>
+<td><code>_C_gs_tomo_core_pk_nb</code></td>
+<td>$1/k_q^2$ and $k_q^3\,\tilde P(k_q)$ for a block of multipoles, the wavenumber half of the read done once for every lens bin</td>
+</tr>
+<tr>
+<td><code>_C_gs_tomo_core_sum_nb</code></td>
+<td>the galaxy-galaxy lensing sums of a block, for the pairs not yet converged</td>
+</tr>
+<tr>
+<td><a href="#def-_C_cl_tomo_core_rows_nb">_C_cl_tomo_core_rows_nb</a></td>
+<td>the clustering integrand and sums of a block for one lens bin</td>
+</tr>
+<tr>
+<td><code>_cfftlog_ells_p2_list_nb</code></td>
+<td>the translation's list of the rows to transform (the classes use <code>fftlog._rows_nb</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Each sum runs in two passes, the terms into a work row and then their sum in the plain loop's order; the clustering sum adds its row in the C's SIMD lanes (<a href="../../../files/pycosmolike/kernels/splines.py.html#def-_simd_array_sum_nb">_simd_array_sum_nb</a>), as <code>C_cl_tomo_core</code> does.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_nonlimber_lens_rows_nb'><h3><span class='kind'>function</span>_nonlimber_lens_rows_nb</h3>
+<p class='muted'><a href='#L23-L37'>lines 23–37</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py#L23-L37'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The lens rows of C_gs_tomo_core&#x27;s and C_cl_tomo_core&#x27;s radial kernels at chi node j (density, RSD,
+magnification), through the twins, in the plain loops&#x27; operations; inlined into the kernels below.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_W_mag_nb'>_W_mag_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_gb1_nb'>_gb1_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-_nonlimber_radial_rows_nb'>_nonlimber_radial_rows_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+</section>
+<section class='def' id='def-_nonlimber_radial_rows_nb'><h3><span class='kind'>function</span>_nonlimber_radial_rows_nb</h3>
+<p class='muted'><a href='#L42-L77'>lines 42–77</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py#L42-L77'>GitHub</a></p>
+<div class='notes'><p>It returns False when a node's scale factor is outside $(0, 1)$, the radial weights' fatal error, and the caller runs the plain loop, which reports it.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of the loop over the chi grid that fills x and the radial kernels fx of C_gs_tomo_core (lens and
+source rows; with_sources) and C_cl_tomo_core (lens rows; nsrc 0), with a_chi, hoverh0, growfac_all, and the
+radial weights through their twins, in the plain loops&#x27; operations.
+
+Parameters: nchi, nlens, nsrc; chi_min, dlnchi, real_coverH0; zlo, zhi [nlens]: the Limber lens ranges; rsd (0
+    or 1); x [nchi], fx [nlens+nsrc][3][nchi], written; Omega_m; the twins&#x27; arguments (a_chi_args,
+    chi_args, f_growth_args; nz_lens_photoz_args, g_lens_args; bias_args; for the source
+    rows nz_source_photoz_args, g_tomo_args, IA_args, else any tuples of those types, unused).
+Returns: True, or False when a scale factor is outside (0, 1), the radial weights&#x27; fatal error (the caller then
+    runs the plain loop, which reports it).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_nonlimber_lens_rows_nb'>_nonlimber_lens_rows_nb</a></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_a_chi_nb'>_a_chi_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_hoverh0_nb'>_hoverh0_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_norm_growfac_all_nb'>_norm_growfac_all_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_IA_A1_Z1_nb'>_IA_A1_Z1_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_W_kappa_nb'>_W_kappa_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/tracers.py.html#def-_W_source_nb'>_W_source_nb</a> <span class='muted'>(pycosmolike/kernels/tracers.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gg_core'>TwoPoint._gg_core</a>, <a href='../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gs_core'>TwoPoint._gs_core</a></p>
+<details><summary>External calls (2)</summary><p><code>math.exp</code>, <code>range</code> ×2</p></details>
+</section>
+<section class='def' id='def-_C_gs_tomo_core_sum_nb'><h3><span class='kind'>function</span>_C_gs_tomo_core_sum_nb</h3>
+<p class='muted'><a href='#L82-L113'>lines 82–113</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py#L82-L113'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of C_gs_tomo_core&#x27;s loop over (pair, multipole) of the block: the FFTLog sum over q in increasing
+q, plus the two Limber terms, in the plain loop&#x27;s operations. Each sum in two passes: the terms into a work row by
+the plain loop&#x27;s operations, then added in increasing q.
+
+Parameters: NSIZE, ks, ke, nchi, nlens; zl_of, zs_of [NSIZE]: ZL and ZS of each pair; bmag_of [nlens]:
+    gbmag(0, zl); converged [NSIZE]; Fy [SIZE1][3][LNL][&gt;=nchi]; PK, IY2: from _C_gs_tomo_core_pk_nb; dlnk;
+    CLnl, CLlin [NSIZE][LNL]; Cl [NSIZE][&gt;=LNL], written for the pairs not converged.
+Returns: nothing.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gs_core'>TwoPoint._gs_core</a></p>
+<details><summary>External calls (4)</summary><p><code>math.sqrt</code>, <code>max</code>, <code>numpy.empty</code>, <code>range</code> ×4</p></details>
+</section>
+<section class='def' id='def-_C_gs_tomo_core_pk_nb'><h3><span class='kind'>function</span>_C_gs_tomo_core_pk_nb</h3>
+<p class='muted'><a href='#L118-L166'>lines 118–166</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py#L118-L166'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of C_gs_tomo_core&#x27;s loops over the block&#x27;s multipoles that fill 1/y^2 and the pivot spectrum
+times k^3 (P_lin through its twin), in their operations.
+
+Parameters: nlens; ks, ke: the block; nchi; y0 [LNL][nchi], y of row 0; real_coverH0; apivL, invgf2L [nlens];
+    PK [nlens][BLOCK][&gt;=nchi], IY2 [BLOCK][&gt;=nchi], written; plin_args: p_lin_args().
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_piecewise_index_nb'>_piecewise_index_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gs_core'>TwoPoint._gs_core</a></p>
+<details><summary>External calls (5)</summary><p><code>int</code>, <code>math.exp</code>, <code>math.log10</code>, <code>numpy.empty</code> ×3, <code>range</code> ×6</p></details>
+</section>
+<section class='def' id='def-_C_cl_tomo_core_rows_nb'><h3><span class='kind'>function</span>_C_cl_tomo_core_rows_nb</h3>
+<p class='muted'><a href='#L171-L233'>lines 171–233</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py#L171-L233'>GitHub</a></p>
+<div class='notes'><p>The redshift cell of the power read is that of the bin's pivot, found once for the call; each multipole's nodes then go in passes (the logarithms of $k$, the cells and the table's entries, the bilinear reads, the exponentials by <a href="../../../files/pycosmolike/kernels/_accel.py.html#def-exp_row">exp_row</a>, and the integrand's factors). The exponentials are the step whose values differ from the translation's by up to one unit in the last place; the galaxy-galaxy lensing kernels use the C library's exponential.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of C_cl_tomo_core&#x27;s two loops over the block&#x27;s multipoles of lens bin i: the FFTLog integrand
+(P_lin through its twin) and its sum (simd_array_sum&#x27;s lanes), plus the two Limber terms, in the plain
+loops&#x27; operations.
+
+Parameters: i; ks, kk: the multipoles; nchi; y, Fy: as there; real_coverH0; bmag: gbmag(0, i); apiv,
+    invgf2piv: bin i&#x27;s pivot and 1/D(a_piv)^2; plin_args: p_lin_args(); vres [nbins][LNL][&gt;=nchi]
+    (row i written); dlnk; CLnl, CLlin [nbins][LNL]; Cl [nbins][&gt;=LNL] (row i written).
+Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/_accel.py.html#def-exp_row'>exp_row</a> <span class='muted'>(pycosmolike/kernels/_accel.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_piecewise_index_nb'>_piecewise_index_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/splines.py.html#def-_simd_array_sum_nb'>_simd_array_sum_nb</a> <span class='muted'>(pycosmolike/kernels/splines.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint._gg_core'>TwoPoint._gg_core</a></p>
+<details><summary>External calls (4)</summary><p><code>int</code>, <code>math.log10</code>, <code>numpy.empty</code> ×9, <code>range</code> ×6</p></details>
+</section>
+<section class='def' id='def-_cfftlog_ells_p2_list_nb'><h3><span class='kind'>function</span>_cfftlog_ells_p2_list_nb</h3>
+<p class='muted'><a href='#L238-L261'>lines 238–261</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py#L238-L261'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel that lists the rows (i, j, k) _cfftlog_ells_p2_rows transforms, in the plain loop&#x27;s order: every
+row i not done, component j, and multipole k = ks..kmax-1 whose slot is active; an inactive slot&#x27;s
+Fy[i][j][k][:Nx] is set to zero instead.
+
+Parameters: SIZE1, SIZE2, ks, kmax, Nx; done [SIZE1], act [SIZE1][SIZE2] (int64); Fy: as cfftlog_ells_p2&#x27;s;
+    idx [&gt;= SIZE1*SIZE2*(kmax-ks)][3] (int64), written.
+Returns: the number of rows listed.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>range</code> ×4</p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/nonlimber.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The non-Limber engines&#x27; radial kernels and sums.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>The translation&#x27;s Numba kernels (of the module in `pycosmolike/_translated/` named above each), in their</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>operations: array-in, array-out functions with no state, the twins each kernel inlines included. The translation&#x27;s</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>modules import them from here.</span></span>
+<span class="line" id="L6"><span class="ln">6</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hk'>import</span> math</span>
+<span class="line" id="L10"><span class="ln">10</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L12"><span class="ln">12</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hk'>from</span> pycosmolike.kernels <span class='hk'>import</span> _accel</span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hk'>from</span> pycosmolike.kernels.background <span class='hk'>import</span> (_a_chi_nb, _hoverh0_nb, _norm_growfac_all_nb,</span>
+<span class="line" id="L15"><span class="ln">15</span>                                            _piecewise_index_nb)</span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hk'>from</span> pycosmolike.kernels.splines <span class='hk'>import</span> (_simd_array_sum_nb)</span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hk'>from</span> pycosmolike.kernels.tracers <span class='hk'>import</span> (_IA_A1_Z1_nb, _W_kappa_nb, _W_mag_nb, _W_source_nb, _gb1_nb,</span>
+<span class="line" id="L18"><span class="ln">18</span>                                         _nz_lens_photoz_nb)</span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hc'># From pycosmolike/_translated/cosmolike/cosmo2D.py</span></span>
+<span class="line" id="L22"><span class="ln">22</span>@_accel.njit_inline</span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hk'>def</span> _nonlimber_lens_rows_nb(j, nlens, chi, a, z, fK, D, f, hoverh0_a, real_coverH0, zlo, zhi, rsd, fx, Omega_m,</span>
+<span class="line" id="L24"><span class="ln">24</span>                            nzl_args, gl_args, b_args):</span>
+<span class="line" id="L25"><span class="ln">25</span>    <span class='hs'>&quot;&quot;&quot;The lens rows of C_gs_tomo_core&#x27;s and C_cl_tomo_core&#x27;s radial kernels at chi node j (density, RSD,</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hs'>    magnification), through the twins, in the plain loops&#x27; operations; inlined into the kernels below.&quot;&quot;&quot;</span></span>
+<span class="line" id="L27"><span class="ln">27</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(nlens):</span>
+<span class="line" id="L28"><span class="ln">28</span>        <span class='hk'>if</span> z &lt; zlo[i] <span class='hk'>or</span> z &gt; zhi[i]:</span>
+<span class="line" id="L29"><span class="ln">29</span>            fx[i, <span class='hn'>0</span>, j] = <span class='hn'>0.</span></span>
+<span class="line" id="L30"><span class="ln">30</span>            fx[i, <span class='hn'>1</span>, j] = <span class='hn'>0.</span></span>
+<span class="line" id="L31"><span class="ln">31</span>            fx[i, <span class='hn'>2</span>, j] = <span class='hn'>0.</span></span>
+<span class="line" id="L32"><span class="ln">32</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L33"><span class="ln">33</span>            pf = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in pycosmolike/kernels/tracers.py">_nz_lens_photoz_nb</a>(z, i, nzl_args)</span>
+<span class="line" id="L34"><span class="ln">34</span>            WM = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_W_mag_nb" title="_W_mag_nb in pycosmolike/kernels/tracers.py">_W_mag_nb</a>(a, fK, i, Omega_m, gl_args)</span>
+<span class="line" id="L35"><span class="ln">35</span>            fx[i, <span class='hn'>0</span>, j] = chi*pf*D*hoverh0_a*<a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_gb1_nb" title="_gb1_nb in pycosmolike/kernels/tracers.py">_gb1_nb</a>(z, i, b_args)</span>
+<span class="line" id="L36"><span class="ln">36</span>            fx[i, <span class='hn'>1</span>, j] = -chi*pf*D*hoverh0_a*f <span class='hk'>if</span> (<span class='hn'>1</span> == rsd) <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L37"><span class="ln">37</span>            fx[i, <span class='hn'>2</span>, j] = (WM/fK/(real_coverH0*real_coverH0))*D  <span class='hc'># [Mpc^-2]</span></span>
+<span class="line" id="L38"><span class="ln">38</span></span>
+<span class="line" id="L39"><span class="ln">39</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hc'># From pycosmolike/_translated/cosmolike/cosmo2D.py</span></span>
+<span class="line" id="L41"><span class="ln">41</span>@_accel.njit</span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hk'>def</span> _nonlimber_radial_rows_nb(nchi, nlens, nsrc, chi_min, dlnchi, real_coverH0, zlo, zhi, rsd, x, fx, Omega_m,</span>
+<span class="line" id="L43"><span class="ln">43</span>                              a_args, chi_args, g_args, nzl_args, gl_args, b_args, nzs_args, gt_args, ia_args,</span>
+<span class="line" id="L44"><span class="ln">44</span>                              with_sources):</span>
+<span class="line" id="L45"><span class="ln">45</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of the loop over the chi grid that fills x and the radial kernels fx of C_gs_tomo_core (lens and</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    source rows; with_sources) and C_cl_tomo_core (lens rows; nsrc 0), with a_chi, hoverh0, growfac_all, and the</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    radial weights through their twins, in the plain loops&#x27; operations.</span></span>
+<span class="line" id="L48"><span class="ln">48</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>    Parameters: nchi, nlens, nsrc; chi_min, dlnchi, real_coverH0; zlo, zhi [nlens]: the Limber lens ranges; rsd (0</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>        or 1); x [nchi], fx [nlens+nsrc][3][nchi], written; Omega_m; the twins&#x27; arguments (a_chi_args,</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>        chi_args, f_growth_args; nz_lens_photoz_args, g_lens_args; bias_args; for the source</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>        rows nz_source_photoz_args, g_tomo_args, IA_args, else any tuples of those types, unused).</span></span>
+<span class="line" id="L53"><span class="ln">53</span><span class='hs'>    Returns: True, or False when a scale factor is outside (0, 1), the radial weights&#x27; fatal error (the caller then</span></span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hs'>        runs the plain loop, which reports it).</span></span>
+<span class="line" id="L55"><span class="ln">55</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L56"><span class="ln">56</span>    <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L57"><span class="ln">57</span>        x[j] = chi_min * math.exp(dlnchi * j)</span>
+<span class="line" id="L58"><span class="ln">58</span>        chi = x[j]/real_coverH0</span>
+<span class="line" id="L59"><span class="ln">59</span>        a = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_a_chi_nb" title="_a_chi_nb in pycosmolike/kernels/background.py">_a_chi_nb</a>(chi, a_args)</span>
+<span class="line" id="L60"><span class="ln">60</span>        <span class='hk'>if</span> <span class='hk'>not</span> (a &gt; <span class='hn'>0</span>) <span class='hk'>or</span> <span class='hk'>not</span> (a &lt; <span class='hn'>1</span>):</span>
+<span class="line" id="L61"><span class="ln">61</span>            <span class='hk'>return</span> <span class='hk'>False</span></span>
+<span class="line" id="L62"><span class="ln">62</span>        z = <span class='hn'>1.</span> / a - <span class='hn'>1.</span></span>
+<span class="line" id="L63"><span class="ln">63</span>        hoverh0_a = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_hoverh0_nb" title="_hoverh0_nb in pycosmolike/kernels/background.py">_hoverh0_nb</a>(a, chi_args)</span>
+<span class="line" id="L64"><span class="ln">64</span>        fK = chi</span>
+<span class="line" id="L65"><span class="ln">65</span>        D, f = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_norm_growfac_all_nb" title="_norm_growfac_all_nb in pycosmolike/kernels/background.py">_norm_growfac_all_nb</a>(a, <span class='hk'>True</span>, g_args)</span>
+<span class="line" id="L66"><span class="ln">66</span>        <a href="#def-_nonlimber_lens_rows_nb" title="_nonlimber_lens_rows_nb in pycosmolike/kernels/nonlimber.py">_nonlimber_lens_rows_nb</a>(j, nlens, chi, a, z, fK, D, f, hoverh0_a, real_coverH0, zlo, zhi, rsd, fx, Omega_m,</span>
+<span class="line" id="L67"><span class="ln">67</span>                                nzl_args, gl_args, b_args)</span>
+<span class="line" id="L68"><span class="ln">68</span>        <span class='hk'>if</span> with_sources:</span>
+<span class="line" id="L69"><span class="ln">69</span>            <span class='hk'>for</span> js <span class='hk'>in</span> <span class='hb'>range</span>(nsrc):</span>
+<span class="line" id="L70"><span class="ln">70</span>                i = nlens + js</span>
+<span class="line" id="L71"><span class="ln">71</span>                WK = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_W_kappa_nb" title="_W_kappa_nb in pycosmolike/kernels/tracers.py">_W_kappa_nb</a>(a, fK, js, Omega_m, gt_args)</span>
+<span class="line" id="L72"><span class="ln">72</span>                WS = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_W_source_nb" title="_W_source_nb in pycosmolike/kernels/tracers.py">_W_source_nb</a>(a, js, hoverh0_a, nzs_args)</span>
+<span class="line" id="L73"><span class="ln">73</span>                C1 = <a href="../../../files/pycosmolike/kernels/tracers.py.html#def-_IA_A1_Z1_nb" title="_IA_A1_Z1_nb in pycosmolike/kernels/tracers.py">_IA_A1_Z1_nb</a>(a, D, js, ia_args)</span>
+<span class="line" id="L74"><span class="ln">74</span>                fx[i, <span class='hn'>0</span>, j] = <span class='hn'>0.</span></span>
+<span class="line" id="L75"><span class="ln">75</span>                fx[i, <span class='hn'>1</span>, j] = <span class='hn'>0.</span></span>
+<span class="line" id="L76"><span class="ln">76</span>                fx[i, <span class='hn'>2</span>, j] = ((WK - WS*C1)/fK/(real_coverH0*real_coverH0))*D  <span class='hc'># [Mpc^-2]</span></span>
+<span class="line" id="L77"><span class="ln">77</span>    <span class='hk'>return</span> <span class='hk'>True</span></span>
+<span class="line" id="L78"><span class="ln">78</span></span>
+<span class="line" id="L79"><span class="ln">79</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hc'># From pycosmolike/_translated/cosmolike/cosmo2D.py</span></span>
+<span class="line" id="L81"><span class="ln">81</span>@_accel.njit</span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hk'>def</span> _C_gs_tomo_core_sum_nb(NSIZE, ks, ke, nchi, nlens, zl_of, zs_of, bmag_of, converged, Fy, PK, IY2, dlnk, CLnl,</span>
+<span class="line" id="L83"><span class="ln">83</span>                           CLlin, Cl):</span>
+<span class="line" id="L84"><span class="ln">84</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of C_gs_tomo_core&#x27;s loop over (pair, multipole) of the block: the FFTLog sum over q in increasing</span></span>
+<span class="line" id="L85"><span class="ln">85</span><span class='hs'>    q, plus the two Limber terms, in the plain loop&#x27;s operations. Each sum in two passes: the terms into a work row by</span></span>
+<span class="line" id="L86"><span class="ln">86</span><span class='hs'>    the plain loop&#x27;s operations, then added in increasing q.</span></span>
+<span class="line" id="L87"><span class="ln">87</span></span>
+<span class="line" id="L88"><span class="ln">88</span><span class='hs'>    Parameters: NSIZE, ks, ke, nchi, nlens; zl_of, zs_of [NSIZE]: ZL and ZS of each pair; bmag_of [nlens]:</span></span>
+<span class="line" id="L89"><span class="ln">89</span><span class='hs'>        gbmag(0, zl); converged [NSIZE]; Fy [SIZE1][3][LNL][&gt;=nchi]; PK, IY2: from _C_gs_tomo_core_pk_nb; dlnk;</span></span>
+<span class="line" id="L90"><span class="ln">90</span><span class='hs'>        CLnl, CLlin [NSIZE][LNL]; Cl [NSIZE][&gt;=LNL], written for the pairs not converged.</span></span>
+<span class="line" id="L91"><span class="ln">91</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L92"><span class="ln">92</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L93"><span class="ln">93</span>    term = np.empty(<span class='hb'>max</span>(nchi, <span class='hn'>1</span>))</span>
+<span class="line" id="L94"><span class="ln">94</span>    <span class='hk'>for</span> nz <span class='hk'>in</span> <span class='hb'>range</span>(NSIZE):</span>
+<span class="line" id="L95"><span class="ln">95</span>        <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ks, ke):</span>
+<span class="line" id="L96"><span class="ln">96</span>            <span class='hk'>if</span> converged[nz]:</span>
+<span class="line" id="L97"><span class="ln">97</span>                <span class='hk'>continue</span></span>
+<span class="line" id="L98"><span class="ln">98</span>            <span class='hk'>if</span> k &lt; <span class='hn'>2</span>:</span>
+<span class="line" id="L99"><span class="ln">99</span>                Cl[nz, k] = <span class='hn'>0.0</span></span>
+<span class="line" id="L100"><span class="ln">100</span>                <span class='hk'>continue</span></span>
+<span class="line" id="L101"><span class="ln">101</span>            zl = zl_of[nz]</span>
+<span class="line" id="L102"><span class="ln">102</span>            zs = zs_of[nz]</span>
+<span class="line" id="L103"><span class="ln">103</span>            bmag = bmag_of[zl]</span>
+<span class="line" id="L104"><span class="ln">104</span>            lp = k*(k + <span class='hn'>1.</span>)</span>
+<span class="line" id="L105"><span class="ln">105</span>            ep2x = math.sqrt((k - <span class='hn'>1.</span>)*k*(k + <span class='hn'>1.</span>)*(k + <span class='hn'>2.</span>))</span>
+<span class="line" id="L106"><span class="ln">106</span>            <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L107"><span class="ln">107</span>                iy2 = IY2[k-ks, q]</span>
+<span class="line" id="L108"><span class="ln">108</span>                FL = Fy[zl, <span class='hn'>0</span>, k, q] + Fy[zl, <span class='hn'>1</span>, k, q] + bmag*lp*Fy[zl, <span class='hn'>2</span>, k, q]*iy2</span>
+<span class="line" id="L109"><span class="ln">109</span>                term[q] = FL*Fy[nlens + zs, <span class='hn'>2</span>, k, q]*iy2*PK[zl, k-ks, q]</span>
+<span class="line" id="L110"><span class="ln">110</span>            <span class='hb'>sum</span> = <span class='hn'>0.0</span></span>
+<span class="line" id="L111"><span class="ln">111</span>            <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L112"><span class="ln">112</span>                <span class='hb'>sum</span> += term[q]</span>
+<span class="line" id="L113"><span class="ln">113</span>            Cl[nz, k] = ep2x*<span class='hb'>sum</span>*dlnk*<span class='hn'>2.</span>/math.pi + CLnl[nz, k] - CLlin[nz, k]</span>
+<span class="line" id="L114"><span class="ln">114</span></span>
+<span class="line" id="L115"><span class="ln">115</span></span>
+<span class="line" id="L116"><span class="ln">116</span><span class='hc'># From pycosmolike/_translated/cosmolike/cosmo2D.py</span></span>
+<span class="line" id="L117"><span class="ln">117</span>@_accel.njit</span>
+<span class="line" id="L118"><span class="ln">118</span><span class='hk'>def</span> _C_gs_tomo_core_pk_nb(nlens, ks, ke, nchi, y0, real_coverH0, apivL, invgf2L, PK, IY2, plin_args):</span>
+<span class="line" id="L119"><span class="ln">119</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of C_gs_tomo_core&#x27;s loops over the block&#x27;s multipoles that fill 1/y^2 and the pivot spectrum</span></span>
+<span class="line" id="L120"><span class="ln">120</span><span class='hs'>    times k^3 (P_lin through its twin), in their operations.</span></span>
+<span class="line" id="L121"><span class="ln">121</span></span>
+<span class="line" id="L122"><span class="ln">122</span><span class='hs'>    Parameters: nlens; ks, ke: the block; nchi; y0 [LNL][nchi], y of row 0; real_coverH0; apivL, invgf2L [nlens];</span></span>
+<span class="line" id="L123"><span class="ln">123</span><span class='hs'>        PK [nlens][BLOCK][&gt;=nchi], IY2 [BLOCK][&gt;=nchi], written; plin_args: p_lin_args().</span></span>
+<span class="line" id="L124"><span class="ln">124</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L125"><span class="ln">125</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L126"><span class="ln">126</span>    <span class='hc'># The wavenumber half of p_lin&#x27;s read (the logarithm, the cell, the fraction) and k^3 are the same for every</span></span>
+<span class="line" id="L127"><span class="ln">127</span>    <span class='hc'># lens bin: computed once per (multipole, node); each bin then does its bilinear read and exponential, in</span></span>
+<span class="line" id="L128"><span class="ln">128</span>    <span class='hc'># p_lin&#x27;s operations.</span></span>
+<span class="line" id="L129"><span class="ln">129</span>    lnPL, nk, nz, log10k_min, log10k_inv_dx, nseg, seg_start, seg_xmin, seg_inv_dx, coverH0 = plin_args</span>
+<span class="line" id="L130"><span class="ln">130</span>    c3 = coverH0 * coverH0 * coverH0</span>
+<span class="line" id="L131"><span class="ln">131</span>    <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ks, ke):</span>
+<span class="line" id="L132"><span class="ln">132</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L133"><span class="ln">133</span>            ty = y0[k, q]</span>
+<span class="line" id="L134"><span class="ln">134</span>            IY2[k-ks, q] = <span class='hn'>1.0</span>/(ty*ty)</span>
+<span class="line" id="L135"><span class="ln">135</span>    k3 = np.empty(nchi)</span>
+<span class="line" id="L136"><span class="ln">136</span>    dxs = np.empty(nchi)</span>
+<span class="line" id="L137"><span class="ln">137</span>    cell = np.empty(nchi, dtype=np.int64)</span>
+<span class="line" id="L138"><span class="ln">138</span>    <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ks, ke):</span>
+<span class="line" id="L139"><span class="ln">139</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L140"><span class="ln">140</span>            k1cH0 = y0[k, q]*real_coverH0</span>
+<span class="line" id="L141"><span class="ln">141</span>            k3[q] = k1cH0*k1cH0*k1cH0</span>
+<span class="line" id="L142"><span class="ln">142</span>            log10k = math.log10(k1cH0 / coverH0)</span>
+<span class="line" id="L143"><span class="ln">143</span>            i = <span class='hb'>int</span>((log10k - log10k_min) * log10k_inv_dx)</span>
+<span class="line" id="L144"><span class="ln">144</span>            <span class='hk'>if</span> i &lt; <span class='hn'>0</span>:</span>
+<span class="line" id="L145"><span class="ln">145</span>                i = <span class='hn'>0</span></span>
+<span class="line" id="L146"><span class="ln">146</span>            <span class='hk'>if</span> i &gt; nk - <span class='hn'>2</span>:</span>
+<span class="line" id="L147"><span class="ln">147</span>                i = nk - <span class='hn'>2</span></span>
+<span class="line" id="L148"><span class="ln">148</span>            xi = lnPL[i, nz]</span>
+<span class="line" id="L149"><span class="ln">149</span>            xi1 = lnPL[i+<span class='hn'>1</span>, nz]</span>
+<span class="line" id="L150"><span class="ln">150</span>            dxs[q] = (log10k - xi) / (xi1 - xi)</span>
+<span class="line" id="L151"><span class="ln">151</span>            cell[q] = i</span>
+<span class="line" id="L152"><span class="ln">152</span>        <span class='hk'>for</span> zl <span class='hk'>in</span> <span class='hb'>range</span>(nlens):</span>
+<span class="line" id="L153"><span class="ln">153</span>            z = <span class='hn'>1.0</span> / apivL[zl] - <span class='hn'>1.0</span></span>
+<span class="line" id="L154"><span class="ln">154</span>            j = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_piecewise_index_nb" title="_piecewise_index_nb in pycosmolike/kernels/background.py">_piecewise_index_nb</a>(z, nseg, seg_start, seg_xmin, seg_inv_dx, nz)</span>
+<span class="line" id="L155"><span class="ln">155</span>            zj = lnPL[nk, j]</span>
+<span class="line" id="L156"><span class="ln">156</span>            zj1 = lnPL[nk, j+<span class='hn'>1</span>]</span>
+<span class="line" id="L157"><span class="ln">157</span>            dy = (z - zj) / (zj1 - zj)</span>
+<span class="line" id="L158"><span class="ln">158</span>            g = invgf2L[zl]</span>
+<span class="line" id="L159"><span class="ln">159</span>            <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L160"><span class="ln">160</span>                i = cell[q]</span>
+<span class="line" id="L161"><span class="ln">161</span>                dx = dxs[q]</span>
+<span class="line" id="L162"><span class="ln">162</span>                out_lnP = ((<span class='hn'>1</span>-dx)*(<span class='hn'>1</span>-dy) * lnPL[i, j]</span>
+<span class="line" id="L163"><span class="ln">163</span>                           + (<span class='hn'>1</span>-dx)*dy * lnPL[i, j+<span class='hn'>1</span>]</span>
+<span class="line" id="L164"><span class="ln">164</span>                           + dx*(<span class='hn'>1</span>-dy) * lnPL[i+<span class='hn'>1</span>, j]</span>
+<span class="line" id="L165"><span class="ln">165</span>                           + dx*dy * lnPL[i+<span class='hn'>1</span>, j+<span class='hn'>1</span>])</span>
+<span class="line" id="L166"><span class="ln">166</span>                PK[zl, k-ks, q] = (k3[q] * (math.exp(out_lnP) / c3))*g</span>
+<span class="line" id="L167"><span class="ln">167</span></span>
+<span class="line" id="L168"><span class="ln">168</span></span>
+<span class="line" id="L169"><span class="ln">169</span><span class='hc'># From pycosmolike/_translated/cosmolike/cosmo2D.py</span></span>
+<span class="line" id="L170"><span class="ln">170</span>@_accel.njit</span>
+<span class="line" id="L171"><span class="ln">171</span><span class='hk'>def</span> _C_cl_tomo_core_rows_nb(i, ks, kk, nchi, y, Fy, real_coverH0, bmag, apiv, invgf2piv, plin_args, vres, dlnk, CLnl,</span>
+<span class="line" id="L172"><span class="ln">172</span>                            CLlin, Cl):</span>
+<span class="line" id="L173"><span class="ln">173</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of C_cl_tomo_core&#x27;s two loops over the block&#x27;s multipoles of lens bin i: the FFTLog integrand</span></span>
+<span class="line" id="L174"><span class="ln">174</span><span class='hs'>    (P_lin through its twin) and its sum (simd_array_sum&#x27;s lanes), plus the two Limber terms, in the plain</span></span>
+<span class="line" id="L175"><span class="ln">175</span><span class='hs'>    loops&#x27; operations.</span></span>
+<span class="line" id="L176"><span class="ln">176</span></span>
+<span class="line" id="L177"><span class="ln">177</span><span class='hs'>    Parameters: i; ks, kk: the multipoles; nchi; y, Fy: as there; real_coverH0; bmag: gbmag(0, i); apiv,</span></span>
+<span class="line" id="L178"><span class="ln">178</span><span class='hs'>        invgf2piv: bin i&#x27;s pivot and 1/D(a_piv)^2; plin_args: p_lin_args(); vres [nbins][LNL][&gt;=nchi]</span></span>
+<span class="line" id="L179"><span class="ln">179</span><span class='hs'>        (row i written); dlnk; CLnl, CLlin [nbins][LNL]; Cl [nbins][&gt;=LNL] (row i written).</span></span>
+<span class="line" id="L180"><span class="ln">180</span><span class='hs'>    Returns: nothing.</span></span>
+<span class="line" id="L181"><span class="ln">181</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L182"><span class="ln">182</span>    <span class='hc'># The z cell of p_lin&#x27;s read is the same for the whole call: found once. A multipole&#x27;s nodes go in passes (the</span></span>
+<span class="line" id="L183"><span class="ln">183</span>    <span class='hc'># logarithms; the cells and the table&#x27;s entries into work rows; the bilinear reads as a plain loop; the</span></span>
+<span class="line" id="L184"><span class="ln">184</span>    <span class='hc'># exponentials; the integrand&#x27;s factors as a plain loop), each value by the plain loop&#x27;s and p_lin&#x27;s operations.</span></span>
+<span class="line" id="L185"><span class="ln">185</span>    lnPL, nk, nz, log10k_min, log10k_inv_dx, nseg, seg_start, seg_xmin, seg_inv_dx, coverH0 = plin_args</span>
+<span class="line" id="L186"><span class="ln">186</span>    c3 = coverH0 * coverH0 * coverH0</span>
+<span class="line" id="L187"><span class="ln">187</span>    z = <span class='hn'>1.0</span> / apiv - <span class='hn'>1.0</span></span>
+<span class="line" id="L188"><span class="ln">188</span>    j = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_piecewise_index_nb" title="_piecewise_index_nb in pycosmolike/kernels/background.py">_piecewise_index_nb</a>(z, nseg, seg_start, seg_xmin, seg_inv_dx, nz)</span>
+<span class="line" id="L189"><span class="ln">189</span>    zj = lnPL[nk, j]</span>
+<span class="line" id="L190"><span class="ln">190</span>    zj1 = lnPL[nk, j+<span class='hn'>1</span>]</span>
+<span class="line" id="L191"><span class="ln">191</span>    dy = (z - zj) / (zj1 - zj)</span>
+<span class="line" id="L192"><span class="ln">192</span>    lk = np.empty(nchi)</span>
+<span class="line" id="L193"><span class="ln">193</span>    x0 = np.empty(nchi)</span>
+<span class="line" id="L194"><span class="ln">194</span>    x1 = np.empty(nchi)</span>
+<span class="line" id="L195"><span class="ln">195</span>    t00 = np.empty(nchi)</span>
+<span class="line" id="L196"><span class="ln">196</span>    t01 = np.empty(nchi)</span>
+<span class="line" id="L197"><span class="ln">197</span>    t10 = np.empty(nchi)</span>
+<span class="line" id="L198"><span class="ln">198</span>    t11 = np.empty(nchi)</span>
+<span class="line" id="L199"><span class="ln">199</span>    pl = np.empty(nchi)</span>
+<span class="line" id="L200"><span class="ln">200</span>    bits = np.empty(nchi, dtype=np.int64)</span>
+<span class="line" id="L201"><span class="ln">201</span>    <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ks, kk):</span>
+<span class="line" id="L202"><span class="ln">202</span>        ell_prefactor = k * (k + <span class='hn'>1.</span>)</span>
+<span class="line" id="L203"><span class="ln">203</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L204"><span class="ln">204</span>            lk[q] = math.log10(y[i, k, q]*real_coverH0 / coverH0)</span>
+<span class="line" id="L205"><span class="ln">205</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L206"><span class="ln">206</span>            c = <span class='hb'>int</span>((lk[q] - log10k_min) * log10k_inv_dx)</span>
+<span class="line" id="L207"><span class="ln">207</span>            <span class='hk'>if</span> c &lt; <span class='hn'>0</span>:</span>
+<span class="line" id="L208"><span class="ln">208</span>                c = <span class='hn'>0</span></span>
+<span class="line" id="L209"><span class="ln">209</span>            <span class='hk'>if</span> c &gt; nk - <span class='hn'>2</span>:</span>
+<span class="line" id="L210"><span class="ln">210</span>                c = nk - <span class='hn'>2</span></span>
+<span class="line" id="L211"><span class="ln">211</span>            x0[q] = lnPL[c, nz]</span>
+<span class="line" id="L212"><span class="ln">212</span>            x1[q] = lnPL[c+<span class='hn'>1</span>, nz]</span>
+<span class="line" id="L213"><span class="ln">213</span>            t00[q] = lnPL[c, j]</span>
+<span class="line" id="L214"><span class="ln">214</span>            t01[q] = lnPL[c, j+<span class='hn'>1</span>]</span>
+<span class="line" id="L215"><span class="ln">215</span>            t10[q] = lnPL[c+<span class='hn'>1</span>, j]</span>
+<span class="line" id="L216"><span class="ln">216</span>            t11[q] = lnPL[c+<span class='hn'>1</span>, j+<span class='hn'>1</span>]</span>
+<span class="line" id="L217"><span class="ln">217</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L218"><span class="ln">218</span>            dx = (lk[q] - x0[q]) / (x1[q] - x0[q])</span>
+<span class="line" id="L219"><span class="ln">219</span>            pl[q] = ((<span class='hn'>1</span>-dx)*(<span class='hn'>1</span>-dy) * t00[q]</span>
+<span class="line" id="L220"><span class="ln">220</span>                     + (<span class='hn'>1</span>-dx)*dy * t01[q]</span>
+<span class="line" id="L221"><span class="ln">221</span>                     + dx*(<span class='hn'>1</span>-dy) * t10[q]</span>
+<span class="line" id="L222"><span class="ln">222</span>                     + dx*dy * t11[q])</span>
+<span class="line" id="L223"><span class="ln">223</span>        _accel.<a href="../../../files/pycosmolike/kernels/_accel.py.html#def-exp_row" title="exp_row in pycosmolike/kernels/_accel.py">exp_row</a>(pl, bits)</span>
+<span class="line" id="L224"><span class="ln">224</span>        <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(nchi):</span>
+<span class="line" id="L225"><span class="ln">225</span>            ty = y[i, k, q]</span>
+<span class="line" id="L226"><span class="ln">226</span>            k1cH0 = ty*real_coverH0</span>
+<span class="line" id="L227"><span class="ln">227</span>            F = Fy[i, <span class='hn'>0</span>, k, q] + Fy[i, <span class='hn'>1</span>, k, q] + \</span>
+<span class="line" id="L228"><span class="ln">228</span>                bmag*ell_prefactor*Fy[i, <span class='hn'>2</span>, k, q]/(ty*ty)</span>
+<span class="line" id="L229"><span class="ln">229</span>            vres[i, k, q] = F*F*(k1cH0*k1cH0*k1cH0) * \</span>
+<span class="line" id="L230"><span class="ln">230</span>                (pl[q] / c3)*invgf2piv</span>
+<span class="line" id="L231"><span class="ln">231</span>    <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ks, kk):</span>
+<span class="line" id="L232"><span class="ln">232</span>        tcl = <a href="../../../files/pycosmolike/kernels/splines.py.html#def-_simd_array_sum_nb" title="_simd_array_sum_nb in pycosmolike/kernels/splines.py">_simd_array_sum_nb</a>(vres[i, k], nchi)</span>
+<span class="line" id="L233"><span class="ln">233</span>        Cl[i, k] = tcl * dlnk * <span class='hn'>2.</span> / math.pi + CLnl[i, k] - CLlin[i, k]</span>
+<span class="line" id="L234"><span class="ln">234</span></span>
+<span class="line" id="L235"><span class="ln">235</span></span>
+<span class="line" id="L236"><span class="ln">236</span><span class='hc'># From pycosmolike/_translated/cosmolike/cosmo2D.py</span></span>
+<span class="line" id="L237"><span class="ln">237</span>@_accel.njit</span>
+<span class="line" id="L238"><span class="ln">238</span><span class='hk'>def</span> _cfftlog_ells_p2_list_nb(SIZE1, SIZE2, ks, kmax, Nx, done, act, Fy, idx):</span>
+<span class="line" id="L239"><span class="ln">239</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel that lists the rows (i, j, k) _cfftlog_ells_p2_rows transforms, in the plain loop&#x27;s order: every</span></span>
+<span class="line" id="L240"><span class="ln">240</span><span class='hs'>    row i not done, component j, and multipole k = ks..kmax-1 whose slot is active; an inactive slot&#x27;s</span></span>
+<span class="line" id="L241"><span class="ln">241</span><span class='hs'>    Fy[i][j][k][:Nx] is set to zero instead.</span></span>
+<span class="line" id="L242"><span class="ln">242</span></span>
+<span class="line" id="L243"><span class="ln">243</span><span class='hs'>    Parameters: SIZE1, SIZE2, ks, kmax, Nx; done [SIZE1], act [SIZE1][SIZE2] (int64); Fy: as cfftlog_ells_p2&#x27;s;</span></span>
+<span class="line" id="L244"><span class="ln">244</span><span class='hs'>        idx [&gt;= SIZE1*SIZE2*(kmax-ks)][3] (int64), written.</span></span>
+<span class="line" id="L245"><span class="ln">245</span><span class='hs'>    Returns: the number of rows listed.</span></span>
+<span class="line" id="L246"><span class="ln">246</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L247"><span class="ln">247</span>    n = <span class='hn'>0</span></span>
+<span class="line" id="L248"><span class="ln">248</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(SIZE1):</span>
+<span class="line" id="L249"><span class="ln">249</span>        <span class='hk'>if</span> done[i] != <span class='hn'>0</span>:</span>
+<span class="line" id="L250"><span class="ln">250</span>            <span class='hk'>continue</span></span>
+<span class="line" id="L251"><span class="ln">251</span>        <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(SIZE2):</span>
+<span class="line" id="L252"><span class="ln">252</span>            <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(ks, kmax):</span>
+<span class="line" id="L253"><span class="ln">253</span>                <span class='hk'>if</span> act[i, j] == <span class='hn'>0</span>:</span>
+<span class="line" id="L254"><span class="ln">254</span>                    <span class='hk'>for</span> q <span class='hk'>in</span> <span class='hb'>range</span>(Nx):</span>
+<span class="line" id="L255"><span class="ln">255</span>                        Fy[i, j, k, q] = <span class='hn'>0.0</span></span>
+<span class="line" id="L256"><span class="ln">256</span>                    <span class='hk'>continue</span></span>
+<span class="line" id="L257"><span class="ln">257</span>                idx[n, <span class='hn'>0</span>] = i</span>
+<span class="line" id="L258"><span class="ln">258</span>                idx[n, <span class='hn'>1</span>] = j</span>
+<span class="line" id="L259"><span class="ln">259</span>                idx[n, <span class='hn'>2</span>] = k</span>
+<span class="line" id="L260"><span class="ln">260</span>                n += <span class='hn'>1</span></span>
+<span class="line" id="L261"><span class="ln">261</span>    <span class='hk'>return</span> n</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script></body></html>

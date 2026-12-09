@@ -47,7 +47,7 @@ None remain: This page's questions were moved to the tests, marked as not called
 
 ## Tests to run
 
-1. **The one-dimensional power path.** Call `covariance_power` and `covariance_power_vector_cpp` with the same 1D `k`; they should agree bit for bit. **Run (Dec 3, 2026), with the C:** At DC1's cosmology, on 400 wavenumbers from $`10^{-4}`$ to $`50\,h/\mathrm{Mpc}`$ at $`a = 0.3`$, 0.6, and 0.95, linear and nonlinear, `covariance_power` and `covariance_power_vector_cpp` give the same bytes, and so does the 2D path on the same $`k`$ as one row.
+1. **The one-dimensional power path.** Call `covariance_power` and `covariance_power_vector_cpp` with the same 1D `k`; they should agree bit for bit. **Run (Dec 3, 2026), with the C:** At DC1's cosmology, on 400 wavenumbers from $`10^{-4}`$ to $`50\,h/\mathrm{Mpc}`$ at $`a = 0.3`$, 0.6, and 0.95, linear and nonlinear, `covariance_power` and `covariance_power_vector_cpp` give the same bytes, and so does the 2D path on the same $`k`$ as one row. The translation gave the same on Nov 20, 2026, at the same three scale factors.
 2. **The raw-mask tolerance** ($`10^{-8}`$). Compute `area_sr` and $`C^W_0`$ from the Roman mask at two HEALPix resolutions; the check should pass at both.
 
 ## Bugs, by priority

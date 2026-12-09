@@ -1,0 +1,675 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/kernels/tracers.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / kernels/tracers.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_IA_A1_Z1_nb'>_IA_A1_Z1_nb</a></li><li><a href='#def-_gb1_nb'>_gb1_nb</a></li><li><a href='#def-_g_lens_nb'>_g_lens_nb</a></li><li><a href='#def-_W_mag_nb'>_W_mag_nb</a></li><li><a href='#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a></li><li><a href='#def-_g_tomo_nb'>_g_tomo_nb</a></li><li><a href='#def-_W_kappa_nb'>_W_kappa_nb</a></li><li><a href='#def-_nz_source_photoz_nb'>_nz_source_photoz_nb</a></li><li><a href='#def-_W_source_nb'>_W_source_nb</a></li><li><a href='#def-_IA_A2_Z1_nb'>_IA_A2_Z1_nb</a></li><li><a href='#def-_IA_BTA_Z1_nb'>_IA_BTA_Z1_nb</a></li><li><a href='#def-_g_tomo_table_nb'>_g_tomo_table_nb</a></li><li><a href='#def-_g_lens_table_nb'>_g_lens_table_nb</a></li><li><a href='#def-_gbmag_nb'>_gbmag_nb</a></li><li><a href='#def-_W_gal_nb'>_W_gal_nb</a></li><li><a href='#def-_W_RSD_combine_nb'>_W_RSD_combine_nb</a></li><li><a href='#def-_W_RSD_point_nb'>_W_RSD_point_nb</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>kernels/tracers.py</h1>
+<p class='muted'>pycosmolike: 382 lines · 17 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (1)</summary><p><a href='../../../glossary.html#term-ntable-photoz-histogram-akima' data-def='the $n(z)$ reconstruction, 0 the midpoint path (default), 1 the histogram remapped onto 3, 5, or 7 times as many cells, then Akima; the factor is a model choice, not an accuracy setting; set by &lt;code&gt;init_photoz_histogram_akima&lt;/code&gt; (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L161-L162&quot;&gt;structs.h:161–162&lt;/a&gt;; &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md&quot;&gt;&lt;code&gt;cosmolike/README.md&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/README.md#L134-L143&quot;&gt;lines 134–143&lt;/a&gt;)'>Ntable.photoz_histogram_akima</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The tracers' radial functions read inside compiled code: the photometric $n(z)$ of a bin, the lensing efficiencies and their tables, the radial weights, the intrinsic-alignment amplitudes, and the galaxy and magnification biases, each a twin of a function of the translation (the C's <a href="../../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>, <a href="../../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a>, <a href="../../../files/cosmolike/IA.c.html">cosmolike/IA.c</a>, and <a href="../../../files/cosmolike/bias.c.html">cosmolike/bias.c</a>). The tracer classes (<a href="../../../files/pycosmolike/tracers/shear.py.html#def-Shear">Shear</a>, <a href="../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity">GalaxyDensity</a>) fill their lensing-efficiency tables with the two table loops and hand the twins' argument tuples to the Limber, non-Limber, and covariance kernels, which compile the twins in; the translation's <code>redshift_spline</code> calls the table loops too.</p>
+<p><strong>The equations</strong> are those of the C pages: the radial weights $W_\kappa^i = \frac32\Omega_m (f_K/a)\,g^i(a)$, $W_\mathrm{mag}^i$ the same with $g_\mathrm{lens}^i$, and $W_\mathrm{gal}^i = n_\mathrm{lens}^i(z)\,H(z)/H_0$, $W_\mathrm{source}^i$ the same with the source $n(z)$ (<a href="../../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a>); the lensing efficiency $g^i$ of Krause &amp; Eifler (2017), Eq. 7, and the photo-z shift and lens stretch (<a href="../../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>); the NLA and TATT amplitudes (<a href="../../../files/cosmolike/IA.c.html">cosmolike/IA.c</a>). Here they are only written in compiled form.</p>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>What it returns</th>
+<th>The C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_nz_source_photoz_nb</code>, <code>_nz_lens_photoz_nb</code></td>
+<td>$n^i(z)$ of a bin, shifted (and for lenses stretched), from the built fine tables by their cubic spline</td>
+<td><a href="../../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz">nz_source_photoz</a>, <a href="../../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz">nz_lens_photoz</a></td>
+</tr>
+<tr>
+<td><code>_g_tomo_nb</code>, <code>_g_lens_nb</code></td>
+<td>$g^i(a)$ and $g_\mathrm{lens}^i(a)$ from their tables, interpolated linearly</td>
+<td><a href="../../../files/cosmolike/redshift_spline.c.html#def-g_tomo">g_tomo</a>, <a href="../../../files/cosmolike/redshift_spline.c.html#def-g_lens">g_lens</a></td>
+</tr>
+<tr>
+<td><code>_W_kappa_nb</code>, <code>_W_mag_nb</code>, <code>_W_source_nb</code>, <code>_W_gal_nb</code></td>
+<td>the radial weights</td>
+<td><a href="../../../files/cosmolike/radial_weights.c.html#def-W_kappa">W_kappa</a>, <a href="../../../files/cosmolike/radial_weights.c.html#def-W_mag">W_mag</a>, <a href="../../../files/cosmolike/radial_weights.c.html#def-W_source">W_source</a>, <a href="../../../files/cosmolike/radial_weights.c.html#def-W_gal">W_gal</a></td>
+</tr>
+<tr>
+<td><code>_W_RSD_point_nb</code>, <code>_W_RSD_combine_nb</code></td>
+<td>the RSD kernel's two evaluation points and their combination</td>
+<td><a href="../../../files/cosmolike/radial_weights.c.html#def-W_RSD">W_RSD</a></td>
+</tr>
+<tr>
+<td><code>_IA_A1_Z1_nb</code>, <code>_IA_A2_Z1_nb</code>, <code>_IA_BTA_Z1_nb</code></td>
+<td>the alignment amplitudes $C_1$, $C_2$, and $b_\mathrm{TA}$ of one bin</td>
+<td><a href="../../../files/cosmolike/IA.c.html#def-IA_A1_Z1">IA_A1_Z1</a>, <a href="../../../files/cosmolike/IA.c.html#def-IA_A2_Z1">IA_A2_Z1</a>, <a href="../../../files/cosmolike/IA.c.html#def-IA_BTA_Z1">IA_BTA_Z1</a></td>
+</tr>
+<tr>
+<td><code>_gb1_nb</code>, <code>_gbmag_nb</code></td>
+<td>the linear bias and the magnification bias of a lens bin</td>
+<td><a href="../../../files/cosmolike/bias.c.html#def-gb1">gb1</a>, <a href="../../../files/cosmolike/bias.c.html#def-gbmag">gbmag</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>What the twins cover.</strong> Only the cases a kernel takes: the photo-z distributions on their midpoint path (<a class='term' href='../../../glossary.html#term-ntable-photoz-histogram-akima'><code>Ntable.photoz_histogram_akima</code></a> 0), the alignment models with no alignment, per-bin amplitudes, or a power law in $1+z$, and the bias as one value per bin or a power law. For the other cases, the class's argument helper gives <code>None</code> and the caller runs the translation's plain function (pycosmolike's <code>docs/conventions.md</code>, Speed). The range checks of $a$ and of the bin are the callers'.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_IA_A1_Z1_nb'><h3><span class='kind'>function</span>_IA_A1_Z1_nb</h3>
+<p class='muted'><a href='#L24-L37'>lines 24–37</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L24-L37'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of IA_A1_Z1 for the Numba kernels (accel.py), in IA_A1_Z1Z2&#x27;s operations for one bin; the models NO_IA,
+IA_REDSHIFT_BINNING, and IA_REDSHIFT_EVOLUTION (IA_args gives None for the others), a &gt; 0 checked by the caller.
+
+Parameters: a, growfac_a, n1: as IA_A1_Z1&#x27;s; args, the tuple of IA_args. Returns: C1.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_source_weights_nb'>_limber_source_weights_nb</a>, <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_nonlimber_radial_rows_nb'>_nonlimber_radial_rows_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>math.pow</code></p></details>
+</section>
+<section class='def' id='def-_gb1_nb'><h3><span class='kind'>function</span>_gb1_nb</h3>
+<p class='muted'><a href='#L42-L51'>lines 42–51</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L42-L51'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of gb1 for the Numba kernels (accel.py), in its operations; the models B1_PER_BIN and B1_POWER_LAW
+(bias_args gives None for the others), the bin checked by the caller.
+
+Parameters: z, ni: as gb1&#x27;s; args, the tuple of bias_args. Returns: b1.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_fill_radial_cov_nb'>_fill_radial_cov_nb</a>, <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_lens_weights_nb'>_limber_lens_weights_nb</a>, <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_nonlimber_lens_rows_nb'>_nonlimber_lens_rows_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>math.pow</code></p></details>
+</section>
+<section class='def' id='def-_g_lens_nb'><h3><span class='kind'>function</span>_g_lens_nb</h3>
+<p class='muted'><a href='#L56-L65'>lines 56–65</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L56-L65'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of g_lens&#x27;s evaluation (after its table is built) for the Numba kernels (accel.py), in its operations; the
+bin in range.
+
+Parameters: a, ni; args, the tuple of g_lens_args (the table [clustering_nbin][N_a], N_a, amin, amax, dac).
+Returns: g(a, ni), as g_lens&#x27;s.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_W_mag_nb'>_W_mag_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>pycosmolike.kernels.splines._interpol1d_nb</code></p></details>
+</section>
+<section class='def' id='def-_W_mag_nb'><h3><span class='kind'>function</span>_W_mag_nb</h3>
+<p class='muted'><a href='#L70-L77'>lines 70–77</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L70-L77'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of W_mag for the Numba kernels (accel.py), in its operations (g_lens through its twin); the range checks
+are the caller&#x27;s (a in (0, 1), nz a lens bin).
+
+Parameters: a, fK, nz: as W_mag&#x27;s; Omega_m, cosmology.Omega_m; g_args, the tuple of g_lens_args.
+Returns: the magnification kernel.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_g_lens_nb'>_g_lens_nb</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_lens_weights_nb'>_limber_lens_weights_nb</a>, <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_nonlimber_lens_rows_nb'>_nonlimber_lens_rows_nb</a></p>
+</section>
+<section class='def' id='def-_nz_lens_photoz_nb'><h3><span class='kind'>function</span>_nz_lens_photoz_nb</h3>
+<p class='muted'><a href='#L82-L105'>lines 82–105</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L82-L105'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of nz_lens_photoz&#x27;s evaluation (its step 5, after the tables are built) for the Numba kernels
+(accel.py), in its operations; the midpoint path only (Ntable.photoz_histogram_akima 0), the bin in range.
+
+Parameters: zz, nj; args, the tuple of nz_lens_photoz_args (the built tables fine [2][ntomo+1][nzbins_fine],
+    zmin_fine, inv_dz_fine, nzbins_fine; the per-bin shift nuisance.photoz[1][0], stretch nuisance.photoz[1][1],
+    and fiducial mean redshift.clustering_zdist_z[ZDIST_MEAN]). Returns: n(z) of bin nj, as nz_lens_photoz&#x27;s.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_W_RSD_point_nb'>_W_RSD_point_nb</a>, <a href='#def-_W_gal_nb'>_W_gal_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_fill_radial_cov_nb'>_fill_radial_cov_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_lensing_efficiency_cov_density_nb'>_lensing_efficiency_cov_density_nb</a>, <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_nonlimber_lens_rows_nb'>_nonlimber_lens_rows_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>int</code></p></details>
+</section>
+<section class='def' id='def-_g_tomo_nb'><h3><span class='kind'>function</span>_g_tomo_nb</h3>
+<p class='muted'><a href='#L110-L119'>lines 110–119</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L110-L119'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of g_tomo&#x27;s evaluation (after its table is built) for the Numba kernels (accel.py), in its operations; the
+bin in range.
+
+Parameters: ainput, ni; args, the tuple of g_tomo_args (the table [shear_nbin][N_a], N_a, amin, amax, dac).
+Returns: g(a, ni), as g_tomo&#x27;s.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_W_kappa_nb'>_W_kappa_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>pycosmolike.kernels.splines._interpol1d_nb</code></p></details>
+</section>
+<section class='def' id='def-_W_kappa_nb'><h3><span class='kind'>function</span>_W_kappa_nb</h3>
+<p class='muted'><a href='#L124-L131'>lines 124–131</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L124-L131'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of W_kappa for the Numba kernels (accel.py), in its operations (g_tomo through its twin); the range
+checks are the caller&#x27;s (a in (0, 1), nz a source bin).
+
+Parameters: a, fK, nz: as W_kappa&#x27;s; Omega_m, cosmology.Omega_m; g_args, the tuple of g_tomo_args.
+Returns: the convergence kernel.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_g_tomo_nb'>_g_tomo_nb</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_source_weights_nb'>_limber_source_weights_nb</a>, <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_nonlimber_radial_rows_nb'>_nonlimber_radial_rows_nb</a></p>
+</section>
+<section class='def' id='def-_nz_source_photoz_nb'><h3><span class='kind'>function</span>_nz_source_photoz_nb</h3>
+<p class='muted'><a href='#L136-L156'>lines 136–156</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L136-L156'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of nz_source_photoz&#x27;s evaluation (after the tables are built) for the Numba kernels (accel.py), in its
+operations; the midpoint path only (Ntable.photoz_histogram_akima 0), the bin in range.
+
+Parameters: zz, nj; args, the tuple of nz_source_photoz_args (the built tables fine [2][ntomo+1][nzbins_fine],
+    zmin_fine, inv_dz_fine, nzbins_fine; the per-bin shift nuisance.photoz[0][0]). Returns: n(z) of bin nj.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-_W_source_nb'>_W_source_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_fill_radial_cov_nb'>_fill_radial_cov_nb</a>, <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_lensing_efficiency_cov_density_nb'>_lensing_efficiency_cov_density_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>int</code></p></details>
+</section>
+<section class='def' id='def-_W_source_nb'><h3><span class='kind'>function</span>_W_source_nb</h3>
+<p class='muted'><a href='#L161-L169'>lines 161–169</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L161-L169'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of W_source for the Numba kernels (accel.py), in its operations (nz_source_photoz through its twin); the
+range checks are the caller&#x27;s.
+
+Parameters: a, ni, hoverh0: as W_source&#x27;s; nz_args, the tuple of nz_source_photoz_args.
+Returns: the source density per unit comoving distance.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_nz_source_photoz_nb'>_nz_source_photoz_nb</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_source_weights_nb'>_limber_source_weights_nb</a>, <a href='../../../files/pycosmolike/kernels/nonlimber.py.html#def-_nonlimber_radial_rows_nb'>_nonlimber_radial_rows_nb</a></p>
+</section>
+<section class='def' id='def-_IA_A2_Z1_nb'><h3><span class='kind'>function</span>_IA_A2_Z1_nb</h3>
+<p class='muted'><a href='#L174-L187'>lines 174–187</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L174-L187'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of IA_A2_Z1 for the Numba kernels (accel.py), in IA_A2_Z1Z2&#x27;s operations for one bin; the models of
+_IA_A1_Z1_nb.
+
+Parameters: a, growfac_a, n1: as IA_A2_Z1&#x27;s; args, the tuple of IA_args. Returns: C2.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_source_weights_nb'>_limber_source_weights_nb</a></p>
+<details><summary>External calls (1)</summary><p><code>math.pow</code></p></details>
+</section>
+<section class='def' id='def-_IA_BTA_Z1_nb'><h3><span class='kind'>function</span>_IA_BTA_Z1_nb</h3>
+<p class='muted'><a href='#L192-L204'>lines 192–204</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L192-L204'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of IA_BTA_Z1 for the Numba kernels (accel.py), in IA_BTA_Z1Z2&#x27;s operations for one bin; the models of
+_IA_A1_Z1_nb.
+
+Parameters: a, growfac_a, n1: as IA_BTA_Z1&#x27;s; args, the tuple of IA_args. Returns: b_TA.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_source_weights_nb'>_limber_source_weights_nb</a></p>
+</section>
+<section class='def' id='def-_g_tomo_table_nb'><h3><span class='kind'>function</span>_g_tomo_table_nb</h3>
+<p class='muted'><a href='#L209-L273'>lines 209–273</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L209-L273'>GitHub</a></p>
+<div class='notes'><p>The lensing efficiencies of every source bin on the fine grid in $a$: the distance at each step read once for all bins, then for each bin $n(z)$ in two passes (the brackets and the table's entries, then the cubic), and the two running trapezoid sums, kept at every $x$-th step. It returns False where $\chi \le 0$, the plain loop's fatal error, and the caller reports it. <code>_g_lens_table_nb</code> does the same over the lens $n(z)$, without the check of $\chi$ (it returns nothing).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of g_tomo&#x27;s two loops (the integrands on the fine grid, then the running trapezoid sums read
+every x steps), with nz_source_photoz and chi through their twins, in the plain loops&#x27; operations.
+
+Parameters: nbin, Na, x, amin, da: as there; nz_args, chi_args: the twins&#x27; arguments; Pint, Qint [nbin][&gt;=Na]
+    and table [nbin][&gt;=N_a], written.
+Returns: True, or False on chi &lt;= 0 (the plain loop&#x27;s fatal error).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.efficiency_args'>Shear.efficiency_args</a> <span class='muted'>(pycosmolike/tracers/shear.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>int</code>, <code>numpy.empty</code> ×2, <code>range</code> ×7</p></details>
+</section>
+<section class='def' id='def-_g_lens_table_nb'><h3><span class='kind'>function</span>_g_lens_table_nb</h3>
+<p class='muted'><a href='#L278-L340'>lines 278–340</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L278-L340'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Numba kernel of g_lens&#x27;s two loops, with nz_lens_photoz and chi through their twins, in the plain loops&#x27;
+operations.
+
+Parameters: as _g_tomo_table_nb&#x27;s, nz_args those of nz_lens_photoz. Returns: nothing.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb'>_chi_all_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<p><strong>Passed as a value by</strong></p><ul class='calls'>
+<li><a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.efficiency_args'>GalaxyDensity.efficiency_args</a> <span class='muted'>(pycosmolike/tracers/galaxy_density.py)</span></li>
+</ul>
+<details><summary>External calls (3)</summary><p><code>int</code>, <code>numpy.empty</code> ×2, <code>range</code> ×6</p></details>
+</section>
+<section class='def' id='def-_gbmag_nb'><h3><span class='kind'>function</span>_gbmag_nb</h3>
+<p class='muted'><a href='#L345-L348'>lines 345–348</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L345-L348'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of gbmag for the Numba kernels (accel.py): bmag per bin. Parameters: as _gb1_nb&#x27;s. Returns: bmag.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/covariance.py.html#def-_fill_radial_cov_nb'>_fill_radial_cov_nb</a>, <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_lens_weights_nb'>_limber_lens_weights_nb</a></p>
+</section>
+<section class='def' id='def-_W_gal_nb'><h3><span class='kind'>function</span>_W_gal_nb</h3>
+<p class='muted'><a href='#L353-L361'>lines 353–361</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L353-L361'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Twin of W_gal for the Numba kernels (accel.py), in its operations (nz_lens_photoz through its twin); the range
+checks are the caller&#x27;s.
+
+Parameters: a, ni, hoverh0: as W_gal&#x27;s; nz_args, the tuple of nz_lens_photoz_args.
+Returns: the lens density per unit comoving distance.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_limber_lens_weights_nb'>_limber_lens_weights_nb</a></p>
+</section>
+<section class='def' id='def-_W_RSD_combine_nb'><h3><span class='kind'>function</span>_W_RSD_combine_nb</h3>
+<p class='muted'><a href='#L366-L370'>lines 366–370</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L366-L370'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>W_RSD&#x27;s two terms from the values of _W_RSD_point_nb at its two points, in W_RSD&#x27;s operations and order.</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>math.sqrt</code></p></details>
+</section>
+<section class='def' id='def-_W_RSD_point_nb'><h3><span class='kind'>function</span>_W_RSD_point_nb</h3>
+<p class='muted'><a href='#L375-L382'>lines 375–382</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py#L375-L382'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>One evaluation point of _W_RSD_nb (W_RSD&#x27;s twin): n_i(z(a)), H(a)/H0, and f_rsd(a), each through its twin as
+_W_RSD_nb reads them; with _W_RSD_combine_nb, the same value as _W_RSD_nb. Parameters: a in (0, 1), ni; the
+twins&#x27; arguments, as _W_RSD_nb&#x27;s. Returns: (n, hoverh0, f).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_nz_lens_photoz_nb'>_nz_lens_photoz_nb</a></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_f_growth_nb'>_f_growth_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+<li><a href='../../../files/pycosmolike/kernels/background.py.html#def-_hoverh0_nb'>_hoverh0_nb</a> <span class='muted'>(pycosmolike/kernels/background.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/kernels/limber.py.html#def-_C_gg_tomo_limber_rsd_nb'>_C_gg_tomo_limber_rsd_nb</a></p>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/kernels/tracers.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The tracers&#x27; windows, n(z), lensing efficiencies, alignment amplitudes, and bias.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>The translation&#x27;s Numba kernels (of the module in `pycosmolike/_translated/` named above each), in their</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>operations: array-in, array-out functions with no state, the twins each kernel inlines included. The translation&#x27;s</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>modules import them from here.</span></span>
+<span class="line" id="L6"><span class="ln">6</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hk'>import</span> math</span>
+<span class="line" id="L10"><span class="ln">10</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L12"><span class="ln">12</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hk'>from</span> pycosmolike.kernels <span class='hk'>import</span> _accel</span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hk'>from</span> pycosmolike.kernels.background <span class='hk'>import</span> (_chi_all_nb, _f_growth_nb, _hoverh0_nb)</span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hk'>from</span> pycosmolike.kernels.splines <span class='hk'>import</span> (_interpol1d_nb)</span>
+<span class="line" id="L16"><span class="ln">16</span></span>
+<span class="line" id="L17"><span class="ln">17</span>IA_REDSHIFT_BINNING = <span class='hn'>2</span>  <span class='hc'># IA.py&#x27;s IA_REDSHIFT_BINNING</span></span>
+<span class="line" id="L18"><span class="ln">18</span>IA_REDSHIFT_EVOLUTION = <span class='hn'>3</span>  <span class='hc'># IA.py&#x27;s IA_REDSHIFT_EVOLUTION</span></span>
+<span class="line" id="L19"><span class="ln">19</span>B1_PER_BIN = <span class='hn'>0</span>  <span class='hc'># bias.py&#x27;s B1_PER_BIN</span></span>
+<span class="line" id="L20"><span class="ln">20</span></span>
+<span class="line" id="L21"><span class="ln">21</span></span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hc'># From pycosmolike/_translated/cosmolike/IA.py</span></span>
+<span class="line" id="L23"><span class="ln">23</span>@_accel.njit_inline</span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hk'>def</span> _IA_A1_Z1_nb(a, growfac_a, n1, args):</span>
+<span class="line" id="L25"><span class="ln">25</span>    <span class='hs'>&quot;&quot;&quot;Twin of IA_A1_Z1 for the Numba kernels (accel.py), in IA_A1_Z1Z2&#x27;s operations for one bin; the models NO_IA,</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hs'>    IA_REDSHIFT_BINNING, and IA_REDSHIFT_EVOLUTION (IA_args gives None for the others), a &gt; 0 checked by the caller.</span></span>
+<span class="line" id="L27"><span class="ln">27</span></span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hs'>    Parameters: a, growfac_a, n1: as IA_A1_Z1&#x27;s; args, the tuple of IA_args. Returns: C1.</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L30"><span class="ln">30</span>    model, ia, oneplusz0_ia, c1rhocrit_ia, Omega_m = args</span>
+<span class="line" id="L31"><span class="ln">31</span>    A_Z1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L32"><span class="ln">32</span>    <span class='hk'>if</span> model == IA_REDSHIFT_BINNING:</span>
+<span class="line" id="L33"><span class="ln">33</span>        A_Z1 = ia[<span class='hn'>0</span>, n1]</span>
+<span class="line" id="L34"><span class="ln">34</span>    <span class='hk'>elif</span> model == IA_REDSHIFT_EVOLUTION:</span>
+<span class="line" id="L35"><span class="ln">35</span>        A_Z1 = ia[<span class='hn'>0</span>, <span class='hn'>0</span>]*math.pow((<span class='hn'>1.0</span>/a)/oneplusz0_ia, ia[<span class='hn'>0</span>, <span class='hn'>1</span>])</span>
+<span class="line" id="L36"><span class="ln">36</span>    x = Omega_m*c1rhocrit_ia/growfac_a</span>
+<span class="line" id="L37"><span class="ln">37</span>    <span class='hk'>return</span> A_Z1 * x</span>
+<span class="line" id="L38"><span class="ln">38</span></span>
+<span class="line" id="L39"><span class="ln">39</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hc'># From pycosmolike/_translated/cosmolike/bias.py</span></span>
+<span class="line" id="L41"><span class="ln">41</span>@_accel.njit_inline</span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hk'>def</span> _gb1_nb(z, ni, args):</span>
+<span class="line" id="L43"><span class="ln">43</span>    <span class='hs'>&quot;&quot;&quot;Twin of gb1 for the Numba kernels (accel.py), in its operations; the models B1_PER_BIN and B1_POWER_LAW</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>    (bias_args gives None for the others), the bin checked by the caller.</span></span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    Parameters: z, ni: as gb1&#x27;s; args, the tuple of bias_args. Returns: b1.</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L48"><span class="ln">48</span>    gb, model_b1 = args</span>
+<span class="line" id="L49"><span class="ln">49</span>    <span class='hk'>if</span> model_b1 == B1_PER_BIN:</span>
+<span class="line" id="L50"><span class="ln">50</span>        <span class='hk'>return</span> gb[<span class='hn'>0</span>, ni]</span>
+<span class="line" id="L51"><span class="ln">51</span>    <span class='hk'>return</span> gb[<span class='hn'>0</span>, <span class='hn'>0</span>] * math.pow(<span class='hn'>1</span> + z, gb[<span class='hn'>0</span>, <span class='hn'>1</span>])</span>
+<span class="line" id="L52"><span class="ln">52</span></span>
+<span class="line" id="L53"><span class="ln">53</span></span>
+<span class="line" id="L54"><span class="ln">54</span><span class='hc'># From pycosmolike/_translated/cosmolike/redshift_spline.py</span></span>
+<span class="line" id="L55"><span class="ln">55</span>@_accel.njit_inline</span>
+<span class="line" id="L56"><span class="ln">56</span><span class='hk'>def</span> _g_lens_nb(a, ni, args):</span>
+<span class="line" id="L57"><span class="ln">57</span>    <span class='hs'>&quot;&quot;&quot;Twin of g_lens&#x27;s evaluation (after its table is built) for the Numba kernels (accel.py), in its operations; the</span></span>
+<span class="line" id="L58"><span class="ln">58</span><span class='hs'>    bin in range.</span></span>
+<span class="line" id="L59"><span class="ln">59</span></span>
+<span class="line" id="L60"><span class="ln">60</span><span class='hs'>    Parameters: a, ni; args, the tuple of g_lens_args (the table [clustering_nbin][N_a], N_a, amin, amax, dac).</span></span>
+<span class="line" id="L61"><span class="ln">61</span><span class='hs'>    Returns: g(a, ni), as g_lens&#x27;s.</span></span>
+<span class="line" id="L62"><span class="ln">62</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L63"><span class="ln">63</span>    table, N_a, amin, amax, dac = args</span>
+<span class="line" id="L64"><span class="ln">64</span>    <span class='hk'>return</span> <span class='hn'>0.0</span> <span class='hk'>if</span> (a &lt; amin <span class='hk'>or</span> a &gt; <span class='hn'>1.0</span> - dac) <span class='hk'>else</span> \</span>
+<span class="line" id="L65"><span class="ln">65</span>        _interpol1d_nb(table[ni], N_a, amin, amax, dac, a)</span>
+<span class="line" id="L66"><span class="ln">66</span></span>
+<span class="line" id="L67"><span class="ln">67</span></span>
+<span class="line" id="L68"><span class="ln">68</span><span class='hc'># From pycosmolike/_translated/cosmolike/radial_weights.py</span></span>
+<span class="line" id="L69"><span class="ln">69</span>@_accel.njit_inline</span>
+<span class="line" id="L70"><span class="ln">70</span><span class='hk'>def</span> _W_mag_nb(a, fK, nz, Omega_m, g_args):</span>
+<span class="line" id="L71"><span class="ln">71</span>    <span class='hs'>&quot;&quot;&quot;Twin of W_mag for the Numba kernels (accel.py), in its operations (g_lens through its twin); the range checks</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hs'>    are the caller&#x27;s (a in (0, 1), nz a lens bin).</span></span>
+<span class="line" id="L73"><span class="ln">73</span></span>
+<span class="line" id="L74"><span class="ln">74</span><span class='hs'>    Parameters: a, fK, nz: as W_mag&#x27;s; Omega_m, cosmology.Omega_m; g_args, the tuple of g_lens_args.</span></span>
+<span class="line" id="L75"><span class="ln">75</span><span class='hs'>    Returns: the magnification kernel.</span></span>
+<span class="line" id="L76"><span class="ln">76</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L77"><span class="ln">77</span>    <span class='hk'>return</span> (<span class='hn'>1.5</span> * Omega_m * fK / a) * <a href="#def-_g_lens_nb" title="_g_lens_nb in pycosmolike/kernels/tracers.py">_g_lens_nb</a>(a, nz, g_args)</span>
+<span class="line" id="L78"><span class="ln">78</span></span>
+<span class="line" id="L79"><span class="ln">79</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hc'># From pycosmolike/_translated/cosmolike/redshift_spline.py</span></span>
+<span class="line" id="L81"><span class="ln">81</span>@_accel.njit_inline</span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hk'>def</span> _nz_lens_photoz_nb(zz, nj, args):</span>
+<span class="line" id="L83"><span class="ln">83</span>    <span class='hs'>&quot;&quot;&quot;Twin of nz_lens_photoz&#x27;s evaluation (its step 5, after the tables are built) for the Numba kernels</span></span>
+<span class="line" id="L84"><span class="ln">84</span><span class='hs'>    (accel.py), in its operations; the midpoint path only (Ntable.photoz_histogram_akima 0), the bin in range.</span></span>
+<span class="line" id="L85"><span class="ln">85</span></span>
+<span class="line" id="L86"><span class="ln">86</span><span class='hs'>    Parameters: zz, nj; args, the tuple of nz_lens_photoz_args (the built tables fine [2][ntomo+1][nzbins_fine],</span></span>
+<span class="line" id="L87"><span class="ln">87</span><span class='hs'>        zmin_fine, inv_dz_fine, nzbins_fine; the per-bin shift nuisance.photoz[1][0], stretch nuisance.photoz[1][1],</span></span>
+<span class="line" id="L88"><span class="ln">88</span><span class='hs'>        and fiducial mean redshift.clustering_zdist_z[ZDIST_MEAN]). Returns: n(z) of bin nj, as nz_lens_photoz&#x27;s.</span></span>
+<span class="line" id="L89"><span class="ln">89</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L90"><span class="ln">90</span>    fine, zmin_fine, inv_dz_fine, nzbins_fine, shift, stretch, zmean = args</span>
+<span class="line" id="L91"><span class="ln">91</span>    zz = (zz - shift[nj] - zmean[nj]) / stretch[nj] + zmean[nj]</span>
+<span class="line" id="L92"><span class="ln">92</span>    <span class='hk'>if</span> zz &lt;= zmin_fine <span class='hk'>or</span> zz &gt;= zmin_fine + (nzbins_fine - <span class='hn'>1</span>) / inv_dz_fine:</span>
+<span class="line" id="L93"><span class="ln">93</span>        <span class='hk'>return</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L94"><span class="ln">94</span>    r = (zz - zmin_fine) * inv_dz_fine</span>
+<span class="line" id="L95"><span class="ln">95</span>    index = <span class='hb'>int</span>(r)</span>
+<span class="line" id="L96"><span class="ln">96</span>    dx = <span class='hn'>1.0</span> / inv_dz_fine</span>
+<span class="line" id="L97"><span class="ln">97</span>    delx = (r - index) * dx</span>
+<span class="line" id="L98"><span class="ln">98</span>    dy = fine[<span class='hn'>0</span>, nj+<span class='hn'>1</span>, index+<span class='hn'>1</span>] - fine[<span class='hn'>0</span>, nj+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L99"><span class="ln">99</span>    c_i = fine[<span class='hn'>1</span>, nj+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L100"><span class="ln">100</span>    c_i1 = fine[<span class='hn'>1</span>, nj+<span class='hn'>1</span>, index+<span class='hn'>1</span>]</span>
+<span class="line" id="L101"><span class="ln">101</span>    b = (dy * inv_dz_fine) - dx * (c_i1 + <span class='hn'>2.0</span> * c_i) / <span class='hn'>3.0</span></span>
+<span class="line" id="L102"><span class="ln">102</span>    d = (c_i1 - c_i) / (<span class='hn'>3.0</span> * dx)</span>
+<span class="line" id="L103"><span class="ln">103</span>    res = fine[<span class='hn'>0</span>, nj+<span class='hn'>1</span>, index] + delx * (b + delx * (c_i + delx * d))</span>
+<span class="line" id="L104"><span class="ln">104</span>    res = res / stretch[nj]</span>
+<span class="line" id="L105"><span class="ln">105</span>    <span class='hk'>return</span> res</span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span></span>
+<span class="line" id="L108"><span class="ln">108</span><span class='hc'># From pycosmolike/_translated/cosmolike/redshift_spline.py</span></span>
+<span class="line" id="L109"><span class="ln">109</span>@_accel.njit_inline</span>
+<span class="line" id="L110"><span class="ln">110</span><span class='hk'>def</span> _g_tomo_nb(ainput, ni, args):</span>
+<span class="line" id="L111"><span class="ln">111</span>    <span class='hs'>&quot;&quot;&quot;Twin of g_tomo&#x27;s evaluation (after its table is built) for the Numba kernels (accel.py), in its operations; the</span></span>
+<span class="line" id="L112"><span class="ln">112</span><span class='hs'>    bin in range.</span></span>
+<span class="line" id="L113"><span class="ln">113</span></span>
+<span class="line" id="L114"><span class="ln">114</span><span class='hs'>    Parameters: ainput, ni; args, the tuple of g_tomo_args (the table [shear_nbin][N_a], N_a, amin, amax, dac).</span></span>
+<span class="line" id="L115"><span class="ln">115</span><span class='hs'>    Returns: g(a, ni), as g_tomo&#x27;s.</span></span>
+<span class="line" id="L116"><span class="ln">116</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L117"><span class="ln">117</span>    table, N_a, amin, amax, dac = args</span>
+<span class="line" id="L118"><span class="ln">118</span>    <span class='hk'>return</span> <span class='hn'>0.0</span> <span class='hk'>if</span> (ainput &lt;= amin <span class='hk'>or</span> ainput &gt; <span class='hn'>1.0</span> - dac) <span class='hk'>else</span> \</span>
+<span class="line" id="L119"><span class="ln">119</span>        _interpol1d_nb(table[ni], N_a, amin, amax, dac, ainput)</span>
+<span class="line" id="L120"><span class="ln">120</span></span>
+<span class="line" id="L121"><span class="ln">121</span></span>
+<span class="line" id="L122"><span class="ln">122</span><span class='hc'># From pycosmolike/_translated/cosmolike/radial_weights.py</span></span>
+<span class="line" id="L123"><span class="ln">123</span>@_accel.njit_inline</span>
+<span class="line" id="L124"><span class="ln">124</span><span class='hk'>def</span> _W_kappa_nb(a, fK, nz, Omega_m, g_args):</span>
+<span class="line" id="L125"><span class="ln">125</span>    <span class='hs'>&quot;&quot;&quot;Twin of W_kappa for the Numba kernels (accel.py), in its operations (g_tomo through its twin); the range</span></span>
+<span class="line" id="L126"><span class="ln">126</span><span class='hs'>    checks are the caller&#x27;s (a in (0, 1), nz a source bin).</span></span>
+<span class="line" id="L127"><span class="ln">127</span></span>
+<span class="line" id="L128"><span class="ln">128</span><span class='hs'>    Parameters: a, fK, nz: as W_kappa&#x27;s; Omega_m, cosmology.Omega_m; g_args, the tuple of g_tomo_args.</span></span>
+<span class="line" id="L129"><span class="ln">129</span><span class='hs'>    Returns: the convergence kernel.</span></span>
+<span class="line" id="L130"><span class="ln">130</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L131"><span class="ln">131</span>    <span class='hk'>return</span> (<span class='hn'>1.5</span>*Omega_m*fK/a) * <a href="#def-_g_tomo_nb" title="_g_tomo_nb in pycosmolike/kernels/tracers.py">_g_tomo_nb</a>(a, nz, g_args)</span>
+<span class="line" id="L132"><span class="ln">132</span></span>
+<span class="line" id="L133"><span class="ln">133</span></span>
+<span class="line" id="L134"><span class="ln">134</span><span class='hc'># From pycosmolike/_translated/cosmolike/redshift_spline.py</span></span>
+<span class="line" id="L135"><span class="ln">135</span>@_accel.njit_inline</span>
+<span class="line" id="L136"><span class="ln">136</span><span class='hk'>def</span> _nz_source_photoz_nb(zz, nj, args):</span>
+<span class="line" id="L137"><span class="ln">137</span>    <span class='hs'>&quot;&quot;&quot;Twin of nz_source_photoz&#x27;s evaluation (after the tables are built) for the Numba kernels (accel.py), in its</span></span>
+<span class="line" id="L138"><span class="ln">138</span><span class='hs'>    operations; the midpoint path only (Ntable.photoz_histogram_akima 0), the bin in range.</span></span>
+<span class="line" id="L139"><span class="ln">139</span></span>
+<span class="line" id="L140"><span class="ln">140</span><span class='hs'>    Parameters: zz, nj; args, the tuple of nz_source_photoz_args (the built tables fine [2][ntomo+1][nzbins_fine],</span></span>
+<span class="line" id="L141"><span class="ln">141</span><span class='hs'>        zmin_fine, inv_dz_fine, nzbins_fine; the per-bin shift nuisance.photoz[0][0]). Returns: n(z) of bin nj.</span></span>
+<span class="line" id="L142"><span class="ln">142</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L143"><span class="ln">143</span>    fine, zmin_fine, inv_dz_fine, nzbins_fine, shift = args</span>
+<span class="line" id="L144"><span class="ln">144</span>    zz = zz - shift[nj]</span>
+<span class="line" id="L145"><span class="ln">145</span>    <span class='hk'>if</span> zz &lt;= zmin_fine <span class='hk'>or</span> zz &gt;= zmin_fine + (nzbins_fine - <span class='hn'>1</span>) / inv_dz_fine:</span>
+<span class="line" id="L146"><span class="ln">146</span>        <span class='hk'>return</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L147"><span class="ln">147</span>    r = (zz - zmin_fine) * inv_dz_fine</span>
+<span class="line" id="L148"><span class="ln">148</span>    index = <span class='hb'>int</span>(r)</span>
+<span class="line" id="L149"><span class="ln">149</span>    dx = <span class='hn'>1.0</span> / inv_dz_fine</span>
+<span class="line" id="L150"><span class="ln">150</span>    delx = (r - index) * dx</span>
+<span class="line" id="L151"><span class="ln">151</span>    dy = fine[<span class='hn'>0</span>, nj+<span class='hn'>1</span>, index+<span class='hn'>1</span>] - fine[<span class='hn'>0</span>, nj+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L152"><span class="ln">152</span>    c_i = fine[<span class='hn'>1</span>, nj+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L153"><span class="ln">153</span>    c_i1 = fine[<span class='hn'>1</span>, nj+<span class='hn'>1</span>, index+<span class='hn'>1</span>]</span>
+<span class="line" id="L154"><span class="ln">154</span>    b = (dy * inv_dz_fine) - dx * (c_i1 + <span class='hn'>2.0</span> * c_i) / <span class='hn'>3.0</span></span>
+<span class="line" id="L155"><span class="ln">155</span>    d = (c_i1 - c_i) / (<span class='hn'>3.0</span> * dx)</span>
+<span class="line" id="L156"><span class="ln">156</span>    <span class='hk'>return</span> fine[<span class='hn'>0</span>, nj+<span class='hn'>1</span>, index] + delx * (b + delx * (c_i + delx * d))</span>
+<span class="line" id="L157"><span class="ln">157</span></span>
+<span class="line" id="L158"><span class="ln">158</span></span>
+<span class="line" id="L159"><span class="ln">159</span><span class='hc'># From pycosmolike/_translated/cosmolike/radial_weights.py</span></span>
+<span class="line" id="L160"><span class="ln">160</span>@_accel.njit_inline</span>
+<span class="line" id="L161"><span class="ln">161</span><span class='hk'>def</span> _W_source_nb(a, ni, hoverh0, nz_args):</span>
+<span class="line" id="L162"><span class="ln">162</span>    <span class='hs'>&quot;&quot;&quot;Twin of W_source for the Numba kernels (accel.py), in its operations (nz_source_photoz through its twin); the</span></span>
+<span class="line" id="L163"><span class="ln">163</span><span class='hs'>    range checks are the caller&#x27;s.</span></span>
+<span class="line" id="L164"><span class="ln">164</span></span>
+<span class="line" id="L165"><span class="ln">165</span><span class='hs'>    Parameters: a, ni, hoverh0: as W_source&#x27;s; nz_args, the tuple of nz_source_photoz_args.</span></span>
+<span class="line" id="L166"><span class="ln">166</span><span class='hs'>    Returns: the source density per unit comoving distance.</span></span>
+<span class="line" id="L167"><span class="ln">167</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L168"><span class="ln">168</span>    z = <span class='hn'>1.0</span> / a - <span class='hn'>1.0</span></span>
+<span class="line" id="L169"><span class="ln">169</span>    <span class='hk'>return</span> <a href="#def-_nz_source_photoz_nb" title="_nz_source_photoz_nb in pycosmolike/kernels/tracers.py">_nz_source_photoz_nb</a>(z, ni, nz_args) * hoverh0</span>
+<span class="line" id="L170"><span class="ln">170</span></span>
+<span class="line" id="L171"><span class="ln">171</span></span>
+<span class="line" id="L172"><span class="ln">172</span><span class='hc'># From pycosmolike/_translated/cosmolike/IA.py</span></span>
+<span class="line" id="L173"><span class="ln">173</span>@_accel.njit_inline</span>
+<span class="line" id="L174"><span class="ln">174</span><span class='hk'>def</span> _IA_A2_Z1_nb(a, growfac_a, n1, args):</span>
+<span class="line" id="L175"><span class="ln">175</span>    <span class='hs'>&quot;&quot;&quot;Twin of IA_A2_Z1 for the Numba kernels (accel.py), in IA_A2_Z1Z2&#x27;s operations for one bin; the models of</span></span>
+<span class="line" id="L176"><span class="ln">176</span><span class='hs'>    _IA_A1_Z1_nb.</span></span>
+<span class="line" id="L177"><span class="ln">177</span></span>
+<span class="line" id="L178"><span class="ln">178</span><span class='hs'>    Parameters: a, growfac_a, n1: as IA_A2_Z1&#x27;s; args, the tuple of IA_args. Returns: C2.</span></span>
+<span class="line" id="L179"><span class="ln">179</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L180"><span class="ln">180</span>    model, ia, oneplusz0_ia, c1rhocrit_ia, Omega_m = args</span>
+<span class="line" id="L181"><span class="ln">181</span>    A2_Z1 = <span class='hn'>0.0</span></span>
+<span class="line" id="L182"><span class="ln">182</span>    <span class='hk'>if</span> model == IA_REDSHIFT_BINNING:</span>
+<span class="line" id="L183"><span class="ln">183</span>        A2_Z1 = ia[<span class='hn'>1</span>, n1]</span>
+<span class="line" id="L184"><span class="ln">184</span>    <span class='hk'>elif</span> model == IA_REDSHIFT_EVOLUTION:</span>
+<span class="line" id="L185"><span class="ln">185</span>        A2_Z1 = ia[<span class='hn'>1</span>, <span class='hn'>0</span>]*math.pow(<span class='hn'>1.0</span>/(a*oneplusz0_ia), ia[<span class='hn'>1</span>, <span class='hn'>1</span>])</span>
+<span class="line" id="L186"><span class="ln">186</span>    x = Omega_m*c1rhocrit_ia/(growfac_a*growfac_a)</span>
+<span class="line" id="L187"><span class="ln">187</span>    <span class='hk'>return</span> A2_Z1 * x</span>
+<span class="line" id="L188"><span class="ln">188</span></span>
+<span class="line" id="L189"><span class="ln">189</span></span>
+<span class="line" id="L190"><span class="ln">190</span><span class='hc'># From pycosmolike/_translated/cosmolike/IA.py</span></span>
+<span class="line" id="L191"><span class="ln">191</span>@_accel.njit_inline</span>
+<span class="line" id="L192"><span class="ln">192</span><span class='hk'>def</span> _IA_BTA_Z1_nb(a, growfac_a, n1, args):</span>
+<span class="line" id="L193"><span class="ln">193</span>    <span class='hs'>&quot;&quot;&quot;Twin of IA_BTA_Z1 for the Numba kernels (accel.py), in IA_BTA_Z1Z2&#x27;s operations for one bin; the models of</span></span>
+<span class="line" id="L194"><span class="ln">194</span><span class='hs'>    _IA_A1_Z1_nb.</span></span>
+<span class="line" id="L195"><span class="ln">195</span></span>
+<span class="line" id="L196"><span class="ln">196</span><span class='hs'>    Parameters: a, growfac_a, n1: as IA_BTA_Z1&#x27;s; args, the tuple of IA_args. Returns: b_TA.</span></span>
+<span class="line" id="L197"><span class="ln">197</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L198"><span class="ln">198</span>    model, ia, oneplusz0_ia, c1rhocrit_ia, Omega_m = args</span>
+<span class="line" id="L199"><span class="ln">199</span>    BTA_Z1 = <span class='hn'>1.0</span></span>
+<span class="line" id="L200"><span class="ln">200</span>    <span class='hk'>if</span> model == IA_REDSHIFT_BINNING:</span>
+<span class="line" id="L201"><span class="ln">201</span>        BTA_Z1 = ia[<span class='hn'>2</span>, n1]</span>
+<span class="line" id="L202"><span class="ln">202</span>    <span class='hk'>elif</span> model == IA_REDSHIFT_EVOLUTION:</span>
+<span class="line" id="L203"><span class="ln">203</span>        BTA_Z1 = ia[<span class='hn'>2</span>, <span class='hn'>0</span>]</span>
+<span class="line" id="L204"><span class="ln">204</span>    <span class='hk'>return</span> BTA_Z1</span>
+<span class="line" id="L205"><span class="ln">205</span></span>
+<span class="line" id="L206"><span class="ln">206</span></span>
+<span class="line" id="L207"><span class="ln">207</span><span class='hc'># From pycosmolike/_translated/cosmolike/redshift_spline.py</span></span>
+<span class="line" id="L208"><span class="ln">208</span>@_accel.njit</span>
+<span class="line" id="L209"><span class="ln">209</span><span class='hk'>def</span> _g_tomo_table_nb(nbin, Na, x, amin, da, nz_args, chi_args, Pint, Qint, table):</span>
+<span class="line" id="L210"><span class="ln">210</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of g_tomo&#x27;s two loops (the integrands on the fine grid, then the running trapezoid sums read</span></span>
+<span class="line" id="L211"><span class="ln">211</span><span class='hs'>    every x steps), with nz_source_photoz and chi through their twins, in the plain loops&#x27; operations.</span></span>
+<span class="line" id="L212"><span class="ln">212</span></span>
+<span class="line" id="L213"><span class="ln">213</span><span class='hs'>    Parameters: nbin, Na, x, amin, da: as there; nz_args, chi_args: the twins&#x27; arguments; Pint, Qint [nbin][&gt;=Na]</span></span>
+<span class="line" id="L214"><span class="ln">214</span><span class='hs'>        and table [nbin][&gt;=N_a], written.</span></span>
+<span class="line" id="L215"><span class="ln">215</span><span class='hs'>    Returns: True, or False on chi &lt;= 0 (the plain loop&#x27;s fatal error).</span></span>
+<span class="line" id="L216"><span class="ln">216</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L217"><span class="ln">217</span>    <span class='hc'># The distance at each step of the fine grid is the same for every bin: read once. n(z) of a bin is formed in two</span></span>
+<span class="line" id="L218"><span class="ln">218</span>    <span class='hc'># passes over the steps (the brackets and the table&#x27;s entries into work rows, then the cubic as a plain loop),</span></span>
+<span class="line" id="L219"><span class="ln">219</span>    <span class='hc'># each value by nz_source_photoz&#x27;s own operations (its midpoint path), written out.</span></span>
+<span class="line" id="L220"><span class="ln">220</span>    fine, zmin_fine, inv_dz_fine, nzbins_fine, shift = nz_args</span>
+<span class="line" id="L221"><span class="ln">221</span>    chi_row = np.empty(Na)</span>
+<span class="line" id="L222"><span class="ln">222</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L223"><span class="ln">223</span>        chi_row[i] = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in pycosmolike/kernels/background.py">_chi_all_nb</a>(amin + i*da, chi_args)[<span class='hn'>0</span>]</span>
+<span class="line" id="L224"><span class="ln">224</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L225"><span class="ln">225</span>        <span class='hk'>if</span> <span class='hk'>not</span> (chi_row[i] &gt; <span class='hn'>0.0</span>):</span>
+<span class="line" id="L226"><span class="ln">226</span>            <span class='hk'>return</span> <span class='hk'>False</span></span>
+<span class="line" id="L227"><span class="ln">227</span>    t = np.empty((<span class='hn'>6</span>, Na))</span>
+<span class="line" id="L228"><span class="ln">228</span>    zhi = zmin_fine + (nzbins_fine - <span class='hn'>1</span>) / inv_dz_fine</span>
+<span class="line" id="L229"><span class="ln">229</span>    dx = <span class='hn'>1.0</span> / inv_dz_fine</span>
+<span class="line" id="L230"><span class="ln">230</span>    <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L231"><span class="ln">231</span>        sh = shift[j]</span>
+<span class="line" id="L232"><span class="ln">232</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L233"><span class="ln">233</span>            a = amin + i*da</span>
+<span class="line" id="L234"><span class="ln">234</span>            zz = (<span class='hn'>1.</span>/a-<span class='hn'>1.</span>) - sh</span>
+<span class="line" id="L235"><span class="ln">235</span>            <span class='hk'>if</span> zz &lt;= zmin_fine <span class='hk'>or</span> zz &gt;= zhi:</span>
+<span class="line" id="L236"><span class="ln">236</span>                t[<span class='hn'>0</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L237"><span class="ln">237</span>                t[<span class='hn'>1</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L238"><span class="ln">238</span>                t[<span class='hn'>2</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L239"><span class="ln">239</span>                t[<span class='hn'>3</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L240"><span class="ln">240</span>                t[<span class='hn'>4</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L241"><span class="ln">241</span>                t[<span class='hn'>5</span>, i] = -<span class='hn'>1.0</span></span>
+<span class="line" id="L242"><span class="ln">242</span>            <span class='hk'>else</span>:</span>
+<span class="line" id="L243"><span class="ln">243</span>                r = (zz - zmin_fine) * inv_dz_fine</span>
+<span class="line" id="L244"><span class="ln">244</span>                index = <span class='hb'>int</span>(r)</span>
+<span class="line" id="L245"><span class="ln">245</span>                t[<span class='hn'>0</span>, i] = fine[<span class='hn'>0</span>, j+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L246"><span class="ln">246</span>                t[<span class='hn'>1</span>, i] = fine[<span class='hn'>0</span>, j+<span class='hn'>1</span>, index+<span class='hn'>1</span>]</span>
+<span class="line" id="L247"><span class="ln">247</span>                t[<span class='hn'>2</span>, i] = fine[<span class='hn'>1</span>, j+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L248"><span class="ln">248</span>                t[<span class='hn'>3</span>, i] = fine[<span class='hn'>1</span>, j+<span class='hn'>1</span>, index+<span class='hn'>1</span>]</span>
+<span class="line" id="L249"><span class="ln">249</span>                t[<span class='hn'>4</span>, i] = (r - index) * dx</span>
+<span class="line" id="L250"><span class="ln">250</span>                t[<span class='hn'>5</span>, i] = <span class='hn'>1.0</span></span>
+<span class="line" id="L251"><span class="ln">251</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L252"><span class="ln">252</span>            a = amin + i*da</span>
+<span class="line" id="L253"><span class="ln">253</span>            delx = t[<span class='hn'>4</span>, i]</span>
+<span class="line" id="L254"><span class="ln">254</span>            dy = t[<span class='hn'>1</span>, i] - t[<span class='hn'>0</span>, i]</span>
+<span class="line" id="L255"><span class="ln">255</span>            c_i = t[<span class='hn'>2</span>, i]</span>
+<span class="line" id="L256"><span class="ln">256</span>            c_i1 = t[<span class='hn'>3</span>, i]</span>
+<span class="line" id="L257"><span class="ln">257</span>            b = (dy * inv_dz_fine) - dx * (c_i1 + <span class='hn'>2.0</span> * c_i) / <span class='hn'>3.0</span></span>
+<span class="line" id="L258"><span class="ln">258</span>            d = (c_i1 - c_i) / (<span class='hn'>3.0</span> * dx)</span>
+<span class="line" id="L259"><span class="ln">259</span>            res = t[<span class='hn'>0</span>, i] + delx * (b + delx * (c_i + delx * d))</span>
+<span class="line" id="L260"><span class="ln">260</span>            res = res <span class='hk'>if</span> t[<span class='hn'>5</span>, i] &gt; <span class='hn'>0.0</span> <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L261"><span class="ln">261</span>            Pint[j, i] = res / (a * a)</span>
+<span class="line" id="L262"><span class="ln">262</span>            Qint[j, i] = Pint[j, i] / chi_row[i]</span>
+<span class="line" id="L263"><span class="ln">263</span>    <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L264"><span class="ln">264</span>        P = <span class='hn'>0.0</span></span>
+<span class="line" id="L265"><span class="ln">265</span>        Q = <span class='hn'>0.0</span></span>
+<span class="line" id="L266"><span class="ln">266</span>        table[j, <span class='hn'>0</span>] = <span class='hn'>0.0</span></span>
+<span class="line" id="L267"><span class="ln">267</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>1</span>, Na):</span>
+<span class="line" id="L268"><span class="ln">268</span>            P += <span class='hn'>0.5</span> * da * (Pint[j, i-<span class='hn'>1</span>] + Pint[j, i])</span>
+<span class="line" id="L269"><span class="ln">269</span>            Q += <span class='hn'>0.5</span> * da * (Qint[j, i-<span class='hn'>1</span>] + Qint[j, i])</span>
+<span class="line" id="L270"><span class="ln">270</span>            <span class='hk'>if</span> i % x == <span class='hn'>0</span>:</span>
+<span class="line" id="L271"><span class="ln">271</span>                k = i // x</span>
+<span class="line" id="L272"><span class="ln">272</span>                table[j, k] = P - chi_row[i] * Q</span>
+<span class="line" id="L273"><span class="ln">273</span>    <span class='hk'>return</span> <span class='hk'>True</span></span>
+<span class="line" id="L274"><span class="ln">274</span></span>
+<span class="line" id="L275"><span class="ln">275</span></span>
+<span class="line" id="L276"><span class="ln">276</span><span class='hc'># From pycosmolike/_translated/cosmolike/redshift_spline.py</span></span>
+<span class="line" id="L277"><span class="ln">277</span>@_accel.njit</span>
+<span class="line" id="L278"><span class="ln">278</span><span class='hk'>def</span> _g_lens_table_nb(nbin, Na, x, amin, da, nz_args, chi_args, Pint, Qint, table):</span>
+<span class="line" id="L279"><span class="ln">279</span>    <span class='hs'>&quot;&quot;&quot;Numba kernel of g_lens&#x27;s two loops, with nz_lens_photoz and chi through their twins, in the plain loops&#x27;</span></span>
+<span class="line" id="L280"><span class="ln">280</span><span class='hs'>    operations.</span></span>
+<span class="line" id="L281"><span class="ln">281</span></span>
+<span class="line" id="L282"><span class="ln">282</span><span class='hs'>    Parameters: as _g_tomo_table_nb&#x27;s, nz_args those of nz_lens_photoz. Returns: nothing.</span></span>
+<span class="line" id="L283"><span class="ln">283</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L284"><span class="ln">284</span>    <span class='hc'># The distance at each step of the fine grid is the same for every bin: read once. n(z) of a bin is formed in two</span></span>
+<span class="line" id="L285"><span class="ln">285</span>    <span class='hc'># passes over the steps (the brackets and the table&#x27;s entries into work rows, then the cubic as a plain loop),</span></span>
+<span class="line" id="L286"><span class="ln">286</span>    <span class='hc'># each value by nz_lens_photoz&#x27;s own operations (its midpoint path), written out.</span></span>
+<span class="line" id="L287"><span class="ln">287</span>    fine, zmin_fine, inv_dz_fine, nzbins_fine, shift, stretch, zmean = nz_args</span>
+<span class="line" id="L288"><span class="ln">288</span>    chi_row = np.empty(Na)</span>
+<span class="line" id="L289"><span class="ln">289</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L290"><span class="ln">290</span>        chi_row[i] = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_chi_all_nb" title="_chi_all_nb in pycosmolike/kernels/background.py">_chi_all_nb</a>(amin + i * da, chi_args)[<span class='hn'>0</span>]</span>
+<span class="line" id="L291"><span class="ln">291</span>    t = np.empty((<span class='hn'>6</span>, Na))</span>
+<span class="line" id="L292"><span class="ln">292</span>    zhi = zmin_fine + (nzbins_fine - <span class='hn'>1</span>) / inv_dz_fine</span>
+<span class="line" id="L293"><span class="ln">293</span>    dx = <span class='hn'>1.0</span> / inv_dz_fine</span>
+<span class="line" id="L294"><span class="ln">294</span>    <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L295"><span class="ln">295</span>        sh = shift[j]</span>
+<span class="line" id="L296"><span class="ln">296</span>        st = stretch[j]</span>
+<span class="line" id="L297"><span class="ln">297</span>        zm = zmean[j]</span>
+<span class="line" id="L298"><span class="ln">298</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L299"><span class="ln">299</span>            ap = amin + i * da</span>
+<span class="line" id="L300"><span class="ln">300</span>            z = <span class='hn'>1.0</span>/ap - <span class='hn'>1.0</span></span>
+<span class="line" id="L301"><span class="ln">301</span>            zz = (z - sh - zm) / st + zm</span>
+<span class="line" id="L302"><span class="ln">302</span>            <span class='hk'>if</span> zz &lt;= zmin_fine <span class='hk'>or</span> zz &gt;= zhi:</span>
+<span class="line" id="L303"><span class="ln">303</span>                t[<span class='hn'>0</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L304"><span class="ln">304</span>                t[<span class='hn'>1</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L305"><span class="ln">305</span>                t[<span class='hn'>2</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L306"><span class="ln">306</span>                t[<span class='hn'>3</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L307"><span class="ln">307</span>                t[<span class='hn'>4</span>, i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L308"><span class="ln">308</span>                t[<span class='hn'>5</span>, i] = -<span class='hn'>1.0</span></span>
+<span class="line" id="L309"><span class="ln">309</span>            <span class='hk'>else</span>:</span>
+<span class="line" id="L310"><span class="ln">310</span>                r = (zz - zmin_fine) * inv_dz_fine</span>
+<span class="line" id="L311"><span class="ln">311</span>                index = <span class='hb'>int</span>(r)</span>
+<span class="line" id="L312"><span class="ln">312</span>                t[<span class='hn'>0</span>, i] = fine[<span class='hn'>0</span>, j+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L313"><span class="ln">313</span>                t[<span class='hn'>1</span>, i] = fine[<span class='hn'>0</span>, j+<span class='hn'>1</span>, index+<span class='hn'>1</span>]</span>
+<span class="line" id="L314"><span class="ln">314</span>                t[<span class='hn'>2</span>, i] = fine[<span class='hn'>1</span>, j+<span class='hn'>1</span>, index]</span>
+<span class="line" id="L315"><span class="ln">315</span>                t[<span class='hn'>3</span>, i] = fine[<span class='hn'>1</span>, j+<span class='hn'>1</span>, index+<span class='hn'>1</span>]</span>
+<span class="line" id="L316"><span class="ln">316</span>                t[<span class='hn'>4</span>, i] = (r - index) * dx</span>
+<span class="line" id="L317"><span class="ln">317</span>                t[<span class='hn'>5</span>, i] = <span class='hn'>1.0</span></span>
+<span class="line" id="L318"><span class="ln">318</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(Na):</span>
+<span class="line" id="L319"><span class="ln">319</span>            ap = amin + i * da</span>
+<span class="line" id="L320"><span class="ln">320</span>            delx = t[<span class='hn'>4</span>, i]</span>
+<span class="line" id="L321"><span class="ln">321</span>            dy = t[<span class='hn'>1</span>, i] - t[<span class='hn'>0</span>, i]</span>
+<span class="line" id="L322"><span class="ln">322</span>            c_i = t[<span class='hn'>2</span>, i]</span>
+<span class="line" id="L323"><span class="ln">323</span>            c_i1 = t[<span class='hn'>3</span>, i]</span>
+<span class="line" id="L324"><span class="ln">324</span>            b = (dy * inv_dz_fine) - dx * (c_i1 + <span class='hn'>2.0</span> * c_i) / <span class='hn'>3.0</span></span>
+<span class="line" id="L325"><span class="ln">325</span>            d = (c_i1 - c_i) / (<span class='hn'>3.0</span> * dx)</span>
+<span class="line" id="L326"><span class="ln">326</span>            res = t[<span class='hn'>0</span>, i] + delx * (b + delx * (c_i + delx * d))</span>
+<span class="line" id="L327"><span class="ln">327</span>            res = res / st</span>
+<span class="line" id="L328"><span class="ln">328</span>            res = res <span class='hk'>if</span> t[<span class='hn'>5</span>, i] &gt; <span class='hn'>0.0</span> <span class='hk'>else</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L329"><span class="ln">329</span>            Pint[j, i] = res / (ap * ap)</span>
+<span class="line" id="L330"><span class="ln">330</span>            Qint[j, i] = Pint[j, i] / chi_row[i]</span>
+<span class="line" id="L331"><span class="ln">331</span>    <span class='hk'>for</span> j <span class='hk'>in</span> <span class='hb'>range</span>(nbin):</span>
+<span class="line" id="L332"><span class="ln">332</span>        P = <span class='hn'>0.0</span></span>
+<span class="line" id="L333"><span class="ln">333</span>        Q = <span class='hn'>0.0</span></span>
+<span class="line" id="L334"><span class="ln">334</span>        table[j, <span class='hn'>0</span>] = P - chi_row[<span class='hn'>0</span>] * Q</span>
+<span class="line" id="L335"><span class="ln">335</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>1</span>, Na):</span>
+<span class="line" id="L336"><span class="ln">336</span>            P += <span class='hn'>0.5</span> * da * (Pint[j, i-<span class='hn'>1</span>] + Pint[j, i])</span>
+<span class="line" id="L337"><span class="ln">337</span>            Q += <span class='hn'>0.5</span> * da * (Qint[j, i-<span class='hn'>1</span>] + Qint[j, i])</span>
+<span class="line" id="L338"><span class="ln">338</span>            <span class='hk'>if</span> i % x == <span class='hn'>0</span>:</span>
+<span class="line" id="L339"><span class="ln">339</span>                k = i // x</span>
+<span class="line" id="L340"><span class="ln">340</span>                table[j, k] = P - chi_row[i] * Q</span>
+<span class="line" id="L341"><span class="ln">341</span></span>
+<span class="line" id="L342"><span class="ln">342</span></span>
+<span class="line" id="L343"><span class="ln">343</span><span class='hc'># From pycosmolike/_translated/cosmolike/bias.py</span></span>
+<span class="line" id="L344"><span class="ln">344</span>@_accel.njit_inline</span>
+<span class="line" id="L345"><span class="ln">345</span><span class='hk'>def</span> _gbmag_nb(z, ni, args):</span>
+<span class="line" id="L346"><span class="ln">346</span>    <span class='hs'>&quot;&quot;&quot;Twin of gbmag for the Numba kernels (accel.py): bmag per bin. Parameters: as _gb1_nb&#x27;s. Returns: bmag.&quot;&quot;&quot;</span></span>
+<span class="line" id="L347"><span class="ln">347</span>    gb, model_b1 = args</span>
+<span class="line" id="L348"><span class="ln">348</span>    <span class='hk'>return</span> gb[<span class='hn'>4</span>, ni]</span>
+<span class="line" id="L349"><span class="ln">349</span></span>
+<span class="line" id="L350"><span class="ln">350</span></span>
+<span class="line" id="L351"><span class="ln">351</span><span class='hc'># From pycosmolike/_translated/cosmolike/radial_weights.py</span></span>
+<span class="line" id="L352"><span class="ln">352</span>@_accel.njit_inline</span>
+<span class="line" id="L353"><span class="ln">353</span><span class='hk'>def</span> _W_gal_nb(a, ni, hoverh0, nz_args):</span>
+<span class="line" id="L354"><span class="ln">354</span>    <span class='hs'>&quot;&quot;&quot;Twin of W_gal for the Numba kernels (accel.py), in its operations (nz_lens_photoz through its twin); the range</span></span>
+<span class="line" id="L355"><span class="ln">355</span><span class='hs'>    checks are the caller&#x27;s.</span></span>
+<span class="line" id="L356"><span class="ln">356</span></span>
+<span class="line" id="L357"><span class="ln">357</span><span class='hs'>    Parameters: a, ni, hoverh0: as W_gal&#x27;s; nz_args, the tuple of nz_lens_photoz_args.</span></span>
+<span class="line" id="L358"><span class="ln">358</span><span class='hs'>    Returns: the lens density per unit comoving distance.</span></span>
+<span class="line" id="L359"><span class="ln">359</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L360"><span class="ln">360</span>    z = <span class='hn'>1.</span> / a - <span class='hn'>1</span></span>
+<span class="line" id="L361"><span class="ln">361</span>    <span class='hk'>return</span> <a href="#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in pycosmolike/kernels/tracers.py">_nz_lens_photoz_nb</a>(z, ni, nz_args) * hoverh0</span>
+<span class="line" id="L362"><span class="ln">362</span></span>
+<span class="line" id="L363"><span class="ln">363</span></span>
+<span class="line" id="L364"><span class="ln">364</span><span class='hc'># From pycosmolike/_translated/cosmolike/radial_weights.py</span></span>
+<span class="line" id="L365"><span class="ln">365</span>@_accel.njit_inline</span>
+<span class="line" id="L366"><span class="ln">366</span><span class='hk'>def</span> _W_RSD_combine_nb(l, n0, h0, f0, n1, h1, f1):</span>
+<span class="line" id="L367"><span class="ln">367</span>    <span class='hs'>&quot;&quot;&quot;W_RSD&#x27;s two terms from the values of _W_RSD_point_nb at its two points, in W_RSD&#x27;s operations and order.&quot;&quot;&quot;</span></span>
+<span class="line" id="L368"><span class="ln">368</span>    w = (<span class='hn'>1</span> + <span class='hn'>8.</span> * l) / ((<span class='hn'>2.</span> * l + <span class='hn'>1.</span>) * (<span class='hn'>2.</span> * l + <span class='hn'>1.</span>)) * n0 * h0 * f0</span>
+<span class="line" id="L369"><span class="ln">369</span>    w -= <span class='hn'>4.</span> / (<span class='hn'>2</span> * l + <span class='hn'>3.</span>) * math.sqrt((<span class='hn'>2</span> * l + <span class='hn'>1.</span>) / (<span class='hn'>2</span> * l + <span class='hn'>3.</span>)) * n1 * h1 * f1</span>
+<span class="line" id="L370"><span class="ln">370</span>    <span class='hk'>return</span> w</span>
+<span class="line" id="L371"><span class="ln">371</span></span>
+<span class="line" id="L372"><span class="ln">372</span></span>
+<span class="line" id="L373"><span class="ln">373</span><span class='hc'># From pycosmolike/_translated/cosmolike/radial_weights.py</span></span>
+<span class="line" id="L374"><span class="ln">374</span>@_accel.njit_inline</span>
+<span class="line" id="L375"><span class="ln">375</span><span class='hk'>def</span> _W_RSD_point_nb(a, ni, nz_args, chi_args, g_args):</span>
+<span class="line" id="L376"><span class="ln">376</span>    <span class='hs'>&quot;&quot;&quot;One evaluation point of _W_RSD_nb (W_RSD&#x27;s twin): n_i(z(a)), H(a)/H0, and f_rsd(a), each through its twin as</span></span>
+<span class="line" id="L377"><span class="ln">377</span><span class='hs'>    _W_RSD_nb reads them; with _W_RSD_combine_nb, the same value as _W_RSD_nb. Parameters: a in (0, 1), ni; the</span></span>
+<span class="line" id="L378"><span class="ln">378</span><span class='hs'>    twins&#x27; arguments, as _W_RSD_nb&#x27;s. Returns: (n, hoverh0, f).&quot;&quot;&quot;</span></span>
+<span class="line" id="L379"><span class="ln">379</span>    f = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_f_growth_nb" title="_f_growth_nb in pycosmolike/kernels/background.py">_f_growth_nb</a>(<span class='hn'>1.0</span> / a - <span class='hn'>1.0</span>, g_args)</span>
+<span class="line" id="L380"><span class="ln">380</span>    n = <a href="#def-_nz_lens_photoz_nb" title="_nz_lens_photoz_nb in pycosmolike/kernels/tracers.py">_nz_lens_photoz_nb</a>(<span class='hn'>1.</span> / a - <span class='hn'>1.</span>, ni, nz_args)</span>
+<span class="line" id="L381"><span class="ln">381</span>    h = <a href="../../../files/pycosmolike/kernels/background.py.html#def-_hoverh0_nb" title="_hoverh0_nb in pycosmolike/kernels/background.py">_hoverh0_nb</a>(a, chi_args)</span>
+<span class="line" id="L382"><span class="ln">382</span>    <span class='hk'>return</span> n, h, f</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../../terms.js' defer></script></body></html>

@@ -1,0 +1,384 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/tracers/tracer.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / tracers/tracer.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_differs'>_differs</a></li><li><a href='#def-_nz_interpolant'>_nz_interpolant</a></li><li><a href='#def-_nz_interpolant.height'>_nz_interpolant.height</a></li><li><a href='#def-Tracer'>Tracer</a></li><li><a href='#def-Tracer.__init__'>Tracer.__init__</a></li><li><a href='#def-Tracer._params'>Tracer._params</a></li><li><a href='#def-Tracer._mask'>Tracer._mask</a></li><li><a href='#def-Tracer._new_key'>Tracer._new_key</a></li><li><a href='#def-Tracer._nz_fine'>Tracer._nz_fine</a></li><li><a href='#def-Tracer._efficiency_table'>Tracer._efficiency_table</a></li><li><a href='#def-Tracer.apply_models'>Tracer.apply_models</a></li><li><a href='#def-Tracer.update'>Tracer.update</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>tracers/tracer.py</h1>
+<p class='muted'>pycosmolike: 213 lines · 12 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (1)</summary><p><a href='../../../glossary.html#term-ntable-photoz-interpolation-type' data-def='the midpoint path&#x27;s interpolant (0 cubic spline, 1 linear, 2+ Steffen); whether the $n(z)$ file&#x27;s $z$ column holds left edges (0, &lt;code&gt;Z_LOW&lt;/code&gt;) or sample points (1, &lt;code&gt;Z_MID&lt;/code&gt;); fine-grid nodes per histogram cell (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L160-L164&quot;&gt;structs.h:160–164&lt;/a&gt;)'>photoz_zmid_convention</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The base class of the tracers: one galaxy sample's field, with what both tracers share, the $n(z)$ interpolant of the sample, the table of a lensing efficiency, the reading of the nuisance parameters by name, and the change test that decides what a point recomputes. The two tracers are <a href="../../../files/pycosmolike/tracers/shear.py.html#def-Shear">Shear</a> (the sources) and <a href="../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity">GalaxyDensity</a> (the lenses).</p>
+<p><strong>What the tracers own.</strong> In CosmoLike, the radial windows (<a href="../../../files/cosmolike/radial_weights.c.html">cosmolike/radial_weights.c</a>), the alignment amplitudes (<a href="../../../files/cosmolike/IA.c.html">cosmolike/IA.c</a>), the bias models (<a href="../../../files/cosmolike/bias.c.html">cosmolike/bias.c</a>), and the photo-z'd $n(z)$ and lensing efficiencies (<a href="../../../files/cosmolike/redshift_spline.c.html">cosmolike/redshift_spline.c</a>) are functions of the global structures <code>nuisance</code>, <code>redshift</code>, and <code>like</code>. Here they are the tracers' products: Each tracer keeps its nuisance parameters as its own attributes and hands them, with its interpolant and efficiency tables, to the kernels of <a href="../../../files/pycosmolike/kernels/tracers.py.html">pycosmolike/kernels/tracers.py</a> as argument tuples (<code>nz_args</code>, <code>efficiency_args</code>, <code>window_args</code>, <code>ia_args</code>, <code>bias_args</code>; the package's <code>docs/conventions.md</code>, Speed: Twins). The two-point functions (<a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a>) take the windows from these tuples, so that the Limber kernels read no module state. Where a tuple is <code>None</code> (a model the kernels do not cover: the Akima reconstruction, the luminosity-function alignments, a bias model other than per bin or a power law), the two-point functions run the translation's engine, which reads the same values from the global structures. So every tracer also writes its models and nuisance into <code>nuisance</code> and <code>like</code>, as a copy, for those engines, the covariance's C code, and the per-value methods (<code>W_kappa</code>, <code>nz</code>, <code>point_mass</code>, and the others), which call the translation's functions.</p>
+<p><strong>Where it sits in a run.</strong> <a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a> builds the tracers from the configuration and the survey's samples. At the setup it writes each tracer's switches (<code>apply_switches</code>) and models (<a href="#def-Tracer.apply_models">apply_models</a>); at each point, after the cosmology, it calls <a href="#def-Tracer.update">update</a> with the sampled parameters by name.</p>
+<p><strong>The $n(z)$ interpolant.</strong> <a href="#def-_nz_interpolant">_nz_interpolant</a> builds, once per run, the table that the $n(z)$ kernels interpolate, as <a href="../../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz">nz_source_photoz</a> and <a href="../../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz">nz_lens_photoz</a> prepare it on their midpoint path: the histogram's heights placed at the cells' centers (or their left edges, <code>survey.photoz_zmid_convention</code> 1) on the sample's whole range, each bin normalized so that its histogram sums to 1 (row 0 the whole sample, weighted by the bins' normalizations), a GSL interpolant through each row (<code>survey.photoz_interpolation_type</code>: cubic spline, linear, or Steffen), sampled on $f\,N+1$ evenly spaced points just inside the fit's range ($f$ the fine-sampling factor of <a href="../../../files/pycosmolike/config.py.html#def-Config.ntable">Config.ntable</a>, $N$ the number of rows of the file), with natural cubic coefficients there. The photo-z nuisance is applied when the table is read: a source bin's $n^i(z-\Delta z^i)$, a lens bin's $n^i\big(\bar z^i + (z-\Delta z^i-\bar z^i)/s^i\big)/s^i$, with $\Delta z^i$ the shift, $s^i$ the stretch, and $\bar z^i$ the fiducial mean (<a href="../../../files/pycosmolike/survey/survey.py.html#def-Sample.apply">Sample.apply</a>). The Akima reconstruction (<code>survey.photoz_histogram_akima</code> 1) has no kernel and stays with the translation.</p>
+<p><strong>The lensing efficiency.</strong> <a href="#def-Tracer._efficiency_table">_efficiency_table</a> tabulates, for each bin, on $N_a$ nodes in $a$ from $a_\mathrm{min} = 1/(1+z_\mathrm{max})$ to 0.999999,</p>
+<p>$$g^i(a) = \int_{a_\mathrm{min}}^{a} da&#x27;\,\frac{n^i(z(a&#x27;))}{a&#x27;^2}\left(1-\frac{\chi(a)}{\chi(a&#x27;)}\right),$$</p>
+<p>which is the integral of Krause &amp; Eifler (2017, Eq. 7) in $a$ ($dz = -da/a^2$), computed as <a href="../../../files/cosmolike/redshift_spline.c.html#def-g_tomo">g_tomo</a> and <a href="../../../files/cosmolike/redshift_spline.c.html#def-g_lens">g_lens</a> compute it: running trapezoid sums of $n/a&#x27;^2$ and $n/(a&#x27;^2\chi(a&#x27;))$ on a grid $60\,(1+|h|)$ times finer ($h$ the integration accuracy), so that $g^i = P - \chi(a)\,Q$ at every node of the table. $z_\mathrm{max}$ is the far edge of the photo-z'd support (each tracer's <code>zmax_photoz</code>). The table is kept by the cosmology's version, the grid's settings, and the photo-z values, so it is rebuilt only when one of them changes.</p>
+<p><strong>The versions.</strong> Each tracer's <code>version</code> is raised whenever a nuisance value that enters the two-point functions changes beyond <code>fdiff</code>'s tolerance (<a href="#def-Tracer._mask">_mask</a>; the shear calibration and the point mass, applied at the vector's assembly, do not raise it), together with a new cache key for the translation. <a href="../../../files/pycosmolike/twopoint/two_point.py.html#def-TwoPoint">TwoPoint</a> keys its tables on the versions of the families each probe reads.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_differs'><h3><span class='kind'>function</span>_differs</h3>
+<p class='muted'><a href='#L31-L35'>lines 31–35</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L31-L35'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Entry by entry, whether `new` differs from `old` beyond CosmoLike&#x27;s tolerance (`fdiff`, negated as written there,
+so that a NaN on either side counts as a change, as in the C).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Tracer._mask'>Tracer._mask</a></p>
+<details><summary>External calls (1)</summary><p><code>numpy.abs</code> ×2</p></details>
+</section>
+<section class='def' id='def-_nz_interpolant'><h3><span class='kind'>function</span>_nz_interpolant</h3>
+<p class='muted'><a href='#L38-L104'>lines 38–104</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L38-L104'>GitHub</a></p>
+<div class='notes'><p>One builder serves both samples, since the two histogram readers of the C (<code>zdistr_histo_n</code> and <code>pf_histo_n</code>) are the same. A height is read from the cell that holds the query point, 0 outside the sample's range; a bin whose histogram sums to 0 or less is refused, as is a GSL error in the fit.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>A sample&#x27;s n(z) interpolant on a uniform fine grid: the histogram&#x27;s heights placed at the cells&#x27; centers (or
+their left edges, `zmid_convention` 1), each bin normalized to a unit histogram sum (row 0 the whole sample), a
+GSL fit through each row (`Ntable.photoz_interpolation_type`, read by the translation&#x27;s allocator: cubic spline,
+linear, Steffen), sampled on fine_factor * nzbins + 1 points just inside the fit&#x27;s range, and a natural cubic there.
+
+Parameters: z [nzbins], the file&#x27;s z column; nz [ntomo][nzbins], the bins&#x27; heights; zall, the sample&#x27;s whole
+range; zmid_convention (`survey.photoz_zmid_convention`); fine_factor (`Ntable.nz_fine_sampling_factor`, from
+`Config.ntable`). Returns: (fine [2][ntomo+1][nfine]: the values and the cubic&#x27;s coefficients, zmin_fine,
+inv_dz_fine, nfine), the arguments of the n(z) twins.
+
+Corresponds to: cosmolike/redshift_spline.c#nz_source_photoz (the table preparation; their midpoint path; one
+builder for both, the samples&#x27; histogram readers `zdistr_histo_n` and `pf_histo_n` being the same),
+cosmolike/redshift_spline.c#nz_lens_photoz (the table preparation; their midpoint path; one builder for both, the
+samples&#x27; histogram readers `zdistr_histo_n` and `pf_histo_n` being the same).</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-nz_source_photoz'>nz_source_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> (the table preparation; their midpoint path; one builder for both, the samples&#x27; histogram readers `zdistr_histo_n` and `pf_histo_n` being the same)</li><li><a href='../../../files/cosmolike/redshift_spline.c.html#def-nz_lens_photoz'>nz_lens_photoz</a> <span class='muted'>(cosmolike/redshift_spline.c)</span> (the table preparation; their midpoint path; one builder for both, the samples&#x27; histogram readers `zdistr_histo_n` and `pf_histo_n` being the same)</li></ul>
+
+<p><strong>Called by</strong> <a href='#def-Tracer._nz_fine'>Tracer._nz_fine</a></p>
+<details><summary>External calls (12)</summary><p><code>ValueError</code> ×3, <code>float</code> ×3, <code>height</code> ×2, <code>numpy.zeros</code>, <code>pycosmolike._translated.cosmolike.basics.malloc2d</code>, <code>pycosmolike._translated.cosmolike.basics.malloc3d</code>, <code>pycosmolike._translated.cosmolike.basics.malloc_gsl_interp</code>, <code>pycosmolike._translated.cosmolike.basics.spline_coeffs_uniform</code>, <code>pycosmolike._translated.lib.gsl.gsl_interp_eval_e</code>, <code>pycosmolike._translated.lib.gsl.gsl_interp_init</code>, <code>pycosmolike._translated.lib.gsl.gsl_strerror</code> ×2, <code>range</code> ×7</p></details>
+</section>
+<section class='def' id='def-_nz_interpolant.height'><h3><span class='kind'>function</span>_nz_interpolant.height</h3>
+<p class='muted'><a href='#L65-L71'>lines 65–71</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L65-L71'>GitHub</a></p>
+
+<details><summary>External calls (3)</summary><p><code>ValueError</code>, <code>int</code>, <code>math.floor</code></p></details>
+</section>
+<section class='def' id='def-Tracer'><h3><span class='kind'>class</span>Tracer</h3>
+<p class='muted'><a href='#L107-L213'>lines 107–213</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L107-L213'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Base class: one sample&#x27;s field.
+
+Attributes
+----------
+cfg : Config
+sample : Sample
+    The galaxy sample (its fiducial n(z)).
+nbin : int
+    The number of tomographic bins.
+version : int
+    Raised whenever a nuisance parameter that enters the two-point functions changes (not the shear
+    calibration or the point mass, applied at the vector&#x27;s assembly).
+n_a, high_def_integration, nz_fine_sampling_factor : int
+    The accuracy settings the tracer&#x27;s tables read (`Config.ntable`).
+photoz_histogram_akima, photoz_interpolation_type, photoz_zmid_convention : int
+    The n(z) reconstruction (the `survey` section).
+
+Methods
+-------
+apply_models : Write the field&#x27;s model choices into the translation&#x27;s globals (once per run).
+update : Take the nuisance parameters of a point.
+nz : The n(z) of a bin at z, with its photo-z nuisance.</pre></details>
+
+
+</section>
+<section class='def' id='def-Tracer.__init__'><h3><span class='kind'>method</span>Tracer.__init__</h3>
+<p class='muted'><a href='#L136-L146'>lines 136–146</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L136-L146'>GitHub</a></p>
+
+<details><summary>External calls (2)</summary><p><code>cfg.ntable</code>, <code>int</code> ×6</p></details>
+</section>
+<section class='def' id='def-Tracer._params'><h3><span class='kind'>method</span>Tracer._params</h3>
+<p class='muted'><a href='#L148-L154'>lines 148–154</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L148-L154'>GitHub</a></p>
+<div class='notes'><p>The parameters of bin $i$ are named <code>&lt;prefix&gt;&lt;name&gt;&lt;i&gt;</code>, $i$ from 1 (<code>roman_DZ_S1</code>, <code>roman_A1_1</code>), with the prefix of the configuration's <code>tracers.param_prefix</code>. A missing parameter takes its default (0, or 1 for $b_1$), as in cocoa_roman_real's likelihood; a NaN is refused before anything is written.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The parameters `&lt;prefix&gt;&lt;name&gt;&lt;i&gt;` of the bins, i from 1, with a default for the missing ones.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.update'>GalaxyDensity.update</a> ×7, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.update'>Shear.update</a> ×5</p>
+<details><summary>External calls (6)</summary><p><code>ValueError</code>, <code>numpy.any</code>, <code>numpy.array</code>, <code>numpy.isnan</code>, <code>params.get</code>, <code>range</code></p></details>
+</section>
+<section class='def' id='def-Tracer._mask'><h3><span class='kind'>method</span>Tracer._mask</h3>
+<p class='muted'><a href='#L157-L159'>lines 157–159</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L157-L159'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The entries to write: those that changed beyond fdiff&#x27;s tolerance, or every one with `force`.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_differs'>_differs</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.update'>GalaxyDensity.update</a> ×7, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear._update_halo_ia'>Shear._update_halo_ia</a>, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.update'>Shear.update</a> ×4</p>
+<details><summary>External calls (1)</summary><p><code>bool</code></p></details>
+</section>
+<section class='def' id='def-Tracer._new_key'><h3><span class='kind'>method</span>Tracer._new_key</h3>
+<p class='muted'><a href='#L161-L164'>lines 161–164</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L161-L164'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>A new cache key for the translation&#x27;s tables; the tracer&#x27;s version is raised with it.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.apply_switches'>GalaxyDensity.apply_switches</a>, <a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.update'>GalaxyDensity.update</a> ×2, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear._update_halo_ia'>Shear._update_halo_ia</a> ×2, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.apply_switches'>Shear.apply_switches</a>, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.update'>Shear.update</a> ×2</p>
+<details><summary>External calls (1)</summary><p><code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code></p></details>
+</section>
+<section class='def' id='def-Tracer._nz_fine'><h3><span class='kind'>method</span>Tracer._nz_fine</h3>
+<p class='muted'><a href='#L169-L179'>lines 169–179</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L169-L179'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The n(z) interpolant (`_nz_interpolant`), built once per run (again if its settings change); None on the
+Akima path, which has no twin.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_nz_interpolant'>_nz_interpolant</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.nz_args'>GalaxyDensity.nz_args</a>, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.nz_args'>Shear.nz_args</a></p>
+<details><summary>External calls (1)</summary><p><code>getattr</code></p></details>
+</section>
+<section class='def' id='def-Tracer._efficiency_table'><h3><span class='kind'>method</span>Tracer._efficiency_table</h3>
+<p class='muted'><a href='#L181-L207'>lines 181–207</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L181-L207'>GitHub</a></p>
+<div class='notes'><p>The fine grid's work arrays are kept and reused while the grid's size is unchanged. A distance of 0 or less at a node of the fine grid is refused, as the C stops there.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The lensing efficiency g(a) = int_amin^a da&#x27; n(z(a&#x27;))/a&#x27;^2 (1 - chi(a)/chi(a&#x27;)) of each bin on N_a nodes in
+a from 1/(1 + zmax) to EFFICIENCY_AMAX, by running trapezoid sums on a grid EFFICIENCY_STEPS (1 + |accuracy|)
+times finer (the translation&#x27;s kernel `kernel`), kept by the cosmology&#x27;s version and the photo-z values.
+Returns: the arguments of the efficiency&#x27;s twin, (table, N_a, amin, amax, dac).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.efficiency_args'>GalaxyDensity.efficiency_args</a>, <a href='../../../files/pycosmolike/tracers/shear.py.html#def-Shear.efficiency_args'>Shear.efficiency_args</a></p>
+<details><summary>External calls (8)</summary><p><code>ValueError</code>, <code>abs</code>, <code>cosmology.chi_args</code>, <code>float</code> ×2, <code>getattr</code> ×2, <code>kernel</code>, <code>pycosmolike._translated.cosmolike.basics.malloc2d</code> ×3, <code>self.nz_args</code></p></details>
+</section>
+<section class='def' id='def-Tracer.apply_models'><h3><span class='kind'>method</span>Tracer.apply_models</h3>
+<p class='muted'><a href='#L209-L210'>lines 209–210</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L209-L210'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the model choices. This is a hook for derived classes.</pre></details>
+
+
+</section>
+<section class='def' id='def-Tracer.update'><h3><span class='kind'>method</span>Tracer.update</h3>
+<p class='muted'><a href='#L212-L213'>lines 212–213</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py#L212-L213'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Take the nuisance parameters of a point. This is a hook for derived classes.</pre></details>
+
+
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/tracers/tracer.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The tracers&#x27; base class: one sample&#x27;s field, its models, and its nuisance parameters.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>Tracer : Base class: one sample&#x27;s field, its models, and its nuisance parameters.</span></span>
+<span class="line" id="L6"><span class="ln">6</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>Notes</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>-----</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>The windows (W_kappa, W_source, W_gal, W_mag, W_RSD of cosmolike/radial_weights.c), the alignment amplitudes</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>(cosmolike/IA.c), the bias models (cosmolike/bias.c), and the n(z) with its photo-z (cosmolike/redshift_spline.c)</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>are the tracers&#x27; products. Each tracer keeps its nuisance parameters as its own attributes (the photo-z shifts and</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>stretches, the alignment amplitudes, the bias parameters) and hands them, with its n(z) interpolant and lensing</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>efficiency tables, to the kernels of `pycosmolike.kernels` through `nz_args`, `window_args`, `efficiency_args`,</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>`ia_args`, and `bias_args`; it reads its accuracy settings from the configuration (`Config.ntable`). It</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hs'>writes its models and nuisance into CosmoLike&#x27;s global structures (`nuisance`, `like.galaxy_bias_model`), as a copy,</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hs'>for the translation&#x27;s code that reads them: the engines for models the kernels do not cover, the covariance&#x27;s C code,</span></span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hs'>and the per-value methods of the tracers (`W_kappa`, `nz`, `point_mass`, and the others), which call the translation&#x27;s</span></span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hs'>functions.</span></span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L21"><span class="ln">21</span></span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hk'>import</span> math</span>
+<span class="line" id="L23"><span class="ln">23</span></span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L25"><span class="ln">25</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hk'>from</span> pycosmolike.config <span class='hk'>import</span> Config</span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hk'>from</span> pycosmolike.survey <span class='hk'>import</span> Sample</span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.generic_interface_helpers <span class='hk'>import</span> RandomNumber</span>
+<span class="line" id="L29"><span class="ln">29</span></span>
+<span class="line" id="L30"><span class="ln">30</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hk'>def</span> _differs(old: np.array, new: np.array) -&gt; np.array:</span>
+<span class="line" id="L32"><span class="ln">32</span>    <span class='hs'>&quot;&quot;&quot;Entry by entry, whether `new` differs from `old` beyond CosmoLike&#x27;s tolerance (`fdiff`, negated as written there,</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>    so that a NaN on either side counts as a change, as in the C).&quot;&quot;&quot;</span></span>
+<span class="line" id="L34"><span class="ln">34</span>    d = np.abs(old - new)</span>
+<span class="line" id="L35"><span class="ln">35</span>    <span class='hk'>return</span> ~((d &lt; Tracer.RTOL_CHANGE*np.abs(old + new)) | (d &lt; Tracer.ATOL_CHANGE))</span>
+<span class="line" id="L36"><span class="ln">36</span></span>
+<span class="line" id="L37"><span class="ln">37</span></span>
+<span class="line" id="L38"><span class="ln">38</span><span class='hk'>def</span> _nz_interpolant(z: np.array, nz: np.array, zall: np.array, zmid_convention: <span class='hb'>int</span>, fine_factor: <span class='hb'>int</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L39"><span class="ln">39</span>    <span class='hs'>&quot;&quot;&quot;A sample&#x27;s n(z) interpolant on a uniform fine grid: the histogram&#x27;s heights placed at the cells&#x27; centers (or</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hs'>    their left edges, `zmid_convention` 1), each bin normalized to a unit histogram sum (row 0 the whole sample), a</span></span>
+<span class="line" id="L41"><span class="ln">41</span><span class='hs'>    GSL fit through each row (`Ntable.photoz_interpolation_type`, read by the translation&#x27;s allocator: cubic spline,</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hs'>    linear, Steffen), sampled on fine_factor * nzbins + 1 points just inside the fit&#x27;s range, and a natural cubic there.</span></span>
+<span class="line" id="L43"><span class="ln">43</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>    Parameters: z [nzbins], the file&#x27;s z column; nz [ntomo][nzbins], the bins&#x27; heights; zall, the sample&#x27;s whole</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    range; zmid_convention (`survey.photoz_zmid_convention`); fine_factor (`Ntable.nz_fine_sampling_factor`, from</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    `Config.ntable`). Returns: (fine [2][ntomo+1][nfine]: the values and the cubic&#x27;s coefficients, zmin_fine,</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    inv_dz_fine, nfine), the arguments of the n(z) twins.</span></span>
+<span class="line" id="L48"><span class="ln">48</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>    Corresponds to: cosmolike/redshift_spline.c#nz_source_photoz (the table preparation; their midpoint path; one</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>    builder for both, the samples&#x27; histogram readers `zdistr_histo_n` and `pf_histo_n` being the same),</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>    cosmolike/redshift_spline.c#nz_lens_photoz (the table preparation; their midpoint path; one builder for both, the</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>    samples&#x27; histogram readers `zdistr_histo_n` and `pf_histo_n` being the same).</span></span>
+<span class="line" id="L53"><span class="ln">53</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L54"><span class="ln">54</span>    <span class='hk'>from</span> pycosmolike._translated.lib <span class='hk'>import</span> gsl</span>
+<span class="line" id="L55"><span class="ln">55</span>    <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> basics</span>
+<span class="line" id="L56"><span class="ln">56</span>    ntomo, nzbins = nz.shape[<span class='hn'>0</span>], z.size</span>
+<span class="line" id="L57"><span class="ln">57</span>    table = basics.malloc2d(ntomo + <span class='hn'>2</span>, nzbins)</span>
+<span class="line" id="L58"><span class="ln">58</span>    zmin, zmax = zall[<span class='hn'>0</span>], zall[<span class='hn'>1</span>]</span>
+<span class="line" id="L59"><span class="ln">59</span>    dz_histo = (zmax - zmin) / <span class='hb'>float</span>(nzbins)</span>
+<span class="line" id="L60"><span class="ln">60</span>    off = <span class='hn'>0.0</span> <span class='hk'>if</span> (<span class='hn'>1</span> == zmid_convention) <span class='hk'>else</span> <span class='hn'>0.5</span></span>
+<span class="line" id="L61"><span class="ln">61</span>    <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(nzbins):</span>
+<span class="line" id="L62"><span class="ln">62</span>        table[ntomo+<span class='hn'>1</span>][k] = zmin + (k + off) * dz_histo</span>
+<span class="line" id="L63"><span class="ln">63</span>    dz_cell = (z[nzbins - <span class='hn'>1</span>] - z[<span class='hn'>0</span>]) / (<span class='hb'>float</span>(nzbins) - <span class='hn'>1.</span>)</span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span>    <span class='hk'>def</span> height(zq: <span class='hb'>float</span>, ni: <span class='hb'>int</span>) -&gt; <span class='hb'>float</span>:  <span class='hc'># The raw height of the cell holding zq; 0 outside [zall).</span></span>
+<span class="line" id="L66"><span class="ln">66</span>        <span class='hk'>if</span> zq &gt;= zall[<span class='hn'>0</span>] <span class='hk'>and</span> zq &lt; zall[<span class='hn'>1</span>]:</span>
+<span class="line" id="L67"><span class="ln">67</span>            nj = <span class='hb'>int</span>(math.floor((zq - z[<span class='hn'>0</span>]) / dz_cell))</span>
+<span class="line" id="L68"><span class="ln">68</span>            <span class='hk'>if</span> nj &lt; <span class='hn'>0</span> <span class='hk'>or</span> nj &gt; nzbins - <span class='hn'>1</span>:</span>
+<span class="line" id="L69"><span class="ln">69</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: n(z) cell </span><span class='hs'>{</span>nj<span class='hs'>}</span><span class='hs'> of bin </span><span class='hs'>{</span>ni<span class='hs'>}</span><span class='hs'> outside the table</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L70"><span class="ln">70</span>            <span class='hk'>return</span> nz[ni][nj]</span>
+<span class="line" id="L71"><span class="ln">71</span>        <span class='hk'>return</span> <span class='hn'>0.0</span></span>
+<span class="line" id="L72"><span class="ln">72</span></span>
+<span class="line" id="L73"><span class="ln">73</span>    NORM = np.zeros(ntomo)</span>
+<span class="line" id="L74"><span class="ln">74</span>    norm = <span class='hn'>0</span></span>
+<span class="line" id="L75"><span class="ln">75</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(ntomo):</span>
+<span class="line" id="L76"><span class="ln">76</span>        NORM[i] = <span class='hn'>0.0</span></span>
+<span class="line" id="L77"><span class="ln">77</span>        <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(nzbins):</span>
+<span class="line" id="L78"><span class="ln">78</span>            NORM[i] += height(table[ntomo+<span class='hn'>1</span>][k], i) * dz_histo</span>
+<span class="line" id="L79"><span class="ln">79</span>        <span class='hk'>if</span> <span class='hk'>not</span> (NORM[i] &gt; <span class='hn'>0.0</span>):</span>
+<span class="line" id="L80"><span class="ln">80</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: zero or negative n(z) normalization of bin </span><span class='hs'>{</span>i<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L81"><span class="ln">81</span>        norm += NORM[i]</span>
+<span class="line" id="L82"><span class="ln">82</span>    <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(nzbins):</span>
+<span class="line" id="L83"><span class="ln">83</span>        table[<span class='hn'>0</span>][k] = <span class='hn'>0</span></span>
+<span class="line" id="L84"><span class="ln">84</span>        <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(ntomo):</span>
+<span class="line" id="L85"><span class="ln">85</span>            table[i + <span class='hn'>1</span>][k] = height(table[ntomo+<span class='hn'>1</span>][k], i) / NORM[i]</span>
+<span class="line" id="L86"><span class="ln">86</span>            table[<span class='hn'>0</span>][k] += table[i+<span class='hn'>1</span>][k] * NORM[i] / norm</span>
+<span class="line" id="L87"><span class="ln">87</span>    nfine = fine_factor*nzbins + <span class='hn'>1</span></span>
+<span class="line" id="L88"><span class="ln">88</span>    eps = <span class='hn'>1e-15</span>  <span class='hc'># Both ends just inside the fit&#x27;s range.</span></span>
+<span class="line" id="L89"><span class="ln">89</span>    zmin_fine = table[ntomo+<span class='hn'>1</span>][<span class='hn'>0</span>] + eps</span>
+<span class="line" id="L90"><span class="ln">90</span>    zmax_fine = table[ntomo+<span class='hn'>1</span>][nzbins - <span class='hn'>1</span>] - eps</span>
+<span class="line" id="L91"><span class="ln">91</span>    dz_fine = (zmax_fine - zmin_fine) / (<span class='hb'>float</span>(nfine) - <span class='hn'>1</span>)</span>
+<span class="line" id="L92"><span class="ln">92</span>    fine = basics.malloc3d(<span class='hn'>2</span>, ntomo + <span class='hn'>1</span>, nfine)</span>
+<span class="line" id="L93"><span class="ln">93</span>    <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(ntomo+<span class='hn'>1</span>):</span>
+<span class="line" id="L94"><span class="ln">94</span>        spline = basics.malloc_gsl_interp(nzbins)</span>
+<span class="line" id="L95"><span class="ln">95</span>        status = gsl.gsl_interp_init(spline, table[ntomo+<span class='hn'>1</span>], table[i], nzbins)</span>
+<span class="line" id="L96"><span class="ln">96</span>        <span class='hk'>if</span> status:</span>
+<span class="line" id="L97"><span class="ln">97</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: n(z) fit of row </span><span class='hs'>{</span>i<span class='hs'>}</span><span class='hs'>: </span><span class='hs'>{</span>gsl.gsl_strerror(status)<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L98"><span class="ln">98</span>        <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>range</span>(nfine):</span>
+<span class="line" id="L99"><span class="ln">99</span>            zq = zmin_fine + k * dz_fine <span class='hk'>if</span> (k &lt; nfine - <span class='hn'>1</span>) <span class='hk'>else</span> zmax_fine</span>
+<span class="line" id="L100"><span class="ln">100</span>            status, fine[<span class='hn'>0</span>][i][k] = gsl.gsl_interp_eval_e(spline, table[ntomo+<span class='hn'>1</span>], table[i], zq, <span class='hk'>None</span>, fine[<span class='hn'>0</span>][i][k])</span>
+<span class="line" id="L101"><span class="ln">101</span>            <span class='hk'>if</span> status:</span>
+<span class="line" id="L102"><span class="ln">102</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: n(z) fit of row </span><span class='hs'>{</span>i<span class='hs'>}</span><span class='hs'> at z = </span><span class='hs'>{</span>zq<span class='hs'>}</span><span class='hs'>: </span><span class='hs'>{</span>gsl.gsl_strerror(status)<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L103"><span class="ln">103</span>        basics.spline_coeffs_uniform(fine[<span class='hn'>0</span>][i], nfine, dz_fine, fine[<span class='hn'>1</span>][i])</span>
+<span class="line" id="L104"><span class="ln">104</span>    <span class='hk'>return</span> fine, zmin_fine, <span class='hn'>1.0</span> / dz_fine, nfine</span>
+<span class="line" id="L105"><span class="ln">105</span></span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span><span class='hk'>class</span> Tracer:</span>
+<span class="line" id="L108"><span class="ln">108</span>    <span class='hs'>&quot;&quot;&quot;Base class: one sample&#x27;s field.</span></span>
+<span class="line" id="L109"><span class="ln">109</span></span>
+<span class="line" id="L110"><span class="ln">110</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L111"><span class="ln">111</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L112"><span class="ln">112</span><span class='hs'>    cfg : Config</span></span>
+<span class="line" id="L113"><span class="ln">113</span><span class='hs'>    sample : Sample</span></span>
+<span class="line" id="L114"><span class="ln">114</span><span class='hs'>        The galaxy sample (its fiducial n(z)).</span></span>
+<span class="line" id="L115"><span class="ln">115</span><span class='hs'>    nbin : int</span></span>
+<span class="line" id="L116"><span class="ln">116</span><span class='hs'>        The number of tomographic bins.</span></span>
+<span class="line" id="L117"><span class="ln">117</span><span class='hs'>    version : int</span></span>
+<span class="line" id="L118"><span class="ln">118</span><span class='hs'>        Raised whenever a nuisance parameter that enters the two-point functions changes (not the shear</span></span>
+<span class="line" id="L119"><span class="ln">119</span><span class='hs'>        calibration or the point mass, applied at the vector&#x27;s assembly).</span></span>
+<span class="line" id="L120"><span class="ln">120</span><span class='hs'>    n_a, high_def_integration, nz_fine_sampling_factor : int</span></span>
+<span class="line" id="L121"><span class="ln">121</span><span class='hs'>        The accuracy settings the tracer&#x27;s tables read (`Config.ntable`).</span></span>
+<span class="line" id="L122"><span class="ln">122</span><span class='hs'>    photoz_histogram_akima, photoz_interpolation_type, photoz_zmid_convention : int</span></span>
+<span class="line" id="L123"><span class="ln">123</span><span class='hs'>        The n(z) reconstruction (the `survey` section).</span></span>
+<span class="line" id="L124"><span class="ln">124</span></span>
+<span class="line" id="L125"><span class="ln">125</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L126"><span class="ln">126</span><span class='hs'>    -------</span></span>
+<span class="line" id="L127"><span class="ln">127</span><span class='hs'>    apply_models : Write the field&#x27;s model choices into the translation&#x27;s globals (once per run).</span></span>
+<span class="line" id="L128"><span class="ln">128</span><span class='hs'>    update : Take the nuisance parameters of a point.</span></span>
+<span class="line" id="L129"><span class="ln">129</span><span class='hs'>    nz : The n(z) of a bin at z, with its photo-z nuisance.</span></span>
+<span class="line" id="L130"><span class="ln">130</span></span>
+<span class="line" id="L131"><span class="ln">131</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L132"><span class="ln">132</span></span>
+<span class="line" id="L133"><span class="ln">133</span>    RTOL_CHANGE = <span class='hn'>1.0e-13</span>  <span class='hc'># A nuisance value changed if it differs by more than this, relatively (fdiff).</span></span>
+<span class="line" id="L134"><span class="ln">134</span>    ATOL_CHANGE = <span class='hn'>2.0e-38</span>  <span class='hc'># ... and by more than this, absolutely.</span></span>
+<span class="line" id="L135"><span class="ln">135</span></span>
+<span class="line" id="L136"><span class="ln">136</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, cfg: Config, sample: Sample) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L137"><span class="ln">137</span>        <span class='hb'>self</span>.cfg = cfg</span>
+<span class="line" id="L138"><span class="ln">138</span>        <span class='hb'>self</span>.sample = sample</span>
+<span class="line" id="L139"><span class="ln">139</span>        <span class='hb'>self</span>.nbin = sample.ntomo</span>
+<span class="line" id="L140"><span class="ln">140</span>        <span class='hb'>self</span>.version = <span class='hn'>0</span></span>
+<span class="line" id="L141"><span class="ln">141</span>        acc = cfg.ntable()</span>
+<span class="line" id="L142"><span class="ln">142</span>        <span class='hb'>self</span>.n_a, <span class='hb'>self</span>.high_def_integration = <span class='hb'>int</span>(acc[<span class='hs'>&quot;</span><span class='hs'>N_a</span><span class='hs'>&quot;</span>]), <span class='hb'>int</span>(acc[<span class='hs'>&quot;</span><span class='hs'>high_def_integration</span><span class='hs'>&quot;</span>])</span>
+<span class="line" id="L143"><span class="ln">143</span>        <span class='hb'>self</span>.nz_fine_sampling_factor = <span class='hb'>int</span>(acc[<span class='hs'>&quot;</span><span class='hs'>nz_fine_sampling_factor</span><span class='hs'>&quot;</span>])</span>
+<span class="line" id="L144"><span class="ln">144</span>        <span class='hb'>self</span>.photoz_histogram_akima = <span class='hb'>int</span>(cfg.survey.photoz_histogram_akima)</span>
+<span class="line" id="L145"><span class="ln">145</span>        <span class='hb'>self</span>.photoz_interpolation_type = <span class='hb'>int</span>(cfg.survey.photoz_interpolation_type)</span>
+<span class="line" id="L146"><span class="ln">146</span>        <span class='hb'>self</span>.photoz_zmid_convention = <span class='hb'>int</span>(cfg.survey.photoz_zmid_convention)</span>
+<span class="line" id="L147"><span class="ln">147</span></span>
+<span class="line" id="L148"><span class="ln">148</span>    <span class='hk'>def</span> _params(<span class='hb'>self</span>, params: <span class='hb'>dict</span>, name: <span class='hb'>str</span>, default: <span class='hb'>float</span>) -&gt; np.array:</span>
+<span class="line" id="L149"><span class="ln">149</span>        <span class='hs'>&quot;&quot;&quot;The parameters `&lt;prefix&gt;&lt;name&gt;&lt;i&gt;` of the bins, i from 1, with a default for the missing ones.&quot;&quot;&quot;</span></span>
+<span class="line" id="L150"><span class="ln">150</span>        prefix = <span class='hb'>self</span>.cfg.tracers.param_prefix</span>
+<span class="line" id="L151"><span class="ln">151</span>        values = np.array([params.get(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>, default) <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hb'>self</span>.nbin)], dtype=<span class='hb'>float</span>)</span>
+<span class="line" id="L152"><span class="ln">152</span>        <span class='hk'>if</span> np.any(np.isnan(values)):</span>
+<span class="line" id="L153"><span class="ln">153</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>tracers: NaN in </span><span class='hs'>{</span>prefix<span class='hs'>}</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>&lt;i&gt;</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L154"><span class="ln">154</span>        <span class='hk'>return</span> values</span>
+<span class="line" id="L155"><span class="ln">155</span></span>
+<span class="line" id="L156"><span class="ln">156</span>    @staticmethod</span>
+<span class="line" id="L157"><span class="ln">157</span>    <span class='hk'>def</span> _mask(force: <span class='hb'>bool</span>, old: np.array, new: np.array) -&gt; np.array:</span>
+<span class="line" id="L158"><span class="ln">158</span>        <span class='hs'>&quot;&quot;&quot;The entries to write: those that changed beyond fdiff&#x27;s tolerance, or every one with `force`.&quot;&quot;&quot;</span></span>
+<span class="line" id="L159"><span class="ln">159</span>        <span class='hk'>return</span> <a href="#def-_differs" title="_differs in pycosmolike/tracers/tracer.py">_differs</a>(old, new) | <span class='hb'>bool</span>(force)</span>
+<span class="line" id="L160"><span class="ln">160</span></span>
+<span class="line" id="L161"><span class="ln">161</span>    <span class='hk'>def</span> _new_key(<span class='hb'>self</span>) -&gt; <span class='hb'>int</span>:</span>
+<span class="line" id="L162"><span class="ln">162</span>        <span class='hs'>&quot;&quot;&quot;A new cache key for the translation&#x27;s tables; the tracer&#x27;s version is raised with it.&quot;&quot;&quot;</span></span>
+<span class="line" id="L163"><span class="ln">163</span>        <span class='hb'>self</span>.version += <span class='hn'>1</span></span>
+<span class="line" id="L164"><span class="ln">164</span>        <span class='hk'>return</span> RandomNumber.get_instance().get()</span>
+<span class="line" id="L165"><span class="ln">165</span></span>
+<span class="line" id="L166"><span class="ln">166</span>    EFFICIENCY_AMAX = <span class='hn'>0.999999</span>  <span class='hc'># The lensing efficiency&#x27;s table ends just short of a = 1 (chi = 0).</span></span>
+<span class="line" id="L167"><span class="ln">167</span>    EFFICIENCY_STEPS = <span class='hn'>60</span>  <span class='hc'># Fine trapezoid steps per table cell, times 1 + |integration accuracy|.</span></span>
+<span class="line" id="L168"><span class="ln">168</span></span>
+<span class="line" id="L169"><span class="ln">169</span>    <span class='hk'>def</span> _nz_fine(<span class='hb'>self</span>) -&gt; <span class='hb'>tuple</span> | <span class='hk'>None</span>:</span>
+<span class="line" id="L170"><span class="ln">170</span>        <span class='hs'>&quot;&quot;&quot;The n(z) interpolant (`_nz_interpolant`), built once per run (again if its settings change); None on the</span></span>
+<span class="line" id="L171"><span class="ln">171</span><span class='hs'>        Akima path, which has no twin.&quot;&quot;&quot;</span></span>
+<span class="line" id="L172"><span class="ln">172</span>        <span class='hk'>if</span> <span class='hn'>1</span> == <span class='hb'>self</span>.photoz_histogram_akima:</span>
+<span class="line" id="L173"><span class="ln">173</span>            <span class='hk'>return</span> <span class='hk'>None</span></span>
+<span class="line" id="L174"><span class="ln">174</span>        key = (<span class='hb'>self</span>.photoz_interpolation_type, <span class='hb'>self</span>.photoz_zmid_convention, <span class='hb'>self</span>.nz_fine_sampling_factor)</span>
+<span class="line" id="L175"><span class="ln">175</span>        <span class='hk'>if</span> <span class='hb'>getattr</span>(<span class='hb'>self</span>, <span class='hs'>&quot;</span><span class='hs'>_nz_key</span><span class='hs'>&quot;</span>, <span class='hk'>None</span>) != key:</span>
+<span class="line" id="L176"><span class="ln">176</span>            s = <span class='hb'>self</span>.sample</span>
+<span class="line" id="L177"><span class="ln">177</span>            <span class='hb'>self</span>._nz = <a href="#def-_nz_interpolant" title="_nz_interpolant in pycosmolike/tracers/tracer.py">_nz_interpolant</a>(s.z, s.nz, s.zall, <span class='hb'>self</span>.photoz_zmid_convention, <span class='hb'>self</span>.nz_fine_sampling_factor)</span>
+<span class="line" id="L178"><span class="ln">178</span>            <span class='hb'>self</span>._nz_key = key</span>
+<span class="line" id="L179"><span class="ln">179</span>        <span class='hk'>return</span> <span class='hb'>self</span>._nz</span>
+<span class="line" id="L180"><span class="ln">180</span></span>
+<span class="line" id="L181"><span class="ln">181</span>    <span class='hk'>def</span> _efficiency_table(<span class='hb'>self</span>, cosmology: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>, kernel: <span class='hs'>&quot;</span><span class='hs'>object</span><span class='hs'>&quot;</span>, zmax: <span class='hb'>float</span>, photoz: <span class='hb'>tuple</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L182"><span class="ln">182</span>        <span class='hs'>&quot;&quot;&quot;The lensing efficiency g(a) = int_amin^a da&#x27; n(z(a&#x27;))/a&#x27;^2 (1 - chi(a)/chi(a&#x27;)) of each bin on N_a nodes in</span></span>
+<span class="line" id="L183"><span class="ln">183</span><span class='hs'>        a from 1/(1 + zmax) to EFFICIENCY_AMAX, by running trapezoid sums on a grid EFFICIENCY_STEPS (1 + |accuracy|)</span></span>
+<span class="line" id="L184"><span class="ln">184</span><span class='hs'>        times finer (the translation&#x27;s kernel `kernel`), kept by the cosmology&#x27;s version and the photo-z values.</span></span>
+<span class="line" id="L185"><span class="ln">185</span><span class='hs'>        Returns: the arguments of the efficiency&#x27;s twin, (table, N_a, amin, amax, dac).&quot;&quot;&quot;</span></span>
+<span class="line" id="L186"><span class="ln">186</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> basics</span>
+<span class="line" id="L187"><span class="ln">187</span>        N_a, hdi = <span class='hb'>self</span>.n_a, <span class='hb'>self</span>.high_def_integration</span>
+<span class="line" id="L188"><span class="ln">188</span>        key = (cosmology.version, N_a, hdi, photoz)</span>
+<span class="line" id="L189"><span class="ln">189</span>        <span class='hk'>if</span> <span class='hb'>getattr</span>(<span class='hb'>self</span>, <span class='hs'>&quot;</span><span class='hs'>_g_key</span><span class='hs'>&quot;</span>, <span class='hk'>None</span>) == key:</span>
+<span class="line" id="L190"><span class="ln">190</span>            <span class='hk'>return</span> <span class='hb'>self</span>._g_args</span>
+<span class="line" id="L191"><span class="ln">191</span>        x = <span class='hb'>self</span>.EFFICIENCY_STEPS*(<span class='hn'>1</span> + <span class='hb'>abs</span>(hdi))</span>
+<span class="line" id="L192"><span class="ln">192</span>        Na = x * (N_a - <span class='hn'>1</span>) + <span class='hn'>1</span></span>
+<span class="line" id="L193"><span class="ln">193</span>        amin = <span class='hn'>1.0</span>/(zmax + <span class='hn'>1.0</span>)</span>
+<span class="line" id="L194"><span class="ln">194</span>        amax = <span class='hb'>self</span>.EFFICIENCY_AMAX</span>
+<span class="line" id="L195"><span class="ln">195</span>        <span class='hk'>if</span> <span class='hb'>getattr</span>(<span class='hb'>self</span>, <span class='hs'>&quot;</span><span class='hs'>_g_shape</span><span class='hs'>&quot;</span>, <span class='hk'>None</span>) != (N_a, Na):</span>
+<span class="line" id="L196"><span class="ln">196</span>            <span class='hb'>self</span>._g_tab = basics.malloc2d(<span class='hb'>self</span>.nbin, N_a)</span>
+<span class="line" id="L197"><span class="ln">197</span>            <span class='hb'>self</span>._g_P, <span class='hb'>self</span>._g_Q = basics.malloc2d(<span class='hb'>self</span>.nbin, Na), basics.malloc2d(<span class='hb'>self</span>.nbin, Na)</span>
+<span class="line" id="L198"><span class="ln">198</span>            <span class='hb'>self</span>._g_shape = (N_a, Na)</span>
+<span class="line" id="L199"><span class="ln">199</span>        da = (amax - amin) / (<span class='hb'>float</span>(Na) - <span class='hn'>1.0</span>)</span>
+<span class="line" id="L200"><span class="ln">200</span>        ok = kernel(<span class='hb'>self</span>.nbin, Na, x, amin, da, <span class='hb'>self</span>.nz_args(), cosmology.chi_args(), <span class='hb'>self</span>._g_P, <span class='hb'>self</span>._g_Q,</span>
+<span class="line" id="L201"><span class="ln">201</span>                    <span class='hb'>self</span>._g_tab)</span>
+<span class="line" id="L202"><span class="ln">202</span>        <span class='hk'>if</span> ok <span class='hk'>is</span> <span class='hk'>False</span>:</span>
+<span class="line" id="L203"><span class="ln">203</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>&quot;</span><span class='hs'>tracers: the lensing efficiency met chi = 0</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L204"><span class="ln">204</span>        dac = (amax - amin) / (<span class='hb'>float</span>(N_a) - <span class='hn'>1.0</span>)</span>
+<span class="line" id="L205"><span class="ln">205</span>        <span class='hb'>self</span>._g_args = (<span class='hb'>self</span>._g_tab, N_a, amin, amax, dac)</span>
+<span class="line" id="L206"><span class="ln">206</span>        <span class='hb'>self</span>._g_key = key</span>
+<span class="line" id="L207"><span class="ln">207</span>        <span class='hk'>return</span> <span class='hb'>self</span>._g_args</span>
+<span class="line" id="L208"><span class="ln">208</span></span>
+<span class="line" id="L209"><span class="ln">209</span>    <span class='hk'>def</span> apply_models(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L210"><span class="ln">210</span>        <span class='hs'>&quot;&quot;&quot;Write the model choices. This is a hook for derived classes.&quot;&quot;&quot;</span></span>
+<span class="line" id="L211"><span class="ln">211</span></span>
+<span class="line" id="L212"><span class="ln">212</span>    <span class='hk'>def</span> update(<span class='hb'>self</span>, params: <span class='hb'>dict</span>, force: <span class='hb'>bool</span> = <span class='hk'>False</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L213"><span class="ln">213</span>        <span class='hs'>&quot;&quot;&quot;Take the nuisance parameters of a point. This is a hook for derived classes.&quot;&quot;&quot;</span></span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../../terms.js' defer></script></body></html>

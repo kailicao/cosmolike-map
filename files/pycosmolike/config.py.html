@@ -1,0 +1,664 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/config.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / config.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-Section'>Section</a></li><li><a href='#def-Section.__init__'>Section.__init__</a></li><li><a href='#def-Section.__setattr__'>Section.__setattr__</a></li><li><a href='#def-Section.update'>Section.update</a></li><li><a href='#def-Section.to_dict'>Section.to_dict</a></li><li><a href='#def-Section.__repr__'>Section.__repr__</a></li><li><a href='#def-Config'>Config</a></li><li><a href='#def-Config.__init__'>Config.__init__</a></li><li><a href='#def-Config.is_dc1'>Config.is_dc1</a></li><li><a href='#def-Config.from_dict'>Config.from_dict</a></li><li><a href='#def-Config.from_yaml'>Config.from_yaml</a></li><li><a href='#def-Config.roman_real'>Config.roman_real</a></li><li><a href='#def-Config.from_dataset'>Config.from_dataset</a></li><li><a href='#def-Config._absolute'>Config._absolute</a></li><li><a href='#def-Config.to_dict'>Config.to_dict</a></li><li><a href='#def-Config.ntable'>Config.ntable</a></li><li><a href='#def-Config.apply_accuracy'>Config.apply_accuracy</a></li><li><a href='#def-Config._apply_boost_baselines'>Config._apply_boost_baselines</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>config.py</h1>
+<p class='muted'>pycosmolike: 355 lines · 18 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py'>on GitHub (0e0d831)</a></p>
+<details class='vars' id='terms'><summary>Terms on this page (2)</summary><p><a href='../../glossary.html#term-ntable-halo-nm' data-def='the halo tables&#x27; sizes: spectra mass nodes at &lt;code&gt;high_def_integration&lt;/code&gt; 0 (64), coarse $\ln k$ step (4), $a$ nodes per lens bin (51), IA $a$ nodes (51), IA multipoles (6), NFW $\ln t$ nodes (131072), spline padding (6) (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.c#L272-L286&quot;&gt;structs.c:272–286&lt;/a&gt;)'>halo_ia_lmax</a>, <a href='../../glossary.html#term-ntable-random' data-def='cache key of every table whose size or range &lt;code&gt;Ntable&lt;/code&gt; sets (&lt;a href=&quot;https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike/structs.h#L74&quot;&gt;structs.h:74&lt;/a&gt;)'>Ntable.random</a></p></details><h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>Every setting of a run in one object, passed down to every family: <a href="../../files/pycosmolike/model.py.html#def-Model">Model</a> builds its families from it, and <a href="../../files/pycosmolike/likelihood.py.html#def-Likelihood">Likelihood</a> and the covariance read their files from it. Where the C keeps the run's settings in the global structures <code>like</code>, <code>Ntable</code>, <code>tomo</code>, and <code>redshift</code> (<a href="../../files/cosmolike/structs.h.html">cosmolike/structs.h</a>), set one by one through the interface's <code>init_*</code> calls in the order of the likelihood's <code>initialize</code>, here they are a <a href="#def-Config">Config</a> of seven sections, one per family: <code>accuracy</code>, <code>survey</code>, <code>layout</code>, <code>cosmology</code>, <code>tracers</code>, <code>twopoint</code>, and <code>likelihood</code>. Each family reads the sections it needs, and the accuracy grids through <a href="#def-Config.ntable">Config.ntable</a>.</p>
+<p><strong>The defaults</strong> are Roman's real-space choices for the data challenge DC1 (cocoa_roman_real's <code>likelihood/combo_3x2pt.yaml</code>, with <code>EXAMPLE_MCMC.yaml</code>'s NLA alignments, <code>IA_redshift_evolution</code> 3, and the three lens-source pairs left out of galaxy-galaxy lensing), and each key keeps the name of the yaml entry it comes from where there is one. The package's <code>configs/roman_real.yaml</code> writes the same choices out by section, with the challenge's file names.</p>
+<p><strong>Four ways to make one:</strong></p>
+<ul>
+<li><code>Config()</code> and attribute assignment (<code>cfg.layout.space = "fourier"</code>);</li>
+<li><a href="#def-Config.from_dict">from_dict</a>, a nested dictionary, section to key to value;</li>
+<li><a href="#def-Config.from_yaml">from_yaml</a>, the same as a YAML file (PyYAML is imported only here), its relative file names taken from the file's folder; <a href="#def-Config.roman_real">roman_real</a> reads the package's own <code>configs/roman_real.yaml</code> with the challenge's files in a given folder;</li>
+<li><a href="#def-Config.from_dataset">from_dataset</a>, CosmoLike's <code>.dataset</code> format (<code>key = value</code> lines), which names the $n(z)$, data, covariance, mask, and optional baryonic principal-component files and the binning; a file with <code>n_cl</code> is taken as Fourier space (the band powers of the Roman Fourier project), otherwise as real space with <code>n_theta</code> angular bins.</li>
+</ul>
+<p>A key not in a section's defaults is refused at once with a <code>ValueError</code> that lists the known keys (<a href="#def-Section">Section</a>), so a misspelled setting cannot pass silently.</p>
+<p><strong>The code version</strong> reproduced (<code>accuracy.cosmolike_version</code>, <code>"[3ab49b0](https://github.com/CosmoLike/cocoa-cosmolike-core/commit/3ab49b0)"</code> or the June 2025 code of the challenge, <code>"dc1"</code>) is taken from the package's setting when the configuration is made (<a href="../../files/pycosmolike/support/settings.py.html">pycosmolike/support/settings.py</a>), so that a configuration made under one setting keeps it; <code>Model</code>'s setup writes it back into that setting.</p>
+<p><strong>The accuracy grids.</strong> <a href="#def-Config.ntable">ntable</a> computes the fields of <code>Ntable</code> that the accuracy section sets, as <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_accuracy_boost">init_accuracy_boost</a> computes them from the baselines of <a href="../../files/cosmolike/structs.c.html#def-reset_Ntable_struct">reset_Ntable_struct</a>, with $b$ the accuracy boost:</p>
+<p>$$N_a = \begin{cases}(N_a^{(0)}-1)\,\min\left(2^{\lceil\log_2 b\rceil},\,16\right)+1, &amp; b &gt; 1,\\ \lceil N_a^{(0)}\,b\rceil, &amp; b \le 1,\end{cases}\qquad N = \lceil N^{(0)}\,b\rceil$$</p>
+<p>for the other grids (the dense and coarse multipole nodes of the $C_\ell$ tables, the $\ln k$ nodes of $dC_X/d\ln k$, the $n(z)$ fine sampling, the coarse $\sigma^2(M)$ nodes, and the halo model's node counts), with the non-Limber $\chi$ grid $\lceil 512\,b\,b_\mathrm{NL}\rceil$ ($b_\mathrm{NL}$ = <code>nonlimber_boost</code>), the FAST-PT internal grid <code>fpt_internal_boost</code> times $b$, and <code>FPTboost</code> the integer part of $b-1$ above 1. The dyadic rule for $N_a$ keeps every coarser grid's nodes among a finer grid's (the comment of <code>init_accuracy_boost</code> gives the reason). Under <code>"dc1"</code>, the baselines of $N_a$ and of the multipole nodes are the June 2025 code's (300, and 350 with no coarse grid).</p>
+<p><strong>What it writes.</strong> <a href="#def-Config.apply_accuracy">apply_accuracy</a> writes these values into the translation's <code>Ntable</code>, with a new cache key (<a class='term' href='../../glossary.html#term-ntable-random'><code>Ntable.random</code></a>), as the interface's <code>init_fpt_internal_boost</code>, <code>init_nonlimber_accuracy_boost</code>, <code>init_ntable_lmax</code>, <code>init_ntable_halo_ia_lmax</code>, and <code>init_accuracy_boost</code> do together; <code>Model</code>'s setup calls it once, after the switches and before the samples are loaded. The tracers and the two-point functions read the same values from <code>ntable</code> directly, so their own tables do not depend on the global structure.</p>
+<p><strong>A check the C does not make.</strong> An accuracy boost of 0 or less is refused with a <code>ValueError</code>; the C and the translation take it without a check (the package's <code>docs/status.md</code>, Known limitations). A FAST-PT or non-Limber boost of 0 or less, and a <a class='term' href='../../glossary.html#term-ntable-halo-nm'><code>halo_ia_lmax</code></a> other than 2, 4, or 6, are refused too, with a <code>ValueError</code> where the C stops (<a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_fpt_internal_boost">init_fpt_internal_boost</a>, <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_nonlimber_accuracy_boost">init_nonlimber_accuracy_boost</a>, <a href="../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ntable_halo_ia_lmax">init_ntable_halo_ia_lmax</a>).</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-Section'><h3><span class='kind'>class</span>Section</h3>
+<p class='muted'><a href='#L23-L56'>lines 23–56</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L23-L56'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The settings of one family: attributes with defaults; an unknown key raises `ValueError`.
+
+Parameters
+----------
+name : str
+    The section&#x27;s name (the family&#x27;s), for error messages.
+defaults : dict
+    The keys and their default values.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Config.__init__'>Config.__init__</a></p>
+</section>
+<section class='def' id='def-Section.__init__'><h3><span class='kind'>method</span>Section.__init__</h3>
+<p class='muted'><a href='#L35-L39'>lines 35–39</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L35-L39'>GitHub</a></p>
+
+<details><summary>External calls (4)</summary><p><code>copy.deepcopy</code>, <code>defaults.items</code>, <code>object.__setattr__</code> ×3, <code>tuple</code></p></details>
+</section>
+<section class='def' id='def-Section.__setattr__'><h3><span class='kind'>method</span>Section.__setattr__</h3>
+<p class='muted'><a href='#L41-L44'>lines 41–44</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L41-L44'>GitHub</a></p>
+
+<details><summary>External calls (2)</summary><p><code>ValueError</code>, <code>object.__setattr__</code></p></details>
+</section>
+<section class='def' id='def-Section.update'><h3><span class='kind'>method</span>Section.update</h3>
+<p class='muted'><a href='#L46-L49'>lines 46–49</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L46-L49'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Set several keys at once (each checked).</pre></details>
+
+
+<details><summary>External calls (2)</summary><p><code>setattr</code>, <code>values.items</code></p></details>
+</section>
+<section class='def' id='def-Section.to_dict'><h3><span class='kind'>method</span>Section.to_dict</h3>
+<p class='muted'><a href='#L51-L53'>lines 51–53</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L51-L53'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The section as a dictionary, defaults included.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Section.__repr__'>Section.__repr__</a></p>
+<details><summary>External calls (2)</summary><p><code>copy.deepcopy</code>, <code>getattr</code></p></details>
+</section>
+<section class='def' id='def-Section.__repr__'><h3><span class='kind'>method</span>Section.__repr__</h3>
+<p class='muted'><a href='#L55-L56'>lines 55–56</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L55-L56'>GitHub</a></p>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Section.to_dict'>Section.to_dict</a></li>
+</ul>
+</section>
+<section class='def' id='def-Config'><h3><span class='kind'>class</span>Config</h3>
+<p class='muted'><a href='#L59-L355'>lines 59–355</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L59-L355'>GitHub</a></p>
+<div class='notes'><p>The sections are attributes made in the constructor from <code>DEFAULTS</code>, so <code>Config.DEFAULTS</code> is the full list of settings and their default values. <a href="#def-Config.to_dict">to_dict</a> gives them all back, defaults included, to write beside an output.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>Every setting of a run, one section per family.
+
+Attributes
+----------
+accuracy : Section
+    The accuracy boosts and grids (CosmoLike&#x27;s `Ntable`): `accuracy_boost`, `integration_accuracy`, `lmax`,
+    `fpt_internal_boost` (the FAST-PT grid), `nonlimber_boost` (the non-Limber chi grid), `halo_ia_lmax` (the
+    highest multipole of the halo-model alignments&#x27; satellite profile: 2, 4, or 6), and
+    `cosmolike_version`, the code whose outputs are reproduced (&quot;3ab49b0&quot; or &quot;dc1&quot;, `pycosmolike.support.settings`;
+    by default the package&#x27;s setting when the configuration is made, itself `PYCOSMOLIKE_VERSION` or &quot;3ab49b0&quot;).
+survey : Section
+    The samples&#x27; n(z) files and their reconstruction: `lens_nz_file`, `lens_ntomo`, `source_nz_file`,
+    `source_ntomo`, `photoz_histogram_akima`, `photoz_histogram_akima_factor`, `photoz_interpolation_type`,
+    `photoz_zmid_convention`, and `m_lim` (the source sample&#x27;s limiting apparent magnitude, read only by the
+    intrinsic alignments of `tracers.IA_redshift_evolution` 1; no default).
+layout : Section
+    What is measured: `probes` (&quot;3x2pt&quot;), `space` (&quot;real&quot; or &quot;fourier&quot;), `n_theta`, `theta_min_arcmin`,
+    `theta_max_arcmin` (real space), `n_cl`, `l_min`, `l_max`, `l_max_shear` (Fourier space: the band powers),
+    `ggl_exclude` (lens-source pairs left out).
+cosmology : Section
+    `linear` (the run mode of P_delta: True for linear, False for Halofit&#x27;s table).
+tracers : Section
+    The tracers&#x27; models: `IA_model` (0 NLA, 1 TATT), `IA_redshift_evolution`, `IA_code`, `bias_model`
+    (six codes, [b1, b2, bs2, b3, bmag, bK]), `include_HOD_GX`, `include_halo_IA`, `param_prefix` (the
+    prefix of the nuisance parameters&#x27; names, &quot;roman_&quot;), `lens_photoz_param` (the parameter of the lens
+    photo-z shifts: &quot;DZ_S&quot;, the sources&#x27;, as the challenge&#x27;s yaml ties them), `luminosity_function` (the
+    luminosity functions of `IA_redshift_evolution` 1, &quot;GAMA&quot; or &quot;DEEP2&quot;; no default, ignored by the other
+    redshift dependences).
+twopoint : Section
+    `adopt_limber_gs`, `adopt_limber_gg` (0: non-Limber below LMAX_NOLIMBER; 1: Limber everywhere).
+likelihood : Section
+    `data_file`, `cov_file`, `mask_file`, `use_baryon_pca` (default False), and `baryon_pca_file` (the baryonic
+    principal components, one row per entry of the vector and one column per component, added to the theory
+    vector when `use_baryon_pca` is true, as cocoa_roman_real&#x27;s option of that name).
+
+Class Methods
+-------------
+from_dict : A configuration from a nested dictionary (section -&gt; key -&gt; value).
+from_yaml : A configuration from a YAML file (needs PyYAML).
+roman_real : Roman&#x27;s real-space choices for DC1, from the package&#x27;s YAML file.
+from_dataset : A configuration from a `.dataset` file (the converter of the design page).
+
+Methods
+-------
+to_dict : The configuration as a nested dictionary, defaults included.
+is_dc1 : Whether the configuration reproduces the June 2025 code (`accuracy.cosmolike_version` &quot;dc1&quot;).</pre></details>
+
+
+</section>
+<section class='def' id='def-Config.__init__'><h3><span class='kind'>method</span>Config.__init__</h3>
+<p class='muted'><a href='#L127-L131'>lines 127–131</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L127-L131'>GitHub</a></p>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Section'>Section</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>self.DEFAULTS.items</code>, <code>setattr</code></p></details>
+</section>
+<section class='def' id='def-Config.is_dc1'><h3><span class='kind'>method</span>Config.is_dc1</h3>
+<p class='muted'><a href='#L133-L136'>lines 133–136</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L133-L136'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Whether the configuration reproduces the June 2025 code (`accuracy.cosmolike_version` &quot;dc1&quot;).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/pycosmolike/support/settings.py.html#def-_check'>_check</a> <span class='muted'>(pycosmolike/support/settings.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Config._apply_boost_baselines'>Config._apply_boost_baselines</a> ×3, <a href='#def-Config.ntable'>Config.ntable</a></p>
+</section>
+<section class='def' id='def-Config.from_dict'><h3><span class='kind'>method</span>Config.from_dict</h3>
+<p class='muted'><a href='#L139-L157'>lines 139–157</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L139-L157'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>A configuration from a nested dictionary; missing keys keep their defaults.
+
+Parameters
+----------
+values : dict
+    Section name -&gt; {key: value}.
+
+Returns
+-------
+Config</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-Config.from_dataset'>Config.from_dataset</a>, <a href='#def-Config.from_yaml'>Config.from_yaml</a>, <a href='../../files/pycosmolike/covariance/covariance.py.html#def-Covariance.config_from_forecast'>Covariance.config_from_forecast</a></p>
+<details><summary>External calls (4)</summary><p><code>ValueError</code>, <code>cls</code>, <code>getattr</code>, <code>values.items</code></p></details>
+</section>
+<section class='def' id='def-Config.from_yaml'><h3><span class='kind'>method</span>Config.from_yaml</h3>
+<p class='muted'><a href='#L160-L180'>lines 160–180</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L160-L180'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>A configuration from a YAML file, grouped by section (`configs/roman_real.yaml` is the model).
+
+Parameters
+----------
+path : str
+    The YAML file.
+folder : str, optional
+    The folder relative file names are taken from; by default the YAML file&#x27;s.
+
+Returns
+-------
+Config</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Config.from_dict'>Config.from_dict</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Config.roman_real'>Config.roman_real</a>, <a href='../../files/pycosmolike/cobaya.py.html#def-CosmolikeLikelihood.initialize'>CosmolikeLikelihood.initialize</a></p>
+<details><summary>External calls (5)</summary><p><code>cfg._absolute</code>, <code>open</code>, <code>os.path.abspath</code>, <code>os.path.dirname</code>, <code>yaml.safe_load</code></p></details>
+</section>
+<section class='def' id='def-Config.roman_real'><h3><span class='kind'>method</span>Config.roman_real</h3>
+<p class='muted'><a href='#L183-L186'>lines 183–186</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L183-L186'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Roman&#x27;s real-space choices for DC1 (the package&#x27;s `configs/roman_real.yaml`), its files in `folder`.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Config.from_yaml'>Config.from_yaml</a></li>
+</ul>
+<details><summary>External calls (2)</summary><p><code>importlib.resources.files</code>, <code>str</code></p></details>
+</section>
+<section class='def' id='def-Config.from_dataset'><h3><span class='kind'>method</span>Config.from_dataset</h3>
+<p class='muted'><a href='#L189-L228'>lines 189–228</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L189-L228'>GitHub</a></p>
+<div class='notes'><p>The <code>.dataset</code> keys map onto the sections line by line: <code>nz_lens_file</code>, <code>lens_ntomo</code>, <code>nz_source_file</code>, and <code>source_ntomo</code> to <code>survey</code>; <code>n_theta</code>, <code>theta_min_arcmin</code>, and <code>theta_max_arcmin</code> (or <code>n_cl</code>, <code>l_min</code>, <code>l_max</code>, and <code>l_max_shear</code>) to <code>layout</code>; <code>data_file</code>, <code>cov_file</code>, <code>mask_file</code>, and <code>baryon_pca_file</code> to <code>likelihood</code>. Everything else keeps its default, and the keyword arguments override any section after the file is read. The file names are made absolute from the dataset's folder.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>A configuration from a `.dataset` file (key = value lines), with the defaults for the rest.
+
+Parameters
+----------
+folder : str
+    The dataset&#x27;s folder; its file names are taken from it.
+dataset : str
+    The `.dataset` file&#x27;s name.
+**sections : dict
+    Overrides, section name -&gt; {key: value}.
+
+Returns
+-------
+Config</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Config.from_dict'>Config.from_dict</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../files/pycosmolike/cobaya.py.html#def-CosmolikeLikelihood.initialize'>CosmolikeLikelihood.initialize</a></p>
+<details><summary>External calls (11)</summary><p><code>cfg._absolute</code>, <code>d.get</code>, <code>float</code> ×5, <code>getattr</code>, <code>int</code> ×7, <code>line.lstrip</code>, <code>line.split</code>, <code>open</code>, <code>os.path.join</code>, <code>s.strip</code>, <code>sections.items</code></p></details>
+</section>
+<section class='def' id='def-Config._absolute'><h3><span class='kind'>method</span>Config._absolute</h3>
+<p class='muted'><a href='#L230-L237'>lines 230–237</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L230-L237'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Make the file names absolute, taken from `folder`.</pre></details>
+
+
+<details><summary>External calls (4)</summary><p><code>getattr</code> ×3, <code>os.path.isabs</code>, <code>os.path.join</code>, <code>setattr</code></p></details>
+</section>
+<section class='def' id='def-Config.to_dict'><h3><span class='kind'>method</span>Config.to_dict</h3>
+<p class='muted'><a href='#L239-L241'>lines 239–241</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L239-L241'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The configuration as a nested dictionary, defaults included (to write it beside an output).</pre></details>
+
+
+<details><summary>External calls (1)</summary><p><code>getattr</code></p></details>
+</section>
+<section class='def' id='def-Config.ntable'><h3><span class='kind'>method</span>Config.ntable</h3>
+<p class='muted'><a href='#L259-L314'>lines 259–314</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L259-L314'>GitHub</a></p>
+<div class='notes'><p>The baselines are the class constants (<code>N_A</code>, <code>N_ELL</code>, <code>DCX_DLNK_NLNK</code>, <code>NL_NCHI</code>, and the others), which are the values of <code>reset_Ntable_struct</code>. The C's <code>init_accuracy_boost</code> keeps the first call's <code>Ntable</code> values as static baselines and scales them at every later call; since a configuration is applied once, right after the reset, the constants give the same values. The FAST-PT grid follows the likelihood's order of calls, in which <code>init_fpt_internal_boost</code> sets it before <code>init_accuracy_boost</code> takes it as its baseline. <code>FPT_INTERNAL_BASELINE</code> (0.5, the value of <code>reset_Ntable_struct</code>) is the FAST-PT setting of a configuration that no likelihood sets; the covariance's forecast configuration uses it.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The accuracy settings of `Ntable`, computed from the accuracy section and the baselines.
+
+Returns
+-------
+dict
+    `Ntable` field (or `(field, slot)`) -&gt; value.
+
+Notes
+-----
+The translation&#x27;s setters keep the first call&#x27;s values as baselines; a configuration is applied once, so the
+baselines are the class constants above, which give the same values. The FAST-PT internal grid is
+`fpt_internal_boost` times the accuracy boost, as the likelihood&#x27;s order of calls gives.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Config.is_dc1'>Config.is_dc1</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Config.apply_accuracy'>Config.apply_accuracy</a></p>
+<details><summary>External calls (7)</summary><p><code>ValueError</code> ×4, <code>float</code> ×6, <code>int</code> ×18, <code>math.ceil</code> ×14, <code>math.log2</code>, <code>math.pow</code>, <code>min</code></p></details>
+</section>
+<section class='def' id='def-Config.apply_accuracy'><h3><span class='kind'>method</span>Config.apply_accuracy</h3>
+<p class='muted'><a href='#L316-L334'>lines 316–334</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L316-L334'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Write the accuracy section into the translation&#x27;s globals (`Ntable`, with a new cache key).
+
+Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_fpt_internal_boost,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_nonlimber_accuracy_boost,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_ntable_lmax,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_ntable_halo_ia_lmax,
+cosmolike/generic_interface.cpp#cosmolike_interface::init_accuracy_boost.</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_fpt_internal_boost'>cosmolike_interface::init_fpt_internal_boost</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_nonlimber_accuracy_boost'>cosmolike_interface::init_nonlimber_accuracy_boost</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ntable_lmax'>cosmolike_interface::init_ntable_lmax</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_ntable_halo_ia_lmax'>cosmolike_interface::init_ntable_halo_ia_lmax</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li><li><a href='../../files/cosmolike/generic_interface.cpp.html#def-cosmolike_interface__init_accuracy_boost'>cosmolike_interface::init_accuracy_boost</a> <span class='muted'>(cosmolike/generic_interface.cpp)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Config._apply_boost_baselines'>Config._apply_boost_baselines</a></li>
+<li><a href='#def-Config.ntable'>Config.ntable</a></li>
+</ul>
+<details><summary>External calls (5)</summary><p><code>getattr</code>, <code>isinstance</code>, <code>pycosmolike._translated.cosmolike.generic_interface_helpers.RandomNumber.get_instance</code>, <code>setattr</code>, <code>values.items</code></p></details>
+</section>
+<section class='def' id='def-Config._apply_boost_baselines'><h3><span class='kind'>method</span>Config._apply_boost_baselines</h3>
+<p class='muted'><a href='#L336-L355'>lines 336–355</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py#L336-L355'>GitHub</a></p>
+<div class='notes'><p>Writes the same baselines into the translation's static copies of <code>init_accuracy_boost</code> and <code>init_nonlimber_accuracy_boost</code>. The covariance layer calls the translation's <code>init_accuracy_boost</code> again, with its own boost (<code>core_accuracyboost</code>, <a href="../../files/pycosmolike/covariance/covariance.py.html#def-Covariance">Covariance</a>); without this step, that call would take the values this configuration just wrote as its baselines and scale them twice.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The first-call baselines the translation&#x27;s `init_accuracy_boost` and `init_nonlimber_accuracy_boost` keep, so
+that a later call of the translation&#x27;s (the covariance layer reapplies the boost) scales the same baselines as
+the C would.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-Config.is_dc1'>Config.is_dc1</a> ×3</li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-Config.apply_accuracy'>Config.apply_accuracy</a></p>
+<details><summary>External calls (1)</summary><p><code>float</code> ×2</p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/config.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;The run&#x27;s settings: one object, grouped by family, passed down to every family.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Classes</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>-------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>Section : The settings of one family, guarded against misspelled keys.</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>Config : Every section of a run, from YAML, a dictionary, or the `.dataset` files.</span></span>
+<span class="line" id="L7"><span class="ln">7</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>Notes</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>-----</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>The defaults are Roman&#x27;s real-space choices for the data challenge DC1 (cocoa_roman_real&#x27;s</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>`likelihood/combo_3x2pt.yaml` with `EXAMPLE_MCMC.yaml`&#x27;s NLA, `IA_redshift_evolution` 3, and</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>`ggl_exclude` [[6, 0], [7, 0], [7, 1]]). Each key keeps the name of</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>the yaml entry it comes from where there is one, so that the `.dataset` files map onto it line by line.</span></span>
+<span class="line" id="L14"><span class="ln">14</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L16"><span class="ln">16</span></span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hk'>import</span> copy</span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hk'>import</span> os</span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hk'>from</span> pycosmolike._translated.cosmolike.generic_interface_helpers <span class='hk'>import</span> RandomNumber</span>
+<span class="line" id="L21"><span class="ln">21</span></span>
+<span class="line" id="L22"><span class="ln">22</span></span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hk'>class</span> Section:</span>
+<span class="line" id="L24"><span class="ln">24</span>    <span class='hs'>&quot;&quot;&quot;The settings of one family: attributes with defaults; an unknown key raises `ValueError`.</span></span>
+<span class="line" id="L25"><span class="ln">25</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hs'>    Parameters</span></span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hs'>    name : str</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>        The section&#x27;s name (the family&#x27;s), for error messages.</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>    defaults : dict</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>        The keys and their default values.</span></span>
+<span class="line" id="L32"><span class="ln">32</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L34"><span class="ln">34</span></span>
+<span class="line" id="L35"><span class="ln">35</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>, name: <span class='hb'>str</span>, defaults: <span class='hb'>dict</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L36"><span class="ln">36</span>        <span class='hb'>object</span>.__setattr__(<span class='hb'>self</span>, <span class='hs'>&quot;</span><span class='hs'>_name</span><span class='hs'>&quot;</span>, name)</span>
+<span class="line" id="L37"><span class="ln">37</span>        <span class='hb'>object</span>.__setattr__(<span class='hb'>self</span>, <span class='hs'>&quot;</span><span class='hs'>_keys</span><span class='hs'>&quot;</span>, <span class='hb'>tuple</span>(defaults))</span>
+<span class="line" id="L38"><span class="ln">38</span>        <span class='hk'>for</span> k, v <span class='hk'>in</span> defaults.items():</span>
+<span class="line" id="L39"><span class="ln">39</span>            <span class='hb'>object</span>.__setattr__(<span class='hb'>self</span>, k, copy.deepcopy(v))</span>
+<span class="line" id="L40"><span class="ln">40</span></span>
+<span class="line" id="L41"><span class="ln">41</span>    <span class='hk'>def</span> __setattr__(<span class='hb'>self</span>, key: <span class='hb'>str</span>, value: <span class='hb'>object</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L42"><span class="ln">42</span>        <span class='hk'>if</span> key <span class='hk'>not</span> <span class='hk'>in</span> <span class='hb'>self</span>._keys:</span>
+<span class="line" id="L43"><span class="ln">43</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span><span class='hb'>self</span>._name<span class='hs'>}</span><span class='hs'>.</span><span class='hs'>{</span>key<span class='hs'>}</span><span class='hs'>: no such setting (known: </span><span class='hs'>{</span><span class='hs'>&#x27;</span><span class='hs'>, </span><span class='hs'>&#x27;</span>.join(<span class='hb'>self</span>._keys)<span class='hs'>}</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L44"><span class="ln">44</span>        <span class='hb'>object</span>.__setattr__(<span class='hb'>self</span>, key, value)</span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span>    <span class='hk'>def</span> update(<span class='hb'>self</span>, values: <span class='hb'>dict</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L47"><span class="ln">47</span>        <span class='hs'>&quot;&quot;&quot;Set several keys at once (each checked).&quot;&quot;&quot;</span></span>
+<span class="line" id="L48"><span class="ln">48</span>        <span class='hk'>for</span> k, v <span class='hk'>in</span> values.items():</span>
+<span class="line" id="L49"><span class="ln">49</span>            <span class='hb'>setattr</span>(<span class='hb'>self</span>, k, v)</span>
+<span class="line" id="L50"><span class="ln">50</span></span>
+<span class="line" id="L51"><span class="ln">51</span>    <span class='hk'>def</span> to_dict(<span class='hb'>self</span>) -&gt; <span class='hb'>dict</span>:</span>
+<span class="line" id="L52"><span class="ln">52</span>        <span class='hs'>&quot;&quot;&quot;The section as a dictionary, defaults included.&quot;&quot;&quot;</span></span>
+<span class="line" id="L53"><span class="ln">53</span>        <span class='hk'>return</span> {k: copy.deepcopy(<span class='hb'>getattr</span>(<span class='hb'>self</span>, k)) <span class='hk'>for</span> k <span class='hk'>in</span> <span class='hb'>self</span>._keys}</span>
+<span class="line" id="L54"><span class="ln">54</span></span>
+<span class="line" id="L55"><span class="ln">55</span>    <span class='hk'>def</span> __repr__(<span class='hb'>self</span>) -&gt; <span class='hb'>str</span>:</span>
+<span class="line" id="L56"><span class="ln">56</span>        <span class='hk'>return</span> <span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>Section(</span><span class='hs'>{</span><span class='hb'>self</span>._name<span class='hs'>!r}</span><span class='hs'>, </span><span class='hs'>{</span><span class='hb'>self</span>.<a href="#def-Section.to_dict" title="Section.to_dict in pycosmolike/config.py">to_dict</a>()<span class='hs'>!r}</span><span class='hs'>)</span><span class='hs'>&quot;</span></span>
+<span class="line" id="L57"><span class="ln">57</span></span>
+<span class="line" id="L58"><span class="ln">58</span></span>
+<span class="line" id="L59"><span class="ln">59</span><span class='hk'>class</span> Config:</span>
+<span class="line" id="L60"><span class="ln">60</span>    <span class='hs'>&quot;&quot;&quot;Every setting of a run, one section per family.</span></span>
+<span class="line" id="L61"><span class="ln">61</span></span>
+<span class="line" id="L62"><span class="ln">62</span><span class='hs'>    Attributes</span></span>
+<span class="line" id="L63"><span class="ln">63</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L64"><span class="ln">64</span><span class='hs'>    accuracy : Section</span></span>
+<span class="line" id="L65"><span class="ln">65</span><span class='hs'>        The accuracy boosts and grids (CosmoLike&#x27;s `Ntable`): `accuracy_boost`, `integration_accuracy`, `lmax`,</span></span>
+<span class="line" id="L66"><span class="ln">66</span><span class='hs'>        `fpt_internal_boost` (the FAST-PT grid), `nonlimber_boost` (the non-Limber chi grid), `halo_ia_lmax` (the</span></span>
+<span class="line" id="L67"><span class="ln">67</span><span class='hs'>        highest multipole of the halo-model alignments&#x27; satellite profile: 2, 4, or 6), and</span></span>
+<span class="line" id="L68"><span class="ln">68</span><span class='hs'>        `cosmolike_version`, the code whose outputs are reproduced (&quot;3ab49b0&quot; or &quot;dc1&quot;, `pycosmolike.support.settings`;</span></span>
+<span class="line" id="L69"><span class="ln">69</span><span class='hs'>        by default the package&#x27;s setting when the configuration is made, itself `PYCOSMOLIKE_VERSION` or &quot;3ab49b0&quot;).</span></span>
+<span class="line" id="L70"><span class="ln">70</span><span class='hs'>    survey : Section</span></span>
+<span class="line" id="L71"><span class="ln">71</span><span class='hs'>        The samples&#x27; n(z) files and their reconstruction: `lens_nz_file`, `lens_ntomo`, `source_nz_file`,</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hs'>        `source_ntomo`, `photoz_histogram_akima`, `photoz_histogram_akima_factor`, `photoz_interpolation_type`,</span></span>
+<span class="line" id="L73"><span class="ln">73</span><span class='hs'>        `photoz_zmid_convention`, and `m_lim` (the source sample&#x27;s limiting apparent magnitude, read only by the</span></span>
+<span class="line" id="L74"><span class="ln">74</span><span class='hs'>        intrinsic alignments of `tracers.IA_redshift_evolution` 1; no default).</span></span>
+<span class="line" id="L75"><span class="ln">75</span><span class='hs'>    layout : Section</span></span>
+<span class="line" id="L76"><span class="ln">76</span><span class='hs'>        What is measured: `probes` (&quot;3x2pt&quot;), `space` (&quot;real&quot; or &quot;fourier&quot;), `n_theta`, `theta_min_arcmin`,</span></span>
+<span class="line" id="L77"><span class="ln">77</span><span class='hs'>        `theta_max_arcmin` (real space), `n_cl`, `l_min`, `l_max`, `l_max_shear` (Fourier space: the band powers),</span></span>
+<span class="line" id="L78"><span class="ln">78</span><span class='hs'>        `ggl_exclude` (lens-source pairs left out).</span></span>
+<span class="line" id="L79"><span class="ln">79</span><span class='hs'>    cosmology : Section</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hs'>        `linear` (the run mode of P_delta: True for linear, False for Halofit&#x27;s table).</span></span>
+<span class="line" id="L81"><span class="ln">81</span><span class='hs'>    tracers : Section</span></span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hs'>        The tracers&#x27; models: `IA_model` (0 NLA, 1 TATT), `IA_redshift_evolution`, `IA_code`, `bias_model`</span></span>
+<span class="line" id="L83"><span class="ln">83</span><span class='hs'>        (six codes, [b1, b2, bs2, b3, bmag, bK]), `include_HOD_GX`, `include_halo_IA`, `param_prefix` (the</span></span>
+<span class="line" id="L84"><span class="ln">84</span><span class='hs'>        prefix of the nuisance parameters&#x27; names, &quot;roman_&quot;), `lens_photoz_param` (the parameter of the lens</span></span>
+<span class="line" id="L85"><span class="ln">85</span><span class='hs'>        photo-z shifts: &quot;DZ_S&quot;, the sources&#x27;, as the challenge&#x27;s yaml ties them), `luminosity_function` (the</span></span>
+<span class="line" id="L86"><span class="ln">86</span><span class='hs'>        luminosity functions of `IA_redshift_evolution` 1, &quot;GAMA&quot; or &quot;DEEP2&quot;; no default, ignored by the other</span></span>
+<span class="line" id="L87"><span class="ln">87</span><span class='hs'>        redshift dependences).</span></span>
+<span class="line" id="L88"><span class="ln">88</span><span class='hs'>    twopoint : Section</span></span>
+<span class="line" id="L89"><span class="ln">89</span><span class='hs'>        `adopt_limber_gs`, `adopt_limber_gg` (0: non-Limber below LMAX_NOLIMBER; 1: Limber everywhere).</span></span>
+<span class="line" id="L90"><span class="ln">90</span><span class='hs'>    likelihood : Section</span></span>
+<span class="line" id="L91"><span class="ln">91</span><span class='hs'>        `data_file`, `cov_file`, `mask_file`, `use_baryon_pca` (default False), and `baryon_pca_file` (the baryonic</span></span>
+<span class="line" id="L92"><span class="ln">92</span><span class='hs'>        principal components, one row per entry of the vector and one column per component, added to the theory</span></span>
+<span class="line" id="L93"><span class="ln">93</span><span class='hs'>        vector when `use_baryon_pca` is true, as cocoa_roman_real&#x27;s option of that name).</span></span>
+<span class="line" id="L94"><span class="ln">94</span></span>
+<span class="line" id="L95"><span class="ln">95</span><span class='hs'>    Class Methods</span></span>
+<span class="line" id="L96"><span class="ln">96</span><span class='hs'>    -------------</span></span>
+<span class="line" id="L97"><span class="ln">97</span><span class='hs'>    from_dict : A configuration from a nested dictionary (section -&gt; key -&gt; value).</span></span>
+<span class="line" id="L98"><span class="ln">98</span><span class='hs'>    from_yaml : A configuration from a YAML file (needs PyYAML).</span></span>
+<span class="line" id="L99"><span class="ln">99</span><span class='hs'>    roman_real : Roman&#x27;s real-space choices for DC1, from the package&#x27;s YAML file.</span></span>
+<span class="line" id="L100"><span class="ln">100</span><span class='hs'>    from_dataset : A configuration from a `.dataset` file (the converter of the design page).</span></span>
+<span class="line" id="L101"><span class="ln">101</span></span>
+<span class="line" id="L102"><span class="ln">102</span><span class='hs'>    Methods</span></span>
+<span class="line" id="L103"><span class="ln">103</span><span class='hs'>    -------</span></span>
+<span class="line" id="L104"><span class="ln">104</span><span class='hs'>    to_dict : The configuration as a nested dictionary, defaults included.</span></span>
+<span class="line" id="L105"><span class="ln">105</span><span class='hs'>    is_dc1 : Whether the configuration reproduces the June 2025 code (`accuracy.cosmolike_version` &quot;dc1&quot;).</span></span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L108"><span class="ln">108</span></span>
+<span class="line" id="L109"><span class="ln">109</span>    DEFAULTS = {</span>
+<span class="line" id="L110"><span class="ln">110</span>        <span class='hs'>&quot;</span><span class='hs'>accuracy</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>accuracy_boost</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>, <span class='hs'>&quot;</span><span class='hs'>integration_accuracy</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>lmax</span><span class='hs'>&quot;</span>: <span class='hn'>100000</span>,</span>
+<span class="line" id="L111"><span class="ln">111</span>                     <span class='hs'>&quot;</span><span class='hs'>fpt_internal_boost</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>, <span class='hs'>&quot;</span><span class='hs'>nonlimber_boost</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>, <span class='hs'>&quot;</span><span class='hs'>halo_ia_lmax</span><span class='hs'>&quot;</span>: <span class='hn'>6</span>, <span class='hs'>&quot;</span><span class='hs'>cosmolike_version</span><span class='hs'>&quot;</span>: <span class='hk'>None</span>},</span>
+<span class="line" id="L112"><span class="ln">112</span>        <span class='hs'>&quot;</span><span class='hs'>survey</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>lens_nz_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>lens_ntomo</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>source_nz_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>source_ntomo</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>,</span>
+<span class="line" id="L113"><span class="ln">113</span>                   <span class='hs'>&quot;</span><span class='hs'>photoz_histogram_akima</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>photoz_histogram_akima_factor</span><span class='hs'>&quot;</span>: <span class='hn'>3</span>,</span>
+<span class="line" id="L114"><span class="ln">114</span>                   <span class='hs'>&quot;</span><span class='hs'>photoz_interpolation_type</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>photoz_zmid_convention</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>m_lim</span><span class='hs'>&quot;</span>: <span class='hk'>None</span>},</span>
+<span class="line" id="L115"><span class="ln">115</span>        <span class='hs'>&quot;</span><span class='hs'>layout</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>probes</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>3x2pt</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>space</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>n_theta</span><span class='hs'>&quot;</span>: <span class='hn'>15</span>, <span class='hs'>&quot;</span><span class='hs'>theta_min_arcmin</span><span class='hs'>&quot;</span>: <span class='hn'>2.5</span>,</span>
+<span class="line" id="L116"><span class="ln">116</span>                   <span class='hs'>&quot;</span><span class='hs'>theta_max_arcmin</span><span class='hs'>&quot;</span>: <span class='hn'>250.0</span>, <span class='hs'>&quot;</span><span class='hs'>n_cl</span><span class='hs'>&quot;</span>: <span class='hn'>15</span>, <span class='hs'>&quot;</span><span class='hs'>l_min</span><span class='hs'>&quot;</span>: <span class='hn'>30</span>, <span class='hs'>&quot;</span><span class='hs'>l_max</span><span class='hs'>&quot;</span>: <span class='hn'>4000</span>, <span class='hs'>&quot;</span><span class='hs'>l_max_shear</span><span class='hs'>&quot;</span>: <span class='hn'>4000</span>,</span>
+<span class="line" id="L117"><span class="ln">117</span>                   <span class='hs'>&quot;</span><span class='hs'>ggl_exclude</span><span class='hs'>&quot;</span>: [[<span class='hn'>6</span>, <span class='hn'>0</span>], [<span class='hn'>7</span>, <span class='hn'>0</span>], [<span class='hn'>7</span>, <span class='hn'>1</span>]]},</span>
+<span class="line" id="L118"><span class="ln">118</span>        <span class='hs'>&quot;</span><span class='hs'>cosmology</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>linear</span><span class='hs'>&quot;</span>: <span class='hk'>False</span>},</span>
+<span class="line" id="L119"><span class="ln">119</span>        <span class='hs'>&quot;</span><span class='hs'>tracers</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>IA_model</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>IA_redshift_evolution</span><span class='hs'>&quot;</span>: <span class='hn'>3</span>, <span class='hs'>&quot;</span><span class='hs'>IA_code</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>bias_model</span><span class='hs'>&quot;</span>: [<span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>0</span>, <span class='hn'>1</span>, <span class='hn'>0</span>, <span class='hn'>0</span>],</span>
+<span class="line" id="L120"><span class="ln">120</span>                    <span class='hs'>&quot;</span><span class='hs'>include_HOD_GX</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>include_halo_IA</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>param_prefix</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>roman_</span><span class='hs'>&quot;</span>,</span>
+<span class="line" id="L121"><span class="ln">121</span>                    <span class='hs'>&quot;</span><span class='hs'>lens_photoz_param</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>DZ_S</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>luminosity_function</span><span class='hs'>&quot;</span>: <span class='hk'>None</span>},</span>
+<span class="line" id="L122"><span class="ln">122</span>        <span class='hs'>&quot;</span><span class='hs'>twopoint</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>adopt_limber_gs</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>, <span class='hs'>&quot;</span><span class='hs'>adopt_limber_gg</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>},</span>
+<span class="line" id="L123"><span class="ln">123</span>        <span class='hs'>&quot;</span><span class='hs'>likelihood</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>data_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>cov_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>mask_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>use_baryon_pca</span><span class='hs'>&quot;</span>: <span class='hk'>False</span>,</span>
+<span class="line" id="L124"><span class="ln">124</span>                       <span class='hs'>&quot;</span><span class='hs'>baryon_pca_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>&quot;</span>},</span>
+<span class="line" id="L125"><span class="ln">125</span>    }  <span class='hc'># Roman&#x27;s real-space choices for DC1 (combo_3x2pt.yaml, EXAMPLE_MCMC.yaml).</span></span>
+<span class="line" id="L126"><span class="ln">126</span></span>
+<span class="line" id="L127"><span class="ln">127</span>    <span class='hk'>def</span> __init__(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L128"><span class="ln">128</span>        <span class='hk'>from</span> pycosmolike.support <span class='hk'>import</span> settings</span>
+<span class="line" id="L129"><span class="ln">129</span>        <span class='hk'>for</span> name, defaults <span class='hk'>in</span> <span class='hb'>self</span>.DEFAULTS.items():</span>
+<span class="line" id="L130"><span class="ln">130</span>            <span class='hb'>setattr</span>(<span class='hb'>self</span>, name, <a href="#def-Section" title="Section in pycosmolike/config.py">Section</a>(name, defaults))</span>
+<span class="line" id="L131"><span class="ln">131</span>        <span class='hb'>self</span>.accuracy.cosmolike_version = settings.cosmolike_version  <span class='hc'># Fixed here, read once by the model.</span></span>
+<span class="line" id="L132"><span class="ln">132</span></span>
+<span class="line" id="L133"><span class="ln">133</span>    <span class='hk'>def</span> is_dc1(<span class='hb'>self</span>) -&gt; <span class='hb'>bool</span>:</span>
+<span class="line" id="L134"><span class="ln">134</span>        <span class='hs'>&quot;&quot;&quot;Whether the configuration reproduces the June 2025 code (`accuracy.cosmolike_version` &quot;dc1&quot;).&quot;&quot;&quot;</span></span>
+<span class="line" id="L135"><span class="ln">135</span>        <span class='hk'>from</span> pycosmolike.support <span class='hk'>import</span> settings</span>
+<span class="line" id="L136"><span class="ln">136</span>        <span class='hk'>return</span> settings.<a href="../../files/pycosmolike/support/settings.py.html#def-_check" title="_check in pycosmolike/support/settings.py">_check</a>(<span class='hb'>self</span>.accuracy.cosmolike_version) == <span class='hs'>&quot;</span><span class='hs'>dc1</span><span class='hs'>&quot;</span></span>
+<span class="line" id="L137"><span class="ln">137</span></span>
+<span class="line" id="L138"><span class="ln">138</span>    @classmethod</span>
+<span class="line" id="L139"><span class="ln">139</span>    <span class='hk'>def</span> from_dict(<span class='hb'>cls</span>, values: <span class='hb'>dict</span>) -&gt; <span class='hs'>&quot;</span><span class='hs'>Config</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L140"><span class="ln">140</span>        <span class='hs'>&quot;&quot;&quot;A configuration from a nested dictionary; missing keys keep their defaults.</span></span>
+<span class="line" id="L141"><span class="ln">141</span></span>
+<span class="line" id="L142"><span class="ln">142</span><span class='hs'>        Parameters</span></span>
+<span class="line" id="L143"><span class="ln">143</span><span class='hs'>        ----------</span></span>
+<span class="line" id="L144"><span class="ln">144</span><span class='hs'>        values : dict</span></span>
+<span class="line" id="L145"><span class="ln">145</span><span class='hs'>            Section name -&gt; {key: value}.</span></span>
+<span class="line" id="L146"><span class="ln">146</span></span>
+<span class="line" id="L147"><span class="ln">147</span><span class='hs'>        Returns</span></span>
+<span class="line" id="L148"><span class="ln">148</span><span class='hs'>        -------</span></span>
+<span class="line" id="L149"><span class="ln">149</span><span class='hs'>        Config</span></span>
+<span class="line" id="L150"><span class="ln">150</span></span>
+<span class="line" id="L151"><span class="ln">151</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L152"><span class="ln">152</span>        cfg = <span class='hb'>cls</span>()</span>
+<span class="line" id="L153"><span class="ln">153</span>        <span class='hk'>for</span> name, section <span class='hk'>in</span> values.items():</span>
+<span class="line" id="L154"><span class="ln">154</span>            <span class='hk'>if</span> name <span class='hk'>not</span> <span class='hk'>in</span> <span class='hb'>cls</span>.DEFAULTS:</span>
+<span class="line" id="L155"><span class="ln">155</span>                <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>name<span class='hs'>}</span><span class='hs'>: no such section (known: </span><span class='hs'>{</span><span class='hs'>&#x27;</span><span class='hs'>, </span><span class='hs'>&#x27;</span>.join(<span class='hb'>cls</span>.DEFAULTS)<span class='hs'>}</span><span class='hs'>)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L156"><span class="ln">156</span>            <span class='hb'>getattr</span>(cfg, name).update(section <span class='hk'>or</span> {})</span>
+<span class="line" id="L157"><span class="ln">157</span>        <span class='hk'>return</span> cfg</span>
+<span class="line" id="L158"><span class="ln">158</span></span>
+<span class="line" id="L159"><span class="ln">159</span>    @classmethod</span>
+<span class="line" id="L160"><span class="ln">160</span>    <span class='hk'>def</span> from_yaml(<span class='hb'>cls</span>, path: <span class='hb'>str</span>, folder: <span class='hb'>str</span> | <span class='hk'>None</span> = <span class='hk'>None</span>) -&gt; <span class='hs'>&quot;</span><span class='hs'>Config</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L161"><span class="ln">161</span>        <span class='hs'>&quot;&quot;&quot;A configuration from a YAML file, grouped by section (`configs/roman_real.yaml` is the model).</span></span>
+<span class="line" id="L162"><span class="ln">162</span></span>
+<span class="line" id="L163"><span class="ln">163</span><span class='hs'>        Parameters</span></span>
+<span class="line" id="L164"><span class="ln">164</span><span class='hs'>        ----------</span></span>
+<span class="line" id="L165"><span class="ln">165</span><span class='hs'>        path : str</span></span>
+<span class="line" id="L166"><span class="ln">166</span><span class='hs'>            The YAML file.</span></span>
+<span class="line" id="L167"><span class="ln">167</span><span class='hs'>        folder : str, optional</span></span>
+<span class="line" id="L168"><span class="ln">168</span><span class='hs'>            The folder relative file names are taken from; by default the YAML file&#x27;s.</span></span>
+<span class="line" id="L169"><span class="ln">169</span></span>
+<span class="line" id="L170"><span class="ln">170</span><span class='hs'>        Returns</span></span>
+<span class="line" id="L171"><span class="ln">171</span><span class='hs'>        -------</span></span>
+<span class="line" id="L172"><span class="ln">172</span><span class='hs'>        Config</span></span>
+<span class="line" id="L173"><span class="ln">173</span></span>
+<span class="line" id="L174"><span class="ln">174</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L175"><span class="ln">175</span>        <span class='hk'>import</span> yaml  <span class='hc'># PyYAML, needed only here.</span></span>
+<span class="line" id="L176"><span class="ln">176</span>        <span class='hk'>with</span> <span class='hb'>open</span>(path) <span class='hk'>as</span> f:</span>
+<span class="line" id="L177"><span class="ln">177</span>            values = yaml.safe_load(f) <span class='hk'>or</span> {}</span>
+<span class="line" id="L178"><span class="ln">178</span>        cfg = <span class='hb'>cls</span>.<a href="#def-Config.from_dict" title="Config.from_dict in pycosmolike/config.py">from_dict</a>(values)</span>
+<span class="line" id="L179"><span class="ln">179</span>        cfg._absolute(folder <span class='hk'>or</span> os.path.dirname(os.path.abspath(path)))</span>
+<span class="line" id="L180"><span class="ln">180</span>        <span class='hk'>return</span> cfg</span>
+<span class="line" id="L181"><span class="ln">181</span></span>
+<span class="line" id="L182"><span class="ln">182</span>    @classmethod</span>
+<span class="line" id="L183"><span class="ln">183</span>    <span class='hk'>def</span> roman_real(<span class='hb'>cls</span>, folder: <span class='hb'>str</span>) -&gt; <span class='hs'>&quot;</span><span class='hs'>Config</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L184"><span class="ln">184</span>        <span class='hs'>&quot;&quot;&quot;Roman&#x27;s real-space choices for DC1 (the package&#x27;s `configs/roman_real.yaml`), its files in `folder`.&quot;&quot;&quot;</span></span>
+<span class="line" id="L185"><span class="ln">185</span>        <span class='hk'>from</span> importlib.resources <span class='hk'>import</span> files</span>
+<span class="line" id="L186"><span class="ln">186</span>        <span class='hk'>return</span> <span class='hb'>cls</span>.<a href="#def-Config.from_yaml" title="Config.from_yaml in pycosmolike/config.py">from_yaml</a>(<span class='hb'>str</span>(files(__package__).joinpath(<span class='hs'>&quot;</span><span class='hs'>configs/roman_real.yaml</span><span class='hs'>&quot;</span>)), folder)</span>
+<span class="line" id="L187"><span class="ln">187</span></span>
+<span class="line" id="L188"><span class="ln">188</span>    @classmethod</span>
+<span class="line" id="L189"><span class="ln">189</span>    <span class='hk'>def</span> from_dataset(<span class='hb'>cls</span>, folder: <span class='hb'>str</span>, dataset: <span class='hb'>str</span>, **sections: <span class='hb'>dict</span>) -&gt; <span class='hs'>&quot;</span><span class='hs'>Config</span><span class='hs'>&quot;</span>:</span>
+<span class="line" id="L190"><span class="ln">190</span>        <span class='hs'>&quot;&quot;&quot;A configuration from a `.dataset` file (key = value lines), with the defaults for the rest.</span></span>
+<span class="line" id="L191"><span class="ln">191</span></span>
+<span class="line" id="L192"><span class="ln">192</span><span class='hs'>        Parameters</span></span>
+<span class="line" id="L193"><span class="ln">193</span><span class='hs'>        ----------</span></span>
+<span class="line" id="L194"><span class="ln">194</span><span class='hs'>        folder : str</span></span>
+<span class="line" id="L195"><span class="ln">195</span><span class='hs'>            The dataset&#x27;s folder; its file names are taken from it.</span></span>
+<span class="line" id="L196"><span class="ln">196</span><span class='hs'>        dataset : str</span></span>
+<span class="line" id="L197"><span class="ln">197</span><span class='hs'>            The `.dataset` file&#x27;s name.</span></span>
+<span class="line" id="L198"><span class="ln">198</span><span class='hs'>        **sections : dict</span></span>
+<span class="line" id="L199"><span class="ln">199</span><span class='hs'>            Overrides, section name -&gt; {key: value}.</span></span>
+<span class="line" id="L200"><span class="ln">200</span></span>
+<span class="line" id="L201"><span class="ln">201</span><span class='hs'>        Returns</span></span>
+<span class="line" id="L202"><span class="ln">202</span><span class='hs'>        -------</span></span>
+<span class="line" id="L203"><span class="ln">203</span><span class='hs'>        Config</span></span>
+<span class="line" id="L204"><span class="ln">204</span></span>
+<span class="line" id="L205"><span class="ln">205</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L206"><span class="ln">206</span>        d = {}</span>
+<span class="line" id="L207"><span class="ln">207</span>        <span class='hk'>with</span> <span class='hb'>open</span>(os.path.join(folder, dataset)) <span class='hk'>as</span> f:</span>
+<span class="line" id="L208"><span class="ln">208</span>            <span class='hk'>for</span> line <span class='hk'>in</span> f:</span>
+<span class="line" id="L209"><span class="ln">209</span>                <span class='hk'>if</span> <span class='hs'>&quot;</span><span class='hs'>=</span><span class='hs'>&quot;</span> <span class='hk'>in</span> line <span class='hk'>and</span> <span class='hk'>not</span> line.lstrip().startswith(<span class='hs'>&quot;</span><span class='hs'>#</span><span class='hs'>&quot;</span>):</span>
+<span class="line" id="L210"><span class="ln">210</span>                    k, v = (s.strip() <span class='hk'>for</span> s <span class='hk'>in</span> line.split(<span class='hs'>&quot;</span><span class='hs'>=</span><span class='hs'>&quot;</span>, <span class='hn'>1</span>))</span>
+<span class="line" id="L211"><span class="ln">211</span>                    d[k] = v</span>
+<span class="line" id="L212"><span class="ln">212</span>        <span class='hk'>if</span> <span class='hs'>&quot;</span><span class='hs'>n_cl</span><span class='hs'>&quot;</span> <span class='hk'>in</span> d:  <span class='hc'># Fourier space: the band powers (cocoa_roman_fourier&#x27;s dataset).</span></span>
+<span class="line" id="L213"><span class="ln">213</span>            layout = {<span class='hs'>&quot;</span><span class='hs'>space</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>fourier</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>n_cl</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(d[<span class='hs'>&quot;</span><span class='hs'>n_cl</span><span class='hs'>&quot;</span>]), <span class='hs'>&quot;</span><span class='hs'>l_min</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(<span class='hb'>float</span>(d[<span class='hs'>&quot;</span><span class='hs'>l_min</span><span class='hs'>&quot;</span>])),</span>
+<span class="line" id="L214"><span class="ln">214</span>                      <span class='hs'>&quot;</span><span class='hs'>l_max</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(<span class='hb'>float</span>(d[<span class='hs'>&quot;</span><span class='hs'>l_max</span><span class='hs'>&quot;</span>])), <span class='hs'>&quot;</span><span class='hs'>l_max_shear</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(<span class='hb'>float</span>(d[<span class='hs'>&quot;</span><span class='hs'>l_max_shear</span><span class='hs'>&quot;</span>]))}</span>
+<span class="line" id="L215"><span class="ln">215</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L216"><span class="ln">216</span>            layout = {<span class='hs'>&quot;</span><span class='hs'>n_theta</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(d[<span class='hs'>&quot;</span><span class='hs'>n_theta</span><span class='hs'>&quot;</span>]), <span class='hs'>&quot;</span><span class='hs'>theta_min_arcmin</span><span class='hs'>&quot;</span>: <span class='hb'>float</span>(d[<span class='hs'>&quot;</span><span class='hs'>theta_min_arcmin</span><span class='hs'>&quot;</span>]),</span>
+<span class="line" id="L217"><span class="ln">217</span>                      <span class='hs'>&quot;</span><span class='hs'>theta_max_arcmin</span><span class='hs'>&quot;</span>: <span class='hb'>float</span>(d[<span class='hs'>&quot;</span><span class='hs'>theta_max_arcmin</span><span class='hs'>&quot;</span>])}</span>
+<span class="line" id="L218"><span class="ln">218</span>        cfg = <span class='hb'>cls</span>.<a href="#def-Config.from_dict" title="Config.from_dict in pycosmolike/config.py">from_dict</a>({</span>
+<span class="line" id="L219"><span class="ln">219</span>            <span class='hs'>&quot;</span><span class='hs'>survey</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>lens_nz_file</span><span class='hs'>&quot;</span>: d[<span class='hs'>&quot;</span><span class='hs'>nz_lens_file</span><span class='hs'>&quot;</span>], <span class='hs'>&quot;</span><span class='hs'>lens_ntomo</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(d[<span class='hs'>&quot;</span><span class='hs'>lens_ntomo</span><span class='hs'>&quot;</span>]),</span>
+<span class="line" id="L220"><span class="ln">220</span>                       <span class='hs'>&quot;</span><span class='hs'>source_nz_file</span><span class='hs'>&quot;</span>: d[<span class='hs'>&quot;</span><span class='hs'>nz_source_file</span><span class='hs'>&quot;</span>], <span class='hs'>&quot;</span><span class='hs'>source_ntomo</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(d[<span class='hs'>&quot;</span><span class='hs'>source_ntomo</span><span class='hs'>&quot;</span>])},</span>
+<span class="line" id="L221"><span class="ln">221</span>            <span class='hs'>&quot;</span><span class='hs'>layout</span><span class='hs'>&quot;</span>: layout,</span>
+<span class="line" id="L222"><span class="ln">222</span>            <span class='hs'>&quot;</span><span class='hs'>likelihood</span><span class='hs'>&quot;</span>: {<span class='hs'>&quot;</span><span class='hs'>data_file</span><span class='hs'>&quot;</span>: d[<span class='hs'>&quot;</span><span class='hs'>data_file</span><span class='hs'>&quot;</span>], <span class='hs'>&quot;</span><span class='hs'>cov_file</span><span class='hs'>&quot;</span>: d[<span class='hs'>&quot;</span><span class='hs'>cov_file</span><span class='hs'>&quot;</span>], <span class='hs'>&quot;</span><span class='hs'>mask_file</span><span class='hs'>&quot;</span>: d[<span class='hs'>&quot;</span><span class='hs'>mask_file</span><span class='hs'>&quot;</span>],</span>
+<span class="line" id="L223"><span class="ln">223</span>                           <span class='hs'>&quot;</span><span class='hs'>baryon_pca_file</span><span class='hs'>&quot;</span>: d.get(<span class='hs'>&quot;</span><span class='hs'>baryon_pca_file</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>&quot;</span>)},</span>
+<span class="line" id="L224"><span class="ln">224</span>        })</span>
+<span class="line" id="L225"><span class="ln">225</span>        cfg._absolute(folder)</span>
+<span class="line" id="L226"><span class="ln">226</span>        <span class='hk'>for</span> name, values <span class='hk'>in</span> sections.items():</span>
+<span class="line" id="L227"><span class="ln">227</span>            <span class='hb'>getattr</span>(cfg, name).update(values)</span>
+<span class="line" id="L228"><span class="ln">228</span>        <span class='hk'>return</span> cfg</span>
+<span class="line" id="L229"><span class="ln">229</span></span>
+<span class="line" id="L230"><span class="ln">230</span>    <span class='hk'>def</span> _absolute(<span class='hb'>self</span>, folder: <span class='hb'>str</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L231"><span class="ln">231</span>        <span class='hs'>&quot;&quot;&quot;Make the file names absolute, taken from `folder`.&quot;&quot;&quot;</span></span>
+<span class="line" id="L232"><span class="ln">232</span>        <span class='hk'>for</span> section, key <span class='hk'>in</span> ((<span class='hs'>&quot;</span><span class='hs'>survey</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>lens_nz_file</span><span class='hs'>&quot;</span>), (<span class='hs'>&quot;</span><span class='hs'>survey</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>source_nz_file</span><span class='hs'>&quot;</span>), (<span class='hs'>&quot;</span><span class='hs'>likelihood</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>data_file</span><span class='hs'>&quot;</span>),</span>
+<span class="line" id="L233"><span class="ln">233</span>                             (<span class='hs'>&quot;</span><span class='hs'>likelihood</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>cov_file</span><span class='hs'>&quot;</span>), (<span class='hs'>&quot;</span><span class='hs'>likelihood</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>mask_file</span><span class='hs'>&quot;</span>),</span>
+<span class="line" id="L234"><span class="ln">234</span>                             (<span class='hs'>&quot;</span><span class='hs'>likelihood</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>baryon_pca_file</span><span class='hs'>&quot;</span>)):</span>
+<span class="line" id="L235"><span class="ln">235</span>            value = <span class='hb'>getattr</span>(<span class='hb'>getattr</span>(<span class='hb'>self</span>, section), key)</span>
+<span class="line" id="L236"><span class="ln">236</span>            <span class='hk'>if</span> value <span class='hk'>and</span> <span class='hk'>not</span> os.path.isabs(value):</span>
+<span class="line" id="L237"><span class="ln">237</span>                <span class='hb'>setattr</span>(<span class='hb'>getattr</span>(<span class='hb'>self</span>, section), key, os.path.join(folder, value))</span>
+<span class="line" id="L238"><span class="ln">238</span></span>
+<span class="line" id="L239"><span class="ln">239</span>    <span class='hk'>def</span> to_dict(<span class='hb'>self</span>) -&gt; <span class='hb'>dict</span>:</span>
+<span class="line" id="L240"><span class="ln">240</span>        <span class='hs'>&quot;&quot;&quot;The configuration as a nested dictionary, defaults included (to write it beside an output).&quot;&quot;&quot;</span></span>
+<span class="line" id="L241"><span class="ln">241</span>        <span class='hk'>return</span> {name: <span class='hb'>getattr</span>(<span class='hb'>self</span>, name).to_dict() <span class='hk'>for</span> name <span class='hk'>in</span> <span class='hb'>self</span>.DEFAULTS}</span>
+<span class="line" id="L242"><span class="ln">242</span></span>
+<span class="line" id="L243"><span class="ln">243</span>    <span class='hc'># The baselines of the grids the accuracy boost scales (cosmolike/structs.c, reset_Ntable_struct).</span></span>
+<span class="line" id="L244"><span class="ln">244</span>    N_A = <span class='hn'>256</span>  <span class='hc'># Scale factors of the cosmology tables.</span></span>
+<span class="line" id="L245"><span class="ln">245</span>    N_A_DC1 = <span class='hn'>300</span>  <span class='hc'># The same, under settings.cosmolike_version &quot;dc1&quot; (the June 2025 code).</span></span>
+<span class="line" id="L246"><span class="ln">246</span>    N_ELL = (<span class='hn'>512</span>, <span class='hn'>192</span>)  <span class='hc'># Dense and coarse multipole nodes of the C_l tables.</span></span>
+<span class="line" id="L247"><span class="ln">247</span>    N_ELL_DC1 = (<span class='hn'>350</span>, <span class='hn'>0</span>)  <span class='hc'># The same under &quot;dc1&quot; (no coarse grid: every node exact).</span></span>
+<span class="line" id="L248"><span class="ln">248</span>    DCX_DLNK_NLNK = (<span class='hn'>256</span>, <span class='hn'>128</span>)  <span class='hc'># Dense and coarse ln k nodes of the dC_X/dlnk tables.</span></span>
+<span class="line" id="L249"><span class="ln">249</span>    NL_NCHI = <span class='hn'>512</span>  <span class='hc'># The non-Limber chi grid.</span></span>
+<span class="line" id="L250"><span class="ln">250</span>    NZ_FINE_SAMPLING_FACTOR = <span class='hn'>5</span>  <span class='hc'># The n(z) fine sampling.</span></span>
+<span class="line" id="L251"><span class="ln">251</span>    N_M_COARSE = <span class='hn'>192</span>  <span class='hc'># Coarse sigma^2(M) nodes.</span></span>
+<span class="line" id="L252"><span class="ln">252</span>    HALO_UKS_N = (<span class='hn'>40</span>, <span class='hn'>64</span>)  <span class='hc'># u_KS coarse ln c and ln z nodes.</span></span>
+<span class="line" id="L253"><span class="ln">253</span>    HALO_NFW_N = <span class='hn'>131072</span>  <span class='hc'># u_nfw_c dense ln t nodes.</span></span>
+<span class="line" id="L254"><span class="ln">254</span>    HALO_NA_LENS = <span class='hn'>51</span>  <span class='hc'># p_gm/p_gg scale factors per lens bin.</span></span>
+<span class="line" id="L255"><span class="ln">255</span>    HALO_IA_NA = <span class='hn'>51</span>  <span class='hc'># Halo IA scale factors.</span></span>
+<span class="line" id="L256"><span class="ln">256</span>    MAX_GRID_REFINEMENT = <span class='hn'>16.0</span>  <span class='hc'># The largest refinement of the scale-factor grid (a power of 2).</span></span>
+<span class="line" id="L257"><span class="ln">257</span>    FPT_INTERNAL_BASELINE = <span class='hn'>0.5</span>  <span class='hc'># FAST-PT&#x27;s internal grid when no run sets it (cosmolike/structs.c).</span></span>
+<span class="line" id="L258"><span class="ln">258</span></span>
+<span class="line" id="L259"><span class="ln">259</span>    <span class='hk'>def</span> ntable(<span class='hb'>self</span>) -&gt; <span class='hb'>dict</span>:</span>
+<span class="line" id="L260"><span class="ln">260</span>        <span class='hs'>&quot;&quot;&quot;The accuracy settings of `Ntable`, computed from the accuracy section and the baselines.</span></span>
+<span class="line" id="L261"><span class="ln">261</span></span>
+<span class="line" id="L262"><span class="ln">262</span><span class='hs'>        Returns</span></span>
+<span class="line" id="L263"><span class="ln">263</span><span class='hs'>        -------</span></span>
+<span class="line" id="L264"><span class="ln">264</span><span class='hs'>        dict</span></span>
+<span class="line" id="L265"><span class="ln">265</span><span class='hs'>            `Ntable` field (or `(field, slot)`) -&gt; value.</span></span>
+<span class="line" id="L266"><span class="ln">266</span></span>
+<span class="line" id="L267"><span class="ln">267</span><span class='hs'>        Notes</span></span>
+<span class="line" id="L268"><span class="ln">268</span><span class='hs'>        -----</span></span>
+<span class="line" id="L269"><span class="ln">269</span><span class='hs'>        The translation&#x27;s setters keep the first call&#x27;s values as baselines; a configuration is applied once, so the</span></span>
+<span class="line" id="L270"><span class="ln">270</span><span class='hs'>        baselines are the class constants above, which give the same values. The FAST-PT internal grid is</span></span>
+<span class="line" id="L271"><span class="ln">271</span><span class='hs'>        `fpt_internal_boost` times the accuracy boost, as the likelihood&#x27;s order of calls gives.</span></span>
+<span class="line" id="L272"><span class="ln">272</span></span>
+<span class="line" id="L273"><span class="ln">273</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L274"><span class="ln">274</span>        <span class='hk'>import</span> math</span>
+<span class="line" id="L275"><span class="ln">275</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L276"><span class="ln">276</span>        a = <span class='hb'>self</span>.accuracy</span>
+<span class="line" id="L277"><span class="ln">277</span>        b = <span class='hb'>float</span>(a.accuracy_boost)</span>
+<span class="line" id="L278"><span class="ln">278</span>        <span class='hk'>if</span> <span class='hk'>not</span> b &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L279"><span class="ln">279</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>accuracy.accuracy_boost: </span><span class='hs'>{</span>b<span class='hs'>}</span><span class='hs'> (expected &gt; 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L280"><span class="ln">280</span>        <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>float</span>(a.fpt_internal_boost) &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L281"><span class="ln">281</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>accuracy.fpt_internal_boost: </span><span class='hs'>{</span>a.fpt_internal_boost<span class='hs'>}</span><span class='hs'> (expected &gt; 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L282"><span class="ln">282</span>        <span class='hk'>if</span> <span class='hk'>not</span> <span class='hb'>float</span>(a.nonlimber_boost) &gt; <span class='hn'>0</span>:</span>
+<span class="line" id="L283"><span class="ln">283</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>accuracy.nonlimber_boost: </span><span class='hs'>{</span>a.nonlimber_boost<span class='hs'>}</span><span class='hs'> (expected &gt; 0)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L284"><span class="ln">284</span>        <span class='hk'>if</span> a.halo_ia_lmax <span class='hk'>not</span> <span class='hk'>in</span> (<span class='hn'>2</span>, <span class='hn'>4</span>, <span class='hn'>6</span>):</span>
+<span class="line" id="L285"><span class="ln">285</span>            <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>accuracy.halo_ia_lmax: </span><span class='hs'>{</span>a.halo_ia_lmax<span class='hs'>}</span><span class='hs'> (expected 2, 4, or 6)</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L286"><span class="ln">286</span>        dc1 = <span class='hb'>self</span>.<a href="#def-Config.is_dc1" title="Config.is_dc1 in pycosmolike/config.py">is_dc1</a>()</span>
+<span class="line" id="L287"><span class="ln">287</span>        n_a = <span class='hb'>self</span>.N_A_DC1 <span class='hk'>if</span> dc1 <span class='hk'>else</span> <span class='hb'>self</span>.N_A</span>
+<span class="line" id="L288"><span class="ln">288</span>        n_ell = <span class='hb'>self</span>.N_ELL_DC1 <span class='hk'>if</span> dc1 <span class='hk'>else</span> <span class='hb'>self</span>.N_ELL</span>
+<span class="line" id="L289"><span class="ln">289</span>        D, C = structs.NODES_DENSE, structs.NODES_COARSE</span>
+<span class="line" id="L290"><span class="ln">290</span>        <span class='hk'>if</span> b &gt; <span class='hn'>1.0</span>:</span>
+<span class="line" id="L291"><span class="ln">291</span>            n_a = (n_a - <span class='hn'>1</span>)*<span class='hb'>int</span>(<span class='hb'>min</span>(math.pow(<span class='hn'>2.0</span>, math.ceil(math.log2(b))), <span class='hb'>self</span>.MAX_GRID_REFINEMENT)) + <span class='hn'>1</span></span>
+<span class="line" id="L292"><span class="ln">292</span>        <span class='hk'>else</span>:</span>
+<span class="line" id="L293"><span class="ln">293</span>            n_a = <span class='hb'>int</span>(math.ceil(n_a*b))</span>
+<span class="line" id="L294"><span class="ln">294</span>        <span class='hk'>return</span> {</span>
+<span class="line" id="L295"><span class="ln">295</span>            <span class='hs'>&quot;</span><span class='hs'>LMAX</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(a.lmax),</span>
+<span class="line" id="L296"><span class="ln">296</span>            <span class='hs'>&quot;</span><span class='hs'>N_a</span><span class='hs'>&quot;</span>: n_a,</span>
+<span class="line" id="L297"><span class="ln">297</span>            (<span class='hs'>&quot;</span><span class='hs'>N_ell</span><span class='hs'>&quot;</span>, D): <span class='hb'>int</span>(math.ceil(n_ell[<span class='hn'>0</span>]*b)),</span>
+<span class="line" id="L298"><span class="ln">298</span>            (<span class='hs'>&quot;</span><span class='hs'>N_ell</span><span class='hs'>&quot;</span>, C): <span class='hb'>int</span>(math.ceil(n_ell[<span class='hn'>1</span>]*b)),</span>
+<span class="line" id="L299"><span class="ln">299</span>            (<span class='hs'>&quot;</span><span class='hs'>dCX_dlnk_nlnk</span><span class='hs'>&quot;</span>, D): <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.DCX_DLNK_NLNK[<span class='hn'>0</span>]*b)),</span>
+<span class="line" id="L300"><span class="ln">300</span>            (<span class='hs'>&quot;</span><span class='hs'>dCX_dlnk_nlnk</span><span class='hs'>&quot;</span>, C): <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.DCX_DLNK_NLNK[<span class='hn'>1</span>]*b)),</span>
+<span class="line" id="L301"><span class="ln">301</span>            <span class='hs'>&quot;</span><span class='hs'>NL_Nchi_boost</span><span class='hs'>&quot;</span>: <span class='hb'>float</span>(a.nonlimber_boost),</span>
+<span class="line" id="L302"><span class="ln">302</span>            <span class='hs'>&quot;</span><span class='hs'>NL_Nchi</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.NL_NCHI*b*<span class='hb'>float</span>(a.nonlimber_boost))),</span>
+<span class="line" id="L303"><span class="ln">303</span>            <span class='hs'>&quot;</span><span class='hs'>nz_fine_sampling_factor</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.NZ_FINE_SAMPLING_FACTOR*b)),</span>
+<span class="line" id="L304"><span class="ln">304</span>            (<span class='hs'>&quot;</span><span class='hs'>N_M</span><span class='hs'>&quot;</span>, C): <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.N_M_COARSE*b)),</span>
+<span class="line" id="L305"><span class="ln">305</span>            (<span class='hs'>&quot;</span><span class='hs'>halo_uks_n</span><span class='hs'>&quot;</span>, structs.UKS_N_LNC): <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.HALO_UKS_N[<span class='hn'>0</span>]*b)),</span>
+<span class="line" id="L306"><span class="ln">306</span>            (<span class='hs'>&quot;</span><span class='hs'>halo_uks_n</span><span class='hs'>&quot;</span>, structs.UKS_N_LNZ): <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.HALO_UKS_N[<span class='hn'>1</span>]*b)),</span>
+<span class="line" id="L307"><span class="ln">307</span>            <span class='hs'>&quot;</span><span class='hs'>halo_nfw_n</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.HALO_NFW_N*b)),</span>
+<span class="line" id="L308"><span class="ln">308</span>            <span class='hs'>&quot;</span><span class='hs'>halo_na_lens</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.HALO_NA_LENS*b)),</span>
+<span class="line" id="L309"><span class="ln">309</span>            <span class='hs'>&quot;</span><span class='hs'>halo_ia_na</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(math.ceil(<span class='hb'>self</span>.HALO_IA_NA*b)),</span>
+<span class="line" id="L310"><span class="ln">310</span>            <span class='hs'>&quot;</span><span class='hs'>halo_ia_lmax</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(a.halo_ia_lmax),</span>
+<span class="line" id="L311"><span class="ln">311</span>            <span class='hs'>&quot;</span><span class='hs'>FPT_internal_accuracy_boost</span><span class='hs'>&quot;</span>: <span class='hb'>float</span>(a.fpt_internal_boost)*b,</span>
+<span class="line" id="L312"><span class="ln">312</span>            <span class='hs'>&quot;</span><span class='hs'>FPTboost</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(b - <span class='hn'>1.0</span>) <span class='hk'>if</span> b &gt; <span class='hn'>1</span> <span class='hk'>else</span> <span class='hn'>0</span>,</span>
+<span class="line" id="L313"><span class="ln">313</span>            <span class='hs'>&quot;</span><span class='hs'>high_def_integration</span><span class='hs'>&quot;</span>: <span class='hb'>int</span>(a.integration_accuracy),</span>
+<span class="line" id="L314"><span class="ln">314</span>        }</span>
+<span class="line" id="L315"><span class="ln">315</span></span>
+<span class="line" id="L316"><span class="ln">316</span>    <span class='hk'>def</span> apply_accuracy(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L317"><span class="ln">317</span>        <span class='hs'>&quot;&quot;&quot;Write the accuracy section into the translation&#x27;s globals (`Ntable`, with a new cache key).</span></span>
+<span class="line" id="L318"><span class="ln">318</span></span>
+<span class="line" id="L319"><span class="ln">319</span><span class='hs'>        Corresponds to: cosmolike/generic_interface.cpp#cosmolike_interface::init_fpt_internal_boost,</span></span>
+<span class="line" id="L320"><span class="ln">320</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_nonlimber_accuracy_boost,</span></span>
+<span class="line" id="L321"><span class="ln">321</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_ntable_lmax,</span></span>
+<span class="line" id="L322"><span class="ln">322</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_ntable_halo_ia_lmax,</span></span>
+<span class="line" id="L323"><span class="ln">323</span><span class='hs'>        cosmolike/generic_interface.cpp#cosmolike_interface::init_accuracy_boost.</span></span>
+<span class="line" id="L324"><span class="ln">324</span><span class='hs'>        &quot;&quot;&quot;</span></span>
+<span class="line" id="L325"><span class="ln">325</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> generic_interface <span class='hk'>as</span> gi</span>
+<span class="line" id="L326"><span class="ln">326</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> structs</span>
+<span class="line" id="L327"><span class="ln">327</span>        values = <span class='hb'>self</span>.<a href="#def-Config.ntable" title="Config.ntable in pycosmolike/config.py">ntable</a>()</span>
+<span class="line" id="L328"><span class="ln">328</span>        <span class='hk'>for</span> key, value <span class='hk'>in</span> values.items():</span>
+<span class="line" id="L329"><span class="ln">329</span>            <span class='hk'>if</span> <span class='hb'>isinstance</span>(key, <span class='hb'>tuple</span>):</span>
+<span class="line" id="L330"><span class="ln">330</span>                <span class='hb'>getattr</span>(structs.Ntable, key[<span class='hn'>0</span>])[key[<span class='hn'>1</span>]] = value</span>
+<span class="line" id="L331"><span class="ln">331</span>            <span class='hk'>else</span>:</span>
+<span class="line" id="L332"><span class="ln">332</span>                <span class='hb'>setattr</span>(structs.Ntable, key, value)</span>
+<span class="line" id="L333"><span class="ln">333</span>        structs.Ntable.random = RandomNumber.get_instance().get()</span>
+<span class="line" id="L334"><span class="ln">334</span>        <span class='hb'>self</span>.<a href="#def-Config._apply_boost_baselines" title="Config._apply_boost_baselines in pycosmolike/config.py">_apply_boost_baselines</a>()</span>
+<span class="line" id="L335"><span class="ln">335</span></span>
+<span class="line" id="L336"><span class="ln">336</span>    <span class='hk'>def</span> _apply_boost_baselines(<span class='hb'>self</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L337"><span class="ln">337</span>        <span class='hs'>&quot;&quot;&quot;The first-call baselines the translation&#x27;s `init_accuracy_boost` and `init_nonlimber_accuracy_boost` keep, so</span></span>
+<span class="line" id="L338"><span class="ln">338</span><span class='hs'>        that a later call of the translation&#x27;s (the covariance layer reapplies the boost) scales the same baselines as</span></span>
+<span class="line" id="L339"><span class="ln">339</span><span class='hs'>        the C would.&quot;&quot;&quot;</span></span>
+<span class="line" id="L340"><span class="ln">340</span>        <span class='hk'>from</span> pycosmolike._translated.cosmolike <span class='hk'>import</span> generic_interface <span class='hk'>as</span> gi</span>
+<span class="line" id="L341"><span class="ln">341</span>        cache = gi._init_accuracy_boost_cache</span>
+<span class="line" id="L342"><span class="ln">342</span>        cache[<span class='hn'>0</span>] = <span class='hb'>self</span>.N_A_DC1 <span class='hk'>if</span> <span class='hb'>self</span>.<a href="#def-Config.is_dc1" title="Config.is_dc1 in pycosmolike/config.py">is_dc1</a>() <span class='hk'>else</span> <span class='hb'>self</span>.N_A</span>
+<span class="line" id="L343"><span class="ln">343</span>        cache[<span class='hn'>1</span>] = (<span class='hb'>self</span>.N_ELL_DC1 <span class='hk'>if</span> <span class='hb'>self</span>.<a href="#def-Config.is_dc1" title="Config.is_dc1 in pycosmolike/config.py">is_dc1</a>() <span class='hk'>else</span> <span class='hb'>self</span>.N_ELL)[<span class='hn'>0</span>]</span>
+<span class="line" id="L344"><span class="ln">344</span>        cache[<span class='hn'>2</span>] = <span class='hb'>self</span>.DCX_DLNK_NLNK[<span class='hn'>0</span>]</span>
+<span class="line" id="L345"><span class="ln">345</span>        cache[<span class='hn'>4</span>] = <span class='hb'>self</span>.NZ_FINE_SAMPLING_FACTOR</span>
+<span class="line" id="L346"><span class="ln">346</span>        cache[<span class='hn'>5</span>] = (<span class='hb'>self</span>.N_ELL_DC1 <span class='hk'>if</span> <span class='hb'>self</span>.<a href="#def-Config.is_dc1" title="Config.is_dc1 in pycosmolike/config.py">is_dc1</a>() <span class='hk'>else</span> <span class='hb'>self</span>.N_ELL)[<span class='hn'>1</span>]</span>
+<span class="line" id="L347"><span class="ln">347</span>        cache[<span class='hn'>6</span>] = <span class='hb'>self</span>.DCX_DLNK_NLNK[<span class='hn'>1</span>]</span>
+<span class="line" id="L348"><span class="ln">348</span>        cache[<span class='hn'>7</span>] = <span class='hb'>self</span>.N_M_COARSE</span>
+<span class="line" id="L349"><span class="ln">349</span>        cache[<span class='hn'>8</span>], cache[<span class='hn'>9</span>] = <span class='hb'>self</span>.HALO_UKS_N</span>
+<span class="line" id="L350"><span class="ln">350</span>        cache[<span class='hn'>10</span>] = <span class='hb'>self</span>.HALO_NFW_N</span>
+<span class="line" id="L351"><span class="ln">351</span>        cache[<span class='hn'>11</span>] = <span class='hb'>self</span>.HALO_NA_LENS</span>
+<span class="line" id="L352"><span class="ln">352</span>        cache[<span class='hn'>12</span>] = <span class='hb'>self</span>.HALO_IA_NA</span>
+<span class="line" id="L353"><span class="ln">353</span>        gi._init_accuracy_boost_fptcache = <span class='hb'>float</span>(<span class='hb'>self</span>.accuracy.fpt_internal_boost)</span>
+<span class="line" id="L354"><span class="ln">354</span>        gi.nl_nchi_base = <span class='hb'>self</span>.NL_NCHI</span>
+<span class="line" id="L355"><span class="ln">355</span>        gi.nl_accuracy_boost = <span class='hb'>float</span>(<span class='hb'>self</span>.accuracy.accuracy_boost)</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script><script src='../../terms.js' defer></script></body></html>

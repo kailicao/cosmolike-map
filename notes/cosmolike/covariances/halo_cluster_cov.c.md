@@ -25,5 +25,5 @@ evaluated at $`\nu = 1`$ with $`a`$ held at 0.25 beyond $`z = 3`$. Since both mo
 
 ## Tests to run
 
-1. **Tinker coefficients written twice.** Evaluate the fixed-mode factor against the ratio taken from [cosmolike/halo.c](../halo.c.md)'s `fnu` over $`\nu`$ and $`z`$; they should agree to rounding.
+1. **Tinker coefficients written twice.** Evaluate the fixed-mode factor against the ratio taken from [cosmolike/halo.c](../halo.c.md)'s `fnu` over $`\nu`$ and $`z`$; they should agree to rounding. **Run (Nov 20, 2026), with the translation, Tinker et al. (2010), the default mass function:** At seven scale factors from 0.2 to 0.999 and for $`\nu`$ from 0.2 to 6, the factor times `fnu` equals the form with the amplitude 0.368 to $`4\times10^{-16}`$: The coefficients written in the two files agree.
 2. **The selection response to $`\delta_b`$** (the super-sample terms). Add a selection response proportional to $`b_{s1}-1`$ to the cluster terms of the super-sample covariance, with $`b_{s1}`$ at the values of the priors of To et al. ([2025](https://ui.adsabs.harvard.edu/abs/2025PhRvD.112f3537T), arXiv:2503.13631, Eq. 23), and compare the cluster parameter errors with and without it; a change below 5% of the errors means holding the selection fixed is acceptable. To et al. model the environment only as an extra bias, not as a response to $`\delta_b`$ (Section II.4).

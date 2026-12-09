@@ -1,0 +1,378 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/forecast.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / forecast.py</span><a class='gl-link' href='../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_module_level_'>(module level)</a></li><li><a href='#def-covariance_from_forecast'>covariance_from_forecast</a></li><li><a href='#def-roman_dc1_settings'>roman_dc1_settings</a></li><li><a href='#def-roman_real_configuration'>roman_real_configuration</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>forecast.py</h1>
+<p class='muted'>pycosmolike: 186 lines · 3 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/forecast.py'>on GitHub (0e0d831)</a></p>
+<h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>A forecast's covariance with its survey built as a <a href="../../files/pycosmolike/model.py.html#def-Model">Model</a>. <a href="#def-covariance_from_forecast">covariance_from_forecast</a> takes the resolved settings of a forecast (the survey, the cosmology, the accuracy, and the Gaussian part's model), builds and moves the model, and returns a <a href="../../files/pycosmolike/covariance/covariance.py.html#def-Covariance">Covariance</a> ready to <a href="../../files/pycosmolike/covariance/covariance.py.html#def-Covariance.compute">compute</a>. Two functions give the settings of the Roman real-space project: <a href="#def-roman_real_configuration">roman_real_configuration</a>, the project's own forecast, and <a href="#def-roman_dc1_settings">roman_dc1_settings</a>, the same with the survey of the Roman data challenge DC1. pycosmolike's <code>examples/roman_covariance.py</code> runs the two in turn:</p>
+<pre class='hlb'><code>settings = roman_dc1_settings(params)
+cov = covariance_from_forecast(settings, folder)
+parts = cov.compute()        <span class='hc'># gaussian, ssc, cng, total</span>
+</code></pre>
+<p><strong>Why a module of its own.</strong> The package is layered by dependency, and a lower module never imports a higher one. <code>forecast.py</code> sits above both <code>model.py</code> and <code>covariance/</code>, so that <code>Covariance</code> takes a model without importing <code>Model</code> (the module's docstring).</p>
+<p><strong>What it does the work of.</strong> Outside the C, the core's Python for the covariance (<code>cosmolike_notebook_utils/covariance/</code> of cocoa-cosmolike-core, not mapped on this site): its <code>initialize_forecast</code>, which installs a forecast's survey in CosmoLike's global structures. Here, the forecast's survey is the families': <a href="../../files/pycosmolike/covariance/covariance.py.html#def-Covariance.config_from_forecast">Covariance.config_from_forecast</a> turns the settings into a <a href="../../files/pycosmolike/config.py.html#def-Config">Config</a> (the $n(z)$ files and conventions, the angular bins, the accuracy, NLA or TATT alignments with constant amplitudes, a constant linear bias per lens bin, and Limber galaxy-galaxy lensing), and the model's setup and update write it into the global structures as for a data vector. The Roman settings correspond to <code>configuration</code> of cocoa_roman_real's <a href="../../files/roman_real/covariance/roman_real_covariance.py.html#def-configuration">roman_real_covariance.py</a>, whose base accuracy is in its <code>covariance/default.yaml</code>.</p>
+<p><strong>The forecast's point.</strong> The cosmology is one CAMB run of the settings' cosmology with massless neutrinos (<a href="../../files/pycosmolike/cosmology/camb_run.py.html">pycosmolike/cosmology/camb_run.py</a>), its power tables refined in $\log_{10}k$ by a natural cubic spline (<a href="../../files/pycosmolike/covariance/covariance.py.html#def-refine_power_tables">refine_power_tables</a>, the refinement <code>power_accuracyboost</code> times the boost); the nuisance parameters are the linear biases, named <code>forecast_B1_&lt;i&gt;</code>, and the Gaussian model's alignment amplitudes, <code>forecast_A1_&lt;i&gt;</code>, <code>forecast_A2_&lt;i&gt;</code>, and <code>forecast_BTA_&lt;i&gt;</code>.</p>
+<p><strong>The Roman settings.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>roman_real_configuration</code></th>
+<th><code>roman_dc1_settings</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cosmology</td>
+<td>$\Omega_m = 0.3$, $\Omega_b = 0.04$, $H_0 = 67.32$, $n_s = 0.96605$, $10^9A_s = 2.1$, $w = -1$, massless neutrinos, Takahashi's Halofit</td>
+<td>the point's $\Omega_m$, $\Omega_b$, $H_0$, $n_s$, $10^9A_s$, massless neutrinos</td>
+</tr>
+<tr>
+<td>$n(z)$</td>
+<td><code>data/example1.nz</code>, lenses and sources</td>
+<td><code>dc1_real/challenge1.nz</code>, lenses and sources</td>
+</tr>
+<tr>
+<td>Survey</td>
+<td>2415 square degrees; 41.3 galaxies per $\mathrm{arcmin}^2$ in each catalog, split equally over 8 bins; shape noise 0.30 per component</td>
+<td>the same area; the same densities; shape noise 0.26</td>
+</tr>
+<tr>
+<td>Linear biases</td>
+<td>1.18, 1.40, 1.55, 1.71, 1.90, 2.15, 2.52, and 2.44</td>
+<td>the point's <code>roman_B1_1</code> to <code>roman_B1_8</code></td>
+</tr>
+<tr>
+<td>Angular bins</td>
+<td>15, logarithmic from 2.5 to 250 arcmin</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Fourier bands</td>
+<td>15, from 16 rounded logarithmic edges between $\ell = 30$ and 4001</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Excluded $\gamma_t$ pairs</td>
+<td>(lens, source) = (6, 0), (7, 0), (7, 1)</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Radial panels</td>
+<td>edges at $z = 4$, 2, 1.5, 1, 0.7, 0.4, 0.2, and $10^{-5}$</td>
+<td>the same</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Accuracy.</strong> The base controls (<code>ROMAN_REAL_ACCURACY</code>, the project's <code>covariance/default.yaml</code>) are resolved by <a href="../../files/pycosmolike/covariance/accuracy.py.html#def-covariance_accuracy">covariance_accuracy</a> with an overall boost of 1, 2, 4, or 8; <code>low=True</code> takes the coarse controls of <code>LOW_ACCURACY</code> instead ($\ell_\mathrm{max} = 4096$, the footprint's spectrum to 4096, 31 intervals of the non-Gaussian table, no power refinement, the non-Limber correction to $\ell = 100$).</p>
+<p><strong>Checked.</strong> pycosmolike's <code>tests/roman_configuration.py</code> checks that <code>roman_real_configuration</code> gives cocoa_roman_real's settings bit for bit (the docstring). DC1's covariance at low and full accuracy, computed from these settings, is a frozen reference of <code>tests/test_references.py</code>, and its differences from the C are within the spread of the C's own builds at full accuracy in every block (<code>docs/checks/covariance.md</code>).</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<details><summary>External calls (1)</summary><p><code>dict</code> ×2</p></details>
+</section>
+<section class='def' id='def-covariance_from_forecast'><h3><span class='kind'>function</span>covariance_from_forecast</h3>
+<p class='muted'><a href='#L28-L69'>lines 28–69</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/forecast.py#L28-L69'>GitHub</a></p>
+<div class='notes'><p>The redshift files are checked to exist before CAMB runs. The forecast's model is set up in CosmoLike's global structures, so it takes them from the process's active <code>Model</code>, whose next <code>update</code> or <code>compute_data_vector</code> raises until its <code>activate</code>; <code>Covariance.compute</code> sets the forecast's model up again in the same way if another took the structures meanwhile. The CAMB tables are kept on the returned object (<code>cov.tables</code>).</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The covariance of the forecast&#x27;s survey, its model built and moved to the forecast&#x27;s cosmology (CAMB&#x27;s tables,
+refined in log k) and nuisance (the linear biases; the Gaussian model&#x27;s alignment amplitudes).
+
+Parameters
+----------
+settings : dict
+    The resolved settings of the core&#x27;s covariance layer (`Covariance.settings`).
+project : str
+    The folder the settings&#x27; file names are relative to.
+
+Returns
+-------
+Covariance
+    With its `model` and its CAMB `tables`; `compute` gives the parts.
+
+Notes
+-----
+The forecast&#x27;s model is set up in CosmoLike&#x27;s global structures, so it supersedes the process&#x27;s active `Model`
+(one active `Model` per process; README, The classes): that model&#x27;s next `update` or
+`compute_data_vector` raises until its `activate` sets it up again.
+`Covariance.compute` re-activates the forecast&#x27;s model in the same way if another took the globals meanwhile.
+
+Outside the mapped code, it corresponds to the covariance runner&#x27;s `initialize_forecast`.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/pycosmolike/model.py.html#def-Model.from_config'>Model.from_config</a> <span class='muted'>(pycosmolike/model.py)</span></li>
+</ul>
+<details><summary>External calls (13)</summary><p><code>FileNotFoundError</code>, <code>dict</code>, <code>enumerate</code> ×2, <code>float</code> ×2, <code>len</code>, <code>model.update</code>, <code>os.path.isfile</code>, <code>params.update</code>, <code>pycosmolike.covariance.Covariance</code>, <code>pycosmolike.covariance.Covariance.camb_tables</code>, <code>pycosmolike.covariance.Covariance.config_from_forecast</code>, <code>pycosmolike.covariance.gaussian_model</code>, <code>settings.get</code></p></details>
+</section>
+<section class='def' id='def-roman_dc1_settings'><h3><span class='kind'>function</span>roman_dc1_settings</h3>
+<p class='muted'><a href='#L72-L104'>lines 72–104</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/forecast.py#L72-L104'>GitHub</a></p>
+<div class='notes'><p>The challenge's survey set over the project's configuration: the cosmology of the point, with <code>mnu</code> set to 0 (the forecast requires massless neutrinos; <code>Covariance.config_from_forecast</code> refuses any other value), the challenge's $n(z)$ file, densities, and shape noise, and the point's biases. The file name is relative to the folder later given to <code>covariance_from_forecast</code>.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The covariance settings of the Roman data challenge DC1&#x27;s real-space survey: the Roman real-space project&#x27;s
+forecast configuration, with the challenge&#x27;s survey (its n(z) for lenses and sources, 41.3 galaxies per arcmin^2
+split equally over 8 bins of each, shape noise 0.26 per component), the linear biases of a parameter point, and
+its cosmology with massless neutrinos (the forecast requires them).
+
+Parameters
+----------
+params : dict
+    A parameter point: `omegam`, `omegab`, `H0`, `ns`, `As_1e9`, and `roman_B1_1` to `roman_B1_8`.
+low : bool, default: False
+    The coarse accuracy `LOW_ACCURACY` in place of the configuration&#x27;s own.
+
+Returns
+-------
+dict
+    The resolved settings for `Covariance` and `covariance_from_forecast`; the n(z) file is
+    `dc1_real/challenge1.nz` in the folder given to them.
+
+Notes
+-----
+It corresponds to `configuration` of cocoa_roman_real&#x27;s
+`covariance/roman_real_covariance.py` (here `roman_real_configuration`), with the challenge&#x27;s survey set over it.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-roman_real_configuration'>roman_real_configuration</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>range</code></p></details>
+</section>
+<section class='def' id='def-roman_real_configuration'><h3><span class='kind'>function</span>roman_real_configuration</h3>
+<p class='muted'><a href='#L114-L186'>lines 114–186</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/forecast.py#L114-L186'>GitHub</a></p>
+<div class='notes'><p><code>accuracy_boost</code> and keyword overrides of the base controls are passed to <code>covariance_accuracy</code>; the Gaussian part's model (<code>gaussian</code>) goes through <a href="../../files/pycosmolike/covariance/covariance.py.html#def-gaussian_model">gaussian_model</a>. Band $i$ holds the integers from <code>band_first[i]</code> to <code>band_last[i]</code>, the edges being <code>np.rint(np.geomspace(30, 4001, 16))</code>.</p></div>
+
+<details open><summary>Docstring</summary><pre class='doc'>The Roman real-space project&#x27;s forecast configuration: its survey, cosmology, and accuracy, resolved.
+
+Parameters
+----------
+accuracy_boost : int, optional
+    1, 2, 4, or 8 refines the base accuracy (`ROMAN_REAL_ACCURACY`); by default, its own (1).
+gaussian : dict, optional
+    The Gaussian part&#x27;s non-Limber and alignment model (`gaussian_model`).
+**accuracy_overrides
+    Controls of `covariance_accuracy` in place of the base&#x27;s.
+
+Returns
+-------
+dict
+    The resolved settings: the cosmology of the one CAMB run (massless neutrinos), the n(z) files (the project&#x27;s
+    `data/example1.nz`), the excluded GGL pairs, the Fourier bands, the halo-mass panels, the survey (2415 square
+    degrees, 41.3 galaxies per arcmin^2 in each catalog split equally over 8 bins, shape noise 0.30 per component,
+    the project&#x27;s linear biases), the angular bins and radial panels, the resolved accuracy, and the Gaussian
+    model.
+
+Notes
+-----
+It corresponds to `configuration` of cocoa_roman_real&#x27;s
+`covariance/roman_real_covariance.py`, which reads its base accuracy from `covariance/default.yaml`; the values
+are the same, bit for bit (tests/roman_configuration.py).</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='../../files/pycosmolike/covariance/accuracy.py.html#def-covariance_accuracy'>covariance_accuracy</a> <span class='muted'>(pycosmolike/covariance/accuracy.py)</span></li>
+<li><a href='../../files/pycosmolike/covariance/accuracy.py.html#def-halo_mass_edges'>halo_mass_edges</a> <span class='muted'>(pycosmolike/covariance/accuracy.py)</span></li>
+</ul>
+<p><strong>Called by</strong> <a href='#def-roman_dc1_settings'>roman_dc1_settings</a></p>
+<details><summary>External calls (8)</summary><p><code>base.update</code>, <code>dict</code>, <code>len</code>, <code>numpy.array</code>, <code>numpy.geomspace</code> ×2, <code>numpy.rint</code>, <code>pycosmolike.covariance.gaussian_model</code>, <code>settings.update</code></p></details>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/forecast.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;A forecast&#x27;s covariance with its survey built as a model.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Functions</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>---------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>covariance_from_forecast : The covariance of a forecast&#x27;s survey, its `Model` built and moved to the forecast&#x27;s point.</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>roman_real_configuration : The Roman real-space project&#x27;s forecast configuration.</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>roman_dc1_settings : The covariance settings of the Roman data challenge DC1&#x27;s real-space survey.</span></span>
+<span class="line" id="L8"><span class="ln">8</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>Notes</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>-----</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>This module sits above both `model.py` and `covariance.py` (the design page&#x27;s package is layered by dependency: a</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>lower module never imports a higher one), so that the covariance does not import the model it is given.</span></span>
+<span class="line" id="L13"><span class="ln">13</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L15"><span class="ln">15</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hk'>import</span> os</span>
+<span class="line" id="L17"><span class="ln">17</span></span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L19"><span class="ln">19</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hk'>from</span> pycosmolike.covariance <span class='hk'>import</span> Covariance, gaussian_model</span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hk'>from</span> pycosmolike.covariance.accuracy <span class='hk'>import</span> covariance_accuracy, halo_mass_edges</span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hk'>from</span> pycosmolike.model <span class='hk'>import</span> Model</span>
+<span class="line" id="L23"><span class="ln">23</span></span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hc'># A coarse accuracy for a quick covariance (the tests&#x27; COV_LOW): the core&#x27;s accuracy controls it overrides.</span></span>
+<span class="line" id="L25"><span class="ln">25</span>LOW_ACCURACY = <span class='hb'>dict</span>(ell_max=<span class='hn'>4096</span>, mask_ell_max=<span class='hn'>4096</span>, ng_ell_intervals=<span class='hn'>31</span>, power_accuracyboost=<span class='hn'>1</span>, nonlimber_lmax=<span class='hn'>100</span>)</span>
+<span class="line" id="L26"><span class="ln">26</span></span>
+<span class="line" id="L27"><span class="ln">27</span></span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hk'>def</span> covariance_from_forecast(settings: <span class='hb'>dict</span>, project: <span class='hb'>str</span>) -&gt; Covariance:</span>
+<span class="line" id="L29"><span class="ln">29</span>    <span class='hs'>&quot;&quot;&quot;The covariance of the forecast&#x27;s survey, its model built and moved to the forecast&#x27;s cosmology (CAMB&#x27;s tables,</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>    refined in log k) and nuisance (the linear biases; the Gaussian model&#x27;s alignment amplitudes).</span></span>
+<span class="line" id="L31"><span class="ln">31</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>    Parameters</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>    settings : dict</span></span>
+<span class="line" id="L35"><span class="ln">35</span><span class='hs'>        The resolved settings of the core&#x27;s covariance layer (`Covariance.settings`).</span></span>
+<span class="line" id="L36"><span class="ln">36</span><span class='hs'>    project : str</span></span>
+<span class="line" id="L37"><span class="ln">37</span><span class='hs'>        The folder the settings&#x27; file names are relative to.</span></span>
+<span class="line" id="L38"><span class="ln">38</span></span>
+<span class="line" id="L39"><span class="ln">39</span><span class='hs'>    Returns</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hs'>    -------</span></span>
+<span class="line" id="L41"><span class="ln">41</span><span class='hs'>    Covariance</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hs'>        With its `model` and its CAMB `tables`; `compute` gives the parts.</span></span>
+<span class="line" id="L43"><span class="ln">43</span></span>
+<span class="line" id="L44"><span class="ln">44</span><span class='hs'>    Notes</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>    -----</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>    The forecast&#x27;s model is set up in CosmoLike&#x27;s global structures, so it supersedes the process&#x27;s active `Model`</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>    (one active `Model` per process; README, The classes): that model&#x27;s next `update` or</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>    `compute_data_vector` raises until its `activate` sets it up again.</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>    `Covariance.compute` re-activates the forecast&#x27;s model in the same way if another took the globals meanwhile.</span></span>
+<span class="line" id="L50"><span class="ln">50</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>    Outside the mapped code, it corresponds to the covariance runner&#x27;s `initialize_forecast`.</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L53"><span class="ln">53</span>    cfg = Covariance.config_from_forecast(settings, project)</span>
+<span class="line" id="L54"><span class="ln">54</span>    <span class='hk'>for</span> f <span class='hk'>in</span> (cfg.survey.lens_nz_file, cfg.survey.source_nz_file):</span>
+<span class="line" id="L55"><span class="ln">55</span>        <span class='hk'>if</span> <span class='hk'>not</span> os.path.isfile(f):</span>
+<span class="line" id="L56"><span class="ln">56</span>            <span class='hk'>raise</span> FileNotFoundError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>forecast needs redshift file </span><span class='hs'>{</span>f<span class='hs'>}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L57"><span class="ln">57</span>    c = settings[<span class='hs'>&quot;</span><span class='hs'>cosmology</span><span class='hs'>&quot;</span>]</span>
+<span class="line" id="L58"><span class="ln">58</span>    tables = Covariance.camb_tables(settings)</span>
+<span class="line" id="L59"><span class="ln">59</span>    model = Model.<a href="../../files/pycosmolike/model.py.html#def-Model.from_config" title="Model.from_config in pycosmolike/model.py">from_config</a>(cfg)</span>
+<span class="line" id="L60"><span class="ln">60</span>    nsource = <span class='hb'>len</span>(settings[<span class='hs'>&quot;</span><span class='hs'>source_density_arcmin2</span><span class='hs'>&quot;</span>])</span>
+<span class="line" id="L61"><span class="ln">61</span>    gaussian = gaussian_model(gaussian=settings.get(<span class='hs'>&quot;</span><span class='hs'>gaussian</span><span class='hs'>&quot;</span>, Covariance.GAUSSIAN_DEFAULT), nsource=nsource)</span>
+<span class="line" id="L62"><span class="ln">62</span>    p = Covariance.FORECAST_PREFIX</span>
+<span class="line" id="L63"><span class="ln">63</span>    params = {<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>p<span class='hs'>}</span><span class='hs'>B1_</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>: <span class='hb'>float</span>(b) <span class='hk'>for</span> i, b <span class='hk'>in</span> <span class='hb'>enumerate</span>(settings[<span class='hs'>&quot;</span><span class='hs'>bias</span><span class='hs'>&quot;</span>])}</span>
+<span class="line" id="L64"><span class="ln">64</span>    <span class='hk'>for</span> name, key <span class='hk'>in</span> ((<span class='hs'>&quot;</span><span class='hs'>A1</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>A1_</span><span class='hs'>&quot;</span>), (<span class='hs'>&quot;</span><span class='hs'>A2</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>A2_</span><span class='hs'>&quot;</span>), (<span class='hs'>&quot;</span><span class='hs'>B_TA</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>BTA_</span><span class='hs'>&quot;</span>)):</span>
+<span class="line" id="L65"><span class="ln">65</span>        params.update({<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>{</span>p<span class='hs'>}</span><span class='hs'>{</span>key<span class='hs'>}</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>: <span class='hb'>float</span>(v) <span class='hk'>for</span> i, v <span class='hk'>in</span> <span class='hb'>enumerate</span>(gaussian[name])})</span>
+<span class="line" id="L66"><span class="ln">66</span>    model.update(params, <span class='hb'>dict</span>(tables, omegam=c[<span class='hs'>&quot;</span><span class='hs'>omegam</span><span class='hs'>&quot;</span>], omegab=c[<span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>], H0=c[<span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>]))</span>
+<span class="line" id="L67"><span class="ln">67</span>    cov = Covariance(settings, project, model)</span>
+<span class="line" id="L68"><span class="ln">68</span>    cov.tables = tables</span>
+<span class="line" id="L69"><span class="ln">69</span>    <span class='hk'>return</span> cov</span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hk'>def</span> roman_dc1_settings(params: <span class='hb'>dict</span>, low: <span class='hb'>bool</span> = <span class='hk'>False</span>) -&gt; <span class='hb'>dict</span>:</span>
+<span class="line" id="L73"><span class="ln">73</span>    <span class='hs'>&quot;&quot;&quot;The covariance settings of the Roman data challenge DC1&#x27;s real-space survey: the Roman real-space project&#x27;s</span></span>
+<span class="line" id="L74"><span class="ln">74</span><span class='hs'>    forecast configuration, with the challenge&#x27;s survey (its n(z) for lenses and sources, 41.3 galaxies per arcmin^2</span></span>
+<span class="line" id="L75"><span class="ln">75</span><span class='hs'>    split equally over 8 bins of each, shape noise 0.26 per component), the linear biases of a parameter point, and</span></span>
+<span class="line" id="L76"><span class="ln">76</span><span class='hs'>    its cosmology with massless neutrinos (the forecast requires them).</span></span>
+<span class="line" id="L77"><span class="ln">77</span></span>
+<span class="line" id="L78"><span class="ln">78</span><span class='hs'>    Parameters</span></span>
+<span class="line" id="L79"><span class="ln">79</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hs'>    params : dict</span></span>
+<span class="line" id="L81"><span class="ln">81</span><span class='hs'>        A parameter point: `omegam`, `omegab`, `H0`, `ns`, `As_1e9`, and `roman_B1_1` to `roman_B1_8`.</span></span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hs'>    low : bool, default: False</span></span>
+<span class="line" id="L83"><span class="ln">83</span><span class='hs'>        The coarse accuracy `LOW_ACCURACY` in place of the configuration&#x27;s own.</span></span>
+<span class="line" id="L84"><span class="ln">84</span></span>
+<span class="line" id="L85"><span class="ln">85</span><span class='hs'>    Returns</span></span>
+<span class="line" id="L86"><span class="ln">86</span><span class='hs'>    -------</span></span>
+<span class="line" id="L87"><span class="ln">87</span><span class='hs'>    dict</span></span>
+<span class="line" id="L88"><span class="ln">88</span><span class='hs'>        The resolved settings for `Covariance` and `covariance_from_forecast`; the n(z) file is</span></span>
+<span class="line" id="L89"><span class="ln">89</span><span class='hs'>        `dc1_real/challenge1.nz` in the folder given to them.</span></span>
+<span class="line" id="L90"><span class="ln">90</span></span>
+<span class="line" id="L91"><span class="ln">91</span><span class='hs'>    Notes</span></span>
+<span class="line" id="L92"><span class="ln">92</span><span class='hs'>    -----</span></span>
+<span class="line" id="L93"><span class="ln">93</span><span class='hs'>    It corresponds to `configuration` of cocoa_roman_real&#x27;s</span></span>
+<span class="line" id="L94"><span class="ln">94</span><span class='hs'>    `covariance/roman_real_covariance.py` (here `roman_real_configuration`), with the challenge&#x27;s survey set over it.</span></span>
+<span class="line" id="L95"><span class="ln">95</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L96"><span class="ln">96</span>    s = <a href="#def-roman_real_configuration" title="roman_real_configuration in pycosmolike/forecast.py">roman_real_configuration</a>(**(LOW_ACCURACY <span class='hk'>if</span> low <span class='hk'>else</span> {}))</span>
+<span class="line" id="L97"><span class="ln">97</span>    s[<span class='hs'>&quot;</span><span class='hs'>cosmology</span><span class='hs'>&quot;</span>].update(omegam=params[<span class='hs'>&quot;</span><span class='hs'>omegam</span><span class='hs'>&quot;</span>], omegab=params[<span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>], H0=params[<span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>], ns=params[<span class='hs'>&quot;</span><span class='hs'>ns</span><span class='hs'>&quot;</span>],</span>
+<span class="line" id="L98"><span class="ln">98</span>                          As_1e9=params[<span class='hs'>&quot;</span><span class='hs'>As_1e9</span><span class='hs'>&quot;</span>], mnu=<span class='hn'>0.0</span>)</span>
+<span class="line" id="L99"><span class="ln">99</span>    s[<span class='hs'>&quot;</span><span class='hs'>lens_file</span><span class='hs'>&quot;</span>] = s[<span class='hs'>&quot;</span><span class='hs'>source_file</span><span class='hs'>&quot;</span>] = <span class='hs'>&quot;</span><span class='hs'>dc1_real/challenge1.nz</span><span class='hs'>&quot;</span></span>
+<span class="line" id="L100"><span class="ln">100</span>    s[<span class='hs'>&quot;</span><span class='hs'>lens_density_arcmin2</span><span class='hs'>&quot;</span>] = [<span class='hn'>41.3</span>/<span class='hn'>8</span>]*<span class='hn'>8</span></span>
+<span class="line" id="L101"><span class="ln">101</span>    s[<span class='hs'>&quot;</span><span class='hs'>source_density_arcmin2</span><span class='hs'>&quot;</span>] = [<span class='hn'>41.3</span>/<span class='hn'>8</span>]*<span class='hn'>8</span></span>
+<span class="line" id="L102"><span class="ln">102</span>    s[<span class='hs'>&quot;</span><span class='hs'>sigma_e_component</span><span class='hs'>&quot;</span>] = [<span class='hn'>0.26</span>]*<span class='hn'>8</span></span>
+<span class="line" id="L103"><span class="ln">103</span>    s[<span class='hs'>&quot;</span><span class='hs'>bias</span><span class='hs'>&quot;</span>] = [params[<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>roman_B1_</span><span class='hs'>{</span>i+<span class='hn'>1</span><span class='hs'>}</span><span class='hs'>&quot;</span>] <span class='hk'>for</span> i <span class='hk'>in</span> <span class='hb'>range</span>(<span class='hn'>8</span>)]</span>
+<span class="line" id="L104"><span class="ln">104</span>    <span class='hk'>return</span> s</span>
+<span class="line" id="L105"><span class="ln">105</span></span>
+<span class="line" id="L106"><span class="ln">106</span></span>
+<span class="line" id="L107"><span class="ln">107</span><span class='hc'># The Roman real-space project&#x27;s base accuracy of the covariance (cocoa_roman_real&#x27;s `covariance/default.yaml`).</span></span>
+<span class="line" id="L108"><span class="ln">108</span>ROMAN_REAL_ACCURACY = <span class='hb'>dict</span>(accuracy_boost=<span class='hn'>1</span>, ell_max=<span class='hn'>100000</span>, mask_ell_max=<span class='hn'>32768</span>, ng_ell_intervals=<span class='hn'>127</span>,</span>
+<span class="line" id="L109"><span class="ln">109</span>                           non_gaussian_accuracyboost=<span class='hn'>1</span>, window_accuracyboost=<span class='hn'>1</span>, core_accuracyboost=<span class='hn'>1</span>,</span>
+<span class="line" id="L110"><span class="ln">110</span>                           power_accuracyboost=<span class='hn'>8</span>, response_step=<span class='hn'>0.00005</span>, integration_accuracy=<span class='hn'>0</span>, nonlimber_lmax=<span class='hn'>1000</span>,</span>
+<span class="line" id="L111"><span class="ln">111</span>                           nonlimber_accuracyboost=<span class='hn'>2</span>)</span>
+<span class="line" id="L112"><span class="ln">112</span></span>
+<span class="line" id="L113"><span class="ln">113</span></span>
+<span class="line" id="L114"><span class="ln">114</span><span class='hk'>def</span> roman_real_configuration(accuracy_boost: <span class='hb'>int</span> = <span class='hk'>None</span>, gaussian: <span class='hb'>dict</span> = <span class='hk'>None</span>, **accuracy_overrides) -&gt; <span class='hb'>dict</span>:</span>
+<span class="line" id="L115"><span class="ln">115</span>    <span class='hs'>&quot;&quot;&quot;The Roman real-space project&#x27;s forecast configuration: its survey, cosmology, and accuracy, resolved.</span></span>
+<span class="line" id="L116"><span class="ln">116</span></span>
+<span class="line" id="L117"><span class="ln">117</span><span class='hs'>    Parameters</span></span>
+<span class="line" id="L118"><span class="ln">118</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L119"><span class="ln">119</span><span class='hs'>    accuracy_boost : int, optional</span></span>
+<span class="line" id="L120"><span class="ln">120</span><span class='hs'>        1, 2, 4, or 8 refines the base accuracy (`ROMAN_REAL_ACCURACY`); by default, its own (1).</span></span>
+<span class="line" id="L121"><span class="ln">121</span><span class='hs'>    gaussian : dict, optional</span></span>
+<span class="line" id="L122"><span class="ln">122</span><span class='hs'>        The Gaussian part&#x27;s non-Limber and alignment model (`gaussian_model`).</span></span>
+<span class="line" id="L123"><span class="ln">123</span><span class='hs'>    **accuracy_overrides</span></span>
+<span class="line" id="L124"><span class="ln">124</span><span class='hs'>        Controls of `covariance_accuracy` in place of the base&#x27;s.</span></span>
+<span class="line" id="L125"><span class="ln">125</span></span>
+<span class="line" id="L126"><span class="ln">126</span><span class='hs'>    Returns</span></span>
+<span class="line" id="L127"><span class="ln">127</span><span class='hs'>    -------</span></span>
+<span class="line" id="L128"><span class="ln">128</span><span class='hs'>    dict</span></span>
+<span class="line" id="L129"><span class="ln">129</span><span class='hs'>        The resolved settings: the cosmology of the one CAMB run (massless neutrinos), the n(z) files (the project&#x27;s</span></span>
+<span class="line" id="L130"><span class="ln">130</span><span class='hs'>        `data/example1.nz`), the excluded GGL pairs, the Fourier bands, the halo-mass panels, the survey (2415 square</span></span>
+<span class="line" id="L131"><span class="ln">131</span><span class='hs'>        degrees, 41.3 galaxies per arcmin^2 in each catalog split equally over 8 bins, shape noise 0.30 per component,</span></span>
+<span class="line" id="L132"><span class="ln">132</span><span class='hs'>        the project&#x27;s linear biases), the angular bins and radial panels, the resolved accuracy, and the Gaussian</span></span>
+<span class="line" id="L133"><span class="ln">133</span><span class='hs'>        model.</span></span>
+<span class="line" id="L134"><span class="ln">134</span></span>
+<span class="line" id="L135"><span class="ln">135</span><span class='hs'>    Notes</span></span>
+<span class="line" id="L136"><span class="ln">136</span><span class='hs'>    -----</span></span>
+<span class="line" id="L137"><span class="ln">137</span><span class='hs'>    It corresponds to `configuration` of cocoa_roman_real&#x27;s</span></span>
+<span class="line" id="L138"><span class="ln">138</span><span class='hs'>    `covariance/roman_real_covariance.py`, which reads its base accuracy from `covariance/default.yaml`; the values</span></span>
+<span class="line" id="L139"><span class="ln">139</span><span class='hs'>    are the same, bit for bit (tests/roman_configuration.py).</span></span>
+<span class="line" id="L140"><span class="ln">140</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L141"><span class="ln">141</span>    base = <span class='hb'>dict</span>(ROMAN_REAL_ACCURACY)</span>
+<span class="line" id="L142"><span class="ln">142</span>    base.update(accuracy_overrides)</span>
+<span class="line" id="L143"><span class="ln">143</span>    <span class='hk'>if</span> accuracy_boost <span class='hk'>is</span> <span class='hk'>not</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L144"><span class="ln">144</span>        base[<span class='hs'>&quot;</span><span class='hs'>accuracy_boost</span><span class='hs'>&quot;</span>] = accuracy_boost</span>
+<span class="line" id="L145"><span class="ln">145</span>    numerical = <a href="../../files/pycosmolike/covariance/accuracy.py.html#def-covariance_accuracy" title="covariance_accuracy in pycosmolike/covariance/accuracy.py">covariance_accuracy</a>(**base)</span>
+<span class="line" id="L146"><span class="ln">146</span>    <span class='hc'># 16 rounded log-spaced edges: 15 Fourier bands from l = 30 to 4000, band i the integers band_first[i] to</span></span>
+<span class="line" id="L147"><span class="ln">147</span>    <span class='hc'># band_last[i].</span></span>
+<span class="line" id="L148"><span class="ln">148</span>    band_edges = np.rint(np.geomspace(<span class='hn'>30</span>, <span class='hn'>4001</span>, <span class='hn'>16</span>)).astype(np.int32)</span>
+<span class="line" id="L149"><span class="ln">149</span>    settings = {</span>
+<span class="line" id="L150"><span class="ln">150</span>        <span class='hs'>&quot;</span><span class='hs'>cosmology</span><span class='hs'>&quot;</span>: {</span>
+<span class="line" id="L151"><span class="ln">151</span>            <span class='hs'>&quot;</span><span class='hs'>omegam</span><span class='hs'>&quot;</span>: <span class='hn'>0.3</span>,</span>
+<span class="line" id="L152"><span class="ln">152</span>            <span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>: <span class='hn'>0.04</span>,</span>
+<span class="line" id="L153"><span class="ln">153</span>            <span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>: <span class='hn'>67.32</span>,</span>
+<span class="line" id="L154"><span class="ln">154</span>            <span class='hs'>&quot;</span><span class='hs'>ns</span><span class='hs'>&quot;</span>: <span class='hn'>0.96605</span>,</span>
+<span class="line" id="L155"><span class="ln">155</span>            <span class='hs'>&quot;</span><span class='hs'>As_1e9</span><span class='hs'>&quot;</span>: <span class='hn'>2.1</span>,</span>
+<span class="line" id="L156"><span class="ln">156</span>            <span class='hs'>&quot;</span><span class='hs'>w</span><span class='hs'>&quot;</span>: -<span class='hn'>1.0</span>,</span>
+<span class="line" id="L157"><span class="ln">157</span>            <span class='hs'>&quot;</span><span class='hs'>w0pwa</span><span class='hs'>&quot;</span>: -<span class='hn'>1.0</span>,</span>
+<span class="line" id="L158"><span class="ln">158</span>            <span class='hs'>&quot;</span><span class='hs'>mnu</span><span class='hs'>&quot;</span>: <span class='hn'>0.0</span>,</span>
+<span class="line" id="L159"><span class="ln">159</span>            <span class='hs'>&quot;</span><span class='hs'>AccuracyBoost</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>,</span>
+<span class="line" id="L160"><span class="ln">160</span>            <span class='hs'>&quot;</span><span class='hs'>CLAccuracyBoost</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>,</span>
+<span class="line" id="L161"><span class="ln">161</span>            <span class='hs'>&quot;</span><span class='hs'>CAMBAccuracyBoost</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>,</span>
+<span class="line" id="L162"><span class="ln">162</span>            <span class='hs'>&quot;</span><span class='hs'>kmax</span><span class='hs'>&quot;</span>: <span class='hn'>20.0</span>,</span>
+<span class="line" id="L163"><span class="ln">163</span>            <span class='hs'>&quot;</span><span class='hs'>k_per_logint</span><span class='hs'>&quot;</span>: <span class='hn'>20</span>,</span>
+<span class="line" id="L164"><span class="ln">164</span>            <span class='hs'>&quot;</span><span class='hs'>non_linear_emul</span><span class='hs'>&quot;</span>: <span class='hn'>2</span>,</span>
+<span class="line" id="L165"><span class="ln">165</span>            <span class='hs'>&quot;</span><span class='hs'>lens_potential_accuracy</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>,</span>
+<span class="line" id="L166"><span class="ln">166</span>            <span class='hs'>&quot;</span><span class='hs'>halofit_version</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>takahashi</span><span class='hs'>&quot;</span>,</span>
+<span class="line" id="L167"><span class="ln">167</span>        },</span>
+<span class="line" id="L168"><span class="ln">168</span>        <span class='hs'>&quot;</span><span class='hs'>lens_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>data/example1.nz</span><span class='hs'>&quot;</span>,</span>
+<span class="line" id="L169"><span class="ln">169</span>        <span class='hs'>&quot;</span><span class='hs'>source_file</span><span class='hs'>&quot;</span>: <span class='hs'>&quot;</span><span class='hs'>data/example1.nz</span><span class='hs'>&quot;</span>,</span>
+<span class="line" id="L170"><span class="ln">170</span>        <span class='hs'>&quot;</span><span class='hs'>photoz_interpolation</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>,</span>
+<span class="line" id="L171"><span class="ln">171</span>        <span class='hs'>&quot;</span><span class='hs'>photoz_zmid</span><span class='hs'>&quot;</span>: <span class='hn'>0</span>,</span>
+<span class="line" id="L172"><span class="ln">172</span>        <span class='hs'>&quot;</span><span class='hs'>excluded_gammat</span><span class='hs'>&quot;</span>: [[<span class='hn'>6</span>, <span class='hn'>0</span>], [<span class='hn'>7</span>, <span class='hn'>0</span>], [<span class='hn'>7</span>, <span class='hn'>1</span>]],</span>
+<span class="line" id="L173"><span class="ln">173</span>        <span class='hs'>&quot;</span><span class='hs'>band_first</span><span class='hs'>&quot;</span>: band_edges[:-<span class='hn'>1</span>],</span>
+<span class="line" id="L174"><span class="ln">174</span>        <span class='hs'>&quot;</span><span class='hs'>band_last</span><span class='hs'>&quot;</span>: band_edges[<span class='hn'>1</span>:]-<span class='hn'>1</span>,</span>
+<span class="line" id="L175"><span class="ln">175</span>        <span class='hs'>&quot;</span><span class='hs'>lnm_edges</span><span class='hs'>&quot;</span>: <a href="../../files/pycosmolike/covariance/accuracy.py.html#def-halo_mass_edges" title="halo_mass_edges in pycosmolike/covariance/accuracy.py">halo_mass_edges</a>(),</span>
+<span class="line" id="L176"><span class="ln">176</span>        <span class='hs'>&quot;</span><span class='hs'>area_deg2</span><span class='hs'>&quot;</span>: <span class='hn'>2415.0</span>,</span>
+<span class="line" id="L177"><span class="ln">177</span>        <span class='hs'>&quot;</span><span class='hs'>lens_density_arcmin2</span><span class='hs'>&quot;</span>: [<span class='hn'>41.3</span>/<span class='hn'>8</span>]*<span class='hn'>8</span>,</span>
+<span class="line" id="L178"><span class="ln">178</span>        <span class='hs'>&quot;</span><span class='hs'>source_density_arcmin2</span><span class='hs'>&quot;</span>: [<span class='hn'>41.3</span>/<span class='hn'>8</span>]*<span class='hn'>8</span>,</span>
+<span class="line" id="L179"><span class="ln">179</span>        <span class='hs'>&quot;</span><span class='hs'>sigma_e_component</span><span class='hs'>&quot;</span>: [<span class='hn'>0.30</span>]*<span class='hn'>8</span>,</span>
+<span class="line" id="L180"><span class="ln">180</span>        <span class='hs'>&quot;</span><span class='hs'>bias</span><span class='hs'>&quot;</span>: [<span class='hn'>1.18</span>, <span class='hn'>1.40</span>, <span class='hn'>1.55</span>, <span class='hn'>1.71</span>, <span class='hn'>1.90</span>, <span class='hn'>2.15</span>, <span class='hn'>2.52</span>, <span class='hn'>2.44</span>],</span>
+<span class="line" id="L181"><span class="ln">181</span>        <span class='hs'>&quot;</span><span class='hs'>theta_edges_arcmin</span><span class='hs'>&quot;</span>: np.geomspace(start=<span class='hn'>2.5</span>, stop=<span class='hn'>250.0</span>, num=<span class='hn'>16</span>),</span>
+<span class="line" id="L182"><span class="ln">182</span>        <span class='hs'>&quot;</span><span class='hs'>a_edges</span><span class='hs'>&quot;</span>: <span class='hn'>1.0</span>/(<span class='hn'>1.0</span>+np.array([<span class='hn'>4.0</span>, <span class='hn'>2.</span>, <span class='hn'>1.5</span>, <span class='hn'>1.</span>, <span class='hn'>.7</span>, <span class='hn'>.4</span>, <span class='hn'>.2</span>, <span class='hn'>1.e-5</span>])),</span>
+<span class="line" id="L183"><span class="ln">183</span>    }</span>
+<span class="line" id="L184"><span class="ln">184</span>    settings.update(numerical)</span>
+<span class="line" id="L185"><span class="ln">185</span>    settings[<span class='hs'>&quot;</span><span class='hs'>gaussian</span><span class='hs'>&quot;</span>] = gaussian_model(gaussian=gaussian, nsource=<span class='hb'>len</span>(settings[<span class='hs'>&quot;</span><span class='hs'>source_density_arcmin2</span><span class='hs'>&quot;</span>]))</span>
+<span class="line" id="L186"><span class="ln">186</span>    <span class='hk'>return</span> settings</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script></body></html>

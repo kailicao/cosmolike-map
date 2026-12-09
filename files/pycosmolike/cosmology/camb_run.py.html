@@ -1,0 +1,391 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/cosmology/camb_run.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / cosmology/camb_run.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-likelihood_grids'>likelihood_grids</a></li><li><a href='#def-likelihood_grids_dc1'>likelihood_grids_dc1</a></li><li><a href='#def-likelihood_tables'>likelihood_tables</a></li><li><a href='#def-likelihood_tables.interp'>likelihood_tables.interp</a></li><li><a href='#def-camb_tables'>camb_tables</a></li><li><a href='#def-camb_tables.As'>camb_tables.As</a></li><li><a href='#def-camb_tables.wa'>camb_tables.wa</a></li><li><a href='#def-camb_tables.omegabh2'>camb_tables.omegabh2</a></li><li><a href='#def-camb_tables.omegach2'>camb_tables.omegach2</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>cosmology/camb_run.py</h1>
+<p class='muted'>pycosmolike: 255 lines · 9 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py'>on GitHub (0e0d831)</a></p>
+<h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>One CAMB run, in two forms. <code>likelihood_tables</code> gives the tables <a href="../../../files/pycosmolike/model.py.html#def-Model.update">Model.update</a> takes, from a dictionary of the cosmological parameters (<code>omegam</code>, <code>omegab</code>, <code>H0</code>, <code>ns</code>, <code>As_1e9</code>, and optionally <code>mnu</code> and <code>tau</code>): CAMB with the settings of the Roman data challenge's runs, on the grids of cocoa_roman_real's likelihood from <code>likelihood_grids</code>, or, under the version "dc1", on the June 2025 likelihoods' grids from <code>likelihood_grids_dc1</code>, which differ between real and Fourier space. It corresponds to <code>set_cosmo_related</code> of <a href="../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html">roman_real/likelihood/_cosmolike_prototype_base.py</a>; the package's tests take their tables from it (<code>tests/camb_inputs.py</code>). <code>camb_tables</code> gives the tables of a covariance forecast's cosmology in the provider's keys (the keys of <a href="../../../files/pycosmolike/cosmology/provider.py.html#def-TablesProvider">TablesProvider</a>). It is called by <a href="../../../files/pycosmolike/covariance/covariance.py.html#def-Covariance.camb_tables">Covariance.camb_tables</a> for <a href="../../../files/pycosmolike/forecast.py.html">pycosmolike/forecast.py</a>; the data vectors take their tables from a provider instead. Outside the mapped code, <a href="#def-camb_tables">camb_tables</a> corresponds to <code>get_camb_cosmology</code> of the core's <a href="https://github.com/CosmoLike/cocoa-cosmolike-core/blob/3ab49b0/cosmolike_notebook_utils/camb_cosmology.py"><code>cosmolike_notebook_utils/camb_cosmology.py</code></a>, whose docstring describes the grids; it keeps that function's operations in their order, so that the tables are the same bit for bit (the module's docstring names the test, <code>tests/camb_tables.py</code>). CAMB is imported at the first call.</p>
+<p><strong>The grids,</strong> those of cocoa_roman_real's likelihood: a redshift grid for the distances (dense to $z = 3$, coarser to 50.1, and a few nodes near recombination, 1070 to 1100), a grid for the power spectra (to $z = 49.99$, refined by a dyadic factor of the boost, as the likelihood refines it), the 140 redshifts at which CAMB is asked for $P(k)$ (its transfer module takes at most 256), and $\log_{10}k$ from $-4.99$ to 2 in $1/\mathrm{Mpc}$, converted to $h/\mathrm{Mpc}$ at the end. The overall boost gives a third of its excess over 1 to CAMB's own accuracy, which raises its $k_\mathrm{max}$ and <code>k_per_logint</code>.</p>
+<p><strong>The growth.</strong> $G(z) = \sqrt{P_\mathrm{lin}(k_G,z)/P_\mathrm{lin}(k_G,0)}\,(1+z)$ at $k_G = 0.05/\mathrm{Mpc}$, on the distances' grid up to the last node of the power grid, divided by its value there, so that $D = G\,a$ with $G = 1$ at $z = 49.99$.</p>
+<p><strong>Nonlinear power.</strong> CAMB's halofit (<code>non_linear_emul</code> 2, the default), or, with 1, the EuclidEmulator2 boost applied to $P_\mathrm{lin}$ below $z = 10$ (the boost set to 1 below $k = 8.73\times10^{-3}\,h/\mathrm{Mpc}$), as in the likelihood.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-likelihood_grids'><h3><span class='kind'>function</span>likelihood_grids</h3>
+<p class='muted'><a href='#L34-L44'>lines 34–44</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L34-L44'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The z_1D, z_2D, and log10 k (1/Mpc) grids of cocoa_roman_real&#x27;s likelihood at an accuracy boost.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-likelihood_tables'>likelihood_tables</a></p>
+<details><summary>External calls (7)</summary><p><code>int</code> ×6, <code>max</code> ×4, <code>min</code>, <code>numpy.ceil</code>, <code>numpy.concatenate</code> ×2, <code>numpy.linspace</code> ×6, <code>numpy.log2</code></p></details>
+</section>
+<section class='def' id='def-likelihood_grids_dc1'><h3><span class='kind'>function</span>likelihood_grids_dc1</h3>
+<p class='muted'><a href='#L47-L64'>lines 47–64</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L47-L64'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>The z_1D, z_2D, and log10 k grids of the June 2025 likelihoods (&quot;dc1&quot;), which differ between the two spaces.
+
+Real space (cocoa_roman_real 8a13be5): nz_interp_2d = min(60 + 15 boost, 150), nk_interp_2d = 500 + 250 boost;
+Fourier space (cocoa_roman_fourier 407a35a): 80 and 600 in place of 60 and 500. The node z = 3.0 appears twice in
+z_1D, as in the 2025 code, which accepted it (`docs/versions.md`, point 9).</pre></details>
+
+
+<p><strong>Called by</strong> <a href='#def-likelihood_tables'>likelihood_tables</a></p>
+<details><summary>External calls (5)</summary><p><code>int</code> ×6, <code>max</code> ×4, <code>min</code>, <code>numpy.concatenate</code> ×3, <code>numpy.linspace</code> ×6</p></details>
+</section>
+<section class='def' id='def-likelihood_tables'><h3><span class='kind'>function</span>likelihood_tables</h3>
+<p class='muted'><a href='#L67-L141'>lines 67–141</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L67-L141'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Run CAMB once and return the tables `Model.update` takes, from the cosmological parameters.
+
+Parameters
+----------
+params : dict
+    The cosmology: `omegam` (massive neutrinos included), `omegab`, `H0` in km/s/Mpc, `ns`, `As_1e9` (10^9 A_s),
+    and optionally `mnu` in eV (one massive state; default 0.06) and `tau` (default the challenge&#x27;s); w = -1.
+    Other entries (the nuisance parameters, say) are ignored.
+kmax : float, default: 5.0
+    CAMB&#x27;s kmax in 1/Mpc (the challenge&#x27;s real-space runs: 5; its Fourier-space runs: 20).
+space : {&quot;real&quot;, &quot;fourier&quot;}, default: &quot;real&quot;
+    Matters only under &quot;dc1&quot;, whose two likelihoods had different grids.
+dc1 : bool, optional
+    The June 2025 likelihoods&#x27; grids and growth table (no separate cb spectrum); by default, as the package&#x27;s
+    version setting says (`pycosmolike.support.settings.is_dc1`).
+
+Returns
+-------
+dict
+    `omegam`, `omegab`, `omegan2`, `H0`, `log10k_2D` (h/Mpc), `z_2D`, `lnP_linear`, `lnP_linear_cb`, and
+    `lnP_nonlinear` (ln of (Mpc/h)^3, flattened in Fortran order), `G`, `z_G`, `z_1D`, `chi` (Mpc/h), and
+    `sigma8`, CAMB&#x27;s sigma_8 at z = 0.
+
+Corresponds to: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.set_cosmo_related
+
+Examples
+--------
+&gt;&gt;&gt; model.update(nuisance, likelihood_tables({&quot;omegam&quot;: 0.32, &quot;omegab&quot;: 0.05, &quot;H0&quot;: 67.0, &quot;ns&quot;: 0.966,
+...                                           &quot;As_1e9&quot;: 2.1}))</pre></details>
+<p><strong>Corresponds to</strong> (the current code)</p><ul class='calls'><li><a href='../../../files/roman_real/likelihood/_cosmolike_prototype_base.py.html#def-_cosmolike_prototype_base.set_cosmo_related'>_cosmolike_prototype_base.set_cosmo_related</a> <span class='muted'>(roman_real/likelihood/_cosmolike_prototype_base.py)</span></li></ul>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-likelihood_grids'>likelihood_grids</a></li>
+<li><a href='#def-likelihood_grids_dc1'>likelihood_grids_dc1</a></li>
+<li><a href='../../../files/pycosmolike/support/settings.py.html#def-is_dc1'>is_dc1</a> <span class='muted'>(pycosmolike/support/settings.py)</span></li>
+</ul>
+<details><summary>External calls (13)</summary><p><code>PKL.P</code> ×7, <code>camb.get_results</code>, <code>camb.set_params</code>, <code>dict</code>, <code>interp</code> ×3, <code>numpy.log</code> ×6, <code>numpy.log10</code>, <code>numpy.sqrt</code> ×3, <code>p.get</code> ×2, <code>pars.set_dark_energy</code>, <code>pars.set_matter_power</code>, <code>res.comoving_radial_distance</code>, <code>res.get_sigma8_0</code></p></details>
+</section>
+<section class='def' id='def-likelihood_tables.interp'><h3><span class='kind'>function</span>likelihood_tables.interp</h3>
+<p class='muted'><a href='#L119-L122'>lines 119–122</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L119-L122'>GitHub</a></p>
+
+<details><summary>External calls (1)</summary><p><code>res.get_matter_power_interpolator</code></p></details>
+</section>
+<section class='def' id='def-camb_tables'><h3><span class='kind'>function</span>camb_tables</h3>
+<p class='muted'><a href='#L144-L255'>lines 144–255</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L144-L255'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Run CAMB once and return the tables of a forecast&#x27;s cosmology.
+
+Parameters
+----------
+omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu
+    The cosmology: Omega_m (massive neutrinos included), Omega_b, H0 in km/s/Mpc, n_s, 10^9 A_s, w0, w0 + wa, and
+    the neutrino mass sum in eV (one massive state).
+AccuracyBoost, CAMBAccuracyBoost, CLAccuracyBoost
+    The overall boost (a third of its excess over 1 goes to CAMB; it multiplies CLAccuracyBoost for the grids),
+    CAMB&#x27;s own, and the grids&#x27; own.
+kmax, k_per_logint, lens_potential_accuracy, halofit_version
+    CAMB&#x27;s settings before the boost.
+non_linear_emul : int, default: 2
+    2: CAMB&#x27;s halofit; 1: the EuclidEmulator2 boost on the linear spectrum below z = 10 (needs `euclidemu2`).
+
+Returns
+-------
+tuple
+    (log10k_2D in h/Mpc, z_2D, ln P_lin and ln P_nl in (Mpc/h)^3 flattened in Fortran order, G, z_G, z_1D,
+    chi in Mpc/h, omega_nu h^2, ln P_cb,lin), the inputs of `set_cosmology`.</pre></details>
+
+
+<details><summary>External calls (34)</summary><p><code>As</code> ×2, <code>PKL.P</code> ×5, <code>PKL_cb.P</code>, <code>PKNL.P</code> ×2, <code>ValueError</code>, <code>camb.get_results</code>, <code>camb.set_params</code>, <code>euclidemu2.get_boost</code>, <code>float</code>, <code>int</code> ×8, <code>len</code> ×2, <code>lnPL.reshape</code>, <code>lnPNL.reshape</code>, <code>max</code> ×4, <code>min</code>, <code>numpy.array</code>, <code>numpy.ceil</code>, <code>numpy.concatenate</code> ×3, <code>numpy.linspace</code> ×9, <code>numpy.log</code> ×9, <code>numpy.log10</code> ×4, <code>numpy.log2</code>, <code>numpy.power</code> ×4, <code>numpy.sqrt</code> ×2, <code>numpy.where</code>, <code>numpy.zeros</code>, <code>omegabh2</code>, <code>omegach2</code>, <code>pars.set_dark_energy</code>, <code>pars.set_matter_power</code>, <code>results.comoving_radial_distance</code>, <code>results.get_matter_power_interpolator</code> ×3, <code>scipy.interpolate.interp1d</code>, <code>wa</code> ×2</p></details>
+</section>
+<section class='def' id='def-camb_tables.As'><h3><span class='kind'>function</span>camb_tables.As</h3>
+<p class='muted'><a href='#L172-L172'>lines 172–172</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L172-L172'>GitHub</a></p>
+
+</section>
+<section class='def' id='def-camb_tables.wa'><h3><span class='kind'>function</span>camb_tables.wa</h3>
+<p class='muted'><a href='#L173-L173'>lines 173–173</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L173-L173'>GitHub</a></p>
+
+</section>
+<section class='def' id='def-camb_tables.omegabh2'><h3><span class='kind'>function</span>camb_tables.omegabh2</h3>
+<p class='muted'><a href='#L174-L174'>lines 174–174</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L174-L174'>GitHub</a></p>
+
+</section>
+<section class='def' id='def-camb_tables.omegach2'><h3><span class='kind'>function</span>camb_tables.omegach2</h3>
+<p class='muted'><a href='#L175-L175'>lines 175–175</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py#L175-L175'>GitHub</a></p>
+
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/cosmology/camb_run.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;One CAMB run, as the tables a model&#x27;s or a covariance forecast&#x27;s cosmology needs.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>Functions</span></span>
+<span class="line" id="L4"><span class="ln">4</span><span class='hs'>---------</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>likelihood_tables : the tables `Model.update` takes, from the cosmological parameters, on the Roman likelihood&#x27;s grids.</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>camb_tables : CAMB&#x27;s linear and nonlinear power spectra, growth, and distances on CosmoLike&#x27;s grids, for a forecast.</span></span>
+<span class="line" id="L7"><span class="ln">7</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>Notes</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>-----</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>`likelihood_tables` runs CAMB with the settings of the Roman data challenge (DC1) on the grids and units of</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>cocoa_roman_real&#x27;s likelihood at accuracy boost 1 (`_cosmolike_prototype_base.py`: its</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>initialization, `set_cosmo_related`, and `get_neutrino_inputs`), or, under the version &quot;dc1&quot;, on the June 2025</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>likelihoods&#x27; grids (`docs/versions.md`, point 3); tests/camb_inputs.py writes its tables for the tests. Its CAMB</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>calls are those of the Fisher paper&#x27;s runs, which made the challenge&#x27;s model vectors: `k_per_logint` is passed to</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hs'>`camb.set_params`, and the second call, `set_matter_power`, sets it back to CAMB&#x27;s default, so that the tables are</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hs'>those every frozen reference was made from (`docs/checks/outside-dc1.md`, the Cobaya adapter).</span></span>
+<span class="line" id="L17"><span class="ln">17</span></span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hs'>Outside the mapped code, `camb_tables` corresponds to `get_camb_cosmology` of cocoa-cosmolike-core&#x27;s</span></span>
+<span class="line" id="L19"><span class="ln">19</span><span class='hs'>`cosmolike_notebook_utils/camb_cosmology.py`, whose docstring describes the grids; its operations are the same, in the</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hs'>same order, so that the tables are the same bit for bit (tests/camb_tables.py). CAMB is imported at the first call, so</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hs'>that the package does not need it otherwise.</span></span>
+<span class="line" id="L22"><span class="ln">22</span></span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L24"><span class="ln">24</span></span>
+<span class="line" id="L25"><span class="ln">25</span><span class='hk'>import</span> numpy <span class='hk'>as</span> np</span>
+<span class="line" id="L26"><span class="ln">26</span></span>
+<span class="line" id="L27"><span class="ln">27</span></span>
+<span class="line" id="L28"><span class="ln">28</span>LIKELIHOOD_TAU = <span class='hn'>0.0697186</span>  <span class='hc'># The optical depth of the challenge&#x27;s CAMB runs, when the parameters give none.</span></span>
+<span class="line" id="L29"><span class="ln">29</span>LIKELIHOOD_ACCURACY = <span class='hn'>1.1</span>  <span class='hc'># CAMB&#x27;s AccuracyBoost in the challenge&#x27;s runs.</span></span>
+<span class="line" id="L30"><span class="ln">30</span>LIKELIHOOD_K_PER_LOGINT = <span class='hn'>20</span>  <span class='hc'># Passed to set_params, then reset to CAMB&#x27;s default by set_matter_power (Notes).</span></span>
+<span class="line" id="L31"><span class="ln">31</span>GROWTH_K = <span class='hn'>0.05</span>  <span class='hc'># 1/Mpc: the wavenumber of the growth table (G at k = 0.0005/Mpc under &quot;dc1&quot;).</span></span>
+<span class="line" id="L32"><span class="ln">32</span></span>
+<span class="line" id="L33"><span class="ln">33</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hk'>def</span> likelihood_grids(accuracyboost: <span class='hb'>float</span> = <span class='hn'>1.0</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L35"><span class="ln">35</span>    <span class='hs'>&quot;&quot;&quot;The z_1D, z_2D, and log10 k (1/Mpc) grids of cocoa_roman_real&#x27;s likelihood at an accuracy boost.&quot;&quot;&quot;</span></span>
+<span class="line" id="L36"><span class="ln">36</span>    tmp = <span class='hb'>int</span>(<span class='hn'>1000</span> + <span class='hn'>250</span>*accuracyboost)</span>
+<span class="line" id="L37"><span class="ln">37</span>    z1 = np.concatenate((np.linspace(<span class='hn'>0.0</span>, <span class='hn'>3.0</span>, <span class='hb'>max</span>(<span class='hn'>100</span>, <span class='hb'>int</span>(<span class='hn'>0.80</span>*tmp)), endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L38"><span class="ln">38</span>                         np.linspace(<span class='hn'>3.0</span>, <span class='hn'>50.1</span>, <span class='hb'>max</span>(<span class='hn'>100</span>, <span class='hb'>int</span>(<span class='hn'>0.40</span>*tmp)), endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L39"><span class="ln">39</span>                         np.linspace(<span class='hn'>1070</span>, <span class='hn'>1100</span>, <span class='hb'>max</span>(<span class='hn'>50</span>, <span class='hb'>int</span>(<span class='hn'>0.10</span>*tmp)))), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L40"><span class="ln">40</span>    m = <span class='hb'>int</span>(<span class='hb'>min</span>(<span class='hn'>2</span>**np.ceil(np.log2(<span class='hb'>max</span>(<span class='hn'>1.0</span>, accuracyboost))), <span class='hn'>16</span>))</span>
+<span class="line" id="L41"><span class="ln">41</span>    z2 = np.concatenate((np.linspace(<span class='hn'>0</span>, <span class='hn'>3.0</span>, <span class='hn'>105</span>*m, endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L42"><span class="ln">42</span>                         np.linspace(<span class='hn'>3.0</span>, <span class='hn'>49.99</span>, <span class='hn'>34</span>*m + <span class='hn'>1</span>)), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L43"><span class="ln">43</span>    lk = np.linspace(-<span class='hn'>4.99</span>, <span class='hn'>2.0</span>, <span class='hb'>int</span>(<span class='hn'>1250</span> + <span class='hn'>250</span>*accuracyboost))</span>
+<span class="line" id="L44"><span class="ln">44</span>    <span class='hk'>return</span> z1, z2, lk</span>
+<span class="line" id="L45"><span class="ln">45</span></span>
+<span class="line" id="L46"><span class="ln">46</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hk'>def</span> likelihood_grids_dc1(space: <span class='hb'>str</span> = <span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span>, accuracyboost: <span class='hb'>float</span> = <span class='hn'>1.0</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L48"><span class="ln">48</span>    <span class='hs'>&quot;&quot;&quot;The z_1D, z_2D, and log10 k grids of the June 2025 likelihoods (&quot;dc1&quot;), which differ between the two spaces.</span></span>
+<span class="line" id="L49"><span class="ln">49</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>    Real space (cocoa_roman_real 8a13be5): nz_interp_2d = min(60 + 15 boost, 150), nk_interp_2d = 500 + 250 boost;</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>    Fourier space (cocoa_roman_fourier 407a35a): 80 and 600 in place of 60 and 500. The node z = 3.0 appears twice in</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hs'>    z_1D, as in the 2025 code, which accepted it (`docs/versions.md`, point 9).</span></span>
+<span class="line" id="L53"><span class="ln">53</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L54"><span class="ln">54</span>    nz0, nk0 = (<span class='hn'>60</span>, <span class='hn'>500</span>) <span class='hk'>if</span> space == <span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span> <span class='hk'>else</span> (<span class='hn'>80</span>, <span class='hn'>600</span>)</span>
+<span class="line" id="L55"><span class="ln">55</span>    nz2, nk = <span class='hb'>int</span>(<span class='hb'>min</span>(nz0 + <span class='hn'>15</span>*accuracyboost, <span class='hn'>150</span>)), <span class='hb'>int</span>(nk0 + <span class='hn'>250</span>*accuracyboost)</span>
+<span class="line" id="L56"><span class="ln">56</span>    z1 = np.linspace(<span class='hn'>0</span>, <span class='hn'>3.0</span>, <span class='hb'>max</span>(<span class='hn'>100</span>, <span class='hb'>int</span>(<span class='hn'>0.80</span>*nz2)))</span>
+<span class="line" id="L57"><span class="ln">57</span>    z1 = np.concatenate((z1, np.linspace(<span class='hn'>3.0</span>, <span class='hn'>10.1</span>, <span class='hb'>max</span>(<span class='hn'>100</span>, <span class='hb'>int</span>(<span class='hn'>0.20</span>*nz2)))), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L58"><span class="ln">58</span>    z1 = np.concatenate((z1, np.linspace(<span class='hn'>1080</span>, <span class='hn'>2000</span>, <span class='hn'>20</span>)), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L59"><span class="ln">59</span>    z1[<span class='hn'>0</span>] = <span class='hn'>0</span></span>
+<span class="line" id="L60"><span class="ln">60</span>    z2 = np.linspace(<span class='hn'>0</span>, <span class='hn'>3.0</span>, <span class='hb'>max</span>(<span class='hn'>10</span>, <span class='hb'>int</span>(<span class='hn'>0.85</span>*nz2)))</span>
+<span class="line" id="L61"><span class="ln">61</span>    z2 = np.concatenate((z2, np.linspace(<span class='hn'>3.01</span>, <span class='hn'>10</span>, <span class='hb'>max</span>(<span class='hn'>10</span>, <span class='hb'>int</span>(<span class='hn'>0.15</span>*nz2)))), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L62"><span class="ln">62</span>    z2[<span class='hn'>0</span>] = <span class='hn'>0</span></span>
+<span class="line" id="L63"><span class="ln">63</span>    lk = np.linspace(-<span class='hn'>4.2</span>, <span class='hn'>2.0</span>, nk)</span>
+<span class="line" id="L64"><span class="ln">64</span>    <span class='hk'>return</span> z1, z2, lk</span>
+<span class="line" id="L65"><span class="ln">65</span></span>
+<span class="line" id="L66"><span class="ln">66</span></span>
+<span class="line" id="L67"><span class="ln">67</span><span class='hk'>def</span> likelihood_tables(params: <span class='hb'>dict</span>, kmax: <span class='hb'>float</span> = <span class='hn'>5.0</span>, space: <span class='hb'>str</span> = <span class='hs'>&quot;</span><span class='hs'>real</span><span class='hs'>&quot;</span>, dc1: <span class='hb'>bool</span> = <span class='hk'>None</span>) -&gt; <span class='hb'>dict</span>:</span>
+<span class="line" id="L68"><span class="ln">68</span>    <span class='hs'>&quot;&quot;&quot;Run CAMB once and return the tables `Model.update` takes, from the cosmological parameters.</span></span>
+<span class="line" id="L69"><span class="ln">69</span></span>
+<span class="line" id="L70"><span class="ln">70</span><span class='hs'>    Parameters</span></span>
+<span class="line" id="L71"><span class="ln">71</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hs'>    params : dict</span></span>
+<span class="line" id="L73"><span class="ln">73</span><span class='hs'>        The cosmology: `omegam` (massive neutrinos included), `omegab`, `H0` in km/s/Mpc, `ns`, `As_1e9` (10^9 A_s),</span></span>
+<span class="line" id="L74"><span class="ln">74</span><span class='hs'>        and optionally `mnu` in eV (one massive state; default 0.06) and `tau` (default the challenge&#x27;s); w = -1.</span></span>
+<span class="line" id="L75"><span class="ln">75</span><span class='hs'>        Other entries (the nuisance parameters, say) are ignored.</span></span>
+<span class="line" id="L76"><span class="ln">76</span><span class='hs'>    kmax : float, default: 5.0</span></span>
+<span class="line" id="L77"><span class="ln">77</span><span class='hs'>        CAMB&#x27;s kmax in 1/Mpc (the challenge&#x27;s real-space runs: 5; its Fourier-space runs: 20).</span></span>
+<span class="line" id="L78"><span class="ln">78</span><span class='hs'>    space : {&quot;real&quot;, &quot;fourier&quot;}, default: &quot;real&quot;</span></span>
+<span class="line" id="L79"><span class="ln">79</span><span class='hs'>        Matters only under &quot;dc1&quot;, whose two likelihoods had different grids.</span></span>
+<span class="line" id="L80"><span class="ln">80</span><span class='hs'>    dc1 : bool, optional</span></span>
+<span class="line" id="L81"><span class="ln">81</span><span class='hs'>        The June 2025 likelihoods&#x27; grids and growth table (no separate cb spectrum); by default, as the package&#x27;s</span></span>
+<span class="line" id="L82"><span class="ln">82</span><span class='hs'>        version setting says (`pycosmolike.support.settings.is_dc1`).</span></span>
+<span class="line" id="L83"><span class="ln">83</span></span>
+<span class="line" id="L84"><span class="ln">84</span><span class='hs'>    Returns</span></span>
+<span class="line" id="L85"><span class="ln">85</span><span class='hs'>    -------</span></span>
+<span class="line" id="L86"><span class="ln">86</span><span class='hs'>    dict</span></span>
+<span class="line" id="L87"><span class="ln">87</span><span class='hs'>        `omegam`, `omegab`, `omegan2`, `H0`, `log10k_2D` (h/Mpc), `z_2D`, `lnP_linear`, `lnP_linear_cb`, and</span></span>
+<span class="line" id="L88"><span class="ln">88</span><span class='hs'>        `lnP_nonlinear` (ln of (Mpc/h)^3, flattened in Fortran order), `G`, `z_G`, `z_1D`, `chi` (Mpc/h), and</span></span>
+<span class="line" id="L89"><span class="ln">89</span><span class='hs'>        `sigma8`, CAMB&#x27;s sigma_8 at z = 0.</span></span>
+<span class="line" id="L90"><span class="ln">90</span></span>
+<span class="line" id="L91"><span class="ln">91</span><span class='hs'>    Corresponds to: roman_real/likelihood/_cosmolike_prototype_base.py#_cosmolike_prototype_base.set_cosmo_related</span></span>
+<span class="line" id="L92"><span class="ln">92</span></span>
+<span class="line" id="L93"><span class="ln">93</span><span class='hs'>    Examples</span></span>
+<span class="line" id="L94"><span class="ln">94</span><span class='hs'>    --------</span></span>
+<span class="line" id="L95"><span class="ln">95</span><span class='hs'>    &gt;&gt;&gt; model.update(nuisance, likelihood_tables({&quot;omegam&quot;: 0.32, &quot;omegab&quot;: 0.05, &quot;H0&quot;: 67.0, &quot;ns&quot;: 0.966,</span></span>
+<span class="line" id="L96"><span class="ln">96</span><span class='hs'>    ...                                           &quot;As_1e9&quot;: 2.1}))</span></span>
+<span class="line" id="L97"><span class="ln">97</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L98"><span class="ln">98</span>    <span class='hk'>import</span> camb</span>
+<span class="line" id="L99"><span class="ln">99</span></span>
+<span class="line" id="L100"><span class="ln">100</span>    <span class='hk'>if</span> dc1 <span class='hk'>is</span> <span class='hk'>None</span>:</span>
+<span class="line" id="L101"><span class="ln">101</span>        <span class='hk'>from</span> ..support <span class='hk'>import</span> settings</span>
+<span class="line" id="L102"><span class="ln">102</span>        dc1 = settings.<a href="../../../files/pycosmolike/support/settings.py.html#def-is_dc1" title="is_dc1 in pycosmolike/support/settings.py">is_dc1</a>()</span>
+<span class="line" id="L103"><span class="ln">103</span>    p = params</span>
+<span class="line" id="L104"><span class="ln">104</span>    accuracyboost = <span class='hn'>1.0</span></span>
+<span class="line" id="L105"><span class="ln">105</span>    z1, z2, lk = <a href="#def-likelihood_grids_dc1" title="likelihood_grids_dc1 in pycosmolike/cosmology/camb_run.py">likelihood_grids_dc1</a>(space, accuracyboost) <span class='hk'>if</span> dc1 <span class='hk'>else</span> <a href="#def-likelihood_grids" title="likelihood_grids in pycosmolike/cosmology/camb_run.py">likelihood_grids</a>(accuracyboost)</span>
+<span class="line" id="L106"><span class="ln">106</span>    h = p[<span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>]/<span class='hn'>100.0</span></span>
+<span class="line" id="L107"><span class="ln">107</span>    mnu, tau, w, wa = p.get(<span class='hs'>&quot;</span><span class='hs'>mnu</span><span class='hs'>&quot;</span>, <span class='hn'>0.06</span>), p.get(<span class='hs'>&quot;</span><span class='hs'>tau</span><span class='hs'>&quot;</span>, LIKELIHOOD_TAU), -<span class='hn'>1.0</span>, <span class='hn'>0.0</span></span>
+<span class="line" id="L108"><span class="ln">108</span>    ombh2 = p[<span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>]*h**<span class='hn'>2</span></span>
+<span class="line" id="L109"><span class="ln">109</span>    omch2 = (p[<span class='hs'>&quot;</span><span class='hs'>omegam</span><span class='hs'>&quot;</span>] - p[<span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>])*h**<span class='hn'>2</span> - (mnu*(<span class='hn'>3.046</span>/<span class='hn'>3</span>)**<span class='hn'>0.75</span>)/<span class='hn'>94.0708</span></span>
+<span class="line" id="L110"><span class="ln">110</span>    pars = camb.set_params(H0=p[<span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>], ombh2=ombh2, omch2=omch2, mnu=mnu, omk=<span class='hn'>0</span>, tau=tau,</span>
+<span class="line" id="L111"><span class="ln">111</span>                           As=<span class='hn'>1e-9</span>*p[<span class='hs'>&quot;</span><span class='hs'>As_1e9</span><span class='hs'>&quot;</span>], ns=p[<span class='hs'>&quot;</span><span class='hs'>ns</span><span class='hs'>&quot;</span>], lmax=<span class='hn'>10</span>, kmax=kmax*accuracyboost,</span>
+<span class="line" id="L112"><span class="ln">112</span>                           halofit_version=<span class='hs'>&quot;</span><span class='hs'>takahashi</span><span class='hs'>&quot;</span>, AccuracyBoost=LIKELIHOOD_ACCURACY, lens_potential_accuracy=<span class='hn'>1.0</span>,</span>
+<span class="line" id="L113"><span class="ln">113</span>                           num_massive_neutrinos=<span class='hn'>1</span>, nnu=<span class='hn'>3.046</span>,</span>
+<span class="line" id="L114"><span class="ln">114</span>                           accurate_massive_neutrino_transfers=<span class='hk'>False</span>, k_per_logint=LIKELIHOOD_K_PER_LOGINT)</span>
+<span class="line" id="L115"><span class="ln">115</span>    pars.set_dark_energy(w=w, wa=wa, dark_energy_model=<span class='hs'>&quot;</span><span class='hs'>ppf</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L116"><span class="ln">116</span>    pars.set_matter_power(redshifts=z2, kmax=kmax*accuracyboost, silent=<span class='hk'>True</span>)</span>
+<span class="line" id="L117"><span class="ln">117</span>    res = camb.get_results(pars)</span>
+<span class="line" id="L118"><span class="ln">118</span></span>
+<span class="line" id="L119"><span class="ln">119</span>    <span class='hk'>def</span> interp(var, nonlinear):</span>
+<span class="line" id="L120"><span class="ln">120</span>        <span class='hk'>return</span> res.get_matter_power_interpolator(var1=var, var2=var, nonlinear=nonlinear,</span>
+<span class="line" id="L121"><span class="ln">121</span>                                                 extrap_kmax=<span class='hn'>2.5e2</span>*accuracyboost,</span>
+<span class="line" id="L122"><span class="ln">122</span>                                                 hubble_units=<span class='hk'>False</span>, k_hunit=<span class='hk'>False</span>)</span>
+<span class="line" id="L123"><span class="ln">123</span>    k = <span class='hn'>10.0</span>**lk</span>
+<span class="line" id="L124"><span class="ln">124</span>    PKL = interp(<span class='hs'>&quot;</span><span class='hs'>delta_tot</span><span class='hs'>&quot;</span>, <span class='hk'>False</span>)</span>
+<span class="line" id="L125"><span class="ln">125</span>    lnPL = np.log(PKL.P(z2, k)).flatten(order=<span class='hs'>&quot;</span><span class='hs'>F</span><span class='hs'>&quot;</span>) + np.log(h**<span class='hn'>3</span>)</span>
+<span class="line" id="L126"><span class="ln">126</span>    lnPNL = np.log(interp(<span class='hs'>&quot;</span><span class='hs'>delta_tot</span><span class='hs'>&quot;</span>, <span class='hk'>True</span>).P(z2, k)).flatten(order=<span class='hs'>&quot;</span><span class='hs'>F</span><span class='hs'>&quot;</span>) + np.log(h**<span class='hn'>3</span>)</span>
+<span class="line" id="L127"><span class="ln">127</span>    <span class='hk'>if</span> dc1:  <span class='hc'># The 2025 likelihoods: no cb spectrum; G at k = 0.0005/Mpc on z_2D, normalized at its last node.</span></span>
+<span class="line" id="L128"><span class="ln">128</span>        lnPL_cb = lnPL</span>
+<span class="line" id="L129"><span class="ln">129</span>        zg = z2</span>
+<span class="line" id="L130"><span class="ln">130</span>        G = (np.sqrt(PKL.P(zg, <span class='hn'>0.0005</span>)/PKL.P(<span class='hn'>0</span>, <span class='hn'>0.0005</span>))*(<span class='hn'>1</span> + zg)).ravel()</span>
+<span class="line" id="L131"><span class="ln">131</span>        G /= G[-<span class='hn'>1</span>]</span>
+<span class="line" id="L132"><span class="ln">132</span>    <span class='hk'>else</span>:</span>
+<span class="line" id="L133"><span class="ln">133</span>        lnPL_cb = np.log(interp(<span class='hs'>&quot;</span><span class='hs'>delta_nonu</span><span class='hs'>&quot;</span>, <span class='hk'>False</span>).P(z2, k)).flatten(order=<span class='hs'>&quot;</span><span class='hs'>F</span><span class='hs'>&quot;</span>) + np.log(h**<span class='hn'>3</span>)</span>
+<span class="line" id="L134"><span class="ln">134</span>        zg = z1[z1 &lt;= z2[-<span class='hn'>1</span>]]</span>
+<span class="line" id="L135"><span class="ln">135</span>        gk = GROWTH_K</span>
+<span class="line" id="L136"><span class="ln">136</span>        G = np.sqrt(PKL.P(zg, gk, grid=<span class='hk'>False</span>)/PKL.P(<span class='hn'>0</span>, gk))*(<span class='hn'>1</span> + zg)</span>
+<span class="line" id="L137"><span class="ln">137</span>        G /= np.sqrt(PKL.P(z2[-<span class='hn'>1</span>], gk)/PKL.P(<span class='hn'>0</span>, gk))*(<span class='hn'>1</span> + z2[-<span class='hn'>1</span>])</span>
+<span class="line" id="L138"><span class="ln">138</span>    <span class='hk'>return</span> <span class='hb'>dict</span>(omegam=p[<span class='hs'>&quot;</span><span class='hs'>omegam</span><span class='hs'>&quot;</span>], omegab=p[<span class='hs'>&quot;</span><span class='hs'>omegab</span><span class='hs'>&quot;</span>], omegan2=res.Params.omnuh2, H0=p[<span class='hs'>&quot;</span><span class='hs'>H0</span><span class='hs'>&quot;</span>],</span>
+<span class="line" id="L139"><span class="ln">139</span>                log10k_2D=lk - np.log10(h), z_2D=z2, lnP_linear=lnPL, lnP_linear_cb=lnPL_cb,</span>
+<span class="line" id="L140"><span class="ln">140</span>                lnP_nonlinear=lnPNL, G=G, z_G=zg, z_1D=z1, chi=res.comoving_radial_distance(z1)*h,</span>
+<span class="line" id="L141"><span class="ln">141</span>                sigma8=res.get_sigma8_0())</span>
+<span class="line" id="L142"><span class="ln">142</span></span>
+<span class="line" id="L143"><span class="ln">143</span></span>
+<span class="line" id="L144"><span class="ln">144</span><span class='hk'>def</span> camb_tables(omegam: <span class='hb'>float</span>, omegab: <span class='hb'>float</span>, H0: <span class='hb'>float</span>, ns: <span class='hb'>float</span>, As_1e9: <span class='hb'>float</span>, w: <span class='hb'>float</span>, w0pwa: <span class='hb'>float</span>,</span>
+<span class="line" id="L145"><span class="ln">145</span>                mnu: <span class='hb'>float</span> = <span class='hn'>0.06</span>, AccuracyBoost: <span class='hb'>float</span> = <span class='hn'>1.0</span>, kmax: <span class='hb'>float</span> = <span class='hn'>10.0</span>, k_per_logint: <span class='hb'>int</span> = <span class='hn'>10</span>,</span>
+<span class="line" id="L146"><span class="ln">146</span>                CAMBAccuracyBoost: <span class='hb'>float</span> = <span class='hn'>1.0</span>, CLAccuracyBoost: <span class='hb'>float</span> = <span class='hn'>1.0</span>, non_linear_emul: <span class='hb'>int</span> = <span class='hn'>2</span>,</span>
+<span class="line" id="L147"><span class="ln">147</span>                lens_potential_accuracy: <span class='hb'>float</span> = <span class='hn'>1.0</span>, halofit_version: <span class='hb'>str</span> = <span class='hs'>&quot;</span><span class='hs'>takahashi</span><span class='hs'>&quot;</span>) -&gt; <span class='hb'>tuple</span>:</span>
+<span class="line" id="L148"><span class="ln">148</span>    <span class='hs'>&quot;&quot;&quot;Run CAMB once and return the tables of a forecast&#x27;s cosmology.</span></span>
+<span class="line" id="L149"><span class="ln">149</span></span>
+<span class="line" id="L150"><span class="ln">150</span><span class='hs'>    Parameters</span></span>
+<span class="line" id="L151"><span class="ln">151</span><span class='hs'>    ----------</span></span>
+<span class="line" id="L152"><span class="ln">152</span><span class='hs'>    omegam, omegab, H0, ns, As_1e9, w, w0pwa, mnu</span></span>
+<span class="line" id="L153"><span class="ln">153</span><span class='hs'>        The cosmology: Omega_m (massive neutrinos included), Omega_b, H0 in km/s/Mpc, n_s, 10^9 A_s, w0, w0 + wa, and</span></span>
+<span class="line" id="L154"><span class="ln">154</span><span class='hs'>        the neutrino mass sum in eV (one massive state).</span></span>
+<span class="line" id="L155"><span class="ln">155</span><span class='hs'>    AccuracyBoost, CAMBAccuracyBoost, CLAccuracyBoost</span></span>
+<span class="line" id="L156"><span class="ln">156</span><span class='hs'>        The overall boost (a third of its excess over 1 goes to CAMB; it multiplies CLAccuracyBoost for the grids),</span></span>
+<span class="line" id="L157"><span class="ln">157</span><span class='hs'>        CAMB&#x27;s own, and the grids&#x27; own.</span></span>
+<span class="line" id="L158"><span class="ln">158</span><span class='hs'>    kmax, k_per_logint, lens_potential_accuracy, halofit_version</span></span>
+<span class="line" id="L159"><span class="ln">159</span><span class='hs'>        CAMB&#x27;s settings before the boost.</span></span>
+<span class="line" id="L160"><span class="ln">160</span><span class='hs'>    non_linear_emul : int, default: 2</span></span>
+<span class="line" id="L161"><span class="ln">161</span><span class='hs'>        2: CAMB&#x27;s halofit; 1: the EuclidEmulator2 boost on the linear spectrum below z = 10 (needs `euclidemu2`).</span></span>
+<span class="line" id="L162"><span class="ln">162</span></span>
+<span class="line" id="L163"><span class="ln">163</span><span class='hs'>    Returns</span></span>
+<span class="line" id="L164"><span class="ln">164</span><span class='hs'>    -------</span></span>
+<span class="line" id="L165"><span class="ln">165</span><span class='hs'>    tuple</span></span>
+<span class="line" id="L166"><span class="ln">166</span><span class='hs'>        (log10k_2D in h/Mpc, z_2D, ln P_lin and ln P_nl in (Mpc/h)^3 flattened in Fortran order, G, z_G, z_1D,</span></span>
+<span class="line" id="L167"><span class="ln">167</span><span class='hs'>        chi in Mpc/h, omega_nu h^2, ln P_cb,lin), the inputs of `set_cosmology`.</span></span>
+<span class="line" id="L168"><span class="ln">168</span><span class='hs'>    &quot;&quot;&quot;</span></span>
+<span class="line" id="L169"><span class="ln">169</span>    <span class='hk'>import</span> camb</span>
+<span class="line" id="L170"><span class="ln">170</span>    <span class='hk'>from</span> camb <span class='hk'>import</span> model</span>
+<span class="line" id="L171"><span class="ln">171</span></span>
+<span class="line" id="L172"><span class="ln">172</span>    <span class='hk'>def</span> As(As_1e9): <span class='hk'>return</span> <span class='hn'>1e-9</span> * As_1e9</span>
+<span class="line" id="L173"><span class="ln">173</span>    <span class='hk'>def</span> wa(w0pwa, w): <span class='hk'>return</span> w0pwa - w</span>
+<span class="line" id="L174"><span class="ln">174</span>    <span class='hk'>def</span> omegabh2(omegab, H0): <span class='hk'>return</span> omegab*(H0/<span class='hn'>100</span>)**<span class='hn'>2</span></span>
+<span class="line" id="L175"><span class="ln">175</span>    <span class='hk'>def</span> omegach2(omegam, omegab, mnu, H0): <span class='hk'>return</span> (omegam-omegab)*(H0/<span class='hn'>100</span>)**<span class='hn'>2</span>-(mnu*(<span class='hn'>3.046</span>/<span class='hn'>3</span>)**<span class='hn'>0.75</span>)/<span class='hn'>94.0708</span></span>
+<span class="line" id="L176"><span class="ln">176</span></span>
+<span class="line" id="L177"><span class="ln">177</span>    <span class='hc'># The boost: a third of its excess over 1 to CAMB.</span></span>
+<span class="line" id="L178"><span class="ln">178</span>    CAMBAccuracyBoost = CAMBAccuracyBoost*(<span class='hn'>1.0</span> + (AccuracyBoost-<span class='hn'>1.0</span>)/<span class='hn'>3.0</span>)</span>
+<span class="line" id="L179"><span class="ln">179</span>    lens_potential_accuracy = lens_potential_accuracy*CAMBAccuracyBoost</span>
+<span class="line" id="L180"><span class="ln">180</span>    kmax = kmax*(<span class='hn'>1.0</span> + <span class='hn'>3</span>*(CAMBAccuracyBoost-<span class='hn'>1</span>))</span>
+<span class="line" id="L181"><span class="ln">181</span>    k_per_logint = <span class='hb'>int</span>(k_per_logint) + <span class='hb'>int</span>(<span class='hn'>30</span>*(CAMBAccuracyBoost-<span class='hn'>1</span>))</span>
+<span class="line" id="L182"><span class="ln">182</span>    extrap_kmax = <span class='hn'>2.5e2</span>*CAMBAccuracyBoost</span>
+<span class="line" id="L183"><span class="ln">183</span></span>
+<span class="line" id="L184"><span class="ln">184</span>    <span class='hc'># The 1D z grid (distances, growth), the 2D z grid (the spectra; refined by the dyadic factor m), the 140 z nodes</span></span>
+<span class="line" id="L185"><span class="ln">185</span>    <span class='hc'># CAMB is asked for, and the k grid in 1/Mpc.</span></span>
+<span class="line" id="L186"><span class="ln">186</span>    tmp = <span class='hb'>int</span>(<span class='hn'>1000</span> + <span class='hn'>250</span>*CAMBAccuracyBoost)</span>
+<span class="line" id="L187"><span class="ln">187</span>    z_interp_1D = np.concatenate((np.linspace(<span class='hn'>0.0</span>, <span class='hn'>3.0</span>, <span class='hb'>max</span>(<span class='hn'>100</span>, <span class='hb'>int</span>(<span class='hn'>0.80</span>*tmp)), endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L188"><span class="ln">188</span>                                  np.linspace(<span class='hn'>3.0</span>, <span class='hn'>50.1</span>, <span class='hb'>max</span>(<span class='hn'>100</span>, <span class='hb'>int</span>(<span class='hn'>0.40</span>*tmp)), endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L189"><span class="ln">189</span>                                  np.linspace(<span class='hn'>1070</span>, <span class='hn'>1100</span>, <span class='hb'>max</span>(<span class='hn'>50</span>, <span class='hb'>int</span>(<span class='hn'>0.10</span>*tmp)))), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L190"><span class="ln">190</span>    m = <span class='hb'>int</span>(<span class='hb'>min</span>(<span class='hn'>2</span>**np.ceil(np.log2(<span class='hb'>max</span>(<span class='hn'>1.0</span>, CLAccuracyBoost*AccuracyBoost))), <span class='hn'>16</span>))</span>
+<span class="line" id="L191"><span class="ln">191</span>    z_interp_2D = np.concatenate((np.linspace(<span class='hn'>0</span>, <span class='hn'>3.0</span>, <span class='hn'>105</span>*m, endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L192"><span class="ln">192</span>                                  np.linspace(<span class='hn'>3.0</span>, <span class='hn'>49.99</span>, <span class='hn'>34</span>*m + <span class='hn'>1</span>)), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L193"><span class="ln">193</span>    len_z_interp_2D = <span class='hb'>len</span>(z_interp_2D)</span>
+<span class="line" id="L194"><span class="ln">194</span>    z_interp_2D_camb = np.concatenate((np.linspace(<span class='hn'>0</span>, <span class='hn'>3.0</span>, <span class='hn'>105</span>, endpoint=<span class='hk'>False</span>),</span>
+<span class="line" id="L195"><span class="ln">195</span>                                       np.linspace(<span class='hn'>3.0</span>, <span class='hn'>49.99</span>, <span class='hn'>35</span>)), axis=<span class='hn'>0</span>)</span>
+<span class="line" id="L196"><span class="ln">196</span>    log10k_interp_2D = np.linspace(-<span class='hn'>4.99</span>, <span class='hn'>2.0</span>, <span class='hb'>int</span>(<span class='hn'>1250</span>+<span class='hn'>250</span>*CLAccuracyBoost*AccuracyBoost))</span>
+<span class="line" id="L197"><span class="ln">197</span>    len_log10k_interp_2D = <span class='hb'>len</span>(log10k_interp_2D)</span>
+<span class="line" id="L198"><span class="ln">198</span></span>
+<span class="line" id="L199"><span class="ln">199</span>    pars = camb.set_params(H0=H0, ombh2=omegabh2(omegab, H0), omch2=omegach2(omegam, omegab, mnu, H0), mnu=mnu, omk=<span class='hn'>0</span>,</span>
+<span class="line" id="L200"><span class="ln">200</span>                           tau=<span class='hn'>0.06</span>, As=As(As_1e9), ns=ns, halofit_version=halofit_version, lmax=<span class='hn'>10</span>,</span>
+<span class="line" id="L201"><span class="ln">201</span>                           AccuracyBoost=CAMBAccuracyBoost, lens_potential_accuracy=lens_potential_accuracy,</span>
+<span class="line" id="L202"><span class="ln">202</span>                           num_massive_neutrinos=<span class='hn'>1</span>, nnu=<span class='hn'>3.046</span>, accurate_massive_neutrino_transfers=<span class='hk'>False</span>,</span>
+<span class="line" id="L203"><span class="ln">203</span>                           k_per_logint=k_per_logint, kmax=kmax)</span>
+<span class="line" id="L204"><span class="ln">204</span>    pars.set_dark_energy(w=w, wa=wa(w0pwa, w), dark_energy_model=<span class='hs'>&#x27;</span><span class='hs'>ppf</span><span class='hs'>&#x27;</span>)</span>
+<span class="line" id="L205"><span class="ln">205</span>    pars.NonLinear = model.NonLinear_both</span>
+<span class="line" id="L206"><span class="ln">206</span>    pars.set_matter_power(redshifts=z_interp_2D_camb, kmax=kmax, silent=<span class='hk'>True</span>)</span>
+<span class="line" id="L207"><span class="ln">207</span>    results = camb.get_results(pars)</span>
+<span class="line" id="L208"><span class="ln">208</span></span>
+<span class="line" id="L209"><span class="ln">209</span>    <span class='hc'># The interpolators take k in 1/Mpc and return P in Mpc^3; the tables are converted to h units.</span></span>
+<span class="line" id="L210"><span class="ln">210</span>    PKL = results.get_matter_power_interpolator(var1=<span class='hs'>&quot;</span><span class='hs'>delta_tot</span><span class='hs'>&quot;</span>, var2=<span class='hs'>&quot;</span><span class='hs'>delta_tot</span><span class='hs'>&quot;</span>, nonlinear=<span class='hk'>False</span>,</span>
+<span class="line" id="L211"><span class="ln">211</span>                                                extrap_kmax=extrap_kmax, hubble_units=<span class='hk'>False</span>, k_hunit=<span class='hk'>False</span>)</span>
+<span class="line" id="L212"><span class="ln">212</span>    PKL_cb = results.get_matter_power_interpolator(var1=<span class='hs'>&quot;</span><span class='hs'>delta_nonu</span><span class='hs'>&quot;</span>, var2=<span class='hs'>&quot;</span><span class='hs'>delta_nonu</span><span class='hs'>&quot;</span>, nonlinear=<span class='hk'>False</span>,</span>
+<span class="line" id="L213"><span class="ln">213</span>                                                   extrap_kmax=extrap_kmax, hubble_units=<span class='hk'>False</span>, k_hunit=<span class='hk'>False</span>)</span>
+<span class="line" id="L214"><span class="ln">214</span>    PKNL = results.get_matter_power_interpolator(var1=<span class='hs'>&quot;</span><span class='hs'>delta_tot</span><span class='hs'>&quot;</span>, var2=<span class='hs'>&quot;</span><span class='hs'>delta_tot</span><span class='hs'>&quot;</span>, nonlinear=<span class='hk'>True</span>,</span>
+<span class="line" id="L215"><span class="ln">215</span>                                                 extrap_kmax=extrap_kmax, hubble_units=<span class='hk'>False</span>, k_hunit=<span class='hk'>False</span>)</span>
+<span class="line" id="L216"><span class="ln">216</span>    lnPL = np.log(PKL.P(z_interp_2D, np.power(<span class='hn'>10.0</span>, log10k_interp_2D)).flatten(order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>)) + np.log((H0/<span class='hn'>100.0</span>)**<span class='hn'>3</span>)</span>
+<span class="line" id="L217"><span class="ln">217</span>    k_grid = np.power(<span class='hn'>10.0</span>, log10k_interp_2D)</span>
+<span class="line" id="L218"><span class="ln">218</span>    lnPL_cb = np.log(PKL_cb.P(z_interp_2D, k_grid).flatten(order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>))</span>
+<span class="line" id="L219"><span class="ln">219</span>    lnPL_cb = lnPL_cb + np.log((H0/<span class='hn'>100.0</span>)**<span class='hn'>3</span>)</span>
+<span class="line" id="L220"><span class="ln">220</span></span>
+<span class="line" id="L221"><span class="ln">221</span>    <span class='hk'>if</span> non_linear_emul == <span class='hn'>1</span>:</span>
+<span class="line" id="L222"><span class="ln">222</span>        <span class='hk'>import</span> euclidemu2</span>
+<span class="line" id="L223"><span class="ln">223</span>        <span class='hk'>from</span> scipy.interpolate <span class='hk'>import</span> interp1d</span>
+<span class="line" id="L224"><span class="ln">224</span>        params = {<span class='hs'>&#x27;</span><span class='hs'>Omm</span><span class='hs'>&#x27;</span>: omegam, <span class='hs'>&#x27;</span><span class='hs'>As</span><span class='hs'>&#x27;</span>: As(As_1e9), <span class='hs'>&#x27;</span><span class='hs'>Omb</span><span class='hs'>&#x27;</span>: omegab, <span class='hs'>&#x27;</span><span class='hs'>ns</span><span class='hs'>&#x27;</span>: ns, <span class='hs'>&#x27;</span><span class='hs'>h</span><span class='hs'>&#x27;</span>: H0/<span class='hn'>100.</span>, <span class='hs'>&#x27;</span><span class='hs'>mnu</span><span class='hs'>&#x27;</span>: mnu, <span class='hs'>&#x27;</span><span class='hs'>w</span><span class='hs'>&#x27;</span>: w,</span>
+<span class="line" id="L225"><span class="ln">225</span>                  <span class='hs'>&#x27;</span><span class='hs'>wa</span><span class='hs'>&#x27;</span>: wa(w0pwa, w)}</span>
+<span class="line" id="L226"><span class="ln">226</span>        kbt, tmp_bt = euclidemu2.get_boost(params, z_interp_2D[z_interp_2D &lt; <span class='hn'>10.0</span>],</span>
+<span class="line" id="L227"><span class="ln">227</span>                                           <span class='hn'>10</span>**np.linspace(-<span class='hn'>2.0589</span>, <span class='hn'>0.973</span>, len_log10k_interp_2D))</span>
+<span class="line" id="L228"><span class="ln">228</span>        bt = np.array(tmp_bt, dtype=<span class='hs'>&#x27;</span><span class='hs'>float64</span><span class='hs'>&#x27;</span>)</span>
+<span class="line" id="L229"><span class="ln">229</span>        tmp = interp1d(np.log10(kbt), np.log(bt), axis=<span class='hn'>1</span>, kind=<span class='hs'>&#x27;</span><span class='hs'>linear</span><span class='hs'>&#x27;</span>, fill_value=<span class='hs'>&#x27;</span><span class='hs'>extrapolate</span><span class='hs'>&#x27;</span>,</span>
+<span class="line" id="L230"><span class="ln">230</span>                       assume_sorted=<span class='hk'>True</span>)(log10k_interp_2D-np.log10(H0/<span class='hn'>100.</span>))</span>
+<span class="line" id="L231"><span class="ln">231</span>        tmp[:, <span class='hn'>10</span>**(log10k_interp_2D-np.log10(H0/<span class='hn'>100</span>)) &lt; <span class='hn'>8.73e-3</span>] = <span class='hn'>0.0</span></span>
+<span class="line" id="L232"><span class="ln">232</span>        lnbt = np.zeros((len_z_interp_2D, len_log10k_interp_2D))</span>
+<span class="line" id="L233"><span class="ln">233</span>        lnbt[z_interp_2D &lt; <span class='hn'>10.0</span>, :] = tmp</span>
+<span class="line" id="L234"><span class="ln">234</span>        lnPNL = np.log(PKNL.P(z_interp_2D, np.power(<span class='hn'>10.0</span>, log10k_interp_2D)).flatten(order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>)) + np.log((H0/<span class='hn'>100.0</span>)**<span class='hn'>3</span>)</span>
+<span class="line" id="L235"><span class="ln">235</span>        lnPNL = np.where((z_interp_2D &lt; <span class='hn'>10</span>)[:, <span class='hk'>None</span>],</span>
+<span class="line" id="L236"><span class="ln">236</span>                         lnPL.reshape(len_z_interp_2D, len_log10k_interp_2D, order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>) + lnbt,</span>
+<span class="line" id="L237"><span class="ln">237</span>                         lnPNL.reshape(len_z_interp_2D, len_log10k_interp_2D, order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>)).ravel(order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>)</span>
+<span class="line" id="L238"><span class="ln">238</span>    <span class='hk'>elif</span> non_linear_emul == <span class='hn'>2</span>:</span>
+<span class="line" id="L239"><span class="ln">239</span>        lnPNL = np.log(PKNL.P(z_interp_2D, np.power(<span class='hn'>10.0</span>, log10k_interp_2D)).flatten(order=<span class='hs'>&#x27;</span><span class='hs'>F</span><span class='hs'>&#x27;</span>)) + np.log((H0/<span class='hn'>100.0</span>)**<span class='hn'>3</span>)</span>
+<span class="line" id="L240"><span class="ln">240</span>    <span class='hk'>else</span>:</span>
+<span class="line" id="L241"><span class="ln">241</span>        <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>non_linear_emul must be 1 (EuclidEmulator2) or 2 (halofit), not </span><span class='hs'>{</span>non_linear_emul<span class='hs'>!r}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L242"><span class="ln">242</span>    log10k_interp_2D = log10k_interp_2D - np.log10(H0/<span class='hn'>100.</span>)</span>
+<span class="line" id="L243"><span class="ln">243</span></span>
+<span class="line" id="L244"><span class="ln">244</span>    <span class='hc'># G(z) = D(z) (1 + z) from the linear P(k) at k = 0.05/Mpc, on the 1D grid up to the last 2D node, divided by its</span></span>
+<span class="line" id="L245"><span class="ln">245</span>    <span class='hc'># value there.</span></span>
+<span class="line" id="L246"><span class="ln">246</span>    z_growth = z_interp_1D[z_interp_1D &lt;= z_interp_2D[-<span class='hn'>1</span>]]</span>
+<span class="line" id="L247"><span class="ln">247</span>    power_ratio = PKL.P(z_growth, <span class='hn'>0.05</span>)/PKL.P(<span class='hn'>0</span>, <span class='hn'>0.05</span>)</span>
+<span class="line" id="L248"><span class="ln">248</span>    G_growth = np.sqrt(power_ratio)*(<span class='hn'>1</span> + z_growth)</span>
+<span class="line" id="L249"><span class="ln">249</span>    z_norm = z_interp_2D[-<span class='hn'>1</span>]</span>
+<span class="line" id="L250"><span class="ln">250</span>    power_ratio_norm = PKL.P(z_norm, <span class='hn'>0.05</span>)/PKL.P(<span class='hn'>0</span>, <span class='hn'>0.05</span>)</span>
+<span class="line" id="L251"><span class="ln">251</span>    G_growth = G_growth/(np.sqrt(power_ratio_norm)*(<span class='hn'>1</span> + z_norm))</span>
+<span class="line" id="L252"><span class="ln">252</span></span>
+<span class="line" id="L253"><span class="ln">253</span>    chi = results.comoving_radial_distance(z_interp_1D) * (H0/<span class='hn'>100.</span>)</span>
+<span class="line" id="L254"><span class="ln">254</span>    omegan2 = <span class='hb'>float</span>(pars.omnuh2)</span>
+<span class="line" id="L255"><span class="ln">255</span>    <span class='hk'>return</span> (log10k_interp_2D, z_interp_2D, lnPL, lnPNL, G_growth, z_growth, z_interp_1D, chi, omegan2, lnPL_cb)</span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script></body></html>

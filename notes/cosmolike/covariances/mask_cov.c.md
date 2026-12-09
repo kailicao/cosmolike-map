@@ -26,5 +26,5 @@ with the operator $`K_{b,L} = \frac{2L+1}{4\pi\,\Delta x_b}\int_b\sin\theta\,d\t
 
 ## Tests to run
 
-1. **Edges and operator rows.** In the Python caller, recompute each row's $`\Delta x`$ from `scalar_kernel` and compare it with the edges passed; they should agree for every bin.
-2. **The mask resolution for Roman.** Compute the pair area of the smallest Roman angular bin with the mask at $`L_\mathrm{max} = 4096`$ and $`16384`$; the covariance should change by less than 0.1%.
+1. **Edges and operator rows.** In the Python caller, recompute each row's $`\Delta x`$ from `scalar_kernel` and compare it with the edges passed; they should agree for every bin. **Run (Nov 20, 2026), with the translation, DC1's covariance at the coarse setting:** In each of the 15 bins, the cosines recovered from the operator row (its $`L = 1`$ entry, $`3(x_\mathrm{lo} + x_\mathrm{hi})/8\pi`$) agree with the edges passed to $`3\times10^{-16}`$.
+2. **The mask resolution for Roman.** Compute the pair area of the smallest Roman angular bin with the mask at $`L_\mathrm{max} = 4096`$ and $`16384`$; the covariance should change by less than 0.1%. **Run (Nov 20, 2026), with the translation, DC1's covariance at the coarse setting:** With the mask at $`L_\mathrm{max} = 16384`$ in place of 4096, the covariance changes by at most $`2.3\times10^{-5}`$ of $`\sqrt{C_{ii}C_{jj}}`$, nearly all in its Gaussian part (the super-sample part by $`9\times10^{-7}`$, the connected part not at all).

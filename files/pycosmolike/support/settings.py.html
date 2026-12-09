@@ -1,0 +1,131 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>pycosmolike/support/settings.py · pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</title><script>function hlLines(){document.querySelectorAll('.line.hl').forEach(function(e){e.classList.remove('hl')});var m=location.hash.match(/^#([LP])(\d+)(?:-[LP](\d+))?$/);if(!m)return;var first=null;var col=document.querySelector('aside.codecol');if(col)col.dataset.view=m[1]==='P'?'p':'f';for(var i=+m[2];i<=+(m[3]||m[2]);i++){var e=document.getElementById(m[1]+i);if(!e)continue;e.classList.add('hl');first=first||e;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}if(!first)return;var pane=first.closest('.panes');if(pane){pane.scrollTop=first.offsetTop-pane.clientHeight/2;}else first.scrollIntoView({block:'center'});}addEventListener('hashchange',hlLines);addEventListener('DOMContentLoaded',hlLines);document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#L"],a[href^="#P"]');if(!a||!document.querySelector('aside.codecol'))return;ev.preventDefault();history.pushState(null,'',a.getAttribute('href'));hlLines();});</script><link rel='stylesheet' href='../../../style.css'><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script><script async src='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js'></script><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';document.querySelectorAll('pre > code.language-mermaid').forEach(c=>{const d=document.createElement('div');d.className='mermaid';d.textContent=c.textContent;c.parentElement.replaceWith(d);});mermaid.initialize({startOnLoad:false,flowchart:{wrappingWidth:400},theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});mermaid.run();</script></head><body><div class='banner'>This site is under development and contains unvetted AI-generated content. It is not part of CosmoLike's official documentation; please refer to <a href='https://github.com/CosmoLike'>CosmoLike's repositories</a>. The code is by its authors, under the MIT License (this site's LICENSE file).</div>
+<header class='top'><a href='../../../index.html'>pycosmolike and CosmoLike (cocoa-cosmolike-core 3ab49b0, cocoa_roman_real 0559522)</a><span class='muted'>/ pycosmolike / support/settings.py</span><a class='gl-link' href='../../../glossary.html'>Glossary</a></header><div class='page'><nav class='toc'><div class='toc-head'><span class='toc-title'>On this page</span><button type='button' class='toc-toggle'>hide</button></div><ol><li><a href='#purpose'>Purpose</a></li><li><a href='#definitions'>Definitions</a><ol><li><a href='#def-_module_level_'>(module level)</a></li><li><a href='#def-_check'>_check</a></li><li><a href='#def-set_cosmolike_version'>set_cosmolike_version</a></li><li><a href='#def-is_dc1'>is_dc1</a></li></ol></li></ol></nav><main class='textcol'>
+<h1>support/settings.py</h1>
+<p class='muted'>pycosmolike: 74 lines · 3 definitions · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/settings.py'>on GitHub (0e0d831)</a></p>
+<h2 id='purpose'>Purpose</h2>
+<div class='notes'><p>The one home of the version toggle: <code>cosmolike_version</code> selects the code whose outputs the package gives, <code>"[3ab49b0](https://github.com/CosmoLike/cocoa-cosmolike-core/commit/3ab49b0)"</code> (the default: the core and the Roman project at the mapped commits) or <code>"dc1"</code>, the June 2025 code of the Roman data challenge DC1, as far as the ten known differences listed in the module's docstring reach. The package's <code>docs/versions.md</code> gives the evidence for each difference and the checks.</p>
+<p><strong>Who reads it.</strong> The translation's code reads the setting when it runs, not when it is imported, at the places where the 2025 code differed: the Limber galaxy-galaxy lensing, the switch-to-Limber tolerance of the non-Limber $w(\theta)$, the linear term and the pivot of the non-Limber clustering split, the table sizes, the Fourier-space $C_\ell$ read from the tables, the distance grid with $z = 3$ twice, and the Limber integration rules. The classes read their configuration's copy instead (<a href="../../../files/pycosmolike/config.py.html#def-Config.is_dc1">Config.is_dc1</a>): <a href="../../../files/pycosmolike/config.py.html#def-Config.ntable">Config.ntable</a> (the 2025 table sizes), <a href="../../../files/pycosmolike/cosmology/cosmology.py.html#def-Cosmology">Cosmology</a> (the distances without segments), <a href="../../../files/pycosmolike/tracers/galaxy_density.py.html#def-GalaxyDensity.limber_panels">GalaxyDensity.limber_panels</a> (one rule per lens bin), and the two-point functions. Two of the ten (the 2025 grids and growth of the likelihood's CAMB tables, and CAMB 1.5.9) lie outside the package, in the tests' <code>camb_inputs.py</code>.</p>
+<p><strong>How it is set.</strong> In Python with <a href="#def-set_cosmolike_version">set_cosmolike_version</a>, or for separate processes with <code>PYCOSMOLIKE_VERSION</code> in the environment, read when the module is first imported; an unknown value is refused. A <a href="../../../files/pycosmolike/config.py.html#def-Config">Config</a> copies the setting when it is made (<code>accuracy.cosmolike_version</code>), and <code>Model</code>'s setup writes the configuration's value back here, for the translation's readers. The translation's caches are not keyed on the version, so a model raises if the setting is changed after its setup (<a href="../../../files/pycosmolike/model.py.html#def-Model">Model</a>).</p>
+<p><strong>How close <code>"dc1"</code> comes</strong> (<code>docs/versions.md</code>): At the Fisher paper's maximum-likelihood points (Cao et al. 2026), it differs from the paper's vectors by $\Delta\chi^2 = 0.0006$ in real space and 0.0008 in Fourier space, against 1.70 in each space for <code>"[3ab49b0](https://github.com/CosmoLike/cocoa-cosmolike-core/commit/3ab49b0)"</code>; the remainder lies within one change of the core, of Aug 25, 2025, which has no finer history.</p></div>
+
+
+<h2 id='definitions'>Definitions</h2>
+<section class='def' id='def-_module_level_'><h3><span class='kind'>module code</span>(module level)</h3>
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_check'>_check</a></li>
+</ul>
+<details><summary>External calls (1)</summary><p><code>os.environ.get</code></p></details>
+</section>
+<section class='def' id='def-_check'><h3><span class='kind'>function</span>_check</h3>
+<p class='muted'><a href='#L57-L60'>lines 57–60</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/settings.py#L57-L60'>GitHub</a></p>
+
+<p><strong>Called by</strong> <a href='#def-_module_level_'>(module level)</a>, <a href='../../../files/pycosmolike/config.py.html#def-Config.is_dc1'>Config.is_dc1</a>, <a href='#def-set_cosmolike_version'>set_cosmolike_version</a></p>
+<details><summary>External calls (1)</summary><p><code>ValueError</code></p></details>
+</section>
+<section class='def' id='def-set_cosmolike_version'><h3><span class='kind'>function</span>set_cosmolike_version</h3>
+<p class='muted'><a href='#L66-L69'>lines 66–69</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/settings.py#L66-L69'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>Select the code reproduced: &quot;3ab49b0&quot; (the default) or &quot;dc1&quot; (the June 2025 code); see the module&#x27;s docstring.</pre></details>
+
+
+<p><strong>Calls</strong></p><ul class='calls'>
+<li><a href='#def-_check'>_check</a></li>
+</ul>
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/model.py.html#def-Model._setup'>Model._setup</a></p>
+</section>
+<section class='def' id='def-is_dc1'><h3><span class='kind'>function</span>is_dc1</h3>
+<p class='muted'><a href='#L72-L74'>lines 72–74</a> · <a href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/settings.py#L72-L74'>GitHub</a></p>
+
+<details open><summary>Docstring</summary><pre class='doc'>True when the June 2025 code (DC1) is selected.</pre></details>
+
+
+<p><strong>Called by</strong> <a href='../../../files/pycosmolike/cosmology/camb_run.py.html#def-likelihood_tables'>likelihood_tables</a></p>
+</section>
+</main><aside class='codecol' data-view='f' data-raw='0'><div class='codebar'><span class='muted'>Python</span><a class='ghl' href='https://github.com/kailicao/pycosmolike/blob/0e0d8311dc24bb9f7d4085033ebc98c4eddb3a12/pycosmolike/support/settings.py'>GitHub</a></div><div class='panes'><div class='pane'><pre class='src'><span class="line" id="L1"><span class="ln">1</span><span class='hs'>&quot;&quot;&quot;Package-wide settings: which version of CosmoLike&#x27;s code the translation reproduces.</span></span>
+<span class="line" id="L2"><span class="ln">2</span></span>
+<span class="line" id="L3"><span class="ln">3</span><span class='hs'>`cosmolike_version` selects the code whose outputs pycosmolike gives:</span></span>
+<span class="line" id="L4"><span class="ln">4</span></span>
+<span class="line" id="L5"><span class="ln">5</span><span class='hs'>- `&quot;3ab49b0&quot;` (the default): the core translated here, cocoa-cosmolike-core at 3ab49b0 with cocoa_roman_real at</span></span>
+<span class="line" id="L6"><span class="ln">6</span><span class='hs'>  0559522, as written.</span></span>
+<span class="line" id="L7"><span class="ln">7</span><span class='hs'>- `&quot;dc1&quot;`: the June 2025 code used for the Roman data challenge DC1 and its Fisher paper (CoCoA aa1530b2,</span></span>
+<span class="line" id="L8"><span class="ln">8</span><span class='hs'>  cocoa_roman_real 8a13be5, cocoa_roman_fourier 407a35a), as far as ten known differences reach (`docs/versions.md`</span></span>
+<span class="line" id="L9"><span class="ln">9</span><span class='hs'>  gives the evidence for each):</span></span>
+<span class="line" id="L10"><span class="ln">10</span><span class='hs'>  1. galaxy-galaxy lensing in Limber at every multipole (`init_adopt_limber_gs` stores 1, whatever the likelihood</span></span>
+<span class="line" id="L11"><span class="ln">11</span><span class='hs'>     passes; non-Limber galaxy-galaxy lensing came with core 7ce8a79 and became the Roman default in</span></span>
+<span class="line" id="L12"><span class="ln">12</span><span class='hs'>     cocoa_roman_real f75cc69);</span></span>
+<span class="line" id="L13"><span class="ln">13</span><span class='hs'>  2. the non-Limber clustering of w(theta) switching to Limber at a tolerance of 0.01, not 0.002 (core 8b3ec5a,</span></span>
+<span class="line" id="L14"><span class="ln">14</span><span class='hs'>     `cosmo2D.c` line 1556; here `TwoPoint.GG_NONLIMBER_TOLERANCE_DC1`, `twopoint/two_point.py`);</span></span>
+<span class="line" id="L15"><span class="ln">15</span><span class='hs'>  3. the P(k, z) grids and growth factor of the 2025 likelihoods (`_cosmolike_prototype_base.py`,</span></span>
+<span class="line" id="L16"><span class="ln">16</span><span class='hs'>     `set_cosmo_related`): outside the translated code, in the function that calls CAMB</span></span>
+<span class="line" id="L17"><span class="ln">17</span><span class='hs'>     (`cosmology/camb_run.py`, `likelihood_tables`);</span></span>
+<span class="line" id="L18"><span class="ln">18</span><span class='hs'>  4. CAMB 1.5.9, CoCoA&#x27;s 2025 version, instead of 2.0.5: CAMB is outside pycosmolike; `tests/camb_inputs.py`</span></span>
+<span class="line" id="L19"><span class="ln">19</span><span class='hs'>     warns once if the CAMB it imports is not 1.5.9.</span></span>
+<span class="line" id="L20"><span class="ln">20</span><span class='hs'>  In Fourier space the 2025 code had Limber C_gs and C_gg; `TwoPoint.C_gg_ells` takes the Limber C_gg there under</span></span>
+<span class="line" id="L21"><span class="ln">21</span><span class='hs'>  `&quot;dc1&quot;` (C_gs through point 1).</span></span>
+<span class="line" id="L22"><span class="ln">22</span><span class='hs'>  Four more, found by bisecting the core&#x27;s history:</span></span>
+<span class="line" id="L23"><span class="ln">23</span><span class='hs'>  5. the linear Limber term that the non-Limber clustering split subtracts uses P_lin(k, a), not the separable</span></span>
+<span class="line" id="L24"><span class="ln">24</span><span class='hs'>     D(a)^2 P_lin(k, z=0) (core 0082374; `cosmo2D.C_gg_tomo_limber_work`);</span></span>
+<span class="line" id="L25"><span class="ln">25</span><span class='hs'>  6. the separable spectrum of that split is anchored at z = 0, not per lens bin (core 3c9ed69;</span></span>
+<span class="line" id="L26"><span class="ln">26</span><span class='hs'>     `cosmo2D.C_cl_tomo_core` and `C_gg_tomo_limber_work`);</span></span>
+<span class="line" id="L27"><span class="ln">27</span><span class='hs'>  7. the June 2025 table sizes, 300 scale factors and 350 ell nodes, every ell node exact (cores dad0eed, 279910e,</span></span>
+<span class="line" id="L28"><span class="ln">28</span><span class='hs'>     a3d19e2; `structs.reset_Ntable_struct`);</span></span>
+<span class="line" id="L29"><span class="ln">29</span><span class='hs'>  8. the Fourier-space C_l read from the interpolated tables at each multipole, not computed exactly there (core</span></span>
+<span class="line" id="L30"><span class="ln">30</span><span class='hs'>     05937ea; `TwoPoint.C_ss_ells`, `C_gs_ells`, and `C_gg_ells`).</span></span>
+<span class="line" id="L31"><span class="ln">31</span><span class='hs'>  Two more, found in the highest lens bin&#x27;s C_gg:</span></span>
+<span class="line" id="L32"><span class="ln">32</span><span class='hs'>  9. the 2025 distance grid, with the node z = 3.0 twice: `cosmo3D.chi_all` and `a_chi` find the bracket by</span></span>
+<span class="line" id="L33"><span class="ln">33</span><span class='hs'>     bisection, which accepts the repeat, and `generic_interface.set_distances` accepts it (no segments, no bucket</span></span>
+<span class="line" id="L34"><span class="ln">34</span><span class='hs'>     index); `cosmology/camb_run.py`&#x27;s `likelihood_tables` keeps it;</span></span>
+<span class="line" id="L35"><span class="ln">35</span><span class='hs'>  10. the 2025 Limber integration rules: `cosmo2D.create_cosmo_nodes_lens` takes one Gauss-Legendre rule per lens</span></span>
+<span class="line" id="L36"><span class="ln">36</span><span class='hs'>     bin, and the five Limber rules of C_ss, C_gs, and C_gg take `60 + 50*high_def_integration` nodes (core dad0eed</span></span>
+<span class="line" id="L37"><span class="ln">37</span><span class='hs'>     and later commits, and 7e8f5d6, which split a lens range widened by magnification into two rules); the rules of</span></span>
+<span class="line" id="L38"><span class="ln">38</span><span class='hs'>     the derivative and CMB-lensing spectra, not in the DC1 vectors, are 3ab49b0&#x27;s.</span></span>
+<span class="line" id="L39"><span class="ln">39</span></span>
+<span class="line" id="L40"><span class="ln">40</span><span class='hs'>Set it before the interface is initialized, either in Python,</span></span>
+<span class="line" id="L41"><span class="ln">41</span></span>
+<span class="line" id="L42"><span class="ln">42</span><span class='hs'>    from pycosmolike.support import settings</span></span>
+<span class="line" id="L43"><span class="ln">43</span><span class='hs'>    settings.set_cosmolike_version(&quot;dc1&quot;)</span></span>
+<span class="line" id="L44"><span class="ln">44</span></span>
+<span class="line" id="L45"><span class="ln">45</span><span class='hs'>or, for scripts run as separate processes, through the environment (`PYCOSMOLIKE_VERSION=dc1`), which is read when</span></span>
+<span class="line" id="L46"><span class="ln">46</span><span class='hs'>this module is first imported. The translated code reads the setting when it runs, not when it is imported, but its</span></span>
+<span class="line" id="L47"><span class="ln">47</span><span class='hs'>caches are not keyed on it: Changing it after a data vector has been computed in the same process is not supported.</span></span>
+<span class="line" id="L48"><span class="ln">48</span><span class='hs'>The classes take the version from their configuration (`Config.accuracy.cosmolike_version`, by</span></span>
+<span class="line" id="L49"><span class="ln">49</span><span class='hs'>default this setting when the configuration is made); `Model`&#x27;s setup writes it here, and the model raises if it is</span></span>
+<span class="line" id="L50"><span class="ln">50</span><span class='hs'>changed afterwards.</span></span>
+<span class="line" id="L51"><span class="ln">51</span><span class='hs'>&quot;&quot;&quot;</span></span>
+<span class="line" id="L52"><span class="ln">52</span><span class='hk'>import</span> os</span>
+<span class="line" id="L53"><span class="ln">53</span></span>
+<span class="line" id="L54"><span class="ln">54</span>VERSIONS = (<span class='hs'>&quot;</span><span class='hs'>3ab49b0</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>dc1</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L55"><span class="ln">55</span></span>
+<span class="line" id="L56"><span class="ln">56</span></span>
+<span class="line" id="L57"><span class="ln">57</span><span class='hk'>def</span> _check(version: <span class='hb'>str</span>) -&gt; <span class='hb'>str</span>:</span>
+<span class="line" id="L58"><span class="ln">58</span>    <span class='hk'>if</span> version <span class='hk'>not</span> <span class='hk'>in</span> VERSIONS:</span>
+<span class="line" id="L59"><span class="ln">59</span>        <span class='hk'>raise</span> ValueError(<span class='hs'>f</span><span class='hs'>&quot;</span><span class='hs'>cosmolike_version must be one of </span><span class='hs'>{</span>VERSIONS<span class='hs'>}</span><span class='hs'>, not </span><span class='hs'>{</span>version<span class='hs'>!r}</span><span class='hs'>&quot;</span>)</span>
+<span class="line" id="L60"><span class="ln">60</span>    <span class='hk'>return</span> version</span>
+<span class="line" id="L61"><span class="ln">61</span></span>
+<span class="line" id="L62"><span class="ln">62</span></span>
+<span class="line" id="L63"><span class="ln">63</span>cosmolike_version: <span class='hb'>str</span> = <a href="#def-_check" title="_check in pycosmolike/support/settings.py">_check</a>(os.environ.get(<span class='hs'>&quot;</span><span class='hs'>PYCOSMOLIKE_VERSION</span><span class='hs'>&quot;</span>, <span class='hs'>&quot;</span><span class='hs'>3ab49b0</span><span class='hs'>&quot;</span>))</span>
+<span class="line" id="L64"><span class="ln">64</span></span>
+<span class="line" id="L65"><span class="ln">65</span></span>
+<span class="line" id="L66"><span class="ln">66</span><span class='hk'>def</span> set_cosmolike_version(version: <span class='hb'>str</span>) -&gt; <span class='hk'>None</span>:</span>
+<span class="line" id="L67"><span class="ln">67</span>    <span class='hs'>&quot;&quot;&quot;Select the code reproduced: &quot;3ab49b0&quot; (the default) or &quot;dc1&quot; (the June 2025 code); see the module&#x27;s docstring.&quot;&quot;&quot;</span></span>
+<span class="line" id="L68"><span class="ln">68</span>    <span class='hk'>global</span> cosmolike_version</span>
+<span class="line" id="L69"><span class="ln">69</span>    cosmolike_version = <a href="#def-_check" title="_check in pycosmolike/support/settings.py">_check</a>(version)</span>
+<span class="line" id="L70"><span class="ln">70</span></span>
+<span class="line" id="L71"><span class="ln">71</span></span>
+<span class="line" id="L72"><span class="ln">72</span><span class='hk'>def</span> is_dc1() -&gt; <span class='hb'>bool</span>:</span>
+<span class="line" id="L73"><span class="ln">73</span>    <span class='hs'>&quot;&quot;&quot;True when the June 2025 code (DC1) is selected.&quot;&quot;&quot;</span></span>
+<span class="line" id="L74"><span class="ln">74</span>    <span class='hk'>return</span> cosmolike_version == <span class='hs'>&quot;</span><span class='hs'>dc1</span><span class='hs'>&quot;</span></span></pre></div></div></aside></div><script>(function(){var nav=document.querySelector('nav.toc');if(!nav)return;var page=nav.parentElement;
+function st(){try{return localStorage.getItem('pm-toc')}catch(e){return null}}function sv(v){try{localStorage.setItem('pm-toc',v)}catch(e){}}
+var b=nav.querySelector('.toc-toggle');function set(h){page.classList.toggle('toc-hidden',h);b.textContent=h?'show':'hide';}
+set(st()==='hidden');b.addEventListener('click',function(){var h=!page.classList.contains('toc-hidden');set(h);sv(h?'hidden':'shown');});
+var links=[].slice.call(nav.querySelectorAll('a[href^="#"]')).map(function(a){return [document.getElementById(a.getAttribute('href').slice(1)),a]}).filter(function(p){return p[0]});
+function spy(){var cur=null;links.forEach(function(p){if(p[0].getBoundingClientRect().top<120)cur=p[1]});links.forEach(function(p){p[1].classList.toggle('toc-current',p[1]===cur)});}
+addEventListener('scroll',spy,{passive:true});spy();
+var col=document.querySelector('aside.codecol');if(!col)return;
+function cs(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}function cv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+col.dataset.view=cs('pm-view','f');col.dataset.raw=cs('pm-raw','0');
+col.querySelectorAll('button[data-view]').forEach(function(x){x.addEventListener('click',function(){col.dataset.view=x.dataset.view;cv('pm-view',x.dataset.view)})});
+col.querySelectorAll('button[data-raw]').forEach(function(x){x.addEventListener('click',function(){col.dataset.raw=x.dataset.raw;cv('pm-raw',x.dataset.raw)})});
+})();(function(){var c=document.querySelector('aside.codecol');if(!c||!/^#P\d+$/.test(location.hash))return;
+c.dataset.view='p';var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();})();</script></body></html>

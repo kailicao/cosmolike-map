@@ -1,0 +1,3 @@
+## Explanation
+
+The package's own support code, which has no counterpart among CosmoLike's files except the table reader: [pycosmolike/support/npyio.py](npyio.py.md) (the binary copies of the input tables and of the covariance's inverse, and the C++'s table reader), [pycosmolike/support/settings.py](settings.py.md) (the code version reproduced), [pycosmolike/support/ownership.py](ownership.py.md) (which model set up CosmoLike's global structures last), and [pycosmolike/support/accel.py](accel.py.md) (the row pointers as arrays for the kernels, and the number of threads). The family's `__init__.py` imports none of them; each module is imported by name where it is used.
